@@ -5,10 +5,9 @@ use serde_json::{Value, json};
 use crate::PhotocraftApp;
 
 pub const APP_PAGE: &str = "https://waraqapps.com";
-pub const GITHUB: &str = "https://github.com/waraq-apps/photowaraq";
 
 /// Help-menu link commands: (id, url). Labels live in `menus::UI_COMMANDS`.
-pub const COMMANDS: &[(&str, &str)] = &[("help.website", APP_PAGE), ("help.github", GITHUB)];
+pub const COMMANDS: &[(&str, &str)] = &[("help.website", APP_PAGE)];
 
 pub fn url_for(id: &str) -> Option<&'static str> {
     static URLS: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static str>> = std::sync::OnceLock::new();

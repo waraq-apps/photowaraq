@@ -30,14 +30,14 @@ fn home_and_the_links_sit_in_a_rail_left_of_the_content_at_desktop_width() {
     let h = harness();
     let hint = rect(&h, DROP_HINT);
     let title = rect(&h, "PhotoWaraq");
-    for label in ["Home", "More Waraq apps", "Website", "GitHub"] {
+    for label in ["Home", "More Waraq apps", "Website"] {
         let link = rect(&h, label);
         assert!(link.right() <= hint.left(), "{label} {link:?} must be in the rail left of the drop hint {hint:?}");
         assert!(link.right() <= title.left(), "{label} {link:?} must be left of the title {title:?}");
     }
     assert!(rect(&h, "Home").bottom() <= rect(&h, "More Waraq apps").top(), "More Waraq apps follows Home");
     let middle = h.ctx.content_rect().center().y;
-    for label in ["Website", "GitHub"] {
+    for label in ["Website"] {
         assert!(rect(&h, label).top() > middle, "{label} sits at the bottom of the rail");
     }
     assert!(title.bottom() <= hint.top(), "the title is above the page");

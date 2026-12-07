@@ -3,12 +3,14 @@ import pathlib
 import re
 import sys
 
-ABOUT = "PhotoWaraq, the Waraq image editor. A modified version of PhotoCraft by storytold, Apache-2.0."
+ABOUT = "PhotoWaraq, the Waraq image editor."
 # Rows for the strings this fork adds. Other languages fall back to English.
 ADDED = {
     "ar": [
         ("More Waraq apps", "المزيد من برامج ورق"),
-        (ABOUT, "PhotoWaraq، محرر الصور من ورق. نسخة معدّلة من PhotoCraft من storytold، برخصة Apache-2.0."),
+        ("AI apps such as Claude can open, edit and save documents in this window while agent access is on. Only programs on this computer can connect.", "يمكن لتطبيقات الذكاء الاصطناعي مثل Claude فتح المستندات وتعديلها وحفظها في هذه النافذة أثناء تفعيل وصول الوكلاء. لا يتصل إلا ما يعمل على هذا الحاسوب."),
+        ("Off: agent access is not turned on.", "متوقف: وصول الوكلاء غير مفعّل."),
+        (ABOUT, "PhotoWaraq، محرر الصور من ورق."),
     ],
 }
 
@@ -18,7 +20,7 @@ for path in sorted(root.glob("*/*.tsv")):
     if path.name not in ("common.tsv", "photocraft.tsv"):
         continue
     text = path.read_text(encoding="utf-8")
-    new = re.sub(r"PhotoCraft(?![A-Za-z])", "PhotoWaraq", text)
+    new = re.sub(r"PhotoCraft(?=Data|[^A-Za-z]|$)", "PhotoWaraq", text)
     new = new.replace("VectorCraft", "VectorWaraq").replace("ArtCraft Launcher", "Waraq Hub")
     if path.name == "photocraft.tsv":
         rows = ADDED.get(path.parent.name, [])

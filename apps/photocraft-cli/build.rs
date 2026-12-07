@@ -37,7 +37,7 @@ fn main() -> std::io::Result<()> {
         .set("ProductName", "PhotoWaraq")
         .set("FileDescription", "PhotoWaraq command-line interface")
         .set("CompanyName", "Waraq")
-        .set("LegalCopyright", "Copyright (c) the PhotoCraft authors; modified by Waraq. MIT OR Apache-2.0.")
+        .set("LegalCopyright", "Waraq. Open-source licences: see LICENSE and NOTICE.")
         .set("OriginalFilename", "photocraft-cli.exe")
         .set("InternalName", "photocraft-cli");
     if let Err(err) = res.compile() {

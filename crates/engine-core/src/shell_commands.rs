@@ -83,7 +83,6 @@ pub const SHELL_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("window.previousDocument", "Previous Document", &[], Some("Ctrl+Shift+Tab")),
     ("edit.search", "Search…", &["Edit"], Some("Cmd+F")),
     ("help.website", "PhotoWaraq Website", &["Help"], None),
-    ("help.github", "PhotoWaraq on GitHub", &["Help"], None),
     ("help.checkForUpdates", "Check for Updates…", &["Help"], None),
     ("help.systemInfo", "System Info…", &["Help"], None),
     ("help.about", "About PhotoWaraq", &["Help"], None),

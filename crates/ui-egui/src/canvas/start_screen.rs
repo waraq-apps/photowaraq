@@ -86,10 +86,9 @@ fn links() -> [StartLink; 2] {
 }
 
 /// The community pages, at the bottom of the Home rail.
-fn footer_links() -> [StartLink; 2] {
+fn footer_links() -> [StartLink; 1] {
     [
         StartLink::url(tl!("Website"), Some(IconId::new("link")), crate::links::APP_PAGE),
-        StartLink::url(tl!("GitHub"), Some(IconId::new("link_layers")), crate::links::GITHUB),
     ]
 }
 

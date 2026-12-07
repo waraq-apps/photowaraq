@@ -3,11 +3,7 @@
 The Waraq image editor for Windows: layers, masks, type, filters and PSD files.
 
 - Download: <https://waraqapps.com>
-- Command line: `photocraft-cli.exe` beside `PhotoWaraq.exe`.
-
-PhotoWaraq is a modified version of [PhotoCraft](https://github.com/storytold/photocraft) by storytold,
-licensed under MIT OR Apache-2.0. See `WARAQ-NOTICE.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`
-and `ATTRIBUTION.md`.
+- Licences: `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`.
 
 <h4>🧰 71 tools</h4>
 

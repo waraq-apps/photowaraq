@@ -281,7 +281,7 @@ pub(crate) struct CommandsArgs {
 }
 
 /// Run the MCP server on stdio: in the open PhotoWaraq window when the person lets agents use it
-/// (ArtCraft Launcher › Settings › AI agents), otherwise headless
+/// (Preferences › AI Integrations), otherwise headless
 ///
 /// The open window is found again on every call, with no port or token to configure. Without
 /// the person's consent, or with --headless, it runs headless: each automation root grants that

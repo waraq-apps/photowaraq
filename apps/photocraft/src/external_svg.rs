@@ -176,7 +176,7 @@ mod native {
         vectorcraft_programs()
             .into_iter()
             .find(|program| has_adjacent_cli(program))
-            .ok_or_else(|| "AI/PDF/EPS editing also needs an installed VectorCraft CLI to validate display previews".into())
+            .ok_or_else(|| "AI/PDF/EPS editing also needs an installed VectorWaraq CLI to validate display previews".into())
     }
 
     /// A known VectorCraft location: a bare executable, or a macOS application bundle.
@@ -233,7 +233,7 @@ mod native {
                 .into_iter()
                 .next()
                 .map(Resolved::direct)
-                .ok_or_else(|| format!("VectorCraft was not found. Choose its executable with {OTHER_APPLICATION}")),
+                .ok_or_else(|| format!("VectorWaraq was not found. Choose its executable with {OTHER_APPLICATION}")),
             ExternalSvgEditor::Illustrator if cfg!(target_os = "macos") => newest_illustrator(Path::new("/Applications")),
             ExternalSvgEditor::Illustrator => Err(format!("Choose a local executable with {OTHER_APPLICATION}")),
         }
@@ -429,7 +429,7 @@ mod native {
                 candidates
                     .into_iter()
                     .find_map(|path| validate_executable(&path).ok())
-                    .ok_or_else(|| format!("VectorCraft was not found. Choose its executable with {OTHER_APPLICATION}"))
+                    .ok_or_else(|| format!("VectorWaraq was not found. Choose its executable with {OTHER_APPLICATION}"))
             }
             ExternalSvgEditor::Illustrator => {
                 let mut candidates = vec![];
@@ -910,7 +910,7 @@ mod native {
             assert!(is_vectorcraft(&program("ai.storyteller.vectorcraft"), false));
             assert!(!is_vectorcraft(&program(if cfg!(windows) { "vectorcraft-cli.exe" } else { "vectorcraft-cli" }), false));
             assert!(!is_vectorcraft(&program("uninstall-vectorcraft.exe"), false));
-            assert!(is_vectorcraft(&program("Renamed"), true), "a bundle identified as VectorCraft runs directly");
+            assert!(is_vectorcraft(&program("Renamed"), true), "a bundle identified as VectorWaraq runs directly");
             let cocoa = Resolved { program: root.join("Editor"), bundle: Some(root.join("Editor.app")) };
             assert!(!is_vectorcraft(&cocoa, true));
         }
@@ -994,7 +994,7 @@ mod native {
             let directory = tempfile::tempdir().unwrap();
             for binary in [false, true] {
                 let mut info = plist::Dictionary::new();
-                info.insert("CFBundleExecutable".into(), plist::Value::String("VectorCraft".into()));
+                info.insert("CFBundleExecutable".into(), plist::Value::String("VectorWaraq".into()));
                 info.insert("CFBundleIdentifier".into(), plist::Value::String("ai.storyteller.vectorcraft".into()));
                 let mut bytes = Vec::new();
                 if binary {
@@ -1002,9 +1002,9 @@ mod native {
                 } else {
                     plist::Value::Dictionary(info).to_writer_xml(&mut bytes).unwrap();
                 }
-                let bundle = fake_bundle(directory.path(), if binary { "Renamed" } else { "VectorCraft" }, "VectorCraft", &bytes);
+                let bundle = fake_bundle(directory.path(), if binary { "Renamed" } else { "VectorWaraq" }, "VectorWaraq", &bytes);
                 let resolved = resolve_program(&bundle, true).unwrap();
-                assert!(resolved.bundle.is_none(), "VectorCraft must receive file arguments");
+                assert!(resolved.bundle.is_none(), "VectorWaraq must receive file arguments");
                 assert!(!has_adjacent_cli(&resolved.program), "SVG editing works without the converter");
                 let file = directory.path().join("Artwork.svg");
                 let command = resolved.command(&file);
@@ -1023,14 +1023,14 @@ mod native {
         #[test]
         fn macos_bundle_reads_binary_info_plists() {
             let mut info = plist::Dictionary::new();
-            info.insert("CFBundleExecutable".into(), plist::Value::String("VectorCraft".into()));
+            info.insert("CFBundleExecutable".into(), plist::Value::String("VectorWaraq".into()));
             let mut bytes = Vec::new();
             plist::Value::Dictionary(info).to_writer_binary(&mut bytes).unwrap();
             assert!(bytes.starts_with(b"bplist00"));
             let directory = tempfile::tempdir().unwrap();
-            let bundle = fake_bundle(directory.path(), "VectorCraft", "VectorCraft", &bytes);
+            let bundle = fake_bundle(directory.path(), "VectorWaraq", "VectorWaraq", &bytes);
             let (canonical, program) = bundle_executable(&bundle).unwrap();
-            assert_eq!(program, canonical.join("Contents/MacOS/VectorCraft"));
+            assert_eq!(program, canonical.join("Contents/MacOS/VectorWaraq"));
         }
 
         #[cfg(unix)]
@@ -1119,7 +1119,7 @@ mod native {
         fn bundled_vectorcraft_cli_is_found_inside_the_same_bundle() {
             use std::os::unix::fs::PermissionsExt;
             let directory = tempfile::tempdir().unwrap();
-            let bundle = fake_bundle(directory.path(), "VectorCraft", "VectorCraft", &xml_info("VectorCraft"));
+            let bundle = fake_bundle(directory.path(), "VectorWaraq", "VectorWaraq", &xml_info("VectorWaraq"));
             let (_, program) = bundle_executable(&bundle).unwrap();
             assert!(!has_adjacent_cli(&program), "no CLI yet");
             // A CLI beside the bundle directory is not inside the bundle.

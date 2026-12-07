@@ -44,6 +44,7 @@ SHOTS = {
     "04-preferences": ([ARABIC, menu("edit.preferences.general")], []),
     "05-image-size": ([ARABIC, NEW, menu("image.imageSize")], []),
     "06-top-menu": ([ARABIC, NEW], ["--click-at", "1350,16"]),
+    "07-integrations": ([ARABIC, menu("edit.preferences.integrations")], []),
 }
 
 failed = []

@@ -147,7 +147,14 @@ impl CustomSettings<PrefPages> for PrefsCustom {
         }
         #[cfg(not(target_arch = "wasm32"))]
         if page == AGENTS_PAGE {
-            craft::automation::ui::agents::AgentsPage::new(AGENTS_PAGE, draft, &self.agent_status).mcp_flag(self.mcp_flag).show(ui);
+            use craft::ui::runtime::env::{WordsOverride, with_env};
+            with_env(
+                ui,
+                |o| o.words = Some(WordsOverride::Overlay(waraq_agent_words())),
+                |ui| {
+                    craft::automation::ui::agents::AgentsPage::new(AGENTS_PAGE, draft, &self.agent_status).mcp_flag(self.mcp_flag).show(ui);
+                },
+            );
         }
         false
     }
@@ -155,6 +162,19 @@ impl CustomSettings<PrefPages> for PrefsCustom {
     fn nested_open(&self) -> bool {
         self.picker_open
     }
+}
+
+/// The framework's Agents page names the upstream launcher; these rows stand in for those two lines. Each id and
+/// English text must match craft-automation's `AgentsWords` exactly, or the row is ignored.
+#[cfg(not(target_arch = "wasm32"))]
+fn waraq_agent_words() -> craft_i18n::WordRows {
+    use craft_i18n::{Word, WordRows};
+    WordRows::new()
+        .row(
+            Word::keyed("agents.intro", "AI apps such as Claude can open, edit and save documents in this window while ArtCraft Launcher › Settings › AI agents › Let AI agents use Craft apps is on. Only programs on this computer can connect."),
+            tl!("AI apps such as Claude can open, edit and save documents in this window while agent access is on. Only programs on this computer can connect."),
+        )
+        .row(Word::keyed("agents.off", "Off: turn on AI agents in ArtCraft Launcher › Settings › AI agents."), tl!("Off: agent access is not turned on."))
 }
 
 pub(super) fn reset_warning_dialogs_id() -> egui::Id {

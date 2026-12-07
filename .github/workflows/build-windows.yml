@@ -180,7 +180,7 @@ jobs:
             if (Test-Path $lic) { Copy-Item $lic (Join-Path $Dir "OFL-$($_.Name).txt") }
           }
           Copy-Item assets/fonts/plex-arabic/OFL.txt (Join-Path $Dir 'OFL-ibm-plex-sans-arabic.txt')
-          # portable.txt beside the exe switches on portable mode (PhotoCraftData\ next to it).
+          # portable.txt beside the exe switches on portable mode (PhotoWaraqData\ next to it).
           Copy-Item packaging/windows/portable.txt $Dir
           $Zip = "dist\$Name.zip"
           # Files at the root of the zip, as upstream (portable.txt must sit beside the exe).
@@ -229,13 +229,11 @@ jobs:
           zip="dist/$NAME.zip"
           echo "$SHA256  $zip" | sha256sum -c -
           {
-            echo "PhotoWaraq portable build for Windows x64 (based on PhotoCraft $VERSION)."
+            echo "PhotoWaraq $VERSION portable build for Windows x64."
             echo
             echo "- File: \`$NAME.zip\` ($SIZE bytes)"
             echo "- SHA-256: \`$SHA256\`"
             echo "- Commit: $GITHUB_SHA"
             echo "- Not code-signed."
-            echo
-            echo "PhotoWaraq is a modified version of PhotoCraft by storytold (https://github.com/storytold/photocraft), Apache-2.0/MIT."
           } > notes.md
           gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PhotoWaraq $TAG" --notes-file notes.md

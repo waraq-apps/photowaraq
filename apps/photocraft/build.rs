@@ -66,7 +66,7 @@ fn main() {
         .set("ProductName", if nightly { "PhotoWaraq Nightly" } else { "PhotoWaraq" })
         .set("FileDescription", if nightly { "PhotoWaraq Nightly image editor" } else { "PhotoWaraq image editor" })
         .set("CompanyName", "Waraq")
-        .set("LegalCopyright", "Copyright (c) the PhotoCraft authors; modified by Waraq. MIT OR Apache-2.0.")
+        .set("LegalCopyright", "Waraq. Open-source licences: see LICENSE and NOTICE.")
         .set("OriginalFilename", "PhotoWaraq.exe")
         .set("InternalName", "photocraft");
     if nightly {
