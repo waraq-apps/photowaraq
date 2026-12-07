@@ -68,7 +68,7 @@ jobs:
         with:
           name: arabic-shots
           path: arabic-shots
-          retention-days: 30
+          retention-days: 1
       - name: UI tests (branding, language, direction, fonts, menus, home, About)
         if: success() || failure()
         # The runner has only a software GPU, so only the areas this fork changes are run.
@@ -202,7 +202,7 @@ jobs:
           name: ${{ steps.pack.outputs.name }}
           path: ${{ steps.pack.outputs.zip }}
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
   # Publishes only when the build AND the tests passed: a failing test never publishes.
   release:
