@@ -72,7 +72,7 @@ jobs:
       - name: UI tests (branding, language, direction, fonts, menus, home, About)
         if: success() || failure()
         # The runner has only a software GPU, so only the areas this fork changes are run.
-        run: cargo test --locked --no-fail-fast -p photocraft-ui-egui --lib -- i18n direction links credits start_screen home_ theme brand updates_ui smart_svg os_window arrange_menu_icons readme_tool_list alerts file_open new_doc menus:: shortcuts
+        run: "cargo test --locked --no-fail-fast -p photocraft-ui-egui --lib -- i18n direction links credits start_screen home_ theme brand updates_ui smart_svg os_window arrange_menu_icons readme_tool_list alerts file_open new_doc menus:: shortcuts"
       - name: Engine, automation and app tests
         if: success() || failure()
         run: cargo test --locked --no-fail-fast -p photocraft-engine-core -p photocraft-automation -p photocraft
