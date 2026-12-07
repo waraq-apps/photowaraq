@@ -75,7 +75,11 @@ jobs:
         run: "cargo test --locked --no-fail-fast -p photocraft-ui-egui --lib -- i18n direction links credits start_screen home_ theme brand updates_ui smart_svg os_window arrange_menu_icons readme_tool_list alerts file_open new_doc menus:: shortcuts"
       - name: Engine, automation and app tests
         if: success() || failure()
-        run: cargo test --locked --no-fail-fast -p photocraft-engine-core -p photocraft-automation -p photocraft
+        run: cargo test --locked --no-fail-fast -p photocraft-engine-core -p photocraft-automation -p photocraft -- --skip native_save_refuses_previews_rendered_from_unreadable_scratch
+      - name: Unreadable-scratch test (in its own process)
+        if: success() || failure()
+        # It damages the per-process scratch store, which would break tests running beside it.
+        run: cargo test --locked -p photocraft-automation --test it -- native_save_refuses_previews_rendered_from_unreadable_scratch
 
   build:
     name: Windows x64 portable
