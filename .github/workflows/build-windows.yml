@@ -1,0 +1,241 @@
+# PhotoWaraq: the only workflow of this fork (the upstream workflows were removed). Builds the
+# Windows x64 portable zip like upstream's packaging/windows/package.ps1 (no MSI, no signing) and,
+# only when the tests passed too, publishes it as release v<version>-waraq.<N>.
+name: Build Windows (PhotoWaraq)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CRAFT_FONTS_REF: cc9269cd8d8258785dac603fba3122e5d2556795
+  CRAFT_I18N_REQUIRED: "1"
+  CRAFT_FONTS_REQUIRED: "1"
+
+jobs:
+  tests:
+    name: Tests and Arabic render
+    runs-on: windows-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pinned catalogs revision
+        id: pin
+        shell: bash
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: ${{ steps.pin.outputs.rev }}
+          path: craft-i18n
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Brand the catalogs
+        shell: bash
+        run: |
+          python waraq/patch_i18n.py craft-i18n
+          echo "CRAFT_I18N_DIR=$(cygpath -m "$PWD")/craft-i18n" >> "$GITHUB_ENV"
+          echo "CRAFT_FONTS_DIR=$(cygpath -m "$PWD")/craft-fonts" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: tests
+          cache-on-failure: true
+      - name: Arabic render
+        run: python waraq/arabic_render.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arabic-shots
+          path: arabic-shots
+          retention-days: 30
+      - name: UI tests (branding, language, direction, fonts, menus, home, About)
+        if: success() || failure()
+        # The runner has only a software GPU, so only the areas this fork changes are run.
+        run: cargo test --locked --no-fail-fast -p photocraft-ui-egui --lib -- i18n direction links credits start_screen home_ theme brand updates_ui smart_svg os_window arrange_menu_icons readme_tool_list alerts file_open new_doc menus:: shortcuts
+      - name: Engine, automation and app tests
+        if: success() || failure()
+        run: cargo test --locked --no-fail-fast -p photocraft-engine-core -p photocraft-automation -p photocraft
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      tag: ${{ steps.pack.outputs.tag }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pinned catalogs revision
+        id: pin
+        shell: bash
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: ${{ steps.pin.outputs.rev }}
+          path: craft-i18n
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Brand the catalogs
+        shell: bash
+        run: |
+          python waraq/patch_i18n.py craft-i18n
+          echo "CRAFT_I18N_DIR=$(cygpath -m "$PWD")/craft-i18n" >> "$GITHUB_ENV"
+          echo "CRAFT_FONTS_DIR=$(cygpath -m "$PWD")/craft-fonts" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+          cache-on-failure: true
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          PHOTOCRAFT_BUILD_CHANNEL: stable
+          PHOTOCRAFT_REQUIRE_WINRES: "1"
+          PHOTOCRAFT_BUILD_SHA: ${{ github.sha }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $env:PHOTOCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          cargo build --release --locked -p photocraft -p photocraft-cli --features heif --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          # waraq.N counts published releases of this upstream version, not workflow runs.
+          $Published = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 200 --json tagName --jq '.[].tagName' | Where-Object { $_ -like "v$Version-waraq.*" })
+          if ($LASTEXITCODE -ne 0) { throw 'cannot list releases' }
+          $N = 1
+          foreach ($t in $Published) { $k = [int]($t -replace '^.*-waraq\.', ''); if ($k -ge $N) { $N = $k + 1 } }
+          $Tag = "v$Version-waraq.$N"
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          # PE checks as upstream: x64, GUI subsystem for the app, console for the CLI.
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
+          }
+          foreach ($check in @(@('photocraft.exe', 2), @('photocraft-cli.exe', 3))) {
+            $h = Get-PeHeader (Join-Path $Bin $check[0])
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
+          }
+          $info = (Get-Item (Join-Path $Bin 'photocraft.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
+          if ($info.ProductName -ne 'PhotoWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          $Name = "PhotoWaraq-$Version-waraq.$N-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'photocraft.exe') (Join-Path $Dir 'PhotoWaraq.exe')
+          Copy-Item (Join-Path $Bin 'photocraft-cli.exe') $Dir
+          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
+          # The build embeds the OFL fonts: ship each licence.
+          Get-ChildItem (Join-Path $env:CRAFT_FONTS_DIR 'fonts') -Directory | ForEach-Object {
+            $lic = Join-Path $_.FullName 'OFL.txt'
+            if (Test-Path $lic) { Copy-Item $lic (Join-Path $Dir "OFL-$($_.Name).txt") }
+          }
+          Copy-Item assets/fonts/plex-arabic/OFL.txt (Join-Path $Dir 'OFL-ibm-plex-sans-arabic.txt')
+          # portable.txt beside the exe switches on portable mode (PhotoCraftData\ next to it).
+          Copy-Item packaging/windows/portable.txt $Dir
+          $Zip = "dist\$Name.zip"
+          # Files at the root of the zip, as upstream (portable.txt must sit beside the exe).
+          Compress-Archive -Path (Join-Path $Dir '*') -DestinationPath $Zip
+          & (Join-Path $Dir 'photocraft-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'photocraft-cli --version failed' }
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "tag=$Tag" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+          "version=$Version" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 30
+
+  # Publishes only when the build AND the tests passed: a failing test never publishes.
+  release:
+    name: GitHub release
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SHA256: ${{ needs.build.outputs.sha }}
+          SIZE: ${{ needs.build.outputs.size }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          zip="dist/$NAME.zip"
+          echo "$SHA256  $zip" | sha256sum -c -
+          {
+            echo "PhotoWaraq portable build for Windows x64 (based on PhotoCraft $VERSION)."
+            echo
+            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Not code-signed."
+            echo
+            echo "PhotoWaraq is a modified version of PhotoCraft by storytold (https://github.com/storytold/photocraft), Apache-2.0/MIT."
+          } > notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PhotoWaraq $TAG" --notes-file notes.md

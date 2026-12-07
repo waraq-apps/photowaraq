@@ -1,5 +1,5 @@
 //! The versions of what the shell's slots, the docked panels and the document area show (#16118). The shell replays
-//! a slot, and PhotoCraft's views a panel body or the document area, while its version holds and no input reaches it:
+//! a slot, and PhotoWaraq's views a panel body or the document area, while its version holds and no input reaches it:
 //! the frame adds its last run again instead of running every control in it. The title and options bars are the shell's
 //! versioned slots ([`title_bar`], [`options_bar`]); the status bar ([`status_bar`]) is a `MemoView` at the bottom of
 //! the document area, or the shell's status slot in n-up layouts; each panel body and the document area is a `MemoView`

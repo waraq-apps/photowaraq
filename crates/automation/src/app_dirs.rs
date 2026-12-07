@@ -1,4 +1,4 @@
-//! Where PhotoCraft keeps its per-user data, resolved the same way by the desktop app and
+//! Where PhotoWaraq keeps its per-user data, resolved the same way by the desktop app and
 //! `photocraft-cli` (which finds the app's agent connection file there, see [`crate::agent_link`]).
 //!
 //! In order:

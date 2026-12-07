@@ -1,4 +1,4 @@
-//! PhotoCraft's frame floor (frame-design-v2 2.2, 2.3): an idle frame keys the same bytes whatever the size of the
+//! PhotoWaraq's frame floor (frame-design-v2 2.2, 2.3): an idle frame keys the same bytes whatever the size of the
 //! documents, presets and recent files, and builds no derived value; a status message runs the status region and its body view;
 //! the menu model is built only when a fact it shows changed, never for a tool option or a button release, and the
 //! held model always equals a fresh build.
