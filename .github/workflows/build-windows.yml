@@ -6,7 +6,7 @@ name: Build Windows (PhotoWaraq)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [waraq]
     paths-ignore: ["**.md"]
 
 concurrency:
