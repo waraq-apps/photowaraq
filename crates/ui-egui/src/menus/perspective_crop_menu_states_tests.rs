@@ -30,6 +30,8 @@ fn states(app: &mut PhotocraftApp) -> BTreeMap<String, bool> {
         .unwrap()
         .iter()
         .filter_map(|row| Some((row["id"].as_str()?.to_owned(), row["enabled"].as_bool()?)))
+        // Other tests in this process can register a plug-in filter between two snapshots.
+        .filter(|(id, _)| !id.starts_with("plugin."))
         .collect()
 }
 
