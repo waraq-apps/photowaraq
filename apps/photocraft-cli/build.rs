@@ -1,5 +1,5 @@
 //! Records the checkout's git commit for `--version` (`git_checkout.rs`, every target), and on
-//! Windows only embeds the app icon and version info (VERSIONINFO) into `photocraft-cli.exe`.
+//! Windows only embeds the app icon and version info (VERSIONINFO) into `photowaraq-cli.exe`.
 //!
 //! On every other target the Windows part does nothing, even when `PHOTOCRAFT_REQUIRE_WINRES` is set. A
 //! missing resource compiler is a warning, so a cross-compile from macOS or Linux still links,
@@ -38,16 +38,16 @@ fn main() -> std::io::Result<()> {
         .set("FileDescription", "PhotoWaraq command-line interface")
         .set("CompanyName", "Waraq")
         .set("LegalCopyright", "Waraq. Open-source licences: see LICENSE and NOTICE.")
-        .set("OriginalFilename", "photocraft-cli.exe")
-        .set("InternalName", "photocraft-cli");
+        .set("OriginalFilename", "photowaraq-cli.exe")
+        .set("InternalName", "photowaraq-cli");
     if let Err(err) = res.compile() {
         if std::env::var_os("PHOTOCRAFT_REQUIRE_WINRES").is_some() {
             return Err(std::io::Error::other(format!(
-                "embedding Windows resources into photocraft-cli.exe failed: {err}. \
+                "embedding Windows resources into photowaraq-cli.exe failed: {err}. \
                  Install the Windows SDK resource compiler (rc.exe) or mingw-w64 windres and rebuild."
             )));
         }
-        println!("cargo:warning=photocraft-cli.exe built without icon/version resources: {err}");
+        println!("cargo:warning=photowaraq-cli.exe built without icon/version resources: {err}");
     }
     Ok(())
 }

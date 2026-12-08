@@ -32,7 +32,7 @@ pub enum Backend {
     /// A running desktop app reached over the control protocol.
     Bridge(Arc<BridgeClient>),
     /// The desktop app found through its connection file before each call, or the closed-app
-    /// choice (plain `photocraft-cli mcp`, see [`crate::live`]).
+    /// choice (plain `photowaraq-cli mcp`, see [`crate::live`]).
     Live(Arc<Live>),
 }
 
@@ -640,7 +640,7 @@ impl PhotocraftMcp {
     }
 
     /// Serve the desktop app found through its connection file, or headless without consent
-    /// (plain `photocraft-cli mcp`).
+    /// (plain `photowaraq-cli mcp`).
     pub fn live(config: LiveConfig) -> Self {
         Self::with_backend(Backend::Live(Arc::new(Live::new(config))))
     }
@@ -717,7 +717,7 @@ impl PhotocraftMcp {
             format!(
                 "`{name}` drives the live GUI and needs bridge mode: start the app with \
                  `photocraft --control <port> --control-token-file <path>`, then run \
-                 `photocraft-cli mcp --bridge 127.0.0.1:<port> --control-token-file <path>`"
+                 `photowaraq-cli mcp --bridge 127.0.0.1:<port> --control-token-file <path>`"
             )
         };
         Ok(fail(message))

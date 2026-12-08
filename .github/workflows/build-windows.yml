@@ -164,7 +164,7 @@ jobs:
             $pe = [BitConverter]::ToInt32($bytes, 0x3C)
             return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
           }
-          foreach ($check in @(@('photocraft.exe', 2), @('photocraft-cli.exe', 3))) {
+          foreach ($check in @(@('photocraft.exe', 2), @('photowaraq-cli.exe', 3))) {
             $h = Get-PeHeader (Join-Path $Bin $check[0])
             if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
             if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
@@ -176,7 +176,7 @@ jobs:
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           Copy-Item (Join-Path $Bin 'photocraft.exe') (Join-Path $Dir 'PhotoWaraq.exe')
-          Copy-Item (Join-Path $Bin 'photocraft-cli.exe') $Dir
+          Copy-Item (Join-Path $Bin 'photowaraq-cli.exe') $Dir
           foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
           # The build embeds the OFL fonts: ship each licence.
           Get-ChildItem (Join-Path $env:CRAFT_FONTS_DIR 'fonts') -Directory | ForEach-Object {
@@ -189,8 +189,8 @@ jobs:
           $Zip = "dist\$Name.zip"
           # Files at the root of the zip, as upstream (portable.txt must sit beside the exe).
           Compress-Archive -Path (Join-Path $Dir '*') -DestinationPath $Zip
-          & (Join-Path $Dir 'photocraft-cli.exe') --version
-          if ($LASTEXITCODE -ne 0) { throw 'photocraft-cli --version failed' }
+          & (Join-Path $Dir 'photowaraq-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'photowaraq-cli --version failed' }
           $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
           $Size = (Get-Item $Zip).Length
           Get-ChildItem $Dir | Format-Table Name, Length

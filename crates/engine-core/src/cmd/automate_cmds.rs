@@ -4,7 +4,7 @@
 //!
 //! "Scripts" are PhotoWaraq action scripts: JSON (`[[id, params], …]`, `{"steps": …}` or a
 //! droplet) or a plain-text list with one `command.id {json params}` per line (`#` comments).
-//! Droplets are JSON files (`.pcdroplet`) holding an action plus batch options; `photocraft-cli
+//! Droplets are JSON files (`.pcdroplet`) holding an action plus batch options; `photowaraq-cli
 //! droplet <file> <inputs…>` runs one, and on Unix a `.command` shim makes it
 //! double-clickable / drop-target-able from the shell.
 //!
@@ -401,7 +401,7 @@ fn create_droplet(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let text = serde_json::to_string_pretty(&droplet).unwrap_or_default();
     write_file(&path, text.as_bytes())?;
-    // A none droplet writes no shim (#13711 review): its shim calls `photocraft-cli droplet`, and
+    // A none droplet writes no shim (#13711 review): its shim calls `photowaraq-cli droplet`, and
     // a headless run of a none droplet is always refused - a launcher built from it could only
     // ever print that refusal.
     let shim = dest_choice != Some("none") && p.get("shim").and_then(Value::as_bool).unwrap_or(cfg!(unix));
@@ -423,12 +423,12 @@ fn write_shim(droplet: &str) -> Result<String> {
 # PhotoWaraq droplet: runs the action on the files given (or dropped).
 if [ -n "${{PHOTOCRAFT_CLI:-}}" ]; then
   cli="$PHOTOCRAFT_CLI"
-elif [ -x /Applications/PhotoWaraq.app/Contents/MacOS/photocraft-cli ]; then
-  cli=/Applications/PhotoWaraq.app/Contents/MacOS/photocraft-cli
-elif [ -x "$HOME/Applications/PhotoWaraq.app/Contents/MacOS/photocraft-cli" ]; then
-  cli="$HOME/Applications/PhotoWaraq.app/Contents/MacOS/photocraft-cli"
+elif [ -x /Applications/PhotoWaraq.app/Contents/MacOS/photowaraq-cli ]; then
+  cli=/Applications/PhotoWaraq.app/Contents/MacOS/photowaraq-cli
+elif [ -x "$HOME/Applications/PhotoWaraq.app/Contents/MacOS/photowaraq-cli" ]; then
+  cli="$HOME/Applications/PhotoWaraq.app/Contents/MacOS/photowaraq-cli"
 else
-  cli=photocraft-cli
+  cli=photowaraq-cli
 fi
 exec "$cli" droplet {quoted_abs} "$@"
 "#
@@ -548,7 +548,7 @@ fn run_droplet(s: &mut Session, p: &Value) -> Result<Value> {
 /// document of this session, the action's steps play on it, and nothing is written - the tab stays
 /// open and changed, its last History state the action's step. Only the running app can keep those
 /// tabs: the desktop and web shells attach a preset store to their session once it loads
-/// (`crate::preset_store`), the headless sessions (`photocraft-cli droplet`, MCP, tests) never do,
+/// (`crate::preset_store`), the headless sessions (`photowaraq-cli droplet`, MCP, tests) never do,
 /// and there the run is refused with an error naming the app instead of opening documents nobody
 /// will see. (The shells attach the store a few frames into startup; a droplet drop or a menu run
 /// is a user action after that, and an early refusal says so rather than guessing.)
@@ -823,7 +823,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "file.automate.createDroplet",
             "Create Droplet…",
             &["File", "Automate"],
-            r##"{"path":str (.pcdroplet),"steps":[[id,params]…]?,"action":name|index|[steps]? (used only when steps is absent; named actions exclude disabled steps),"set":str? (with a named action: that set's action of the name),"name":str?,"destination":"none|folder|saveAndClose"? (#13711, stored with the droplet; an omitted destination stores no key and the droplet runs as folder, as before),"output":folder? (stored only with a folder destination),"format":"same|png|jpg|…"?,"quality":0..12?,"overrideOpen":bool?,"includeSubfolders":bool?,"suppressOpenOptions":bool?,"suppressWarnings":bool? (the Play options, saved in the droplet and used by each run),"overrideSaveAs":bool? (the form's Override Action "Save As" Commands tick, stored; a run does not act on it yet),"shim":bool=true on Unix (writes <name>.command calling `photocraft-cli droplet`; a none droplet gets no shim - its headless run is refused)} → {path, shim} (the actions its Play Action and Conditional steps call are saved in the droplet)"##,
+            r##"{"path":str (.pcdroplet),"steps":[[id,params]…]?,"action":name|index|[steps]? (used only when steps is absent; named actions exclude disabled steps),"set":str? (with a named action: that set's action of the name),"name":str?,"destination":"none|folder|saveAndClose"? (#13711, stored with the droplet; an omitted destination stores no key and the droplet runs as folder, as before),"output":folder? (stored only with a folder destination),"format":"same|png|jpg|…"?,"quality":0..12?,"overrideOpen":bool?,"includeSubfolders":bool?,"suppressOpenOptions":bool?,"suppressWarnings":bool? (the Play options, saved in the droplet and used by each run),"overrideSaveAs":bool? (the form's Override Action "Save As" Commands tick, stored; a run does not act on it yet),"shim":bool=true on Unix (writes <name>.command calling `photowaraq-cli droplet`; a none droplet gets no shim - its headless run is refused)} → {path, shim} (the actions its Play Action and Conditional steps call are saved in the droplet)"##,
             native,
             create_droplet
         ),

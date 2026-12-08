@@ -22,7 +22,7 @@ name = "photocraft_cli"
 path = "src/lib.rs"
 
 [[bin]]
-name = "photocraft-cli"
+name = "photowaraq-cli"
 path = "src/main.rs"
 
 [[example]]
