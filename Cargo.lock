@@ -1332,1338 +1332,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-automation",
- "craft-behavior",
- "craft-browse",
- "craft-cms",
- "craft-color-ui",
- "craft-control",
- "craft-dialogs",
- "craft-draw",
- "craft-font-catalog",
- "craft-font-manager",
- "craft-host",
- "craft-i18n",
- "craft-imaging",
- "craft-keymap",
- "craft-layers",
- "craft-menu",
- "craft-pages",
- "craft-palette",
- "craft-platform",
- "craft-print",
- "craft-quit",
- "craft-review",
- "craft-settings",
- "craft-table",
- "craft-text",
- "craft-theme",
- "craft-theme-editor",
- "craft-theme-store",
- "craft-timeline",
- "craft-tracked",
- "craft-ui",
- "craft-update",
- "craft-webp",
- "craft-window",
- "egui",
- "toml",
-]
-
-[[package]]
-name = "craft-affinity"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "crc32fast",
- "flate2",
- "image",
- "ruzstd",
-]
-
-[[package]]
-name = "craft-ai-agents"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-ai-integrations?rev=d94a3593adcff504eaaad9e5aee4c84fd2f07a72#d94a3593adcff504eaaad9e5aee4c84fd2f07a72"
-dependencies = [
- "dirs",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-appkit"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
-]
-
-[[package]]
-name = "craft-atomic"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "rustix 1.1.6",
-]
-
-[[package]]
-name = "craft-automation"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "base64 0.23.1",
- "craft-behavior",
- "craft-control",
- "craft-host",
- "craft-keymap",
- "craft-platform",
- "craft-theme",
- "craft-ui",
- "egui",
- "getrandom 0.3.4",
- "hmac",
- "log",
- "png 0.17.16",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "craft-behavior"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "accesskit",
- "bitflags 2.13.2",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-theme",
- "craft-tracked",
- "craft-ui-macros",
- "emath",
- "kurbo 0.13.1",
- "serde",
- "smallvec",
-]
-
-[[package]]
-name = "craft-browse"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-docpath",
- "craft-host",
- "craft-i18n",
- "craft-platform",
- "craft-settings",
- "craft-theme",
- "craft-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
-]
-
-[[package]]
-name = "craft-cloud-ui"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "egui",
-]
-
-[[package]]
-name = "craft-cms"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "md-5",
- "rayon",
-]
-
-[[package]]
-name = "craft-codepage"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-
-[[package]]
-name = "craft-color"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "craft-color-transform"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-cms",
- "craft-color",
- "serde",
-]
-
-[[package]]
-name = "craft-color-ui"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-cms",
- "craft-drawingml",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-platform",
- "craft-settings",
- "craft-theme",
- "craft-ui",
- "craft-window",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-control"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-ai-agents",
- "craft-atomic",
- "craft-control-protocol",
- "craft-flags",
- "craft-platform",
- "dirs",
- "log",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-control-protocol"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "getrandom 0.3.4",
- "serde_json",
- "subtle",
-]
-
-[[package]]
-name = "craft-crop-geom"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "craft-crs"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-metadata",
- "craft-xml",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-crw"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-dds"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "rayon",
-]
-
-[[package]]
-name = "craft-develop"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-color",
- "craft-color-transform",
- "craft-crop-geom",
- "craft-develop-model",
- "craft-raw",
- "rayon",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-develop-model"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-crop-geom",
- "craft-metadata",
- "miniz_oxide 0.9.1",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-dialogs"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "block2 0.6.2",
- "craft-appkit",
- "craft-atomic",
- "craft-behavior",
- "craft-browse",
- "craft-host",
- "craft-i18n",
- "craft-platform",
- "craft-ui",
- "egui",
- "futures-lite",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "raw-window-handle",
- "rfd",
- "serde_json",
- "zbus",
-]
-
-[[package]]
-name = "craft-docpath"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "craft-draw"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-color-ui",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-settings",
- "craft-theme",
- "craft-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-drawingml"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "chrono",
- "craft-xml",
- "kurbo 0.13.1",
- "log",
- "serde",
-]
-
-[[package]]
-name = "craft-eps"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-
-[[package]]
-name = "craft-file-formats"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-eps",
- "craft-idml",
- "craft-image-codecs",
- "craft-kra",
- "craft-ora",
- "craft-pcraft-bundle",
- "craft-raw",
- "craft-svg",
- "craft-zip",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-flags"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-atomic",
- "dirs",
- "toml_edit",
-]
-
-[[package]]
-name = "craft-font-catalog"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-font-os-windows",
- "fontique",
- "harfrust 0.13.3",
- "kurbo 0.13.1",
- "skrifa 0.47.0",
- "thiserror 2.0.21",
- "unicode-bidi",
- "unicode-segmentation",
- "windows-registry",
-]
-
-[[package]]
-name = "craft-font-manager"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-font-catalog",
- "craft-font-store",
- "craft-fonts-build",
- "craft-host",
- "craft-i18n",
- "craft-theme",
- "craft-ui",
- "egui",
- "epaint_default_fonts",
- "log",
- "serde",
- "skrifa 0.47.0",
-]
-
-[[package]]
-name = "craft-font-os-windows"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "windows 0.62.2",
- "windows-registry",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "craft-font-store"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "cap-primitives",
- "craft-atomic",
- "craft-font-catalog",
- "craft-font-os-windows",
- "flate2",
- "log",
- "ruzstd",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "skrifa 0.47.0",
- "tar",
- "thiserror 2.0.21",
- "toml",
- "ureq",
- "wuff",
-]
-
-[[package]]
-name = "craft-fonts-build"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-
-[[package]]
-name = "craft-geom"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "kurbo 0.13.1",
- "serde",
-]
-
-[[package]]
-name = "craft-heif"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "heic-rs",
- "rayon",
-]
-
-[[package]]
-name = "craft-host"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "bitflags 2.13.2",
- "craft-i18n",
- "egui",
- "serde",
- "toml",
- "web-time",
-]
-
-[[package]]
-name = "craft-i18n"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "brotli 9.1.3",
- "brotli-decompressor 6.3.2",
- "chrono",
- "fixed_decimal",
- "icu_calendar",
- "icu_collator",
- "icu_datetime",
- "icu_decimal",
- "icu_locale_core",
- "icu_locale_fallback",
- "icu_normalizer",
- "icu_plurals",
- "icu_properties",
- "icu_provider",
- "icu_provider_adapters",
- "icu_provider_blob",
- "icu_time",
- "log",
- "objc2-foundation 0.3.2",
- "sys-locale",
- "unicode-bidi",
- "windows-registry",
- "writeable",
-]
-
-[[package]]
-name = "craft-idml"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-xml",
- "craft-zip",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-image-codecs"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-dds",
- "craft-heif",
- "craft-jpeg",
- "craft-metadata",
- "craft-tiff",
- "crc32fast",
- "exr",
- "flate2",
- "half",
- "hayro-jpeg2000",
- "image",
- "image-webp",
- "jpeg-encoder",
- "png 0.18.1",
- "rayon",
- "serde_json",
- "thiserror 2.0.21",
- "tiff",
- "zune-core",
- "zune-jpeg",
- "zune-jpegxl",
-]
-
-[[package]]
-name = "craft-imaging"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-color-ui",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-theme",
- "craft-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-ipp"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-
-[[package]]
-name = "craft-jpeg"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-keymap"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-host",
- "craft-i18n",
- "craft-tracked",
- "craft-ui-macros",
- "craft-xml",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-kra"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-xml",
- "craft-zip",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-layers"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-i18n",
- "craft-keymap",
- "craft-theme",
- "craft-ui",
- "egui",
- "serde",
-]
-
-[[package]]
-name = "craft-menu"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-quit",
- "craft-theme",
- "craft-ui",
- "craft-window",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-metadata"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "brotli-decompressor 6.3.2",
- "chrono",
- "craft-tiff",
- "quick-xml 0.41.0",
- "serde",
-]
-
-[[package]]
-name = "craft-nightly"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "uds_windows",
- "winsafe",
-]
-
-[[package]]
-name = "craft-ora"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-xml",
- "craft-zip",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-pages"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-keymap",
- "craft-text",
- "craft-theme",
- "craft-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-palette"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-
-[[package]]
-name = "craft-pathops"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-geom",
- "kurbo 0.13.1",
- "linesweeper",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-pcraft-bundle"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "blake3",
- "craft-atomic",
- "craft-pcraft-format",
- "craft-zip",
- "ruzstd",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-pcraft-format"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "flate2",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-pdf"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "bytemuck",
- "flate2",
- "hayro",
- "hayro-interpret",
- "hayro-syntax",
- "roxmltree 0.21.2",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-pdn"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "flate2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-platform"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "async-channel",
- "async-io",
- "async-process",
- "craft-appkit",
- "craft-atomic",
- "craft-docpath",
- "craft-host",
- "craft-i18n",
- "craft-theme",
- "futures-lite",
- "js-sys",
- "log",
- "notify",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "rfd",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
- "windows 0.62.2",
- "x11rb",
- "xcap",
- "zbus",
-]
-
-[[package]]
-name = "craft-plist"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-print"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-host",
- "craft-theme",
- "craft-ui",
- "craft-winprint-gdi",
- "egui",
- "js-sys",
- "log",
- "miniz_oxide 0.9.1",
- "roxmltree 0.21.2",
- "serde",
- "serde_json",
- "tempfile",
- "wasm-bindgen",
- "web-sys",
- "winprint",
- "winsafe",
-]
-
-[[package]]
-name = "craft-psd"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "encoding_rs",
- "flate2",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-quit"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "dispatch2",
- "egui",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "craft-raw"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "chrono",
- "craft-crw",
- "craft-metadata",
- "craft-tiff",
- "jxl-oxide",
- "miniz_oxide 0.9.1",
- "rayon",
- "serde",
- "thiserror 2.0.21",
- "zune-core",
- "zune-jpeg",
-]
-
-[[package]]
-name = "craft-review"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "base64 0.23.1",
- "craft-behavior",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-pages",
- "craft-theme",
- "craft-ui",
- "egui",
- "image",
- "kurbo 0.13.1",
- "serde",
-]
-
-[[package]]
-name = "craft-settings"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-atomic",
- "craft-host",
- "dirs",
- "log",
- "serde",
- "serde_json",
- "toml",
- "toml_edit",
- "web-sys",
- "web-time",
-]
-
-[[package]]
-name = "craft-svg"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-geom",
- "craft-image-codecs",
- "craft-pathops",
- "craft-xml",
- "data-url",
- "flate2",
- "gif",
- "image-webp",
- "kurbo 0.13.1",
- "quick-xml 0.41.0",
- "resvg 0.48.1",
- "roxmltree 0.21.2",
- "thiserror 2.0.21",
- "usvg 0.48.1",
-]
-
-[[package]]
-name = "craft-table"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-keymap",
- "craft-theme",
- "craft-ui",
- "egui",
-]
-
-[[package]]
-name = "craft-testkit"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "process-wrap",
- "rustix 1.1.6",
- "tempfile",
- "toml",
-]
-
-[[package]]
-name = "craft-text"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-font-manager",
- "craft-host",
- "craft-keymap",
- "craft-theme",
- "craft-ui",
- "egui",
- "hypher",
- "miniz_oxide 0.8.9",
- "serde",
- "serde_json",
- "unicode-bidi",
- "unicode-bidi-mirroring",
- "unicode-general-category",
- "unicode-linebreak",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "craft-theme"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "bitflags 2.13.2",
- "craft-tracked",
- "craft-ui-macros",
- "ecolor",
- "log",
- "serde",
- "serde_json",
- "smallvec",
-]
-
-[[package]]
-name = "craft-theme-editor"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-theme",
- "craft-ui",
- "egui",
-]
-
-[[package]]
-name = "craft-theme-store"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-atomic",
- "craft-behavior",
- "craft-theme",
- "craft-ui",
- "dirs",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-tiff"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
- "tiff",
-]
-
-[[package]]
-name = "craft-time"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-timeline"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-keymap",
- "craft-theme",
- "craft-time",
- "craft-ui",
- "egui",
- "serde",
- "web-time",
-]
-
-[[package]]
-name = "craft-tracked"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "craft-ui"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-cloud-ui",
- "craft-ui-canvas",
- "craft-ui-contract",
- "craft-ui-panels",
- "craft-ui-patterns",
- "craft-ui-shell",
- "craft-ui-widgets",
-]
-
-[[package]]
-name = "craft-ui-canvas"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-font-catalog",
- "craft-i18n",
- "craft-keymap",
- "craft-theme",
- "craft-ui-macros",
- "craft-ui-panels",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-ui-contract"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "accesskit",
- "craft-behavior",
- "craft-codepage",
- "craft-font-catalog",
- "craft-fonts-build",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-platform",
- "craft-quit",
- "craft-settings",
- "craft-svg",
- "craft-testkit",
- "craft-theme",
- "craft-tracked",
- "craft-ui-macros",
- "craft-window",
- "egui",
- "egui_kittest",
- "epaint_default_fonts",
- "flate2",
- "image",
- "inventory",
- "libtest-mimic",
- "log",
- "scoped-tls",
- "serde",
- "serde_json",
- "siphasher",
- "skrifa 0.44.0",
- "smallvec",
- "toml",
- "typeid",
- "wasm-bindgen-futures",
- "web-time",
-]
-
-[[package]]
-name = "craft-ui-macros"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "proc-macro-crate",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "craft-ui-panels"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-quit",
- "craft-theme",
- "craft-ui-macros",
- "craft-ui-widgets",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-ui-patterns"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-pdf",
- "craft-theme",
- "craft-ui-macros",
- "craft-ui-panels",
- "egui",
- "serde",
- "serde_json",
- "toml",
- "toml_edit",
- "zeroize",
-]
-
-[[package]]
-name = "craft-ui-shell"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-host",
- "craft-i18n",
- "craft-platform",
- "craft-svg",
- "craft-theme",
- "craft-ui-macros",
- "craft-ui-panels",
- "craft-window",
- "egui",
- "raw-window-handle",
- "serde",
- "web-time",
-]
-
-[[package]]
-name = "craft-ui-widgets"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-behavior",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-svg",
- "craft-theme",
- "craft-ui-contract",
- "craft-ui-macros",
- "egui",
- "log",
- "serde",
- "smallvec",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "craft-update"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "craft-host",
- "craft-theme",
- "craft-ui",
- "dunce",
- "ed25519-dalek",
- "egui",
- "flate2",
- "image",
- "log",
- "plist",
- "rustix 1.1.6",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tar",
- "tempfile",
- "toml",
- "ureq",
- "verifysign",
- "winreg",
- "winsafe",
- "zip",
-]
-
-[[package]]
-name = "craft-webp"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-win32"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "windows-sys 0.61.2",
- "winsafe",
-]
-
-[[package]]
-name = "craft-window"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "craft-appkit",
- "craft-atomic",
- "craft-behavior",
- "craft-host",
- "craft-settings",
- "craft-win32",
- "egui",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "raw-window-handle",
- "serde",
- "serde_json",
- "wayland-client",
- "winsafe",
- "x11rb",
-]
-
-[[package]]
-name = "craft-winprint-gdi"
-version = "0.1.0"
-source = "git+https://github.com/storytold/winprint.rs?rev=64e7afd4d1483512385012c340ecaaaf0f3beb7f#64e7afd4d1483512385012c340ecaaaf0f3beb7f"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "craft-xcf"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "flate2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-xml"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "quick-xml 0.41.0",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "craft-zip"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
-dependencies = [
- "flate2",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
 name = "crc32fast"
 version = "1.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4122,7 +2790,7 @@ dependencies = [
 [[package]]
 name = "hayro"
 version = "0.7.1"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 dependencies = [
  "bytemuck",
  "hayro-interpret",
@@ -4152,7 +2820,7 @@ dependencies = [
 [[package]]
 name = "hayro-interpret"
 version = "0.7.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 dependencies = [
  "bitflags 2.13.2",
  "hayro-cmap",
@@ -4170,7 +2838,7 @@ dependencies = [
 [[package]]
 name = "hayro-jbig2"
 version = "0.3.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 dependencies = [
  "fearless_simd",
  "hayro-ccitt",
@@ -4194,7 +2862,7 @@ checksum = "bc2d80da85f31c3fdc0366431f44cfd645a9da1e242ed1f4a61f213d9765660f"
 [[package]]
 name = "hayro-syntax"
 version = "0.7.2"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 dependencies = [
  "flate2",
  "hayro-ccitt",
@@ -5258,7 +3926,7 @@ checksum = "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4"
 [[package]]
 name = "linesweeper"
 version = "0.5.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 dependencies = [
  "arrayvec",
  "kurbo 0.13.1",
@@ -6503,8 +5171,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "photocraft"
-version = "0.24.4"
+name = "photowaraq"
+version = "0.24.5"
 dependencies = [
  "arboard",
  "async-io",
@@ -6514,13 +5182,6 @@ dependencies = [
  "chrono",
  "clap",
  "core-graphics2",
- "craft",
- "craft-cms",
- "craft-image-codecs",
- "craft-nightly",
- "craft-svg",
- "craft-update",
- "craft-xml",
  "eframe",
  "egui",
  "egui_kittest",
@@ -6532,17 +5193,17 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "open",
- "photocraft-automation",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-engine",
- "photocraft-format",
- "photocraft-geom",
- "photocraft-io",
- "photocraft-raster",
- "photocraft-tablet",
- "photocraft-ui-egui",
+ "photowaraq-automation",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-engine",
+ "photowaraq-format",
+ "photowaraq-geom",
+ "photowaraq-io",
+ "photowaraq-raster",
+ "photowaraq-tablet",
+ "photowaraq-ui-egui",
  "plist",
  "rfd",
  "ron",
@@ -6551,6 +5212,13 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "waraq",
+ "waraq-cms",
+ "waraq-image-codecs",
+ "waraq-nightly",
+ "waraq-svg",
+ "waraq-update",
+ "waraq-xml",
  "winit",
  "winresource",
  "winsafe",
@@ -6561,47 +5229,43 @@ dependencies = [
 ]
 
 [[package]]
-name = "photocraft-algo"
-version = "0.24.4"
+name = "photowaraq-algo"
+version = "0.24.5"
 dependencies = [
- "craft",
- "craft-develop",
- "craft-develop-model",
- "craft-metadata",
- "craft-xml",
  "criterion",
- "photocraft-color",
- "photocraft-geom",
- "photocraft-raster",
- "photocraft-testkit",
+ "photowaraq-color",
+ "photowaraq-geom",
+ "photowaraq-raster",
+ "photowaraq-testkit",
  "rayon",
  "rustfft",
  "serde",
  "serde_json",
+ "waraq",
+ "waraq-develop",
+ "waraq-develop-model",
+ "waraq-metadata",
+ "waraq-xml",
 ]
 
 [[package]]
-name = "photocraft-automation"
-version = "0.24.4"
+name = "photowaraq-automation"
+version = "0.24.5"
 dependencies = [
  "base64 0.23.1",
  "cap-std",
  "clap",
- "craft",
- "craft-file-formats",
- "craft-image-codecs",
- "craft-psd",
  "getrandom 0.3.4",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-engine",
- "photocraft-format",
- "photocraft-geom",
- "photocraft-gpu",
- "photocraft-io",
- "photocraft-raster",
- "photocraft-raw",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-engine",
+ "photowaraq-format",
+ "photowaraq-geom",
+ "photowaraq-gpu",
+ "photowaraq-io",
+ "photowaraq-raster",
+ "photowaraq-raw",
  "pollster 1.0.1",
  "rmcp",
  "rustix 1.1.6",
@@ -6610,144 +5274,136 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+ "waraq",
+ "waraq-file-formats",
+ "waraq-image-codecs",
+ "waraq-psd",
  "wgpu",
 ]
 
 [[package]]
-name = "photocraft-cli"
-version = "0.24.4"
+name = "photowaraq-cli"
+version = "0.24.5"
 dependencies = [
  "clap",
  "clap_complete",
  "clap_mangen",
- "craft",
- "craft-cms",
- "craft-image-codecs",
- "craft-psd",
- "photocraft-automation",
- "photocraft-doc",
- "photocraft-engine",
- "photocraft-format",
- "photocraft-io",
- "photocraft-raster",
- "photocraft-raw",
+ "photowaraq-automation",
+ "photowaraq-doc",
+ "photowaraq-engine",
+ "photowaraq-format",
+ "photowaraq-io",
+ "photowaraq-raster",
+ "photowaraq-raw",
  "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "waraq",
+ "waraq-cms",
+ "waraq-image-codecs",
+ "waraq-psd",
  "winresource",
  "xtask",
 ]
 
 [[package]]
-name = "photocraft-color"
-version = "0.24.4"
+name = "photowaraq-color"
+version = "0.24.5"
 dependencies = [
- "craft-cms",
- "craft-tracked",
- "craft-ui-macros",
  "serde",
+ "waraq-cms",
+ "waraq-tracked",
+ "waraq-ui-macros",
 ]
 
 [[package]]
-name = "photocraft-compose"
-version = "0.24.4"
+name = "photowaraq-compose"
+version = "0.24.5"
 dependencies = [
- "craft-cms",
  "criterion",
- "photocraft-color",
- "photocraft-doc",
- "photocraft-geom",
- "photocraft-paint",
- "photocraft-raster",
- "photocraft-vector",
+ "photowaraq-color",
+ "photowaraq-doc",
+ "photowaraq-geom",
+ "photowaraq-paint",
+ "photowaraq-raster",
+ "photowaraq-vector",
  "proptest",
  "rayon",
+ "waraq-cms",
 ]
 
 [[package]]
-name = "photocraft-doc"
-version = "0.24.4"
+name = "photowaraq-doc"
+version = "0.24.5"
 dependencies = [
- "craft-tracked",
- "craft-ui-macros",
- "photocraft-color",
- "photocraft-geom",
- "photocraft-raster",
+ "photowaraq-color",
+ "photowaraq-geom",
+ "photowaraq-raster",
  "serde",
  "serde_json",
+ "waraq-tracked",
+ "waraq-ui-macros",
 ]
 
 [[package]]
-name = "photocraft-engine"
-version = "0.24.4"
+name = "photowaraq-engine"
+version = "0.24.5"
 dependencies = [
  "blake3",
- "craft-affinity",
- "craft-cms",
- "craft-develop-model",
- "craft-image-codecs",
- "craft-psd",
  "exr",
  "flate2",
- "photocraft-algo",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-engine-core",
- "photocraft-engine-paint",
- "photocraft-engine-vector",
- "photocraft-format",
- "photocraft-geom",
- "photocraft-io",
- "photocraft-paint",
- "photocraft-raster",
- "photocraft-testkit",
- "photocraft-text",
- "photocraft-vector",
+ "photowaraq-algo",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-engine-core",
+ "photowaraq-engine-paint",
+ "photowaraq-engine-vector",
+ "photowaraq-format",
+ "photowaraq-geom",
+ "photowaraq-io",
+ "photowaraq-paint",
+ "photowaraq-raster",
+ "photowaraq-testkit",
+ "photowaraq-text",
+ "photowaraq-vector",
  "rayon",
  "serde_json",
  "tempfile",
+ "waraq-affinity",
+ "waraq-cms",
+ "waraq-develop-model",
+ "waraq-image-codecs",
+ "waraq-psd",
 ]
 
 [[package]]
-name = "photocraft-engine-core"
-version = "0.24.4"
+name = "photowaraq-engine-core"
+version = "0.24.5"
 dependencies = [
  "base64 0.22.1",
  "blake3",
  "chrono",
- "craft",
- "craft-affinity",
- "craft-cms",
- "craft-develop-model",
- "craft-file-formats",
- "craft-image-codecs",
- "craft-pcraft-format",
- "craft-print",
- "craft-psd",
- "craft-tracked",
- "craft-ui-macros",
- "craft-xml",
  "exr",
  "flate2",
- "photocraft-algo",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-format",
- "photocraft-geom",
- "photocraft-io",
- "photocraft-ipp",
- "photocraft-ops",
- "photocraft-paint",
- "photocraft-plugins",
- "photocraft-raster",
- "photocraft-raw",
- "photocraft-testkit",
- "photocraft-text",
- "photocraft-vector",
+ "photowaraq-algo",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-format",
+ "photowaraq-geom",
+ "photowaraq-io",
+ "photowaraq-ipp",
+ "photowaraq-ops",
+ "photowaraq-paint",
+ "photowaraq-plugins",
+ "photowaraq-raster",
+ "photowaraq-raw",
+ "photowaraq-testkit",
+ "photowaraq-text",
+ "photowaraq-vector",
  "png 0.18.1",
  "rayon",
  "same-file",
@@ -6756,211 +5412,223 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "waraq",
+ "waraq-affinity",
+ "waraq-cms",
+ "waraq-develop-model",
+ "waraq-file-formats",
+ "waraq-image-codecs",
+ "waraq-print",
+ "waraq-psd",
+ "waraq-pwaraq-format",
+ "waraq-tracked",
+ "waraq-ui-macros",
+ "waraq-xml",
  "wat",
  "web-time",
  "winsafe",
 ]
 
 [[package]]
-name = "photocraft-engine-paint"
-version = "0.24.4"
+name = "photowaraq-engine-paint"
+version = "0.24.5"
 dependencies = [
- "craft-cms",
- "photocraft-algo",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-engine-core",
- "photocraft-geom",
- "photocraft-io",
- "photocraft-paint",
- "photocraft-raster",
+ "photowaraq-algo",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-engine-core",
+ "photowaraq-geom",
+ "photowaraq-io",
+ "photowaraq-paint",
+ "photowaraq-raster",
  "rayon",
  "serde",
  "serde_json",
+ "waraq-cms",
 ]
 
 [[package]]
-name = "photocraft-engine-vector"
-version = "0.24.4"
+name = "photowaraq-engine-vector"
+version = "0.24.5"
 dependencies = [
  "base64 0.22.1",
  "blake3",
  "chrono",
- "craft-cms",
- "craft-image-codecs",
- "craft-xml",
  "flate2",
- "photocraft-algo",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-engine-core",
- "photocraft-format",
- "photocraft-geom",
- "photocraft-io",
- "photocraft-paint",
- "photocraft-raster",
- "photocraft-testkit",
- "photocraft-text",
- "photocraft-vector",
+ "photowaraq-algo",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-engine-core",
+ "photowaraq-format",
+ "photowaraq-geom",
+ "photowaraq-io",
+ "photowaraq-paint",
+ "photowaraq-raster",
+ "photowaraq-testkit",
+ "photowaraq-text",
+ "photowaraq-vector",
  "rayon",
  "serde",
  "serde_json",
+ "waraq-cms",
+ "waraq-image-codecs",
+ "waraq-xml",
 ]
 
 [[package]]
-name = "photocraft-format"
-version = "0.24.4"
+name = "photowaraq-format"
+version = "0.24.5"
 dependencies = [
  "blake3",
- "craft-image-codecs",
- "craft-pcraft-bundle",
- "craft-pcraft-format",
- "craft-zip",
  "crc32fast",
  "exacl",
  "flate2",
  "libc",
- "photocraft-color",
- "photocraft-doc",
- "photocraft-geom",
- "photocraft-raster",
+ "photowaraq-color",
+ "photowaraq-doc",
+ "photowaraq-geom",
+ "photowaraq-raster",
  "proptest",
  "rustix 1.1.6",
  "ruzstd",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "waraq-image-codecs",
+ "waraq-pwaraq-bundle",
+ "waraq-pwaraq-format",
+ "waraq-zip",
  "winsafe",
 ]
 
 [[package]]
-name = "photocraft-geom"
-version = "0.24.4"
+name = "photowaraq-geom"
+version = "0.24.5"
 dependencies = [
- "craft-tracked",
- "craft-ui-macros",
  "serde",
+ "waraq-tracked",
+ "waraq-ui-macros",
 ]
 
 [[package]]
-name = "photocraft-gpu"
-version = "0.24.4"
+name = "photowaraq-gpu"
+version = "0.24.5"
 dependencies = [
  "bytemuck",
- "craft-cms",
  "half",
  "log",
- "photocraft-algo",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-geom",
- "photocraft-raster",
- "photocraft-vector",
+ "photowaraq-algo",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-geom",
+ "photowaraq-raster",
+ "photowaraq-vector",
  "pollster 1.0.1",
  "rayon",
  "thiserror 2.0.21",
+ "waraq-cms",
  "wgpu",
 ]
 
 [[package]]
-name = "photocraft-io"
-version = "0.24.4"
+name = "photowaraq-io"
+version = "0.24.5"
 dependencies = [
  "blake3",
- "craft",
- "craft-affinity",
- "craft-cms",
- "craft-crs",
- "craft-docpath",
- "craft-file-formats",
- "craft-image-codecs",
- "craft-kra",
- "craft-ora",
- "craft-pdf",
- "craft-pdn",
- "craft-psd",
- "craft-svg",
- "craft-tiff",
- "craft-xcf",
- "craft-xml",
  "crc32fast",
  "encoding_rs",
  "flate2",
  "kurbo 0.13.1",
  "lopdf",
  "miniz_oxide 0.9.1",
- "photocraft-algo",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-format",
- "photocraft-geom",
- "photocraft-paint",
- "photocraft-raster",
- "photocraft-raw",
- "photocraft-testkit",
- "photocraft-text",
- "photocraft-vector",
+ "photowaraq-algo",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-format",
+ "photowaraq-geom",
+ "photowaraq-paint",
+ "photowaraq-raster",
+ "photowaraq-raw",
+ "photowaraq-testkit",
+ "photowaraq-text",
+ "photowaraq-vector",
  "png 0.18.1",
  "proptest",
  "serde_json",
  "thiserror 2.0.21",
  "ttf-parser",
+ "waraq",
+ "waraq-affinity",
+ "waraq-cms",
+ "waraq-crs",
+ "waraq-docpath",
+ "waraq-file-formats",
+ "waraq-image-codecs",
+ "waraq-kra",
+ "waraq-ora",
+ "waraq-pdf",
+ "waraq-pdn",
+ "waraq-psd",
+ "waraq-svg",
+ "waraq-tiff",
+ "waraq-xcf",
+ "waraq-xml",
  "zune-core",
  "zune-jpegxl",
 ]
 
 [[package]]
-name = "photocraft-ipp"
-version = "0.24.4"
+name = "photowaraq-ipp"
+version = "0.24.5"
 dependencies = [
- "craft-ipp",
+ "waraq-ipp",
 ]
 
 [[package]]
-name = "photocraft-oil-round-proof"
-version = "0.24.4"
+name = "photowaraq-oil-round-proof"
+version = "0.24.5"
 dependencies = [
- "photocraft-algo",
+ "photowaraq-algo",
  "rayon",
 ]
 
 [[package]]
-name = "photocraft-ops"
-version = "0.24.4"
+name = "photowaraq-ops"
+version = "0.24.5"
 dependencies = [
- "craft-tracked",
- "craft-ui-macros",
- "photocraft-doc",
+ "photowaraq-doc",
+ "waraq-tracked",
+ "waraq-ui-macros",
 ]
 
 [[package]]
-name = "photocraft-paint"
-version = "0.24.4"
+name = "photowaraq-paint"
+version = "0.24.5"
 dependencies = [
  "base64 0.23.1",
- "craft-cms",
- "craft-tracked",
- "craft-ui-macros",
- "photocraft-color",
- "photocraft-geom",
- "photocraft-raster",
+ "photowaraq-color",
+ "photowaraq-geom",
+ "photowaraq-raster",
  "rayon",
  "rustc-hash 2.1.3",
  "serde",
  "serde_json",
+ "waraq-cms",
+ "waraq-tracked",
+ "waraq-ui-macros",
 ]
 
 [[package]]
-name = "photocraft-plugins"
-version = "0.24.4"
+name = "photowaraq-plugins"
+version = "0.24.5"
 dependencies = [
- "photocraft-color",
- "photocraft-geom",
- "photocraft-raster",
+ "photowaraq-color",
+ "photowaraq-geom",
+ "photowaraq-raster",
  "rayon",
  "rustix 1.1.6",
  "serde",
@@ -6971,41 +5639,41 @@ dependencies = [
 ]
 
 [[package]]
-name = "photocraft-raster"
-version = "0.24.4"
+name = "photowaraq-raster"
+version = "0.24.5"
 dependencies = [
- "craft-tracked",
- "craft-ui-macros",
  "crc32fast",
  "lz4_flex",
- "photocraft-color",
- "photocraft-geom",
+ "photowaraq-color",
+ "photowaraq-geom",
  "proptest",
  "rayon",
  "rustix 1.1.6",
  "serde",
  "sysinfo",
+ "waraq-tracked",
+ "waraq-ui-macros",
  "winsafe",
 ]
 
 [[package]]
-name = "photocraft-raw"
-version = "0.24.4"
+name = "photowaraq-raw"
+version = "0.24.5"
 dependencies = [
- "craft-develop",
- "craft-image-codecs",
- "craft-raw",
  "flate2",
  "image",
- "photocraft-raw",
+ "photowaraq-raw",
  "rayon",
+ "waraq-develop",
+ "waraq-image-codecs",
+ "waraq-raw",
  "zune-core",
  "zune-jpegxl",
 ]
 
 [[package]]
-name = "photocraft-tablet"
-version = "0.24.4"
+name = "photowaraq-tablet"
+version = "0.24.5"
 dependencies = [
  "block2 0.6.2",
  "log",
@@ -7025,8 +5693,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "photocraft-testkit"
-version = "0.24.4"
+name = "photowaraq-testkit"
+version = "0.24.5"
 dependencies = [
  "memory-stats",
  "serde_json",
@@ -7034,59 +5702,52 @@ dependencies = [
 ]
 
 [[package]]
-name = "photocraft-text"
-version = "0.24.4"
+name = "photowaraq-text"
+version = "0.24.5"
 dependencies = [
  "base64 0.23.1",
- "craft-font-catalog",
- "craft-font-manager",
- "craft-plist",
- "craft-psd",
  "flate2",
  "parley",
- "photocraft-color",
- "photocraft-doc",
- "photocraft-geom",
- "photocraft-raster",
+ "photowaraq-color",
+ "photowaraq-doc",
+ "photowaraq-geom",
+ "photowaraq-raster",
  "rayon",
  "skrifa 0.47.0",
+ "waraq-font-catalog",
+ "waraq-font-manager",
+ "waraq-plist",
+ "waraq-psd",
 ]
 
 [[package]]
-name = "photocraft-ui-egui"
-version = "0.24.4"
+name = "photowaraq-ui-egui"
+version = "0.24.5"
 dependencies = [
  "base64 0.23.1",
  "chrono",
  "core-graphics",
- "craft",
- "craft-file-formats",
- "craft-i18n",
- "craft-image-codecs",
- "craft-print",
- "craft-psd",
- "craft-xml",
  "eframe",
  "egui",
  "egui_extras",
  "egui_kittest",
  "log",
- "photocraft-algo",
- "photocraft-color",
- "photocraft-compose",
- "photocraft-doc",
- "photocraft-engine",
- "photocraft-format",
- "photocraft-geom",
- "photocraft-gpu",
- "photocraft-io",
- "photocraft-paint",
- "photocraft-plugins",
- "photocraft-raster",
- "photocraft-raw",
- "photocraft-testkit",
- "photocraft-text",
- "photocraft-vector",
+ "photowaraq-algo",
+ "photowaraq-color",
+ "photowaraq-compose",
+ "photowaraq-doc",
+ "photowaraq-engine",
+ "photowaraq-format",
+ "photowaraq-geom",
+ "photowaraq-gpu",
+ "photowaraq-io",
+ "photowaraq-paint",
+ "photowaraq-plugins",
+ "photowaraq-raster",
+ "photowaraq-raw",
+ "photowaraq-testkit",
+ "photowaraq-text",
+ "photowaraq-vector",
  "rayon",
  "robius-share",
  "roxmltree 0.21.2",
@@ -7097,48 +5758,55 @@ dependencies = [
  "tempfile",
  "toml",
  "unicode-normalization",
+ "waraq",
+ "waraq-file-formats",
+ "waraq-i18n",
+ "waraq-image-codecs",
+ "waraq-print",
+ "waraq-psd",
+ "waraq-xml",
  "web-time",
  "winsafe",
  "x11rb",
 ]
 
 [[package]]
-name = "photocraft-vector"
-version = "0.24.4"
+name = "photowaraq-vector"
+version = "0.24.5"
 dependencies = [
- "photocraft-color",
- "photocraft-doc",
- "photocraft-geom",
- "photocraft-raster",
+ "photowaraq-color",
+ "photowaraq-doc",
+ "photowaraq-geom",
+ "photowaraq-raster",
  "rayon",
 ]
 
 [[package]]
-name = "photocraft-web"
-version = "0.24.4"
+name = "photowaraq-web"
+version = "0.24.5"
 dependencies = [
- "craft-image-codecs",
- "craft-psd",
  "eframe",
  "egui",
  "js-sys",
  "log",
- "photocraft-doc",
- "photocraft-engine",
- "photocraft-io",
- "photocraft-paint",
- "photocraft-raster",
- "photocraft-ui-egui",
+ "photowaraq-doc",
+ "photowaraq-engine",
+ "photowaraq-io",
+ "photowaraq-paint",
+ "photowaraq-raster",
+ "photowaraq-ui-egui",
  "rfd",
  "serde_json",
+ "waraq-image-codecs",
+ "waraq-psd",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
 ]
 
 [[package]]
-name = "photocraft-web-boot"
-version = "0.24.4"
+name = "photowaraq-web-boot"
+version = "0.24.5"
 dependencies = [
  "flate2",
  "js-sys",
@@ -9403,7 +8071,7 @@ dependencies = [
 [[package]]
 name = "vello_common"
 version = "0.0.8"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 dependencies = [
  "bytemuck",
  "fearless_simd",
@@ -9451,7 +8119,7 @@ dependencies = [
 [[package]]
 name = "vello_cpu"
 version = "0.0.8"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 dependencies = [
  "bytemuck",
  "glifo 0.1.1",
@@ -9511,6 +8179,1338 @@ checksum = "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b"
 dependencies = [
  "same-file",
  "winapi-util",
+]
+
+[[package]]
+name = "waraq"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "toml",
+ "waraq-automation",
+ "waraq-behavior",
+ "waraq-browse",
+ "waraq-cms",
+ "waraq-color-ui",
+ "waraq-control",
+ "waraq-dialogs",
+ "waraq-draw",
+ "waraq-font-catalog",
+ "waraq-font-manager",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-imaging",
+ "waraq-keymap",
+ "waraq-layers",
+ "waraq-menu",
+ "waraq-pages",
+ "waraq-palette",
+ "waraq-platform",
+ "waraq-print",
+ "waraq-quit",
+ "waraq-review",
+ "waraq-settings",
+ "waraq-table",
+ "waraq-text",
+ "waraq-theme",
+ "waraq-theme-editor",
+ "waraq-theme-store",
+ "waraq-timeline",
+ "waraq-tracked",
+ "waraq-ui",
+ "waraq-update",
+ "waraq-webp",
+ "waraq-window",
+]
+
+[[package]]
+name = "waraq-affinity"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "image",
+ "ruzstd",
+]
+
+[[package]]
+name = "waraq-ai-agents"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "dirs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "waraq-appkit"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "block2 0.6.2",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+]
+
+[[package]]
+name = "waraq-atomic"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "rustix 1.1.6",
+]
+
+[[package]]
+name = "waraq-automation"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "base64 0.23.1",
+ "egui",
+ "getrandom 0.3.4",
+ "hmac",
+ "log",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "waraq-behavior",
+ "waraq-control",
+ "waraq-host",
+ "waraq-keymap",
+ "waraq-platform",
+ "waraq-theme",
+ "waraq-ui",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-behavior"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "accesskit",
+ "bitflags 2.13.2",
+ "emath",
+ "kurbo 0.13.1",
+ "serde",
+ "smallvec",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-tracked",
+ "waraq-ui-macros",
+]
+
+[[package]]
+name = "waraq-browse"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "waraq-behavior",
+ "waraq-docpath",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-platform",
+ "waraq-settings",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-cloud-ui"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+]
+
+[[package]]
+name = "waraq-cms"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "md-5",
+ "rayon",
+]
+
+[[package]]
+name = "waraq-codepage"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+
+[[package]]
+name = "waraq-color"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "waraq-color-transform"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+ "waraq-cms",
+ "waraq-color",
+]
+
+[[package]]
+name = "waraq-color-ui"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-cms",
+ "waraq-drawingml",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-platform",
+ "waraq-settings",
+ "waraq-theme",
+ "waraq-ui",
+ "waraq-window",
+]
+
+[[package]]
+name = "waraq-control"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "dirs",
+ "log",
+ "serde",
+ "serde_json",
+ "waraq-ai-agents",
+ "waraq-atomic",
+ "waraq-control-protocol",
+ "waraq-flags",
+ "waraq-platform",
+]
+
+[[package]]
+name = "waraq-control-protocol"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "getrandom 0.3.4",
+ "serde_json",
+ "subtle",
+]
+
+[[package]]
+name = "waraq-crop-geom"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "waraq-crs"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+ "waraq-metadata",
+ "waraq-xml",
+]
+
+[[package]]
+name = "waraq-crw"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-dds"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "rayon",
+]
+
+[[package]]
+name = "waraq-develop"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "rayon",
+ "serde",
+ "serde_json",
+ "waraq-color",
+ "waraq-color-transform",
+ "waraq-crop-geom",
+ "waraq-develop-model",
+ "waraq-raw",
+]
+
+[[package]]
+name = "waraq-develop-model"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "miniz_oxide 0.9.1",
+ "serde",
+ "serde_json",
+ "waraq-crop-geom",
+ "waraq-metadata",
+]
+
+[[package]]
+name = "waraq-dialogs"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "block2 0.6.2",
+ "egui",
+ "futures-lite",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "rfd",
+ "serde_json",
+ "waraq-appkit",
+ "waraq-atomic",
+ "waraq-behavior",
+ "waraq-browse",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-platform",
+ "waraq-ui",
+ "zbus",
+]
+
+[[package]]
+name = "waraq-docpath"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "waraq-draw"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-color-ui",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-settings",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-drawingml"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "chrono",
+ "kurbo 0.13.1",
+ "log",
+ "serde",
+ "waraq-xml",
+]
+
+[[package]]
+name = "waraq-eps"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+
+[[package]]
+name = "waraq-file-formats"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+ "serde_json",
+ "waraq-eps",
+ "waraq-idml",
+ "waraq-image-codecs",
+ "waraq-kra",
+ "waraq-ora",
+ "waraq-pwaraq-bundle",
+ "waraq-raw",
+ "waraq-svg",
+ "waraq-zip",
+]
+
+[[package]]
+name = "waraq-flags"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "dirs",
+ "toml_edit",
+ "waraq-atomic",
+]
+
+[[package]]
+name = "waraq-font-catalog"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "fontique",
+ "harfrust 0.13.3",
+ "kurbo 0.13.1",
+ "skrifa 0.47.0",
+ "thiserror 2.0.21",
+ "unicode-bidi",
+ "unicode-segmentation",
+ "waraq-font-os-windows",
+ "windows-registry",
+]
+
+[[package]]
+name = "waraq-font-manager"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "epaint_default_fonts",
+ "log",
+ "serde",
+ "skrifa 0.47.0",
+ "waraq-behavior",
+ "waraq-font-catalog",
+ "waraq-font-store",
+ "waraq-fonts-build",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-font-os-windows"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "windows 0.62.2",
+ "windows-registry",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "waraq-font-store"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "cap-primitives",
+ "flate2",
+ "log",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "skrifa 0.47.0",
+ "tar",
+ "thiserror 2.0.21",
+ "toml",
+ "ureq",
+ "waraq-atomic",
+ "waraq-font-catalog",
+ "waraq-font-os-windows",
+ "wuff",
+]
+
+[[package]]
+name = "waraq-fonts-build"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+
+[[package]]
+name = "waraq-geom"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "kurbo 0.13.1",
+ "serde",
+]
+
+[[package]]
+name = "waraq-heif"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "heic-rs",
+ "rayon",
+]
+
+[[package]]
+name = "waraq-host"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "bitflags 2.13.2",
+ "egui",
+ "serde",
+ "toml",
+ "waraq-i18n",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-i18n"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "brotli 9.1.3",
+ "brotli-decompressor 6.3.2",
+ "chrono",
+ "fixed_decimal",
+ "icu_calendar",
+ "icu_collator",
+ "icu_datetime",
+ "icu_decimal",
+ "icu_locale_core",
+ "icu_locale_fallback",
+ "icu_normalizer",
+ "icu_plurals",
+ "icu_properties",
+ "icu_provider",
+ "icu_provider_adapters",
+ "icu_provider_blob",
+ "icu_time",
+ "log",
+ "objc2-foundation 0.3.2",
+ "sys-locale",
+ "unicode-bidi",
+ "windows-registry",
+ "writeable",
+]
+
+[[package]]
+name = "waraq-idml"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+ "waraq-xml",
+ "waraq-zip",
+]
+
+[[package]]
+name = "waraq-image-codecs"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "crc32fast",
+ "exr",
+ "flate2",
+ "half",
+ "hayro-jpeg2000",
+ "image",
+ "image-webp",
+ "jpeg-encoder",
+ "png 0.18.1",
+ "rayon",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tiff",
+ "waraq-dds",
+ "waraq-heif",
+ "waraq-jpeg",
+ "waraq-metadata",
+ "waraq-tiff",
+ "zune-core",
+ "zune-jpeg",
+ "zune-jpegxl",
+]
+
+[[package]]
+name = "waraq-imaging"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-color-ui",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-ipp"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+
+[[package]]
+name = "waraq-jpeg"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-keymap"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-tracked",
+ "waraq-ui-macros",
+ "waraq-xml",
+]
+
+[[package]]
+name = "waraq-kra"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+ "waraq-xml",
+ "waraq-zip",
+]
+
+[[package]]
+name = "waraq-layers"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "waraq-behavior",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-menu"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-quit",
+ "waraq-theme",
+ "waraq-ui",
+ "waraq-window",
+]
+
+[[package]]
+name = "waraq-metadata"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "brotli-decompressor 6.3.2",
+ "chrono",
+ "quick-xml 0.41.0",
+ "serde",
+ "waraq-tiff",
+]
+
+[[package]]
+name = "waraq-nightly"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "uds_windows",
+ "winsafe",
+]
+
+[[package]]
+name = "waraq-ora"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+ "waraq-xml",
+ "waraq-zip",
+]
+
+[[package]]
+name = "waraq-pages"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-keymap",
+ "waraq-text",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-palette"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+
+[[package]]
+name = "waraq-pathops"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "kurbo 0.13.1",
+ "linesweeper",
+ "thiserror 2.0.21",
+ "waraq-geom",
+]
+
+[[package]]
+name = "waraq-pdf"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "bytemuck",
+ "flate2",
+ "hayro",
+ "hayro-interpret",
+ "hayro-syntax",
+ "roxmltree 0.21.2",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-pdn"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "flate2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-platform"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "async-process",
+ "futures-lite",
+ "js-sys",
+ "log",
+ "notify",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "waraq-appkit",
+ "waraq-atomic",
+ "waraq-docpath",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-theme",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
+ "windows 0.62.2",
+ "x11rb",
+ "xcap",
+ "zbus",
+]
+
+[[package]]
+name = "waraq-plist"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-print"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "js-sys",
+ "log",
+ "miniz_oxide 0.9.1",
+ "roxmltree 0.21.2",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-theme",
+ "waraq-ui",
+ "waraq-winprint-gdi",
+ "wasm-bindgen",
+ "web-sys",
+ "winprint",
+ "winsafe",
+]
+
+[[package]]
+name = "waraq-psd"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "encoding_rs",
+ "flate2",
+ "rayon",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-pwaraq-bundle"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "blake3",
+ "ruzstd",
+ "thiserror 2.0.21",
+ "waraq-atomic",
+ "waraq-pwaraq-format",
+ "waraq-zip",
+]
+
+[[package]]
+name = "waraq-pwaraq-format"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-quit"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "dispatch2",
+ "egui",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "waraq-raw"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "chrono",
+ "jxl-oxide",
+ "miniz_oxide 0.9.1",
+ "rayon",
+ "serde",
+ "thiserror 2.0.21",
+ "waraq-crw",
+ "waraq-metadata",
+ "waraq-tiff",
+ "zune-core",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "waraq-review"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "base64 0.23.1",
+ "egui",
+ "image",
+ "kurbo 0.13.1",
+ "serde",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-pages",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-settings"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "dirs",
+ "log",
+ "serde",
+ "serde_json",
+ "toml",
+ "toml_edit",
+ "waraq-atomic",
+ "waraq-host",
+ "web-sys",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-svg"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "data-url",
+ "flate2",
+ "gif",
+ "image-webp",
+ "kurbo 0.13.1",
+ "quick-xml 0.41.0",
+ "resvg 0.48.1",
+ "roxmltree 0.21.2",
+ "thiserror 2.0.21",
+ "usvg 0.48.1",
+ "waraq-geom",
+ "waraq-image-codecs",
+ "waraq-pathops",
+ "waraq-xml",
+]
+
+[[package]]
+name = "waraq-table"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "waraq-behavior",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-testkit"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "process-wrap",
+ "rustix 1.1.6",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "waraq-text"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "hypher",
+ "miniz_oxide 0.8.9",
+ "serde",
+ "serde_json",
+ "unicode-bidi",
+ "unicode-bidi-mirroring",
+ "unicode-general-category",
+ "unicode-linebreak",
+ "unicode-segmentation",
+ "waraq-behavior",
+ "waraq-font-manager",
+ "waraq-host",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-theme"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "bitflags 2.13.2",
+ "ecolor",
+ "log",
+ "serde",
+ "serde_json",
+ "smallvec",
+ "waraq-tracked",
+ "waraq-ui-macros",
+]
+
+[[package]]
+name = "waraq-theme-editor"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "waraq-behavior",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-theme-store"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "dirs",
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-atomic",
+ "waraq-behavior",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-tiff"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+ "tiff",
+]
+
+[[package]]
+name = "waraq-time"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-timeline"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "waraq-behavior",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-time",
+ "waraq-ui",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-tracked"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "waraq-ui"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "waraq-cloud-ui",
+ "waraq-ui-canvas",
+ "waraq-ui-contract",
+ "waraq-ui-panels",
+ "waraq-ui-patterns",
+ "waraq-ui-shell",
+ "waraq-ui-widgets",
+]
+
+[[package]]
+name = "waraq-ui-canvas"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-font-catalog",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-panels",
+]
+
+[[package]]
+name = "waraq-ui-contract"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "accesskit",
+ "egui",
+ "egui_kittest",
+ "epaint_default_fonts",
+ "flate2",
+ "image",
+ "inventory",
+ "libtest-mimic",
+ "log",
+ "scoped-tls",
+ "serde",
+ "serde_json",
+ "siphasher",
+ "skrifa 0.44.0",
+ "smallvec",
+ "toml",
+ "typeid",
+ "waraq-behavior",
+ "waraq-codepage",
+ "waraq-font-catalog",
+ "waraq-fonts-build",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-platform",
+ "waraq-quit",
+ "waraq-settings",
+ "waraq-svg",
+ "waraq-testkit",
+ "waraq-theme",
+ "waraq-tracked",
+ "waraq-ui-macros",
+ "waraq-window",
+ "wasm-bindgen-futures",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-ui-macros"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "waraq-ui-panels"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-quit",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-widgets",
+]
+
+[[package]]
+name = "waraq-ui-patterns"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "toml",
+ "toml_edit",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-pdf",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-panels",
+ "zeroize",
+]
+
+[[package]]
+name = "waraq-ui-shell"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "raw-window-handle",
+ "serde",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-platform",
+ "waraq-svg",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-panels",
+ "waraq-window",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-ui-widgets"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "log",
+ "serde",
+ "smallvec",
+ "unicode-segmentation",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-svg",
+ "waraq-theme",
+ "waraq-ui-contract",
+ "waraq-ui-macros",
+]
+
+[[package]]
+name = "waraq-update"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "dunce",
+ "ed25519-dalek",
+ "egui",
+ "flate2",
+ "image",
+ "log",
+ "plist",
+ "rustix 1.1.6",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tar",
+ "tempfile",
+ "toml",
+ "ureq",
+ "verifysign",
+ "waraq-host",
+ "waraq-theme",
+ "waraq-ui",
+ "winreg",
+ "winsafe",
+ "zip",
+]
+
+[[package]]
+name = "waraq-webp"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-win32"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "windows-sys 0.61.2",
+ "winsafe",
+]
+
+[[package]]
+name = "waraq-window"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "egui",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "waraq-appkit",
+ "waraq-atomic",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-settings",
+ "waraq-win32",
+ "wayland-client",
+ "winsafe",
+ "x11rb",
+]
+
+[[package]]
+name = "waraq-winprint-gdi"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "waraq-xcf"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "flate2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-xml"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "quick-xml 0.41.0",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-zip"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
+dependencies = [
+ "flate2",
+ "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
@@ -10780,15 +10780,15 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.24.4"
+version = "0.24.5"
 dependencies = [
  "chrono",
- "craft",
- "craft-i18n",
  "serde",
  "serde_json",
  "tempfile",
  "toml",
+ "waraq",
+ "waraq-i18n",
 ]
 
 [[package]]
@@ -11158,14 +11158,14 @@ source = "git+https://github.com/storytold/egui.git?rev=6efc317490d9aaac118cd7a2
 [[patch.unused]]
 name = "hayro-cmap"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 
 [[patch.unused]]
 name = "hayro-postscript"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
 
 [[patch.unused]]
 name = "krilla"
 version = "0.8.2"
-source = "git+https://github.com/storytold/craft-libs?rev=a7ad9b7039edd9fdde0fe497af2b24a513a431ac#a7ad9b7039edd9fdde0fe497af2b24a513a431ac"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-photowaraq#91c0940bbf8febd7fac374f201a7e5d6803f357b"
