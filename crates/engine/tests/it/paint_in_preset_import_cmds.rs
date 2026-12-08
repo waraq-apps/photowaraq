@@ -1,10 +1,10 @@
 //! Tests that run paint commands, moved from the engine-core `preset_import_cmds` tests: 3 test(s).
 
-use craft_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v6, write_v12};
-use photocraft_engine::Session;
+use waraq_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v6, write_v12};
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use craft_psd::descriptor::{Descriptor, UnicodeString, Value as DV};
+use waraq_psd::descriptor::{Descriptor, UnicodeString, Value as DV};
 
 fn abr_v2() -> Vec<u8> {
     let tip = AbrSample { id: String::new(), width: 6, height: 4, depth: 8, data: vec![255; 24] };
@@ -28,14 +28,14 @@ fn abr_v2() -> Vec<u8> {
 fn import_adds_a_group_and_paints() {
     let mut s = Session::new();
     let before = s.tools.presets.len();
-    let data = photocraft_paint::tile::b64_encode(&abr_v2());
+    let data = photowaraq_paint::tile::b64_encode(&abr_v2());
     let r = s.execute("brush.presets.importAbr", json!({"data": data, "group": "Legacy", "select": true})).unwrap();
     assert_eq!(r["count"], 2);
     // The name clashing with the built-in Hard Round is made unique.
     assert_eq!(r["imported"], json!(["Hard Round 2", "9 px Round"]));
     assert_eq!(s.tools.presets.len(), before + 2);
     assert!(s.tools.presets.iter().filter(|p| p.group == "Legacy").all(|p| !p.builtin));
-    assert!(matches!(*s.tools.brush.tip, photocraft_paint::TipShape::Sampled(_)));
+    assert!(matches!(*s.tools.brush.tip, photowaraq_paint::TipShape::Sampled(_)));
     // Re-import with `replace` replaces the group.
     s.execute("brush.presets.importAbr", json!({"data": data, "group": "Legacy", "replace": true})).unwrap();
     assert_eq!(s.tools.presets.len(), before + 2);
@@ -72,7 +72,7 @@ fn repeated_brush_names_are_numbered_in_linear_time() {
             anti_alias: true,
             tip: LegacyTip::Computed { diameter: 9, hardness: 100, angle: 0, roundness: 100 },
         };
-        let data = photocraft_paint::tile::b64_encode(&write_v12(1, &vec![round; 10_000], false).unwrap());
+        let data = photowaraq_paint::tile::b64_encode(&write_v12(1, &vec![round; 10_000], false).unwrap());
         let r = s.execute("brush.presets.importAbr", json!({"data": data})).unwrap();
         let names: Vec<String> = r["imported"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
         let _ = tx.send(names);
@@ -95,7 +95,7 @@ fn repeated_brush_names_take_the_first_free_number() {
     let tip = AbrSample { id: String::new(), width: 6, height: 4, depth: 8, data: vec![255; 24] };
     let brush = |name: &str| LegacyBrush { name: name.into(), spacing: 25, anti_alias: true, tip: LegacyTip::Sampled(tip.clone()) };
     let file = write_v12(2, &["Speckle", "SPECKLE", "speckle", "Speckle 2", "Speckle", "hard round"].map(brush), true).unwrap();
-    let r = s.execute("brush.presets.importAbr", json!({"data": photocraft_paint::tile::b64_encode(&file)})).unwrap();
+    let r = s.execute("brush.presets.importAbr", json!({"data": photowaraq_paint::tile::b64_encode(&file)})).unwrap();
     // Names that differ only in letter case count as the same name. The file's "Speckle 2" comes
     // after "SPECKLE" took that name, and "hard round" clashes with the built-in Hard Round.
     assert_eq!(r["imported"], json!(["Speckle", "SPECKLE 2", "speckle 4", "Speckle 2 2", "Speckle 5", "hard round 2"]));

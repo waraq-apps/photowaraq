@@ -1,7 +1,7 @@
 //! Edit › Fill's Foreground and Background in Quick Mask take the Quick Mask pair, not the
 //! normal pair converted to grey (#17490).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn quick_mask_value(s: &Session) -> f32 {

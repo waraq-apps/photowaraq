@@ -11,12 +11,12 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::primitives::{LoadedPicture, ThumbJob};
-use craft::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
-use craft::ui::shell::{RecentFile, StartAction, ThumbKey};
+use waraq::ui::primitives::{LoadedPicture, ThumbJob};
+use waraq::ui::primitives::{Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
+use waraq::ui::shell::{RecentFile, StartAction, ThumbKey};
 use egui::ColorImage;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// Minimum time between two live-document thumbnail compositions for the same path: composing runs on the UI
 /// thread, so an edited document's preview moves at most once per interval.
@@ -102,7 +102,7 @@ impl Stamp {
     }
 }
 
-/// The versions of the recent files' pictures. Shared with the app (`PhotocraftApp::thumbnail_cache`), which
+/// The versions of the recent files' pictures. Shared with the app (`PhotowaraqApp::thumbnail_cache`), which
 /// invalidates a path when its file is saved, removed from the list or pushed out of it.
 pub(crate) struct ThumbnailCache {
     stamps: HashMap<String, Stamp>,
@@ -139,7 +139,7 @@ fn lock(cache: &Mutex<ThumbnailCache>) -> MutexGuard<'_, ThumbnailCache> {
 /// The recent files' thumbnail source for one pass: the open documents (their live pictures), the shared version
 /// cache and whether the window gained focus this pass.
 pub(crate) struct RecentThumbs<'a> {
-    docs: &'a [craft::ui::contract::Tracked<photocraft_engine::DocState>],
+    docs: &'a [waraq::ui::contract::Tracked<photowaraq_engine::DocState>],
     cache: &'a Mutex<ThumbnailCache>,
     ctx: egui::Context,
     focus_gained: bool,
@@ -148,7 +148,7 @@ pub(crate) struct RecentThumbs<'a> {
 /// The thumbnail source of this pass. The focus gain is the frame's own `WindowFocused(true)` event, which egui
 /// gives only to the frame's first pass: a second pass sees no gain and applies the stats the first pass wrote (a
 /// path is statted at most once per `RECHECK_INTERVAL`, or once on a focus gain).
-pub(crate) fn source<'a>(app: &'a PhotocraftApp, ctx: &egui::Context) -> RecentThumbs<'a> {
+pub(crate) fn source<'a>(app: &'a PhotowaraqApp, ctx: &egui::Context) -> RecentThumbs<'a> {
     let focus_gained = ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true))));
     RecentThumbs { docs: app.session.documents(), cache: &app.thumbnail_cache, ctx: ctx.clone(), focus_gained }
 }
@@ -160,7 +160,7 @@ pub(crate) fn thumbnails(ctx: &egui::Context) -> Thumbnails<ThumbKey> {
 
 impl RecentThumbs<'_> {
     /// The open document whose path is `path`.
-    fn open_doc(&self, path: &str) -> Option<&photocraft_engine::DocState> {
+    fn open_doc(&self, path: &str) -> Option<&photowaraq_engine::DocState> {
         self.docs.iter().find(|d| d.path.as_deref().is_some_and(|p| paths_match(p, path))).map(|st| &**st)
     }
 }
@@ -185,7 +185,7 @@ impl ThumbSource<ThumbKey> for RecentThumbs<'_> {
         let ThumbKey::Recent(path) = key else { return ThumbRender::Blank };
         let path = path.to_string_lossy();
         if let Some(st) = self.open_doc(&path) {
-            let rgba = photocraft_compose::thumbnail(&st.doc, request.side);
+            let rgba = photowaraq_compose::thumbnail(&st.doc, request.side);
             return ThumbRender::Ready(ColorImage::from_rgba_unmultiplied([rgba.width as usize, rgba.height as usize], &rgba.pixels));
         }
         // The size comes from the stat the revision was made from: the job decodes the file that stat saw. A missing
@@ -207,13 +207,13 @@ impl ThumbSource<ThumbKey> for RecentThumbs<'_> {
 
 /// The first `cap` recent files, newest first as the app keeps them. PhotoWaraq stores no opened or created
 /// times, so the start screen's dates stay empty.
-pub(crate) fn recent_files(app: &PhotocraftApp, cap: usize) -> Vec<RecentFile> {
+pub(crate) fn recent_files(app: &PhotowaraqApp, cap: usize) -> Vec<RecentFile> {
     app.ui.recent_files.iter().take(cap).map(|p| RecentFile::new(PathBuf::from(p), crate::file_open::display_name(p))).collect()
 }
 
 /// Run the start screen's `action` when it is a recent-file or Open action, and report whether it was one. New,
 /// templates and pinned folders are the start screen's owner's.
-pub(crate) fn act(app: &mut PhotocraftApp, action: &StartAction) -> bool {
+pub(crate) fn act(app: &mut PhotowaraqApp, action: &StartAction) -> bool {
     match action {
         StartAction::OpenRecent(path) => {
             let path = path.to_string_lossy();
@@ -333,18 +333,18 @@ fn read_psd_thumbnail_bounded(path: &Path, file_len: u64) -> Option<ColorImage> 
     if res_len > 0 && res_len <= 32 * 1024 * 1024 && (res_len as u64) <= file_len {
         let mut res_bytes = vec![0u8; res_len as usize];
         if file.read_exact(&mut res_bytes).is_ok()
-            && let Ok((resources, _)) = craft_psd::tiff::resources_from_bytes(&res_bytes)
+            && let Ok((resources, _)) = waraq_psd::tiff::resources_from_bytes(&res_bytes)
         {
-            let decode_opts = photocraft_codecs::DecodeOptions {
-                limits: photocraft_codecs::Limits { max_width: 4096, max_height: 4096, max_pixels: 4096 * 4096, max_alloc: 4096 * 4096 * 4 },
+            let decode_opts = photowaraq_codecs::DecodeOptions {
+                limits: photowaraq_codecs::Limits { max_width: 4096, max_height: 4096, max_pixels: 4096 * 4096, max_alloc: 4096 * 4096 * 4 },
                 ..Default::default()
             };
             for r in &resources {
-                if (r.id == craft_psd::resources::ids::THUMBNAIL || r.id == craft_psd::resources::ids::THUMBNAIL_PS4)
+                if (r.id == waraq_psd::resources::ids::THUMBNAIL || r.id == waraq_psd::resources::ids::THUMBNAIL_PS4)
                     && let Some(jfif) = r.data.get(28..)
-                    && let Ok(img) = photocraft_codecs::decode_with(jfif, &decode_opts)
+                    && let Ok(img) = photowaraq_codecs::decode_with(jfif, &decode_opts)
                 {
-                    let rgba = img.convert(photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8);
+                    let rgba = img.convert(photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8);
                     if rgba.data().len() == rgba.width() as usize * rgba.height() as usize * 4 {
                         return downsample_rgba(rgba.width(), rgba.height(), rgba.data(), 256);
                     }
@@ -380,8 +380,8 @@ fn read_psd_thumbnail_bounded(path: &Path, file_len: u64) -> Option<ColorImage> 
 
     // Fourth, within budget and safe dimensions: read file and decode merged composite
     let bytes = std::fs::read(path).ok()?;
-    if let Ok(file) = craft_psd::PsdFile::from_bytes(&bytes)
-        && let Ok(comp) = photocraft_io::merged_composite(&file)
+    if let Ok(file) = waraq_psd::PsdFile::from_bytes(&bytes)
+        && let Ok(comp) = photowaraq_io::merged_composite(&file)
     {
         let w = file.header.width;
         let h = file.header.height;
@@ -411,37 +411,37 @@ fn load_thumbnail_image_bounded(path: &str, file_len: u64) -> Option<ColorImage>
         return read_psd_thumbnail_bounded(std_path, file_len);
     }
 
-    // Enforce 64 MB input budget for all other file types (.pcraft, PNG, JPEG, TIFF, etc.)
+    // Enforce 64 MB input budget for all other file types (.pwaraq, PNG, JPEG, TIFF, etc.)
     const MAX_THUMBNAIL_FILE_SIZE: u64 = 64 * 1024 * 1024;
     if file_len > MAX_THUMBNAIL_FILE_SIZE {
         return None;
     }
 
     // Guard against decompression bombs: bound decoder allocation and dimensions up front
-    let decode_opts = photocraft_codecs::DecodeOptions {
-        limits: photocraft_codecs::Limits { max_width: 4096, max_height: 4096, max_pixels: 4096 * 4096, max_alloc: 4096 * 4096 * 4 },
+    let decode_opts = photowaraq_codecs::DecodeOptions {
+        limits: photowaraq_codecs::Limits { max_width: 4096, max_height: 4096, max_pixels: 4096 * 4096, max_alloc: 4096 * 4096 * 4 },
         ..Default::default()
     };
 
-    // 2. If .pcraft, read the embedded thumbnail PNG
-    if ext.eq_ignore_ascii_case("pcraft") {
+    // 2. If .pwaraq, read the embedded thumbnail PNG
+    if ext.eq_ignore_ascii_case("pwaraq") {
         if std_path.is_dir() {
             let thumb_path = std_path.join("thumb.png");
             if let Ok(thumb_meta) = std::fs::metadata(&thumb_path)
                 && thumb_meta.len() <= MAX_THUMBNAIL_FILE_SIZE
                 && let Ok(bytes) = std::fs::read(&thumb_path)
-                && let Ok(img) = photocraft_codecs::decode_with(&bytes, &decode_opts)
+                && let Ok(img) = photowaraq_codecs::decode_with(&bytes, &decode_opts)
             {
-                let rgba = img.convert(photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8);
+                let rgba = img.convert(photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8);
                 if rgba.data().len() == rgba.width() as usize * rgba.height() as usize * 4 {
                     return downsample_rgba(rgba.width(), rgba.height(), rgba.data(), 256);
                 }
             }
         } else if let Ok(bytes) = std::fs::read(std_path)
-            && let Ok(Some(png_bytes)) = photocraft_format::read_thumbnail(&bytes)
-            && let Ok(img) = photocraft_codecs::decode_with(&png_bytes, &decode_opts)
+            && let Ok(Some(png_bytes)) = photowaraq_format::read_thumbnail(&bytes)
+            && let Ok(img) = photowaraq_codecs::decode_with(&png_bytes, &decode_opts)
         {
-            let rgba = img.convert(photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8);
+            let rgba = img.convert(photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8);
             if rgba.data().len() == rgba.width() as usize * rgba.height() as usize * 4 {
                 return downsample_rgba(rgba.width(), rgba.height(), rgba.data(), 256);
             }
@@ -451,12 +451,12 @@ fn load_thumbnail_image_bounded(path: &str, file_len: u64) -> Option<ColorImage>
 
     // 3. Flat raster formats (PNG, JPG, WebP, TIFF, GIF, BMP, etc.)
     if let Ok(bytes) = std::fs::read(std_path)
-        && let Ok(img) = photocraft_codecs::decode_with(&bytes, &decode_opts)
+        && let Ok(img) = photowaraq_codecs::decode_with(&bytes, &decode_opts)
     {
         let (w, h) = img.dimensions();
         // Guard against decompression bombs: don't expand > 4096 images to gigabytes of RGBA
         if w > 0 && h > 0 && w <= 4096 && h <= 4096 {
-            let rgba = img.convert(photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8);
+            let rgba = img.convert(photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8);
             return downsample_rgba(w, h, rgba.data(), 256);
         }
     }
@@ -467,7 +467,7 @@ fn load_thumbnail_image_bounded(path: &str, file_len: u64) -> Option<ColorImage>
 /// Judge a click that opens the recent file `path` as File › Open Recent's item for it, as the
 /// menu does: synthetic input from a client confined to its automation roots can't plant a recent
 /// file outside them and click its Home card open. A user's own click is always allowed.
-fn open_recent_gate(app: &PhotocraftApp, path: &str) -> Result<(), String> {
+fn open_recent_gate(app: &PhotowaraqApp, path: &str) -> Result<(), String> {
     let Some(authorize) = app.services.automation_command.as_ref() else { return Ok(()) };
     if !app.automation_input {
         return Ok(());
@@ -480,7 +480,7 @@ fn open_recent_gate(app: &PhotocraftApp, path: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_engine::color_cmds::ColorExt;
+    use photowaraq_engine::color_cmds::ColorExt;
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
@@ -491,29 +491,29 @@ mod tests {
 
     /// Drive the real Home source and store with one explicitly completed background lane.
     #[cfg(not(target_arch = "wasm32"))]
-    fn recent_thumbnail_pass(app: &PhotocraftApp, frames: &mut craft::ui::testing::Frames, key: &ThumbKey) -> craft::ui::primitives::TextureState {
+    fn recent_thumbnail_pass(app: &PhotowaraqApp, frames: &mut waraq::ui::testing::Frames, key: &ThumbKey) -> waraq::ui::primitives::TextureState {
         let ctx = app.ctx().clone();
         let mut state = None;
         frames.frame(Vec::new(), |_| {
-            state = Some(thumbnails(&ctx).state(&ctx, &source(app, &ctx), key, &ThumbRequest::for_cell(64.0, 1.0), craft::ui::primitives::Priority::VISIBLE));
+            state = Some(thumbnails(&ctx).state(&ctx, &source(app, &ctx), key, &ThumbRequest::for_cell(64.0, 1.0), waraq::ui::primitives::Priority::VISIBLE));
         });
         state.expect("the Home thumbnail caller ran")
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn manual_recent_thumbnails(app: &PhotocraftApp) -> (craft::ui::testing::Frames, std::sync::Arc<craft::host::ManualJobs>) {
+    fn manual_recent_thumbnails(app: &PhotowaraqApp) -> (waraq::ui::testing::Frames, std::sync::Arc<waraq::host::ManualJobs>) {
         let ctx = app.ctx().clone();
-        let jobs = std::sync::Arc::new(craft::host::ManualJobs::new());
+        let jobs = std::sync::Arc::new(waraq::host::ManualJobs::new());
         // The production accessor uses this same salt; its later options keep this first-created loader.
         Thumbnails::<ThumbKey>::in_context(&ctx, "home-recent", ThumbnailOptions::new().lanes(1).jobs(jobs.clone()));
-        let mut frames = craft::ui::testing::Frames::over(ctx);
+        let mut frames = waraq::ui::testing::Frames::over(ctx);
         frames.record_paint();
         (frames, jobs)
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn assert_recent_picture(frames: &mut craft::ui::testing::Frames, state: craft::ui::primitives::TextureState, rgba: [u8; 4]) {
-        let craft::ui::primitives::TextureState::Ready(texture) = state else { panic!("the completed decoder must supply a ready picture") };
+    fn assert_recent_picture(frames: &mut waraq::ui::testing::Frames, state: waraq::ui::primitives::TextureState, rgba: [u8; 4]) {
+        let waraq::ui::primitives::TextureState::Ready(texture) = state else { panic!("the completed decoder must supply a ready picture") };
         assert_eq!((texture.size.width, texture.size.height), (4, 4));
         let mut paint = frames.take_paint().expect("texture uploads were recorded");
         let delta = paint.textures_delta.set.get(&texture.id).and_then(|changes| changes.last()).expect("the real decoder's texture was uploaded");
@@ -530,13 +530,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("background.png");
         std::fs::write(&path, flat_png([20, 60, 100, 255])).unwrap();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = true;
         app.push_recent(&path.to_string_lossy());
         let key = ThumbKey::Recent(path);
         let (mut frames, jobs) = manual_recent_thumbnails(&app);
 
-        assert!(matches!(recent_thumbnail_pass(&app, &mut frames, &key), craft::ui::primitives::TextureState::Loading { stand_in: None, .. }));
+        assert!(matches!(recent_thumbnail_pass(&app, &mut frames, &key), waraq::ui::primitives::TextureState::Loading { stand_in: None, .. }));
         assert_eq!(jobs.waiting(), 1, "the real source returned a background decoder, rather than decoding inline");
         assert!(jobs.run_next(), "the queued decoder actually ran to completion");
         assert_eq!(jobs.waiting(), 0, "no worker remains deferred");
@@ -553,13 +553,13 @@ mod tests {
         let path = dir.path().join("invalidated.png");
         std::fs::write(&path, flat_png([100, 20, 60, 255])).unwrap();
         let path_string = path.to_string_lossy().into_owned();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = true;
         app.push_recent(&path_string);
         let key = ThumbKey::Recent(path);
         let (mut frames, jobs) = manual_recent_thumbnails(&app);
 
-        assert!(matches!(recent_thumbnail_pass(&app, &mut frames, &key), craft::ui::primitives::TextureState::Loading { .. }));
+        assert!(matches!(recent_thumbnail_pass(&app, &mut frames, &key), waraq::ui::primitives::TextureState::Loading { .. }));
         let before = revision_of(&app, &path_string);
         assert!(jobs.run_next(), "finish the actual decoder before invalidation and before its result is uploaded");
         assert_eq!(jobs.waiting(), 0);
@@ -574,7 +574,7 @@ mod tests {
 
         // The former picture may be a stand-in, but it cannot satisfy the invalidated revision as Ready.
         assert!(
-            matches!(recent_thumbnail_pass(&app, &mut frames, &key), craft::ui::primitives::TextureState::Loading { .. }),
+            matches!(recent_thumbnail_pass(&app, &mut frames, &key), waraq::ui::primitives::TextureState::Loading { .. }),
             "the completed old result is not current"
         );
         assert_eq!(jobs.waiting(), 1, "the production source requests a replacement decoder");
@@ -588,17 +588,17 @@ mod tests {
 
     /// The thumbnail source of a fresh pass over `app`.
     #[cfg(not(target_arch = "wasm32"))]
-    fn revision_of(app: &PhotocraftApp, path: &str) -> Revision {
+    fn revision_of(app: &PhotowaraqApp, path: &str) -> Revision {
         let ctx = app.ctx().clone();
         source(app, &ctx).revision(&ThumbKey::Recent(PathBuf::from(path)), &ThumbRequest::for_cell(64.0, 1.0))
     }
 
     /// An app with a 64 x 64 document open at `path`, at document revision 0.
     #[cfg(not(target_arch = "wasm32"))]
-    fn app_with_open_document(path: &str) -> Box<PhotocraftApp> {
-        use photocraft_doc::{ColorMode, Document, SampleType, Size};
+    fn app_with_open_document(path: &str) -> Box<PhotowaraqApp> {
+        use photowaraq_doc::{ColorMode, Document, SampleType, Size};
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.push_recent(path);
         let doc = Document::new("open_doc.psd", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
         app.session.open_document(doc, Some(path.to_string()));
@@ -610,7 +610,7 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn set_document_revision(app: &mut PhotocraftApp, revision: u64) {
+    fn set_document_revision(app: &mut PhotowaraqApp, revision: u64) {
         if let Some(st) = app.session.active_mut() {
             st.revision = revision;
         }
@@ -619,14 +619,14 @@ mod tests {
     /// A 4 x 4 PNG of one colour.
     #[cfg(not(target_arch = "wasm32"))]
     fn flat_png(rgba: [u8; 4]) -> Vec<u8> {
-        let img = photocraft_codecs::Image::from_raw(4, 4, photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8, rgba.repeat(16)).unwrap();
-        photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &photocraft_codecs::EncodeOptions::default()).unwrap()
+        let img = photowaraq_codecs::Image::from_raw(4, 4, photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8, rgba.repeat(16)).unwrap();
+        photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &photowaraq_codecs::EncodeOptions::default()).unwrap()
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_thumbnail_updates_when_open_document_revision_changes() {
-        let path = "/tmp/photocraft-test/open_doc.psd";
+        let path = "/tmp/photowaraq-test/open_doc.psd";
         let mut app = app_with_open_document(path);
         let first = revision_of(&app, path);
 
@@ -641,7 +641,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn open_document_thumbnail_regeneration_is_rate_limited() {
-        let path = "/tmp/photocraft-test/open_doc_throttle.psd";
+        let path = "/tmp/photowaraq-test/open_doc_throttle.psd";
         let mut app = app_with_open_document(path);
         let first = revision_of(&app, path);
 
@@ -662,13 +662,13 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_thumbnail_regenerates_when_disk_file_changes() {
-        let temp_dir = std::env::temp_dir().join(format!("photocraft_thumb_test_{}", std::process::id()));
+        let temp_dir = std::env::temp_dir().join(format!("photowaraq_thumb_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&temp_dir);
         let file_path = temp_dir.join("test_file.png");
         let path_str = file_path.to_string_lossy().into_owned();
         std::fs::write(&file_path, flat_png([255, 0, 0, 255])).unwrap();
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.push_recent(&path_str);
         let before = revision_of(&app, &path_str);
 
@@ -677,8 +677,8 @@ mod tests {
         for i in 0..(32 * 32) {
             px.extend_from_slice(&[(i % 256) as u8, ((i * 7) % 256) as u8, ((i * 13) % 256) as u8, 255]);
         }
-        let img = photocraft_codecs::Image::from_raw(32, 32, photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8, px).unwrap();
-        let bigger = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &photocraft_codecs::EncodeOptions::default()).unwrap();
+        let img = photowaraq_codecs::Image::from_raw(32, 32, photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8, px).unwrap();
+        let bigger = photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &photowaraq_codecs::EncodeOptions::default()).unwrap();
         std::fs::write(&file_path, bigger).unwrap();
 
         // Let the recheck interval elapse (10 ms in tests).
@@ -691,13 +691,13 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_thumbnail_recheck_interval_avoids_per_frame_disk_io() {
-        let temp_dir = std::env::temp_dir().join(format!("photocraft_fast_thumb_test_{}", std::process::id()));
+        let temp_dir = std::env::temp_dir().join(format!("photowaraq_fast_thumb_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&temp_dir);
         let file_path = temp_dir.join("test_file.png");
         let path_str = file_path.to_string_lossy().into_owned();
         std::fs::write(&file_path, flat_png([0, 255, 0, 255])).unwrap();
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.push_recent(&path_str);
         // An interval no test run outlasts: the passes below are inside it however slow the machine is (the
         // 10 ms test interval ran out on a loaded CI runner, run 46983874718).
@@ -719,23 +719,23 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_thumbnail_skips_composite_for_oversized_psd_without_preview() {
-        let temp_dir = std::env::temp_dir().join(format!("craft_psd_bound_test_{}", std::process::id()));
+        let temp_dir = std::env::temp_dir().join(format!("waraq_psd_bound_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&temp_dir);
         let file_path = temp_dir.join("oversized.psd");
         let path_str = file_path.to_string_lossy().into_owned();
 
         // Create an oversized PSD (3000 x 3000) with no thumbnail resource
-        let header = craft_psd::Header::new(craft_psd::Version::Psd, 3000, 3000, 3, 8, craft_psd::ColorMode::Rgb);
-        let file = craft_psd::PsdFile {
+        let header = waraq_psd::Header::new(waraq_psd::Version::Psd, 3000, 3000, 3, 8, waraq_psd::ColorMode::Rgb);
+        let file = waraq_psd::PsdFile {
             header,
             color_mode_data: Vec::new(),
             resources: Vec::new(),
             layer_info: None,
-            layer_info_placement: craft_psd::LayerInfoPlacement::Section,
+            layer_info_placement: waraq_psd::LayerInfoPlacement::Section,
             global_layer_mask: None,
             global_blocks: Vec::new(),
             layer_mask_trailing: Vec::new(),
-            image_data: craft_psd::ImageData { compression: craft_psd::Compression::Raw, data: Vec::new(), stored: None },
+            image_data: waraq_psd::ImageData { compression: waraq_psd::Compression::Raw, data: Vec::new(), stored: None },
             write_as_psb: false,
         };
         let mut bytes = file.to_bytes().unwrap();
@@ -754,23 +754,23 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_thumbnail_skips_composite_for_high_channel_psd_without_preview() {
-        let temp_dir = std::env::temp_dir().join(format!("craft_psd_channels_test_{}", std::process::id()));
+        let temp_dir = std::env::temp_dir().join(format!("waraq_psd_channels_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&temp_dir);
         let file_path = temp_dir.join("high_channels.psd");
         let path_str = file_path.to_string_lossy().into_owned();
 
         // 2000 x 2000 with 56 channels: decoded uncompressed size = 2000 * 2000 * 56 = 224 MB (> 64 MB cap)
-        let header = craft_psd::Header::new(craft_psd::Version::Psd, 2000, 2000, 56, 8, craft_psd::ColorMode::Rgb);
-        let file = craft_psd::PsdFile {
+        let header = waraq_psd::Header::new(waraq_psd::Version::Psd, 2000, 2000, 56, 8, waraq_psd::ColorMode::Rgb);
+        let file = waraq_psd::PsdFile {
             header,
             color_mode_data: Vec::new(),
             resources: Vec::new(),
             layer_info: None,
-            layer_info_placement: craft_psd::LayerInfoPlacement::Section,
+            layer_info_placement: waraq_psd::LayerInfoPlacement::Section,
             global_layer_mask: None,
             global_blocks: Vec::new(),
             layer_mask_trailing: Vec::new(),
-            image_data: craft_psd::ImageData { compression: craft_psd::Compression::Raw, data: Vec::new(), stored: None },
+            image_data: waraq_psd::ImageData { compression: waraq_psd::Compression::Raw, data: Vec::new(), stored: None },
             write_as_psb: false,
         };
         let bytes = file.to_bytes().unwrap();
@@ -785,38 +785,38 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_thumbnail_extracts_embedded_preview_from_large_psd_without_reading_payload() {
-        let temp_dir = std::env::temp_dir().join(format!("craft_psd_large_preview_test_{}", std::process::id()));
+        let temp_dir = std::env::temp_dir().join(format!("waraq_psd_large_preview_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&temp_dir);
         let file_path = temp_dir.join("large_payload.psd");
         let path_str = file_path.to_string_lossy().into_owned();
 
-        let img = photocraft_codecs::Image::from_raw(
+        let img = photowaraq_codecs::Image::from_raw(
             512,
             512,
-            photocraft_codecs::ChannelLayout::Rgb,
-            photocraft_codecs::SampleType::U8,
+            photowaraq_codecs::ChannelLayout::Rgb,
+            photowaraq_codecs::SampleType::U8,
             [255, 0, 0].repeat(512 * 512),
         )
         .unwrap();
-        let jfif = photocraft_codecs::encode(&img, photocraft_codecs::Format::Jpeg, &photocraft_codecs::EncodeOptions::default()).unwrap();
+        let jfif = photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Jpeg, &photowaraq_codecs::EncodeOptions::default()).unwrap();
         let mut res_data = vec![0u8; 28];
         res_data[0..4].copy_from_slice(&1u32.to_be_bytes()); // format: 1 (kJpegRGB)
         res_data[4..8].copy_from_slice(&512u32.to_be_bytes()); // width: 512
         res_data[8..12].copy_from_slice(&512u32.to_be_bytes()); // height: 512
         res_data.extend_from_slice(&jfif);
-        let resource = craft_psd::resources::ImageResource::new(craft_psd::resources::ids::THUMBNAIL, res_data);
+        let resource = waraq_psd::resources::ImageResource::new(waraq_psd::resources::ids::THUMBNAIL, res_data);
 
-        let header = craft_psd::Header::new(craft_psd::Version::Psd, 400, 400, 3, 8, craft_psd::ColorMode::Rgb);
-        let file = craft_psd::PsdFile {
+        let header = waraq_psd::Header::new(waraq_psd::Version::Psd, 400, 400, 3, 8, waraq_psd::ColorMode::Rgb);
+        let file = waraq_psd::PsdFile {
             header,
             color_mode_data: Vec::new(),
             resources: vec![resource],
             layer_info: None,
-            layer_info_placement: craft_psd::LayerInfoPlacement::Section,
+            layer_info_placement: waraq_psd::LayerInfoPlacement::Section,
             global_layer_mask: None,
             global_blocks: Vec::new(),
             layer_mask_trailing: Vec::new(),
-            image_data: craft_psd::ImageData { compression: craft_psd::Compression::Raw, data: Vec::new(), stored: None },
+            image_data: waraq_psd::ImageData { compression: waraq_psd::Compression::Raw, data: Vec::new(), stored: None },
             write_as_psb: false,
         };
         let mut bytes = file.to_bytes().unwrap();
@@ -837,15 +837,15 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_thumbnail_skips_flat_image_larger_than_4k_dimensions() {
-        let temp_dir = std::env::temp_dir().join(format!("photocraft_huge_img_test_{}", std::process::id()));
+        let temp_dir = std::env::temp_dir().join(format!("photowaraq_huge_img_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&temp_dir);
         let file_path = temp_dir.join("huge_img.png");
         let path_str = file_path.to_string_lossy().into_owned();
 
         // Write a PNG with 4097x1 dimensions (exceeds 4096 cap on longest side)
-        let img = photocraft_codecs::Image::from_raw(4097, 1, photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8, vec![0u8; 4097 * 4])
+        let img = photowaraq_codecs::Image::from_raw(4097, 1, photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8, vec![0u8; 4097 * 4])
             .unwrap();
-        let png = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &photocraft_codecs::EncodeOptions::default()).unwrap();
+        let png = photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &photowaraq_codecs::EncodeOptions::default()).unwrap();
         std::fs::write(&file_path, &png).unwrap();
 
         let thumb = load_thumbnail_image_bounded(&path_str, png.len() as u64);
@@ -856,8 +856,8 @@ mod tests {
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
-    fn recent_thumbnail_skips_oversized_thumb_in_pcraft_dir() {
-        let temp_dir = std::env::temp_dir().join(format!("photocraft_oversized_pcraft_test_{}.pcraft", std::process::id()));
+    fn recent_thumbnail_skips_oversized_thumb_in_pwaraq_dir() {
+        let temp_dir = std::env::temp_dir().join(format!("photowaraq_oversized_pwaraq_test_{}.pwaraq", std::process::id()));
         let _ = std::fs::create_dir_all(&temp_dir);
         let thumb_path = temp_dir.join("thumb.png");
         let path_str = temp_dir.to_string_lossy().into_owned();
@@ -870,7 +870,7 @@ mod tests {
         // Directory metadata len is small (typically 0 or 4096), but the inner thumb.png exceeds budget
         let dir_len = std::fs::metadata(&temp_dir).map(|m| m.len()).unwrap_or(0);
         let thumb = load_thumbnail_image_bounded(&path_str, dir_len);
-        assert!(thumb.is_none(), "oversized thumb.png in .pcraft directory must be rejected before reading");
+        assert!(thumb.is_none(), "oversized thumb.png in .pwaraq directory must be rejected before reading");
 
         let _ = std::fs::remove_dir_all(&temp_dir);
     }

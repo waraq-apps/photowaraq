@@ -3,27 +3,27 @@
 //! Normal; Cancel leaves the Background and History and says it was cancelled; a valid mode converts at once, and
 //! `engine.execute` (programmatic, never a dialog) refuses the greyed mode as the headless command does.
 
-use craft::automation::{ControlRequest, Reply};
-use photocraft_doc::{BlendMode, LabelColor, Layer};
+use waraq::automation::{ControlRequest, Reply};
+use photowaraq_doc::{BlendMode, LabelColor, Layer};
 use serde_json::{Value, json};
 
 use super::COMMAND;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
-fn app(mode: &str, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: &str, depth: u32) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16, "mode": mode, "depth": depth})).unwrap();
     assert!(has_background(&app), "the fixture starts with a Background");
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, params: Value) -> Result<Value, String> {
+fn invoke(app: &mut PhotowaraqApp, params: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, COMMAND, params)
 }
 
-fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn control(app: &mut PhotowaraqApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new(method, params);
     match crate::control::handle(app, &ctx, &req) {
@@ -32,19 +32,19 @@ fn control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
     }
 }
 
-fn has_background(app: &PhotocraftApp) -> bool {
+fn has_background(app: &PhotowaraqApp) -> bool {
     app.session.active().unwrap().doc.background().is_some()
 }
 
-fn bottom(app: &PhotocraftApp) -> &Layer {
+fn bottom(app: &PhotowaraqApp) -> &Layer {
     app.session.active().unwrap().doc.layers.first().unwrap()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn dialog_open(app: &PhotocraftApp) -> bool {
+fn dialog_open(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.stack().top().is_some()
 }
 
@@ -65,7 +65,7 @@ fn a_greyed_mode_opens_the_dialog_with_normal_and_the_other_values() {
         assert_eq!(f.text("name"), Some("Base"), "{mode} {depth}");
         assert_eq!(f.text("color"), Some(LabelColor::Red.id()), "{mode} {depth}");
         // The dialog's Mode list greys the same mode.
-        let greyed = photocraft_engine::commands::parse_blend(blend).unwrap();
+        let greyed = photowaraq_engine::commands::parse_blend(blend).unwrap();
         assert!(set(&mut app, id, "mode", json!(greyed.key())).is_err(), "{mode} {depth}: {blend} is greyed in the list");
     }
 }

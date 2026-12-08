@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use photocraft_doc::{ColorMode, Document, Pattern, PixelFormat, Rect, SampleType};
+use photowaraq_doc::{ColorMode, Document, Pattern, PixelFormat, Rect, SampleType};
 
 /// What one rendering call may keep of its patterns' working copies: every pattern it paints with
 /// stays converted for the call (four of the largest 8-bit ones on desktop), so none is converted
@@ -26,9 +26,9 @@ pub(crate) const PREPARED_PATTERN_BYTES: usize = 256 << 20;
 const MAX_PREPARED_PATTERNS: usize = 64;
 /// Absolute cap on a single pattern's working copy on the uncached path: the document's own cap
 /// on what paints (`Pattern::is_paintable`). A pattern above it is skipped, not converted.
-const MAX_UNCACHED_PATTERN_BYTES: usize = photocraft_doc::pattern::MAX_WORKING_BYTES as usize;
+const MAX_UNCACHED_PATTERN_BYTES: usize = photowaraq_doc::pattern::MAX_WORKING_BYTES as usize;
 // A call keeps at least two of the largest, or a second large fill is converted for every tile.
-const _: () = assert!(2 * photocraft_doc::pattern::MAX_WORKING_BYTES <= PREPARED_PATTERN_BYTES as u64);
+const _: () = assert!(2 * photowaraq_doc::pattern::MAX_WORKING_BYTES <= PREPARED_PATTERN_BYTES as u64);
 type PreparedSlot = Arc<OnceLock<Option<Arc<Tile>>>>;
 
 struct PreparedState {
@@ -88,7 +88,7 @@ impl<'a> PreparedPatterns<'a> {
     }
 
     pub(crate) fn get(&self, id: &str, name: &str) -> Option<Arc<Tile>> {
-        let p = photocraft_doc::pattern::find(self.patterns, id, name)?;
+        let p = photowaraq_doc::pattern::find(self.patterns, id, name)?;
         if !p.is_paintable() {
             return None;
         }
@@ -142,7 +142,7 @@ impl<'a> PreparedPatterns<'a> {
                         use std::io::Write as _;
                         let _ = writeln!(
                             std::io::stderr(),
-                            "photocraft: pattern \"{}\" is past this render's pattern memory ({} MiB) and is converted again as tiles need it",
+                            "photowaraq: pattern \"{}\" is past this render's pattern memory ({} MiB) and is converted again as tiles need it",
                             p.display_name(),
                             self.budget >> 20
                         );
@@ -217,7 +217,7 @@ impl PatternSpace {
 /// space (the engine's `swatch_in_doc` asks the same of the document): untagged, tagged with
 /// bytes that are no grey profile (the document's profile is then the default one), or tagged
 /// with the default grey profile itself. Cached by allocation, like
-/// `photocraft_color::convert::CmykSpace::for_profile`, so asking per render is cheap.
+/// `photowaraq_color::convert::CmykSpace::for_profile`, so asking per render is cheap.
 fn in_default_gray_space(icc: Option<&Arc<Vec<u8>>>) -> bool {
     type Cache = Mutex<Vec<(Weak<Vec<u8>>, bool)>>;
     static CACHE: OnceLock<Cache> = OnceLock::new();
@@ -231,9 +231,9 @@ fn in_default_gray_space(icc: Option<&Arc<Vec<u8>>>) -> bool {
             return default;
         }
     }
-    let default = match craft_cms::Profile::parse(bytes) {
-        Ok(p) if p.color_space == craft_cms::ColorSpace::Gray => {
-            craft_cms::builtin::default_for(craft_cms::ColorSpace::Gray).is_some_and(|d| p.content_hash() == d.content_hash())
+    let default = match waraq_cms::Profile::parse(bytes) {
+        Ok(p) if p.color_space == waraq_cms::ColorSpace::Gray => {
+            waraq_cms::builtin::default_for(waraq_cms::ColorSpace::Gray).is_some_and(|d| p.content_hash() == d.content_hash())
         }
         _ => true,
     };
@@ -264,7 +264,7 @@ pub fn pattern_rgba(p: &Pattern, space: impl Into<PatternSpace>) -> Vec<[f32; 4]
 /// memory for the rows cannot be had (on the web a failed allocation aborts the tab, so it is
 /// asked for, not assumed).
 pub fn pattern_rgba_rows(p: &Pattern, space: impl Into<PatternSpace>, top: u32, bottom: u32, out: &mut Vec<[f32; 4]>) -> Option<()> {
-    pattern_rgba_rows_in(p, space, top, bottom, out, photocraft_doc::pattern::MAX_WORKING_BYTES)
+    pattern_rgba_rows_in(p, space, top, bottom, out, photowaraq_doc::pattern::MAX_WORKING_BYTES)
 }
 
 /// Stream straight-alpha RGBA rows using at most `max_band_bytes` of pixel scratch.
@@ -281,9 +281,9 @@ pub fn pattern_rgba_bands(
         return None;
     }
     let space = space.into();
-    let budget = max_band_bytes.min(photocraft_doc::pattern::MAX_WORKING_BYTES);
+    let budget = max_band_bytes.min(photowaraq_doc::pattern::MAX_WORKING_BYTES);
     let row_bytes = u64::from(p.width).checked_mul(std::mem::size_of::<[f32; 4]>() as u64)?;
-    let rows = u32::try_from((budget / row_bytes).min(u64::from(photocraft_doc::pattern::BAND_ROWS))).ok()?;
+    let rows = u32::try_from((budget / row_bytes).min(u64::from(photowaraq_doc::pattern::BAND_ROWS))).ok()?;
     if rows == 0 {
         return None;
     }
@@ -328,8 +328,8 @@ fn pattern_rgba_rows_in(p: &Pattern, space: impl Into<PatternSpace>, top: u32, b
         let fmt = PixelFormat::new(mode, SampleType::F32, true);
         let mut v = [0.0f32; 5];
         for q in out.iter_mut() {
-            let n = photocraft_raster::from_rgba_into(&fmt, *q, &mut v);
-            *q = photocraft_raster::to_rgba(&fmt, v.get(..n).unwrap_or_default());
+            let n = photowaraq_raster::from_rgba_into(&fmt, *q, &mut v);
+            *q = photowaraq_raster::to_rgba(&fmt, v.get(..n).unwrap_or_default());
         }
     }
     Some(())
@@ -337,9 +337,9 @@ fn pattern_rgba_rows_in(p: &Pattern, space: impl Into<PatternSpace>, top: u32, b
 
 /// The pattern colour (sRGB) to grey transform of [`PatternSpace::ProfileGray`]. `None` when the
 /// transform cannot be built, which keeps the luma conversion.
-fn rgb_to_profile_gray() -> Option<Arc<craft_cms::Transform>> {
-    let opts = craft_cms::TransformOptions { intent: craft_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
-    craft_cms::transform::cached(craft_cms::Builtin::Srgb.profile(), craft_cms::Builtin::SGray.profile(), opts).ok()
+fn rgb_to_profile_gray() -> Option<Arc<waraq_cms::Transform>> {
+    let opts = waraq_cms::TransformOptions { intent: waraq_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
+    waraq_cms::transform::cached(waraq_cms::Builtin::Srgb.profile(), waraq_cms::Builtin::SGray.profile(), opts).ok()
 }
 
 /// The pixels of a paintable pattern as they paint in `space` ([`pattern_rgba`]), rounded
@@ -352,8 +352,8 @@ fn quantized_rgba<T>(p: &Pattern, space: impl Into<PatternSpace>, quantize: impl
     let mut out = Vec::new();
     out.try_reserve_exact((p.width as usize).checked_mul(p.height as usize)?).ok()?;
     let mut band = Vec::new();
-    for top in (0..p.height).step_by(photocraft_doc::pattern::BAND_ROWS as usize) {
-        pattern_rgba_rows(p, space, top, top + photocraft_doc::pattern::BAND_ROWS, &mut band)?;
+    for top in (0..p.height).step_by(photowaraq_doc::pattern::BAND_ROWS as usize) {
+        pattern_rgba_rows(p, space, top, top + photowaraq_doc::pattern::BAND_ROWS, &mut band)?;
         out.extend(band.iter().map(|c| [quantize(c[0]), quantize(c[1]), quantize(c[2]), quantize(c[3])]));
     }
     Some(out)
@@ -399,7 +399,7 @@ impl Tile {
         if !p.is_paintable() {
             return None;
         }
-        Tile::build(p, space, p.pixel_count().saturating_mul(16) > photocraft_doc::pattern::MAX_WORKING_BYTES)
+        Tile::build(p, space, p.pixel_count().saturating_mul(16) > photowaraq_doc::pattern::MAX_WORKING_BYTES)
     }
 
     /// [`Tile::new_in`], held at the pattern's own depth when `compact` and it has a smaller form.
@@ -603,7 +603,7 @@ mod grayscale_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_doc::{PixelFormat, Surface};
+    use photowaraq_doc::{PixelFormat, Surface};
 
     #[test]
     fn paintable_patterns_stream_when_full_rgba_exceeds_the_scratch_budget() {
@@ -771,7 +771,7 @@ mod tests {
         drop((held, other));
         assert!(prepared.get("c", "").is_some(), "and it converts again after");
         // The real budget holds two of the largest paintable ones.
-        assert!(2 * photocraft_doc::pattern::MAX_WORKING_BYTES <= PREPARED_PATTERN_BYTES as u64);
+        assert!(2 * photowaraq_doc::pattern::MAX_WORKING_BYTES <= PREPARED_PATTERN_BYTES as u64);
     }
 
     /// A large pattern's compact copy samples exactly as the expanded one: every 8-bit and 16-bit

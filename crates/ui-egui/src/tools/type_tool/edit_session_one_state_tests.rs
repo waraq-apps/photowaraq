@@ -6,10 +6,10 @@ use egui::{Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness() -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     // The whole app: its frame hook hands the keys to the framework's runtime.
@@ -20,7 +20,7 @@ fn harness() -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// Start editing `layer` with the characters `anchor`..`caret` selected.
-fn edit_type(h: &mut Harness<'static, Box<PhotocraftApp>>, layer: u64, anchor: usize, caret: usize) {
+fn edit_type(h: &mut Harness<'static, Box<PhotowaraqApp>>, layer: u64, anchor: usize, caret: usize) {
     h.state_mut().run("layer.select", json!({"layer": layer, "mode": "replace"})).unwrap();
     let app = h.state_mut();
     let ctx = crate::canvas::testing::ctx(app);
@@ -30,32 +30,32 @@ fn edit_type(h: &mut Harness<'static, Box<PhotocraftApp>>, layer: u64, anchor: u
     h.run_steps(2);
 }
 
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, modifiers: Modifiers, key: Key) {
+fn press(h: &mut Harness<'static, Box<PhotowaraqApp>>, modifiers: Modifiers, key: Key) {
     h.key_press_modifiers(modifiers, key);
     h.run_steps(2);
 }
 
 /// The characters `anchor`..`caret` selected again.
-fn select(h: &mut Harness<'static, Box<PhotocraftApp>>, anchor: usize, caret: usize) {
+fn select(h: &mut Harness<'static, Box<PhotowaraqApp>>, anchor: usize, caret: usize) {
     let ed = h.state_mut().ui.text_edit.as_mut().expect("the session is open");
     (ed.anchor, ed.caret) = (anchor, caret);
 }
 
-fn history(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn history(h: &Harness<'static, Box<PhotowaraqApp>>) -> usize {
     h.state().session.active().unwrap().history.entries().len()
 }
 
 /// The type layer's text, character runs and paragraph runs as one value, compared whole.
-fn layer(h: &Harness<'static, Box<PhotocraftApp>>, id: u64) -> String {
-    match &h.state().session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
-        photocraft_doc::LayerContent::Text(t) => format!("{:?}", (t.text.clone(), t.runs.clone(), t.paragraphs.clone())),
+fn layer(h: &Harness<'static, Box<PhotowaraqApp>>, id: u64) -> String {
+    match &h.state().session.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap().content {
+        photowaraq_doc::LayerContent::Text(t) => format!("{:?}", (t.text.clone(), t.runs.clone(), t.paragraphs.clone())),
         _ => panic!("not text"),
     }
 }
 
 /// The session's formatting keys on "Hello world": a size step, a tracking step, a kerning step at a
 /// collapsed caret inside "He", a leading step and a baseline step.
-fn format_keys(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn format_keys(h: &mut Harness<'static, Box<PhotowaraqApp>>) {
     select(h, 0, 2);
     press(h, Modifiers::COMMAND | Modifiers::SHIFT, Key::Period);
     press(h, Modifiers::ALT, Key::ArrowRight);

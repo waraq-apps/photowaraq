@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Engine split, step 3: `crates/engine/src` becomes the `photocraft-engine-core` crate.
+"""Engine split, step 3: `crates/engine/src` becomes the `photowaraq-engine-core` crate.
 
 The engine's sources live in `crates/engine-core/src`. `crates/engine` keeps the package name
-`photocraft-engine`: a thin top crate (`src/facade.rs`) that re-exports core, installs every
+`photowaraq-engine`: a thin top crate (`src/facade.rs`) that re-exports core, installs every
 engine command and holds `tests/` and `examples/`. Core's `Session::new()` installs nothing, so
 core's own tests create sessions with `crate::session()`, and a test that reads the registry
 without a session installs first with `crate::install()`.
@@ -353,7 +353,7 @@ def route_cargo(base, head, ops):
         if sec == "[dependencies]" and kind == "add" and top:
             out[OLD_CARGO].append((kind, "[dev-dependencies]", name, text, body))
         if sec == "[features]" and kind == "add":
-            notes.append(f"{OLD_CARGO} [features]: the branch adds `{name}`; the top crate forwards features, so add `{name} = [\"photocraft-engine-core/{name}\"]` there")
+            notes.append(f"{OLD_CARGO} [features]: the branch adds `{name}`; the top crate forwards features, so add `{name} = [\"photowaraq-engine-core/{name}\"]` there")
     return out, notes
 
 

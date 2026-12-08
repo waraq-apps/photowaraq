@@ -1,8 +1,8 @@
-//! # photocraft-io
+//! # photowaraq-io
 //!
-//! Import and export between [`photocraft_doc::Document`] and files:
+//! Import and export between [`photowaraq_doc::Document`] and files:
 //!
-//! * PSD / PSB (detected by the `8BPS` signature) via `craft-psd`, with
+//! * PSD / PSB (detected by the `8BPS` signature) via `waraq-psd`, with
 //!   fidelity levels 1–3 (raster layers, masks, blend/opacity/fill,
 //!   visibility, names, groups, clipping, adjustment and fill layers).
 //!   Every layer keeps its unmodelled tagged blocks in `Layer::psd_blocks`
@@ -11,7 +11,7 @@
 //!   smart-object layers also keep their pixels as the cached raster, and fill
 //!   layers keep Photoshop's rendering in `Layer::fill_cache`.
 //! * Camera raws (DNG, CR2, uncompressed / lossless TIFF-EP raws) via
-//!   `photocraft-raw`, developed into a 16-bit ProPhoto RGB "Background"
+//!   `photowaraq-raw`, developed into a 16-bit ProPhoto RGB "Background"
 //!   layer; unsupported raw variants fall back to the embedded JPEG preview.
 //! * Layered TIFFs (Photoshop layer data in tags 37724 and 34377) open with their
 //!   layers through the PSD path and are written back the same way; see `tiff_layers`.
@@ -25,12 +25,12 @@
 //! * Affinity documents (`.af`, `.afdesign`, `.afphoto`, `.afpub`) open natively
 //!   with no source save path, what isn't imported listed in the warnings; a file
 //!   whose native data can't be read opens as its embedded preview; see `affinity`.
-//! * Every other format goes through `photocraft-codecs` as a single layer
+//! * Every other format goes through `photowaraq-codecs` as a single layer
 //!   (depth and Gray/RGB/CMYK model preserved): a locked "Background" when the
 //!   image is opaque, a normal "Layer 0" when it has transparency.
 //!
 //! Exports to PSD render the merged composite with
-//! `photocraft_compose::flatten`; flat exports report what is lost.
+//! `photowaraq_compose::flatten`; flat exports report what is lost.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -63,13 +63,13 @@ mod ora;
 mod palette_map;
 pub use ora::losses as ora_losses;
 pub mod pattern_map;
-mod pcraft_cache;
+mod pwaraq_cache;
 pub mod pdf;
 #[cfg(all(feature = "pdf-editable", not(target_arch = "wasm32")))]
 mod pdf_editable;
 mod pdf_import;
 mod pdn;
-pub use pcraft_cache::PcraftExportCache;
+pub use pwaraq_cache::PwaraqExportCache;
 pub mod photoshop_raw;
 pub mod pixels;
 pub mod psd_budget;
@@ -91,11 +91,11 @@ pub mod vector_map;
 pub mod vector_preview;
 mod xcf;
 
-use craft_psd::{PsdError, PsdFile};
+use waraq_psd::{PsdError, PsdFile};
 pub use export_estimate::estimate_export_bytes;
-use photocraft_codecs::{CodecError, EncodeOptions};
-pub use photocraft_codecs::{DdsCompression, DdsOptions, DpxBits};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent};
+use photowaraq_codecs::{CodecError, EncodeOptions};
+pub use photowaraq_codecs::{DdsCompression, DdsOptions, DpxBits};
+use photowaraq_doc::{Adjustment, Document, Layer, LayerContent};
 
 pub use adjust_map::ADJUSTMENT_KEYS;
 pub use flat::{
@@ -158,12 +158,12 @@ pub enum IoError {
     /// The requested conversion is not possible.
     #[error("unsupported: {0}")]
     Unsupported(String),
-    /// Native `.pcraft` bundle failure.
-    #[error("pcraft: {0}")]
-    Pcraft(#[from] photocraft_format::FormatError),
+    /// Native `.pwaraq` bundle failure.
+    #[error("pwaraq: {0}")]
+    Pwaraq(#[from] photowaraq_format::FormatError),
     /// Camera raw decode failure.
     #[error("{0}")]
-    Raw(#[from] photocraft_raw::RawError),
+    Raw(#[from] photowaraq_raw::RawError),
     /// An SVG that does not parse (or is too large to rasterise).
     #[error("SVG: {0}")]
     Svg(String),
@@ -277,7 +277,7 @@ pub(crate) fn unequal_resolution_warning(x: f64, y: f64) -> Option<String> {
 }
 
 /// Warnings about a loaded document's layers that render without their stored effect, for
-/// sources that carry no import warnings of their own (a crafted `.pcraft`): a Color Lookup
+/// sources that carry no import warnings of their own (a made `.pwaraq`): a Color Lookup
 /// whose table can't be applied silently renders as the identity instead (#1763).
 pub fn open_warnings(doc: &Document) -> Vec<String> {
     let mut out = Vec::new();
@@ -285,7 +285,7 @@ pub fn open_warnings(doc: &Document) -> Vec<String> {
     let mut stack: Vec<&Layer> = doc.layers.iter().rev().collect();
     while let Some(l) = stack.pop() {
         if let LayerContent::Adjustment(Adjustment::ColorLookup { name: _, size, lut, .. }) = &l.content {
-            match lut.as_deref().zip(photocraft_doc::adjust::lut3d_len(*size)) {
+            match lut.as_deref().zip(photowaraq_doc::adjust::lut3d_len(*size)) {
                 Some((table, len)) if table.len() >= len => {}
                 Some((table, len)) => out.push(format!(
                     "layer \"{}\": its Color Lookup table has {} values, but a {size}³ lookup needs {len}; the layer renders without the lookup",
@@ -376,7 +376,7 @@ impl From<ExportResult> for EncodedExport {
 }
 
 /// Which part of the document's XMP packet and free-form text a flat export embeds.
-/// PSD/PSB always keep XMP; `.pcraft` keeps both. Save As and conversions keep the whole packet, as
+/// PSD/PSB always keep XMP; `.pwaraq` keeps both. Save As and conversions keep the whole packet, as
 /// Photoshop's Save As does; Export As starts at `None`, because the packet lists the text of
 /// every type layer and one id per placed document (#647).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -412,7 +412,7 @@ pub struct ExportOptions {
     /// Batch saves. Other encoder losses retain their existing policies and warnings.
     pub preserve_alpha: bool,
     /// Which part of the document's XMP packet and free-form text a flat export embeds.
-    /// PSD/PSB always keep XMP; `.pcraft` keeps both. Everything by default, as Save As does;
+    /// PSD/PSB always keep XMP; `.pwaraq` keeps both. Everything by default, as Save As does;
     /// Export As offers None.
     pub xmp: XmpEmbed,
     /// Leave EXIF out of a flat raster export. Resolution is kept when the encoder can
@@ -436,7 +436,7 @@ pub struct ExportOptions {
     /// TIFF embed are resolved against ([`doc_path::resolve`]).
     pub document_path: Option<std::path::PathBuf>,
     /// Reuse one cache per open document for native saves; other formats ignore it.
-    pub pcraft_cache: Option<PcraftExportCache>,
+    pub pwaraq_cache: Option<PwaraqExportCache>,
     /// PSD/PSB and layered TIFF: read and embed the files linked smart objects name (see
     /// [`PsdExportOptions::read_linked_files`]). On by default; automation turns it off.
     pub read_linked_files: bool,
@@ -446,11 +446,11 @@ pub struct ExportOptions {
     /// Grayscale or CMYK document loses its plates and a Multichannel document, which has no
     /// image to write, is refused.
     pub pdf_spot_plates: bool,
-    /// `.pcraft`: request the flattened document at its canvas size as `composite/full.png`
-    /// (Preferences › File Handling › Save Full-Size Composite in .pcraft Files). The save may
-    /// omit it; check the manifest's `full_composite` member ([`photocraft_format::read_full_composite`]
+    /// `.pwaraq`: request the flattened document at its canvas size as `composite/full.png`
+    /// (Preferences › File Handling › Save Full-Size Composite in .pwaraq Files). The save may
+    /// omit it; check the manifest's `full_composite` member ([`photowaraq_format::read_full_composite`]
     /// reads it). Off by default.
-    pub pcraft_full_composite: bool,
+    pub pwaraq_full_composite: bool,
 }
 
 impl Default for ExportOptions {
@@ -468,10 +468,10 @@ impl Default for ExportOptions {
             image_previews: true,
             psd_maximize_compatibility: true,
             document_path: None,
-            pcraft_cache: None,
+            pwaraq_cache: None,
             read_linked_files: true,
             pdf_spot_plates: true,
-            pcraft_full_composite: false,
+            pwaraq_full_composite: false,
         }
     }
 }
@@ -538,7 +538,7 @@ impl BmpBits {
 
 /// `true` if `bytes` start with the PSD/PSB signature.
 pub fn is_psd(bytes: &[u8]) -> bool {
-    craft_psd::head::sniff(bytes)
+    waraq_psd::head::sniff(bytes)
 }
 
 /// PSD/PSB/PSDT by magic, or by a declared Photoshop extension when no other raster
@@ -546,7 +546,7 @@ pub fn is_psd(bytes: &[u8]) -> bool {
 /// (#5258 review).
 #[cfg(test)]
 fn is_psd_input(name: &str, bytes: &[u8]) -> bool {
-    photocraft_formats::detect(name, bytes) == Some(photocraft_formats::Format::Psd)
+    photowaraq_formats::detect(name, bytes) == Some(photowaraq_formats::Format::Psd)
 }
 
 /// How an import bounds its pixel memory before decoding pixels, for a caller that must fit
@@ -558,12 +558,12 @@ pub enum ImportPreflight {
     Psd,
     /// TIFF: a layered page uses [`ImportOptions::psd_max_pixel_bytes`]; a flat page is decoded
     /// in bands, so the caller bounds its whole canvas from the page's header
-    /// ([`photocraft_codecs::tiff_info`]).
+    /// ([`photowaraq_codecs::tiff_info`]).
     Tiff,
     /// A flat raster decoded into one image, bounded by
     /// [`ImportOptions::flat_max_pixel_bytes`].
     Flat,
-    /// Affinity, OpenRaster, Krita, XCF, PDN, SVG, camera raw, PDF and `.pcraft` files: this
+    /// Affinity, OpenRaster, Krita, XCF, PDN, SVG, camera raw, PDF and `.pwaraq` files: this
     /// build has no header-only estimate of their pixel memory before decoding.
     Unbounded,
 }
@@ -572,41 +572,41 @@ pub enum ImportPreflight {
 ///
 /// The order matches [`import_stages`]; keep the two in step.
 pub fn import_preflight(name: &str, bytes: &[u8]) -> ImportPreflight {
-    match photocraft_formats::detect(name, bytes) {
-        Some(photocraft_formats::Format::Psd) => ImportPreflight::Psd,
-        Some(photocraft_formats::Format::Tiff) => ImportPreflight::Tiff,
+    match photowaraq_formats::detect(name, bytes) {
+        Some(photowaraq_formats::Format::Psd) => ImportPreflight::Psd,
+        Some(photowaraq_formats::Format::Tiff) => ImportPreflight::Tiff,
         Some(
-            photocraft_formats::Format::Pcraft
-            | photocraft_formats::Format::Affinity
-            | photocraft_formats::Format::Ora
-            | photocraft_formats::Format::Kra
-            | photocraft_formats::Format::Xcf
-            | photocraft_formats::Format::Pdn
-            | photocraft_formats::Format::Raw
-            | photocraft_formats::Format::Svg
-            | photocraft_formats::Format::Svgz
-            | photocraft_formats::Format::Pdf,
+            photowaraq_formats::Format::Pwaraq
+            | photowaraq_formats::Format::Affinity
+            | photowaraq_formats::Format::Ora
+            | photowaraq_formats::Format::Kra
+            | photowaraq_formats::Format::Xcf
+            | photowaraq_formats::Format::Pdn
+            | photowaraq_formats::Format::Raw
+            | photowaraq_formats::Format::Svg
+            | photowaraq_formats::Format::Svgz
+            | photowaraq_formats::Format::Pdf,
         ) => ImportPreflight::Unbounded,
         _ => ImportPreflight::Flat,
     }
 }
 
 /// Imports a file. PSD/PSB, Affinity containers and camera raws are detected by magic; everything
-/// else is decoded with `photocraft-codecs`.
+/// else is decoded with `photowaraq-codecs`.
 pub fn import(name: &str, bytes: &[u8]) -> Result<ImportResult, IoError> {
-    import_with_svg_group_depth(name, bytes, photocraft_doc::MAX_GROUP_DEPTH)
+    import_with_svg_group_depth(name, bytes, photowaraq_doc::MAX_GROUP_DEPTH)
 }
 
 /// [`import`] for a background open: checks `ctl` between stages (and per layer for PSD/PSB) and
 /// reports progress. A cancelled import fails with [`IoError::Cancelled`].
-pub fn import_with(name: &str, bytes: &[u8], ctl: &photocraft_raster::Interrupt) -> Result<ImportResult, IoError> {
-    import_with_svg_group_depth_and_interrupt(name, bytes, photocraft_doc::MAX_GROUP_DEPTH, ctl)
+pub fn import_with(name: &str, bytes: &[u8], ctl: &photowaraq_raster::Interrupt) -> Result<ImportResult, IoError> {
+    import_with_svg_group_depth_and_interrupt(name, bytes, photowaraq_doc::MAX_GROUP_DEPTH, ctl)
 }
 
 /// Imports a file with a configurable SVG editability threshold. SVG groups deeper than this are
 /// rasterised during conversion; the XML parser safety cap and document nesting limit stay fixed.
 pub fn import_with_svg_group_depth(name: &str, bytes: &[u8], max_group_depth: usize) -> Result<ImportResult, IoError> {
-    import_with_svg_group_depth_and_interrupt(name, bytes, max_group_depth, &photocraft_raster::Interrupt::NONE)
+    import_with_svg_group_depth_and_interrupt(name, bytes, max_group_depth, &photowaraq_raster::Interrupt::NONE)
 }
 
 /// [`import_with`] with the SVG editable-group threshold selected by the user.
@@ -614,7 +614,7 @@ pub fn import_with_svg_group_depth_and_interrupt(
     name: &str,
     bytes: &[u8],
     max_group_depth: usize,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
 ) -> Result<ImportResult, IoError> {
     import_with_options_and_interrupt(name, bytes, &ImportOptions { max_group_depth, ..Default::default() }, ctl)
 }
@@ -642,7 +642,7 @@ pub struct ImportOptions {
     pub pdf_dpi: f32,
     /// The 1-based, inclusive page range to import; `None` imports every page (up to the cap).
     pub pdf_pages: Option<(u32, u32)>,
-    /// Import PDF painted paths and embedded-font text as editable [`photocraft_doc::ShapeLayer`]s
+    /// Import PDF painted paths and embedded-font text as editable [`photowaraq_doc::ShapeLayer`]s
     /// and text layers instead of a page raster (experimental). Images, complex clips/masks,
     /// patterns, non-normal blends and unembedded/Type 3 text make that page fall back to the
     /// raster importer with a warning. Text that uses fonts embedded in the PDF may change font
@@ -659,7 +659,7 @@ pub struct ImportOptions {
 impl Default for ImportOptions {
     fn default() -> Self {
         ImportOptions {
-            max_group_depth: photocraft_doc::MAX_GROUP_DEPTH,
+            max_group_depth: photowaraq_doc::MAX_GROUP_DEPTH,
             demosaic: raw::Demosaic::default(),
             keep_raw: false,
             psd_max_pixel_bytes: 0,
@@ -675,16 +675,16 @@ impl Default for ImportOptions {
 
 /// [`import`] with the user's import settings.
 pub fn import_with_options(name: &str, bytes: &[u8], opts: &ImportOptions) -> Result<ImportResult, IoError> {
-    import_with_options_and_interrupt(name, bytes, opts, &photocraft_raster::Interrupt::NONE)
+    import_with_options_and_interrupt(name, bytes, opts, &photowaraq_raster::Interrupt::NONE)
 }
 
 /// [`import_with_options`] forcing the decoder named by `as_ext` when provided (`File › Open As`).
 pub fn import_with_options_as(name: &str, bytes: &[u8], as_ext: Option<&str>, opts: &ImportOptions) -> Result<ImportResult, IoError> {
-    import_for_open_with_as(name, bytes, as_ext, opts, &photocraft_raster::Interrupt::NONE).map(|(result, _)| result)
+    import_for_open_with_as(name, bytes, as_ext, opts, &photowaraq_raster::Interrupt::NONE).map(|(result, _)| result)
 }
 
 /// [`import_with`] with the user's import settings.
-pub fn import_with_options_and_interrupt(name: &str, bytes: &[u8], opts: &ImportOptions, ctl: &photocraft_raster::Interrupt) -> Result<ImportResult, IoError> {
+pub fn import_with_options_and_interrupt(name: &str, bytes: &[u8], opts: &ImportOptions, ctl: &photowaraq_raster::Interrupt) -> Result<ImportResult, IoError> {
     import_for_open_with(name, bytes, opts, ctl).map(|(result, _)| result)
 }
 
@@ -697,11 +697,11 @@ pub fn import_with_options_and_interrupt(name: &str, bytes: &[u8], opts: &Import
 /// The flag is independent of the wording of `warnings`. An ordinary compatibility
 /// warning does not set it. No file is decoded a second time to obtain this information.
 pub fn import_for_open(name: &str, bytes: &[u8], opts: &ImportOptions) -> Result<(ImportResult, bool), IoError> {
-    import_for_open_with(name, bytes, opts, &photocraft_raster::Interrupt::NONE)
+    import_for_open_with(name, bytes, opts, &photowaraq_raster::Interrupt::NONE)
 }
 
 /// [`import_for_open`] with cancellation and progress, shared with [`import_with_options_and_interrupt`].
-pub fn import_for_open_with(name: &str, bytes: &[u8], opts: &ImportOptions, ctl: &photocraft_raster::Interrupt) -> Result<(ImportResult, bool), IoError> {
+pub fn import_for_open_with(name: &str, bytes: &[u8], opts: &ImportOptions, ctl: &photowaraq_raster::Interrupt) -> Result<(ImportResult, bool), IoError> {
     import_for_open_with_as(name, bytes, None, opts, ctl)
 }
 
@@ -710,17 +710,17 @@ fn import_for_open_with_as(
     bytes: &[u8],
     as_ext: Option<&str>,
     opts: &ImportOptions,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
 ) -> Result<(ImportResult, bool), IoError> {
-    photocraft_compose::discard_unreadable_pixel_caches();
-    let scratch_generation = photocraft_raster::spill::read_error_generation();
+    photowaraq_compose::discard_unreadable_pixel_caches();
+    let scratch_generation = photowaraq_raster::spill::read_error_generation();
     ctl.check().map_err(|_| IoError::Cancelled)?;
     let mut damaged = false;
     let result = import_stages(name, bytes, as_ext, ctl, opts, &mut damaged)?;
     ctl.check().map_err(|_| IoError::Cancelled)?;
     ctl.progress(1.0);
     // The imported document's own tiles, and anything that failed or recovered meanwhile.
-    photocraft_raster::spill::check_since(scratch_generation).map_err(IoError::Unsupported)?;
+    photowaraq_raster::spill::check_since(scratch_generation).map_err(IoError::Unsupported)?;
     result.document.scratch_health().map_err(IoError::Unsupported)?;
     Ok((result, damaged))
 }
@@ -729,10 +729,10 @@ fn import_for_open_with_as(
 /// `want` and `recover`: of the file's bytes, or of the file itself ([`import_file_for_open_with`]).
 fn import_psd(
     name: &str,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
     damaged: &mut bool,
     opts: &ImportOptions,
-    parse: impl FnOnce(&dyn Fn(&PsdFile) -> craft_psd::Result<bool>, &dyn Fn(&PsdFile) -> bool) -> craft_psd::Result<(PsdFile, Option<craft_psd::Result<Vec<u8>>>)>,
+    parse: impl FnOnce(&dyn Fn(&PsdFile) -> waraq_psd::Result<bool>, &dyn Fn(&PsdFile) -> bool) -> waraq_psd::Result<(PsdFile, Option<waraq_psd::Result<Vec<u8>>>)>,
 ) -> Result<ImportResult, IoError> {
     let preflight_error = std::cell::RefCell::new(None);
     let admission_guard: std::cell::RefCell<Option<psd_gate::AdmissionGuard>> = std::cell::RefCell::new(None);
@@ -817,7 +817,7 @@ fn import_psd(
     ctl.progress(0.05);
 
     // Read before the conversion, which moves the global blocks into the document.
-    let txt2 = file.global_blocks.iter().find(|b| &b.key == b"Txt2").and_then(|b| photocraft_text::psd::parse_txt2(&b.data));
+    let txt2 = file.global_blocks.iter().find(|b| &b.key == b"Txt2").and_then(|b| photowaraq_text::psd::parse_txt2(&b.data));
     let (mut document, warnings, psd_damaged, fatal_error) = psd_import::psd_to_document_owned(file, ctl, merged).ok_or(IoError::Cancelled)?;
     // Source reads and allocation failures fail the entire open; partial layers are discarded.
     if let Some(e) = fatal_error {
@@ -841,7 +841,7 @@ pub fn import_file_for_open_with(
     name: &str,
     path: &std::path::Path,
     opts: &ImportOptions,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
 ) -> Result<(ImportResult, bool), IoError> {
     let mut identity = None;
     import_file_for_open_verified(name, path, None, opts, ctl, &mut identity)
@@ -851,7 +851,7 @@ pub fn import_file_for_open_with(
 ///
 /// The path is opened exactly once. `identity_out` is set from that handle before any pixel is
 /// read; a PSD/PSB is then streamed from the same handle (not read whole), anything else is read
-/// from it within `photocraft_format::MAX_OPEN_BYTES`. When `expected` is given, the import
+/// from it within `photowaraq_format::MAX_OPEN_BYTES`. When `expected` is given, the import
 /// refuses with [`IoError::SourceChanged`] unless the opened file is that one. When the parse
 /// stops for a high-memory approval, the identity is read again from a duplicate of the same
 /// handle: a file rewritten in place while its estimate was checked is refused, so the approval
@@ -865,12 +865,12 @@ pub fn import_file_for_open_verified(
     path: &std::path::Path,
     expected: Option<&FileIdentity>,
     opts: &ImportOptions,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
     identity_out: &mut Option<FileIdentity>,
 ) -> Result<(ImportResult, bool), IoError> {
     let read_failed = |e: std::io::Error| IoError::Read(format!("{}: {e}", path.display()));
     ctl.check().map_err(|_| IoError::Cancelled)?;
-    let source = craft_psd::FileSource::open(path).map_err(read_failed)?;
+    let source = waraq_psd::FileSource::open(path).map_err(read_failed)?;
     let metadata = source.file().metadata().map_err(read_failed)?;
     if !metadata.is_file() {
         return Err(IoError::Read(format!("{}: not a regular file", path.display())));
@@ -884,9 +884,9 @@ pub fn import_file_for_open_verified(
     // the identity from it after parsing, and never from a path that may point elsewhere now.
     let watch = source.file().try_clone().map_err(read_failed)?;
     let mut magic = [0u8; 4];
-    let psd = !has_extension(name, photocraft_format::EXTENSION) && craft_psd::ReadAt::read_at(&source, 0, &mut magic).is_ok() && is_psd(&magic);
+    let psd = !has_extension(name, photowaraq_format::EXTENSION) && waraq_psd::ReadAt::read_at(&source, 0, &mut magic).is_ok() && is_psd(&magic);
     let result = if psd {
-        import_source_with_options(name, craft_psd::Source::new(source), ctl, opts)
+        import_source_with_options(name, waraq_psd::Source::new(source), ctl, opts)
     } else {
         // Read from the handle that was just identified, not by opening the path again.
         let mut file = source.file();
@@ -897,14 +897,14 @@ pub fn import_file_for_open_verified(
         // layouts, and EXR headers the band decoder refuses, are read whole below.
         let mut streamed = None;
         let format_name = path.file_name().and_then(|name| name.to_str()).unwrap_or(name);
-        if photocraft_formats::detect(format_name, &magic) == Some(photocraft_formats::Format::OpenExr) {
-            let before = photocraft_raster::spill::read_error_generation();
+        if photowaraq_formats::detect(format_name, &magic) == Some(photowaraq_formats::Format::OpenExr) {
+            let before = photowaraq_raster::spill::read_error_generation();
             if let Some(mut result) = exr_native::import(&mut file, ctl)? {
                 // A rewrite in place while the blocks were read must not become the document.
                 if FileIdentity::of_handle(&watch).map_err(read_failed)? != identity {
                     return Err(IoError::Read(format!("{}: the file changed while it was being opened; open it again", path.display())));
                 }
-                photocraft_raster::spill::check_since(before).map_err(IoError::Read)?;
+                photowaraq_raster::spill::check_since(before).map_err(IoError::Read)?;
                 ctl.check().map_err(|_| IoError::Cancelled)?;
                 result.document.name = name.to_string();
                 streamed = Some(result);
@@ -915,7 +915,7 @@ pub fn import_file_for_open_verified(
         match streamed {
             Some(result) => Ok((result, false)),
             None => {
-                let bytes = photocraft_format::read::read_all(&mut file, craft_psd::ReadAt::len(&source)).map_err(read_failed)?;
+                let bytes = photowaraq_format::read::read_all(&mut file, waraq_psd::ReadAt::len(&source)).map_err(read_failed)?;
                 import_for_open_with(name, &bytes, opts, ctl)
             }
         }
@@ -932,16 +932,16 @@ pub fn import_file_for_open_verified(
     result
 }
 
-/// [`import_file_for_open_with`] for a PSD/PSB in any [`craft_psd::ReadAt`] source.
-pub fn import_source_for_open_with(name: &str, source: craft_psd::Source, ctl: &photocraft_raster::Interrupt) -> Result<(ImportResult, bool), IoError> {
+/// [`import_file_for_open_with`] for a PSD/PSB in any [`waraq_psd::ReadAt`] source.
+pub fn import_source_for_open_with(name: &str, source: waraq_psd::Source, ctl: &photowaraq_raster::Interrupt) -> Result<(ImportResult, bool), IoError> {
     import_source_with_options(name, source, ctl, &ImportOptions::default())
 }
 
 /// [`import_source_for_open_with`] with custom import options.
 pub fn import_source_with_options(
     name: &str,
-    source: craft_psd::Source,
-    ctl: &photocraft_raster::Interrupt,
+    source: waraq_psd::Source,
+    ctl: &photowaraq_raster::Interrupt,
     opts: &ImportOptions,
 ) -> Result<(ImportResult, bool), IoError> {
     ctl.check().map_err(|_| IoError::Cancelled)?;
@@ -957,8 +957,8 @@ pub fn import_source_with_options(
 #[cfg(test)]
 pub(crate) fn import_source_with_limit(
     name: &str,
-    source: craft_psd::Source,
-    ctl: &photocraft_raster::Interrupt,
+    source: waraq_psd::Source,
+    ctl: &photowaraq_raster::Interrupt,
     pixel_limit: u64,
 ) -> Result<(ImportResult, bool), IoError> {
     let opts = ImportOptions { psd_max_pixel_bytes: pixel_limit, ..Default::default() };
@@ -967,14 +967,14 @@ pub(crate) fn import_source_with_limit(
 
 /// [`import_file_for_open_with`] without the damage flag.
 #[cfg(any(unix, windows))]
-pub fn import_file(name: &str, path: &std::path::Path, opts: &ImportOptions, ctl: &photocraft_raster::Interrupt) -> Result<ImportResult, IoError> {
+pub fn import_file(name: &str, path: &std::path::Path, opts: &ImportOptions, ctl: &photowaraq_raster::Interrupt) -> Result<ImportResult, IoError> {
     import_file_for_open_with(name, path, opts, ctl).map(|(result, _)| result)
 }
 
 /// The importer a file goes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Route {
-    Pcraft,
+    Pwaraq,
     Psd,
     Affinity,
     Ora,
@@ -992,26 +992,26 @@ pub(crate) enum Route {
 
 /// Which importer takes the file `name` holding `bytes`. The checks run in this order.
 pub(crate) fn route(name: &str, bytes: &[u8]) -> Route {
-    match photocraft_formats::detect(name, bytes) {
-        Some(photocraft_formats::Format::Pcraft) => Route::Pcraft,
-        Some(photocraft_formats::Format::Psd) if is_psd(bytes) => Route::Psd,
-        Some(photocraft_formats::Format::Psd) => Route::NamedPsd,
-        Some(photocraft_formats::Format::Affinity) => Route::Affinity,
-        Some(photocraft_formats::Format::Ora) => Route::Ora,
-        Some(photocraft_formats::Format::Kra) => Route::Kra,
-        Some(photocraft_formats::Format::Xcf) if xcf::is_gzipped_xcf(name, bytes) => Route::GzippedXcf,
-        Some(photocraft_formats::Format::Xcf) => Route::Xcf,
-        Some(photocraft_formats::Format::Pdn) => Route::Pdn,
-        Some(photocraft_formats::Format::Raw) => Route::Raw,
-        Some(photocraft_formats::Format::Svg | photocraft_formats::Format::Svgz) => Route::Svg,
+    match photowaraq_formats::detect(name, bytes) {
+        Some(photowaraq_formats::Format::Pwaraq) => Route::Pwaraq,
+        Some(photowaraq_formats::Format::Psd) if is_psd(bytes) => Route::Psd,
+        Some(photowaraq_formats::Format::Psd) => Route::NamedPsd,
+        Some(photowaraq_formats::Format::Affinity) => Route::Affinity,
+        Some(photowaraq_formats::Format::Ora) => Route::Ora,
+        Some(photowaraq_formats::Format::Kra) => Route::Kra,
+        Some(photowaraq_formats::Format::Xcf) if xcf::is_gzipped_xcf(name, bytes) => Route::GzippedXcf,
+        Some(photowaraq_formats::Format::Xcf) => Route::Xcf,
+        Some(photowaraq_formats::Format::Pdn) => Route::Pdn,
+        Some(photowaraq_formats::Format::Raw) => Route::Raw,
+        Some(photowaraq_formats::Format::Svg | photowaraq_formats::Format::Svgz) => Route::Svg,
         _ => Route::Flat,
     }
 }
 
 fn route_forced(ext: &str) -> Route {
     let ext = ext.trim_start_matches('.').to_ascii_lowercase();
-    if ext == photocraft_format::EXTENSION {
-        Route::Pcraft
+    if ext == photowaraq_format::EXTENSION {
+        Route::Pwaraq
     } else if matches!(ext.as_str(), "psd" | "psb" | "psdt") {
         Route::Psd
     } else if affinity::EXTENSIONS.contains(&ext.as_str()) {
@@ -1041,7 +1041,7 @@ fn import_stages(
     name: &str,
     bytes: &[u8],
     as_ext: Option<&str>,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
     opts: &ImportOptions,
     damaged: &mut bool,
 ) -> Result<ImportResult, IoError> {
@@ -1057,16 +1057,16 @@ fn import_stages(
         if is_svg_input(name, bytes) {
             return svg::import_svg_with_group_depth(name, bytes, opts.max_group_depth);
         }
-        // PDF (craft-pdf, pure Rust). `.ai` files that start with `%PDF-` are PDFs and take this
+        // PDF (waraq-pdf, pure Rust). `.ai` files that start with `%PDF-` are PDFs and take this
         // importer too; a recognized raster signature wins over a misleading `.pdf` suffix.
-        if photocraft_formats::detect(name, bytes) == Some(photocraft_formats::Format::Pdf) {
+        if photowaraq_formats::detect(name, bytes) == Some(photowaraq_formats::Format::Pdf) {
             return pdf_import::import(name, bytes, opts, ctl);
         }
         route(name, bytes)
     };
     match selected {
-        Route::Pcraft => {
-            let document = photocraft_format::load_from_bytes(bytes)?;
+        Route::Pwaraq => {
+            let document = photowaraq_format::load_from_bytes(bytes)?;
             Ok(ImportResult { warnings: open_warnings(&document), document, source_read_only: false, preview_only: false })
         }
         Route::Psd | Route::NamedPsd => import_psd(name, ctl, damaged, opts, |want, recover| PsdFile::from_bytes_and_merged_preflight(bytes, want, recover)),
@@ -1104,10 +1104,10 @@ pub fn import_smart_object_source(name: &str, bytes: &[u8], max_decoded_pixels: 
 /// retain their existing fallback (preview-only rejection, typed budgets, etc.).
 pub fn try_import_smart_object_svg(name: &str, bytes: &[u8], max_decoded_pixels: u64) -> Result<Option<ImportResult>, IoError> {
     let named_svg = matches!(
-        name.rsplit(['/', '\\']).next().and_then(|base| base.rsplit_once('.')).and_then(|(_, ext)| photocraft_formats::from_extension(ext)),
-        Some(photocraft_formats::Format::Svg | photocraft_formats::Format::Svgz)
+        name.rsplit(['/', '\\']).next().and_then(|base| base.rsplit_once('.')).and_then(|(_, ext)| photowaraq_formats::from_extension(ext)),
+        Some(photowaraq_formats::Format::Svg | photowaraq_formats::Format::Svgz)
     );
-    if craft_svg::sniff::is_svgz(bytes) {
+    if waraq_svg::sniff::is_svgz(bytes) {
         // Only the explicit .af alias precedes SVGZ sniffing in the shared registry;
         // .afphoto/.afdesign/.afpub are fallback extensions after content detection.
         // Keep that priority and the existing gzip-XCF transport unchanged.
@@ -1119,8 +1119,8 @@ pub fn try_import_smart_object_svg(name: &str, bytes: &[u8], max_decoded_pixels:
         // probe only owns the error when the filename also selects SVG.
         let sniff_limit = 64 * 1024 * 1024; // Match the shared format registry.
         let limit = if named_svg { svg::MAX_INFLATED_BYTES as usize } else { sniff_limit };
-        let decoded = craft_svg::svgz::inflate(bytes, limit).and_then(|plain| {
-            let text = craft_svg::svgz::decode(&plain)?;
+        let decoded = waraq_svg::svgz::inflate(bytes, limit).and_then(|plain| {
+            let text = waraq_svg::svgz::decode(&plain)?;
             // The outer format has already been probed. Inspect the XML root,
             // as ordinary SVGZ recognition does, without probing for other formats.
             Ok((svg::is_svg(text.as_bytes()) || named_svg).then_some(plain))
@@ -1142,7 +1142,7 @@ pub fn try_import_smart_object_svg(name: &str, bytes: &[u8], max_decoded_pixels:
 /// Valid plain SVG is recognized by its XML content; an otherwise unknown `.svg` is passed to the
 /// SVG parser for a useful malformed-file error, and `.svgz` disambiguates gzip streams.
 pub fn is_svg_input(name: &str, bytes: &[u8]) -> bool {
-    matches!(photocraft_formats::detect(name, bytes), Some(photocraft_formats::Format::Svg | photocraft_formats::Format::Svgz))
+    matches!(photowaraq_formats::detect(name, bytes), Some(photowaraq_formats::Format::Svg | photowaraq_formats::Format::Svgz))
 }
 
 fn extension(name_or_ext: &str) -> String {
@@ -1153,7 +1153,7 @@ fn extension(name_or_ext: &str) -> String {
 /// read-only (see [`import`]). For open paths that don't get the importer's
 /// [`ImportResult::source_read_only`], such as the app's inline and automation opens.
 pub fn is_tx_texture(name: &str, bytes: &[u8]) -> bool {
-    has_extension(name, "tx") && photocraft_codecs::detect(bytes) == Some(photocraft_codecs::Format::Tiff)
+    has_extension(name, "tx") && photowaraq_codecs::detect(bytes) == Some(photowaraq_codecs::Format::Tiff)
 }
 
 fn has_extension(name: &str, expected: &str) -> bool {
@@ -1161,9 +1161,9 @@ fn has_extension(name: &str, expected: &str) -> bool {
 }
 
 /// The document as it is written to `name` (a file name, path or bare extension): a copy whose
-/// name is that file's own, so a `.pcraft` manifest reports the file it lives in — the name the
+/// name is that file's own, so a `.pwaraq` manifest reports the file it lives in — the name the
 /// session adopts on the save that wrote it, and the name every other format gives the document
-/// when it is opened (#3312). A bare extension ("pcraft") names no file and changes nothing.
+/// when it is opened (#3312). A bare extension ("pwaraq") names no file and changes nothing.
 pub fn named_for_file<'a>(doc: &'a Document, name: &str) -> std::borrow::Cow<'a, Document> {
     let file = name.contains(['/', '\\', '.']).then(|| name.rsplit(['/', '\\']).next().unwrap_or(name));
     match file {
@@ -1179,14 +1179,14 @@ pub fn named_for_file<'a>(doc: &'a Document, name: &str) -> std::borrow::Cow<'a,
 /// Exports `doc` to the format named by `name_or_ext` (a file name, path or
 /// bare extension).
 pub fn export(doc: &Document, name_or_ext: &str, opts: &ExportOptions) -> Result<ExportResult, IoError> {
-    export_with(doc, name_or_ext, opts, &photocraft_raster::Interrupt::NONE)
+    export_with(doc, name_or_ext, opts, &photowaraq_raster::Interrupt::NONE)
 }
 
 /// [`export`] for a background save (#3389): reports how far encoding has got through `ctl`
 /// (monotonic, `1.0` once the bytes are ready; per layer and per composite band for PSD/PSB and
 /// layered TIFF, in coarse steps for the other formats) and checks it between stages. A cancelled
 /// export fails with [`IoError::Cancelled`]; otherwise the bytes are exactly [`export`]'s.
-pub fn export_with(doc: &Document, name_or_ext: &str, opts: &ExportOptions, ctl: &photocraft_raster::Interrupt) -> Result<ExportResult, IoError> {
+pub fn export_with(doc: &Document, name_or_ext: &str, opts: &ExportOptions, ctl: &photowaraq_raster::Interrupt) -> Result<ExportResult, IoError> {
     export_with_renderer(doc, name_or_ext, opts, ctl, None)
 }
 
@@ -1195,7 +1195,7 @@ pub fn export_with_renderer(
     doc: &Document,
     name_or_ext: &str,
     opts: &ExportOptions,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
     renderer: Option<&mut dyn BandRenderer>,
 ) -> Result<ExportResult, IoError> {
     let r = checked_stages(doc, name_or_ext, opts, ctl, renderer)?;
@@ -1210,7 +1210,7 @@ pub fn export_with_renderer(
 /// encoded. Every pixel is read from the document (scratch included, and checked as
 /// [`export_with`] checks it) before this returns: the model holds the encoded channels, never a
 /// reference to the document's tiles. Reports progress up to `1.0` once the result is ready.
-pub fn encode_with(doc: &Document, name_or_ext: &str, opts: &ExportOptions, ctl: &photocraft_raster::Interrupt) -> Result<EncodedExport, IoError> {
+pub fn encode_with(doc: &Document, name_or_ext: &str, opts: &ExportOptions, ctl: &photowaraq_raster::Interrupt) -> Result<EncodedExport, IoError> {
     let r = checked_stages(doc, name_or_ext, opts, ctl, None)?;
     ctl.check().map_err(|_| IoError::Cancelled)?;
     ctl.progress(1.0);
@@ -1223,18 +1223,18 @@ fn checked_stages(
     doc: &Document,
     name_or_ext: &str,
     opts: &ExportOptions,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
     renderer: Option<&mut dyn BandRenderer>,
 ) -> Result<EncodedExport, IoError> {
     ctl.check().map_err(|_| IoError::Cancelled)?;
-    photocraft_compose::discard_unreadable_pixel_caches();
+    photowaraq_compose::discard_unreadable_pixel_caches();
     doc.scratch_health().map_err(IoError::Unsupported)?;
-    let scratch_generation = photocraft_raster::spill::read_error_generation();
+    let scratch_generation = photowaraq_raster::spill::read_error_generation();
     let mut renderer = renderer;
     // `as_deref_mut` would tie the trait object's lifetime to this function's; the closure shortens it.
     #[allow(clippy::option_as_ref_deref)]
     let r = export_stages_with_renderer(doc, name_or_ext, opts, ctl, renderer.as_mut().map(|r| -> &mut dyn BandRenderer { &mut **r }))?;
-    if let Err(e) = photocraft_raster::spill::check_since(scratch_generation)
+    if let Err(e) = photowaraq_raster::spill::check_since(scratch_generation)
         .map_err(IoError::Unsupported)
         .and_then(|()| doc.scratch_health().map_err(IoError::Unsupported))
     {
@@ -1252,20 +1252,20 @@ fn checked_stages(
 }
 
 /// Run `f` with an interrupt whose progress `0..=1` fills `lo..=hi` of `ctl`'s (same cancellation).
-pub(crate) fn with_span<R>(ctl: &photocraft_raster::Interrupt, lo: f32, hi: f32, f: impl FnOnce(&photocraft_raster::Interrupt) -> R) -> R {
+pub(crate) fn with_span<R>(ctl: &photowaraq_raster::Interrupt, lo: f32, hi: f32, f: impl FnOnce(&photowaraq_raster::Interrupt) -> R) -> R {
     let cancelled = || ctl.cancelled();
     let progress = |p: f32| ctl.progress(lo + (hi - lo) * p.clamp(0.0, 1.0));
-    f(&photocraft_raster::Interrupt::new(&cancelled, &progress))
+    f(&photowaraq_raster::Interrupt::new(&cancelled, &progress))
 }
 
-/// Where a .pcraft save's progress stands once its thumbnail, then its 1024 px composite preview,
-/// then its full-size composite when [`ExportOptions::pcraft_full_composite`] asks for one, are
+/// Where a .pwaraq save's progress stands once its thumbnail, then its 1024 px composite preview,
+/// then its full-size composite when [`ExportOptions::pwaraq_full_composite`] asks for one, are
 /// rendered (the bundle itself is written after them).
-const PCRAFT_THUMBNAIL_DONE: f32 = 0.15;
-const PCRAFT_PREVIEWS_DONE: f32 = 0.4;
-const PCRAFT_FULL_COMPOSITE_DONE: f32 = 0.6;
+const PWARAQ_THUMBNAIL_DONE: f32 = 0.15;
+const PWARAQ_PREVIEWS_DONE: f32 = 0.4;
+const PWARAQ_FULL_COMPOSITE_DONE: f32 = 0.6;
 /// Bounds the optional full-size RGBA8 composite to 256 MiB before PNG and ZIP encoding.
-const PCRAFT_FULL_COMPOSITE_PIXELS: u64 = 1 << 26;
+const PWARAQ_FULL_COMPOSITE_PIXELS: u64 = 1 << 26;
 /// The share of a PSD/PSB export spent converting the document (layers, then the composite)
 /// before its bytes are assembled: about 2.7 s of 3.0 s for a 24 MP, 5-layer RGB/8 document.
 const PSD_MODEL_DONE: f32 = 0.9;
@@ -1274,25 +1274,25 @@ fn export_stages_with_renderer(
     doc: &Document,
     name_or_ext: &str,
     opts: &ExportOptions,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
     renderer: Option<&mut dyn BandRenderer>,
 ) -> Result<EncodedExport, IoError> {
     let ext = extension(name_or_ext);
-    if opts.strip_exif && (ext == photocraft_format::EXTENSION || matches!(ext.as_str(), "ora" | "pdf" | "psd" | "psb")) {
+    if opts.strip_exif && (ext == photowaraq_format::EXTENSION || matches!(ext.as_str(), "ora" | "pdf" | "psd" | "psb")) {
         return Err(IoError::Unsupported("EXIF removal requires a flat raster output format".into()));
     }
     if ext == "pdn" {
-        return Err(IoError::Unsupported("PDN is import-only; save as .pcraft to preserve all layers and blend modes".into()));
+        return Err(IoError::Unsupported("PDN is import-only; save as .pwaraq to preserve all layers and blend modes".into()));
     }
     if affinity::EXTENSIONS.contains(&ext.as_str()) {
-        return Err(IoError::Unsupported("Affinity export is not implemented; save a new PSD, PNG or .pcraft copy".into()));
+        return Err(IoError::Unsupported("Affinity export is not implemented; save a new PSD, PNG or .pwaraq copy".into()));
     }
     if kra::EXTENSIONS.contains(&ext.as_str()) {
-        return Err(IoError::Unsupported("Krita files are import-only; save as .ora to open the layers in Krita, or .pcraft to keep everything".into()));
+        return Err(IoError::Unsupported("Krita files are import-only; save as .ora to open the layers in Krita, or .pwaraq to keep everything".into()));
     }
     if ext == "xcf" {
         return Err(IoError::Unsupported(
-            "XCF is GIMP's own format and PhotoWaraq only opens it; save as .pcraft to keep the layers, or export a flat image".into(),
+            "XCF is GIMP's own format and PhotoWaraq only opens it; save as .pwaraq to keep the layers, or export a flat image".into(),
         ));
     }
     if ext == "ora" {
@@ -1312,25 +1312,25 @@ fn export_stages_with_renderer(
         }
         return Ok(res.into());
     }
-    if ext == photocraft_format::EXTENSION {
+    if ext == photowaraq_format::EXTENSION {
         let doc = named_for_file(doc, name_or_ext);
-        let thumbnail = Some(photocraft_compose::thumbnail(doc.as_ref(), 256));
+        let thumbnail = Some(photowaraq_compose::thumbnail(doc.as_ref(), 256));
         ctl.check().map_err(|_| IoError::Cancelled)?;
-        ctl.progress(PCRAFT_THUMBNAIL_DONE);
-        let composite = Some(photocraft_compose::thumbnail(doc.as_ref(), 1024));
+        ctl.progress(PWARAQ_THUMBNAIL_DONE);
+        let composite = Some(photowaraq_compose::thumbnail(doc.as_ref(), 1024));
         ctl.check().map_err(|_| IoError::Cancelled)?;
-        ctl.progress(PCRAFT_PREVIEWS_DONE);
+        ctl.progress(PWARAQ_PREVIEWS_DONE);
         let mut full_composite = None;
-        if opts.pcraft_full_composite {
-            full_composite = with_span(ctl, PCRAFT_PREVIEWS_DONE, PCRAFT_FULL_COMPOSITE_DONE, |ctl| pcraft_full_composite_with(doc.as_ref(), ctl))?;
+        if opts.pwaraq_full_composite {
+            full_composite = with_span(ctl, PWARAQ_PREVIEWS_DONE, PWARAQ_FULL_COMPOSITE_DONE, |ctl| pwaraq_full_composite_with(doc.as_ref(), ctl))?;
             ctl.check().map_err(|_| IoError::Cancelled)?;
-            ctl.progress(PCRAFT_FULL_COMPOSITE_DONE);
+            ctl.progress(PWARAQ_FULL_COMPOSITE_DONE);
         }
-        let full_composite_icc = full_composite.as_ref().map(|_| pcraft_full_composite_icc(doc.as_ref()));
-        let previews = photocraft_format::SaveOptions { thumbnail, composite, full_composite, full_composite_icc };
-        let bytes = match &opts.pcraft_cache {
+        let full_composite_icc = full_composite.as_ref().map(|_| pwaraq_full_composite_icc(doc.as_ref()));
+        let previews = photowaraq_format::SaveOptions { thumbnail, composite, full_composite, full_composite_icc };
+        let bytes = match &opts.pwaraq_cache {
             Some(cache) => cache.encode(doc.as_ref(), &previews)?,
-            None => photocraft_format::save_to_bytes(doc.as_ref(), &previews)?,
+            None => photowaraq_format::save_to_bytes(doc.as_ref(), &previews)?,
         };
         return Ok(ExportResult { bytes, warnings: Vec::new() }.into());
     }
@@ -1358,7 +1358,7 @@ fn export_stages_with_renderer(
             match preview {
                 // Beside the other resources Photoshop writes ahead of the version info.
                 Ok(r) => {
-                    let at = file.resources.iter().position(|r| r.id == craft_psd::resources::ids::VERSION_INFO).unwrap_or(file.resources.len());
+                    let at = file.resources.iter().position(|r| r.id == waraq_psd::resources::ids::VERSION_INFO).unwrap_or(file.resources.len());
                     file.resources.insert(at, r);
                 }
                 Err(e) => warnings.push(format!("image preview not saved: {e}")),
@@ -1372,10 +1372,10 @@ fn export_stages_with_renderer(
         }
         return Ok(EncodedExport { encoded: Encoded::Psd(Box::new(file)), warnings });
     }
-    let format = photocraft_formats::from_extension(&ext)
-        .and_then(photocraft_formats::Format::raster_codec)
+    let format = photowaraq_formats::from_extension(&ext)
+        .and_then(photowaraq_formats::Format::raster_codec)
         .ok_or_else(|| IoError::UnknownFormat(name_or_ext.to_string()))?;
-    if format == photocraft_codecs::Format::Tiff && opts.tiff_layers && tiff_layers::would_write_layers(doc) {
+    if format == photowaraq_codecs::Format::Tiff && opts.tiff_layers && tiff_layers::would_write_layers(doc) {
         if opts.strip_exif {
             return Err(IoError::Unsupported("EXIF removal requires a flat TIFF output; turn off layers".into()));
         }
@@ -1389,19 +1389,19 @@ fn export_stages_with_renderer(
     flat::export_flat_with_renderer(doc, format, opts, ctl, renderer).map(EncodedExport::from)
 }
 
-/// The flattened document at its canvas size, in 8-bit RGBA like a `.pcraft` file's two previews,
+/// The flattened document at its canvas size, in 8-bit RGBA like a `.pwaraq` file's two previews,
 /// for the bundle's `composite/full.png`. `None` for a canvas past
 /// 2^26 pixels, or when its pixels cannot be allocated.
-pub fn pcraft_full_composite(doc: &Document) -> Option<photocraft_raster::Rgba8Image> {
-    pcraft_full_composite_with(doc, &photocraft_raster::Interrupt::NONE).ok().flatten()
+pub fn pwaraq_full_composite(doc: &Document) -> Option<photowaraq_raster::Rgba8Image> {
+    pwaraq_full_composite_with(doc, &photowaraq_raster::Interrupt::NONE).ok().flatten()
 }
 
-/// The ICC profile of [`pcraft_full_composite`]'s pixels: an RGB document's own profile as stored,
+/// The ICC profile of [`pwaraq_full_composite`]'s pixels: an RGB document's own profile as stored,
 /// a gray document's gray profile as RGB, and sRGB for CMYK, Lab and documents without a usable
 /// profile ([`psd_thumbnail::composite_profile`]).
-pub fn pcraft_full_composite_icc(doc: &Document) -> Vec<u8> {
+pub fn pwaraq_full_composite_icc(doc: &Document) -> Vec<u8> {
     let own = doc.icc_profile.as_ref().filter(|bytes| {
-        doc.mode == photocraft_color::ColorMode::Rgb && craft_cms::Profile::parse(bytes).is_ok_and(|p| p.color_space == craft_cms::ColorSpace::Rgb)
+        doc.mode == photowaraq_color::ColorMode::Rgb && waraq_cms::Profile::parse(bytes).is_ok_and(|p| p.color_space == waraq_cms::ColorSpace::Rgb)
     });
     match own {
         Some(bytes) => bytes.to_vec(),
@@ -1409,11 +1409,11 @@ pub fn pcraft_full_composite_icc(doc: &Document) -> Vec<u8> {
     }
 }
 
-/// [`pcraft_full_composite`] rendered in bands: `ctl` gets the fraction of rows done, and a
+/// [`pwaraq_full_composite`] rendered in bands: `ctl` gets the fraction of rows done, and a
 /// cancelled render fails with [`IoError::Cancelled`].
-fn pcraft_full_composite_with(doc: &Document, ctl: &photocraft_raster::Interrupt) -> Result<Option<photocraft_raster::Rgba8Image>, IoError> {
+fn pwaraq_full_composite_with(doc: &Document, ctl: &photowaraq_raster::Interrupt) -> Result<Option<photowaraq_raster::Rgba8Image>, IoError> {
     let canvas = doc.bounds();
-    if canvas.is_empty() || u64::from(canvas.width()) * u64::from(canvas.height()) > PCRAFT_FULL_COMPOSITE_PIXELS {
+    if canvas.is_empty() || u64::from(canvas.width()) * u64::from(canvas.height()) > PWARAQ_FULL_COMPOSITE_PIXELS {
         return Ok(None);
     }
     let Ok(len) = usize::try_from(u64::from(canvas.width()) * u64::from(canvas.height()) * 4) else { return Ok(None) };
@@ -1422,10 +1422,10 @@ fn pcraft_full_composite_with(doc: &Document, ctl: &photocraft_raster::Interrupt
         return Ok(None);
     }
     pixels.resize(len, 0);
-    let mut image = photocraft_raster::Rgba8Image { width: canvas.width(), height: canvas.height(), pixels };
+    let mut image = photowaraq_raster::Rgba8Image { width: canvas.width(), height: canvas.height(), pixels };
     let row = canvas.width() as usize * 4;
     let rows = canvas.height() as f32;
-    photocraft_compose::render_bands(doc, canvas, 0, |band| -> Result<(), IoError> {
+    photowaraq_compose::render_bands(doc, canvas, 0, |band| -> Result<(), IoError> {
         ctl.check().map_err(|_| IoError::Cancelled)?;
         let start = (band.rect.y0 - canvas.y0) as usize * row;
         let pixels = band.to_rgba8().pixels;
@@ -1444,7 +1444,7 @@ fn pcraft_full_composite_with(doc: &Document, ctl: &photocraft_raster::Interrupt
 pub fn merged_composite(file: &PsdFile) -> Result<Vec<[f32; 4]>, IoError> {
     let h = &file.header;
     h.validate()?;
-    if h.color_mode == craft_psd::ColorMode::Rgb && file.merged_has_alpha() {
+    if h.color_mode == waraq_psd::ColorMode::Rgb && file.merged_has_alpha() {
         // Preserve native sample precision before removing the white matte.
         let raw = file.decode_merged()?;
         let plane = raw.len() / usize::from(h.channels);
@@ -1455,9 +1455,9 @@ pub fn merged_composite(file: &PsdFile) -> Result<Vec<[f32; 4]>, IoError> {
             .chunks_exact(plane)
             .take(4)
             .map(|bytes| match h.depth {
-                32 => Ok(craft_psd::pixels::samples_f32(bytes)),
-                16 => Ok(craft_psd::pixels::samples_u16(bytes).into_iter().map(|v| f32::from(v) / 65535.0).collect()),
-                _ => craft_psd::pixels::plane_to_u8(bytes, h.depth, h.width as usize, h.height as usize)
+                32 => Ok(waraq_psd::pixels::samples_f32(bytes)),
+                16 => Ok(waraq_psd::pixels::samples_u16(bytes).into_iter().map(|v| f32::from(v) / 65535.0).collect()),
+                _ => waraq_psd::pixels::plane_to_u8(bytes, h.depth, h.width as usize, h.height as usize)
                     .map(|values| values.into_iter().map(|v| f32::from(v) / 255.0).collect()),
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -1485,7 +1485,7 @@ pub fn merged_composite(file: &PsdFile) -> Result<Vec<[f32; 4]>, IoError> {
     let img = if h.depth == 32 { None } else { file.composite_rgba8().ok() };
     // CMYK goes through the colour-managed model conversion (the PSD crate's RGBA preview is a
     // naive, profile-free conversion).
-    if let (Some(img), false) = (img, matches!(h.color_mode, craft_psd::ColorMode::Lab | craft_psd::ColorMode::Cmyk)) {
+    if let (Some(img), false) = (img, matches!(h.color_mode, waraq_psd::ColorMode::Lab | waraq_psd::ColorMode::Cmyk)) {
         let unmatte = file.merged_has_alpha();
         return Ok(img
             .data
@@ -1506,24 +1506,24 @@ pub fn merged_composite(file: &PsdFile) -> Result<Vec<[f32; 4]>, IoError> {
     // Generic path (Lab, CMYK and others) via the raster model conversion.
     // Keep the merged-alpha marker while discarding layers: otherwise an extra
     // spot/alpha channel in an opaque composite is mistaken for transparency.
-    let layer_info = Some(craft_psd::LayerInfo { merged_alpha: file.merged_has_alpha(), layers: Vec::new(), padding: None });
+    let layer_info = Some(waraq_psd::LayerInfo { merged_alpha: file.merged_has_alpha(), layers: Vec::new(), padding: None });
     let (doc, _) = psd_to_document(&PsdFile { layer_info, ..file.clone() });
     // Multichannel documents keep their channels apart (no layer): composite them.
-    if doc.layers.is_empty() && doc.mode == photocraft_color::ColorMode::Multichannel {
-        return Ok(photocraft_compose::flatten(&doc).into_px());
+    if doc.layers.is_empty() && doc.mode == photowaraq_color::ColorMode::Multichannel {
+        return Ok(photowaraq_compose::flatten(&doc).into_px());
     }
     let l = doc.layers.first().ok_or_else(|| IoError::Unsupported("no merged image".into()))?;
     let s = l.surface().ok_or_else(|| IoError::Unsupported("no merged image".into()))?;
     // CMYK reads through the file's own profile, as the compositor reads its layers, so a tagged
     // file's merged image and its composite are compared in the same colours.
-    let cmyk = photocraft_compose::cmyk_space(&doc);
-    Ok(photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || photocraft_compose::surface_to_buffer(s, doc.bounds()).into_px()))
+    let cmyk = photowaraq_compose::cmyk_space(&doc);
+    Ok(photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || photowaraq_compose::surface_to_buffer(s, doc.bounds()).into_px()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{ImportOptions, ImportPreflight, import, import_for_open, import_preflight, is_psd_input, is_svg_input};
-    use craft_psd::{Compression, Version, testgen};
+    use waraq_psd::{Compression, Version, testgen};
 
     /// The callers that fit several imports into one budget choose their option from this
     /// classification, so it has to follow the same dispatch as [`super::import`].
@@ -1535,7 +1535,7 @@ mod tests {
         assert_eq!(import_preflight("x.tif", b"II*\0"), ImportPreflight::Tiff);
         assert_eq!(import_preflight("x.ora", b"PK\x03\x04"), ImportPreflight::Unbounded);
         assert_eq!(import_preflight("x.svg", b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>"), ImportPreflight::Unbounded);
-        assert_eq!(import_preflight("x.pcraft", b"PCF1"), ImportPreflight::Unbounded);
+        assert_eq!(import_preflight("x.pwaraq", b"PCF1"), ImportPreflight::Unbounded);
         assert_eq!(import_preflight("x.afphoto", b"Affinity"), ImportPreflight::Unbounded);
         // A Photoshop extension whose bytes are a readable flat image follows the image.
         assert_eq!(import_preflight("misnamed.psd", png), ImportPreflight::Flat);
@@ -1594,7 +1594,7 @@ mod tests {
     fn nested_psd_import_enforces_the_callers_local_bounds_before_charging_the_parent() {
         let gb = 1u64 << 30;
         let bytes = testgen::small(Version::Psd, Compression::Raw).to_bytes().unwrap();
-        let ctl = photocraft_raster::Interrupt::NONE;
+        let ctl = photowaraq_raster::Interrupt::NONE;
         let ample = 16 * gb;
         let _parent = super::psd_gate::acquire_decode_admission(&ctl).expect("parent admission");
 
@@ -1662,15 +1662,15 @@ mod tests {
     #[cfg(any(unix, windows))]
     #[test]
     fn verified_path_import_reads_a_flat_file_from_its_start() {
-        let dir = std::env::temp_dir().join(format!("photocraft-verified-png-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("photowaraq-verified-png-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("verified.png");
-        let image = photocraft_codecs::Image::from_u8(2, 3, photocraft_codecs::ChannelLayout::Rgb, vec![64; 18]).unwrap();
-        let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let image = photowaraq_codecs::Image::from_u8(2, 3, photowaraq_codecs::ChannelLayout::Rgb, vec![64; 18]).unwrap();
+        let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
         std::fs::write(&path, bytes).unwrap();
         let mut identity = None;
         let (opened, damaged) =
-            super::import_file_for_open_verified("verified.png", &path, None, &ImportOptions::default(), &photocraft_raster::Interrupt::NONE, &mut identity)
+            super::import_file_for_open_verified("verified.png", &path, None, &ImportOptions::default(), &photowaraq_raster::Interrupt::NONE, &mut identity)
                 .unwrap();
         assert_eq!((opened.document.size.width, opened.document.size.height), (2, 3));
         assert!(!damaged);
@@ -1683,7 +1683,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn verified_import_binds_the_decoded_handle_identity() {
-        let dir = std::env::temp_dir().join(format!("photocraft-io-verified-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("photowaraq-io-verified-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("source.psd");
@@ -1696,7 +1696,7 @@ mod tests {
             &path,
             Some(&expected),
             &ImportOptions::default(),
-            &photocraft_raster::Interrupt::NONE,
+            &photowaraq_raster::Interrupt::NONE,
             &mut opened,
         )
         .unwrap();
@@ -1712,7 +1712,7 @@ mod tests {
             &path,
             Some(&expected),
             &ImportOptions::default(),
-            &photocraft_raster::Interrupt::NONE,
+            &photowaraq_raster::Interrupt::NONE,
             &mut opened,
         )
         .expect_err("the path now names another file");
@@ -1725,11 +1725,11 @@ mod tests {
     /// as on main and in Photoshop.
     #[test]
     fn raster_bytes_named_psd_still_open() {
-        use photocraft_codecs::{ChannelLayout, EncodeOptions, Format, Image};
+        use photowaraq_codecs::{ChannelLayout, EncodeOptions, Format, Image};
         let n = 8 * 8 * 3;
         let img = Image::from_u8(8, 8, ChannelLayout::Rgb, vec![180; n]).unwrap();
-        let png = photocraft_codecs::encode(&img, Format::Png, &EncodeOptions::default()).unwrap();
-        let jpeg = photocraft_codecs::encode(&img, Format::Jpeg, &EncodeOptions::default()).unwrap();
+        let png = photowaraq_codecs::encode(&img, Format::Png, &EncodeOptions::default()).unwrap();
+        let jpeg = photowaraq_codecs::encode(&img, Format::Jpeg, &EncodeOptions::default()).unwrap();
         for (name, bytes) in [("download.psd", png.as_slice()), ("scan.PSB", jpeg.as_slice())] {
             assert!(!is_psd_input(name, bytes), "{name}");
             let d = import(name, bytes).unwrap_or_else(|e| panic!("{name}: {e}")).document;

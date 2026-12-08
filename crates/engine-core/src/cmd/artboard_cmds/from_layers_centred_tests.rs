@@ -4,7 +4,7 @@
 //! keeps the union's edges.
 
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// The issue's document, 800 x 600 with the white Background, "Red" at `red` and "Blue" at
 /// 400,300 to 600,450, both selected.
@@ -17,7 +17,7 @@ fn session(red: [i32; 4]) -> Session {
             .edit(name, |doc, active| {
                 let fmt = doc.pixel_format();
                 let mut l = Layer::raster(name, fmt);
-                l.surface_mut().unwrap().fill_rect(Rect { x0, y0, x1, y1 }, &photocraft_raster::from_rgba(&fmt, rgba));
+                l.surface_mut().unwrap().fill_rect(Rect { x0, y0, x1, y1 }, &photowaraq_raster::from_rgba(&fmt, rgba));
                 let id = doc.insert_above(None, l);
                 *active = Some(id);
                 Ok(id)

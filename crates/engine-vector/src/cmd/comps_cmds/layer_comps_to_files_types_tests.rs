@@ -1,8 +1,8 @@
 //! Layer Comps to Files writes the types of the dialog's File Type list (#13947).
 
 use super::*;
-use photocraft_doc::Layer;
-use photocraft_geom::Rect;
+use photowaraq_doc::Layer;
+use photowaraq_geom::Rect;
 
 /// A transparent document with a red square layer and two comps: the square shown, and hidden.
 fn session() -> Session {
@@ -11,7 +11,7 @@ fn session() -> Session {
     s.edit("setup", |doc, _| {
         let fmt = doc.pixel_format();
         let mut a = Layer::raster("Red", fmt);
-        a.surface_mut().unwrap().fill_rect(Rect::new(4, 4, 20, 20), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+        a.surface_mut().unwrap().fill_rect(Rect::new(4, 4, 20, 20), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
         doc.layers.push(a);
         Ok(())
     })
@@ -53,7 +53,7 @@ impl Drop for OutDir {
 fn out_dir(tag: &str) -> OutDir {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("photocraft-comp-types-{tag}-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-comp-types-{tag}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     OutDir(dir)
 }
@@ -97,7 +97,7 @@ fn targa_writes_a_tga_file_per_comp() {
     for format in ["tga", "targa"] {
         let (_dir, files) = export(format);
         assert_eq!(files.len(), 2, "{format}");
-        assert!(files.iter().all(|f| f.ends_with(".tga") && photocraft_io::import("x.tga", &std::fs::read(f).unwrap()).is_ok()), "{format}");
+        assert!(files.iter().all(|f| f.ends_with(".tga") && photowaraq_io::import("x.tga", &std::fs::read(f).unwrap()).is_ok()), "{format}");
     }
 }
 
@@ -108,8 +108,8 @@ fn png8_is_indexed_and_png24_is_truecolour() {
     for f in &files8 {
         assert_eq!(png_color_type(f), 3, "{f} is indexed");
         // The transparent areas keep alpha 0.
-        let doc = photocraft_io::import("x.png", &std::fs::read(f).unwrap()).unwrap().document;
-        let buf = photocraft_compose::flatten(&doc);
+        let doc = photowaraq_io::import("x.png", &std::fs::read(f).unwrap()).unwrap().document;
+        let buf = photowaraq_compose::flatten(&doc);
         let px = &buf.px;
         assert_eq!(px[0][3], 0.0, "{f}: the corner stays transparent");
     }

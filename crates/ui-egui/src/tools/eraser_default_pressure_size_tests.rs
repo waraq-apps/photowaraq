@@ -1,15 +1,15 @@
 //! #17664: Eraser preset size pressure is independent of opacity, flow and bar overrides.
 
 use egui::Modifiers;
-use photocraft_engine::paint::{BrushSettings, Control, Dynamic, ShapeDynamics};
+use photowaraq_engine::paint::{BrushSettings, Control, Dynamic, ShapeDynamics};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 160, "height": 160})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -17,12 +17,12 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, command: &str, params: Value) {
+fn invoke(app: &mut PhotowaraqApp, command: &str, params: Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, params).unwrap();
 }
 
-fn pick(app: &mut PhotocraftApp, tool: Tool) {
+fn pick(app: &mut PhotowaraqApp, tool: Tool) {
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(app);
 }

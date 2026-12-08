@@ -5,9 +5,9 @@
 //! device, with synthetic pixels.
 
 use super::*;
-use photocraft_compose::Buffer;
-use photocraft_doc::SampleType;
-use photocraft_geom::Rect;
+use photowaraq_compose::Buffer;
+use photowaraq_doc::SampleType;
+use photowaraq_geom::Rect;
 
 /// Side of the test document, in document pixels.
 const SIDE: u32 = 8;
@@ -37,7 +37,7 @@ impl Case {
 
 #[test]
 fn the_picture_covers_exactly_the_documents_rect_on_screen() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let rs = std::panic::catch_unwind(|| egui_kittest::wgpu::create_render_state(wgpu_setup(), Default::default()));
     let Ok(rs) = rs else {
         eprintln!("skipping canvas edge readback: no GPU adapter");

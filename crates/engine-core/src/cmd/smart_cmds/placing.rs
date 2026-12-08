@@ -4,7 +4,7 @@ use super::{
     Affine, Arc, BlendMode, Document, EngineError, Homography, Layer, LayerContent, LayerId, PLACED_KEYS, Rect, Result, Session, Size, SmartContentsId,
     SmartObject, SmartSource, Surface, Value, encode_source, json, layer_param, other, source_box, translate_surface,
 };
-use photocraft_algo::transform::Interp;
+use photowaraq_algo::transform::Interp;
 
 /// Rounds float noise off a composed transform (scale 0.1 then 10 should be exactly 1), so
 /// repeated transforms land back on exact, lossless placements.
@@ -235,7 +235,7 @@ pub fn layer_to_smart(doc: &Document, l: &Layer) -> Result<Layer> {
 /// and a transparent cache, but split layer properties the same way as ordinary conversion.
 pub(crate) fn empty_layer_to_smart(doc: &Document, l: &Layer) -> Result<Layer> {
     single_layer_to_smart(doc, l, |inner| {
-        let mut source = Document::new(format!("{}.pcraft", l.name), doc.size, doc.mode, doc.depth);
+        let mut source = Document::new(format!("{}.pwaraq", l.name), doc.size, doc.mode, doc.depth);
         source.resolution_dpi = doc.resolution_dpi;
         source.icc_profile = doc.icc_profile.clone();
         source.global_light = doc.global_light;
@@ -282,7 +282,7 @@ fn single_layer_to_smart(doc: &Document, l: &Layer, build: impl FnOnce(Layer) ->
 /// same as the layers inside a pass-through group). The smart layer is visible, opaque and Normal.
 pub fn layers_to_smart(doc: &Document, name: &str, layers: Vec<Layer>) -> Result<Layer> {
     let canvas = doc.bounds();
-    let mut sub = Document::new(format!("{name}.pcraft"), doc.size, doc.mode, doc.depth);
+    let mut sub = Document::new(format!("{name}.pwaraq"), doc.size, doc.mode, doc.depth);
     sub.resolution_dpi = doc.resolution_dpi;
     sub.icc_profile = doc.icc_profile.clone();
     sub.global_light = doc.global_light;
@@ -297,7 +297,7 @@ pub fn layers_to_smart(doc: &Document, name: &str, layers: Vec<Layer>) -> Result
     let region = layers.iter().map(|l| subtree_bounds(l, canvas)).fold(canvas, |a, b| a.union(&b)).inflate(if has_fx { 256 } else { 0 });
     sub.layers = layers.into();
 
-    let buf = photocraft_compose::render(&sub, region);
+    let buf = photowaraq_compose::render(&sub, region);
     let w = region.width() as usize;
     let mut b = Rect::EMPTY;
     for (i, p) in buf.px.iter().enumerate() {
@@ -311,7 +311,7 @@ pub fn layers_to_smart(doc: &Document, name: &str, layers: Vec<Layer>) -> Result
     }
     let fmt = doc.pixel_format();
     let mut cache = buffer_to_surface(&buf, fmt);
-    cache = photocraft_algo::resample::crop_surface(&cache, b);
+    cache = photowaraq_algo::resample::crop_surface(&cache, b);
     cache.prune();
 
     sub.layers.iter_mut().for_each(|l| shift_layer(l, -b.x0, -b.y0));

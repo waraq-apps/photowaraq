@@ -1,7 +1,7 @@
 //! #18230: RGB brush definitions follow the working Gray used by Mode > Grayscale.
 
 use super::*;
-use craft_cms::Builtin;
+use waraq_cms::Builtin;
 
 const COMMANDS: [&str; 2] = ["brush.defineFromSelection", "edit.defineBrushPreset"];
 

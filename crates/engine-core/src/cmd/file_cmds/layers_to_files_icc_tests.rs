@@ -30,7 +30,7 @@ fn profiles(s: &mut Session, format: &str, extra: Value) -> Vec<(String, Option<
         .map(|f| {
             let path = f.as_str().unwrap();
             let bytes = std::fs::read(path).unwrap();
-            let doc = photocraft_io::import(path, &bytes).unwrap().document;
+            let doc = photowaraq_io::import(path, &bytes).unwrap().document;
             let space = doc.icc_profile.map(|icc| String::from_utf8_lossy(icc.get(16..20).unwrap()).trim().to_string());
             (format!("{:?}", doc.mode), space)
         })
@@ -72,7 +72,7 @@ fn on_embeds_the_documents_profile() {
     let dir = tempfile::tempdir().unwrap();
     let r = s.execute("file.export.layersToFiles", json!({"dir": dir.path().to_string_lossy(), "format": "jpg", "iccProfile": true})).unwrap();
     let path = r["files"][0].as_str().unwrap();
-    let embedded = photocraft_io::import(path, &std::fs::read(path).unwrap()).unwrap().document.icc_profile;
+    let embedded = photowaraq_io::import(path, &std::fs::read(path).unwrap()).unwrap().document.icc_profile;
     assert_eq!(embedded.as_deref(), Some(&*own));
 }
 
@@ -131,9 +131,9 @@ fn pixels(s: &mut Session, format: &str, extra: Value) -> Vec<(Vec<[f32; 4]>, bo
         .iter()
         .map(|f| {
             let path = f.as_str().unwrap();
-            let doc = photocraft_io::import(path, &std::fs::read(path).unwrap()).unwrap().document;
+            let doc = photowaraq_io::import(path, &std::fs::read(path).unwrap()).unwrap().document;
             let icc = doc.icc_profile.is_some();
-            (photocraft_compose::flatten(&doc).px.to_vec(), icc)
+            (photowaraq_compose::flatten(&doc).px.to_vec(), icc)
         })
         .collect()
 }
@@ -200,7 +200,7 @@ fn include_icc_uses_the_working_space_only_for_untagged_layers() {
         let files = out["files"].as_array().unwrap();
         assert_eq!(files.len(), 1);
         let bytes = std::fs::read(files[0].as_str().unwrap()).unwrap();
-        photocraft_codecs::decode(&bytes).unwrap().icc.unwrap()
+        photowaraq_codecs::decode(&bytes).unwrap().icc.unwrap()
     };
     for (mode, key, working, tagged) in [("rgb", "workingRgb", "prophoto-compat", "display-p3"), ("grayscale", "workingGray", "gray-gamma-2.2", "sgray")] {
         let mut s = session(mode, 8);
@@ -210,19 +210,19 @@ fn include_icc_uses_the_working_space_only_for_untagged_layers() {
         s.execute("edit.colorSettings", settings).unwrap();
         let original = s.active().unwrap().doc.clone();
         assert!(original.icc_profile.is_none());
-        let samples = photocraft_compose::flatten(&original).px.to_vec();
+        let samples = photowaraq_compose::flatten(&original).px.to_vec();
         let expected = s.color().working(original.mode).to_bytes();
         assert_ne!(expected, crate::color_cmds::working_profile(original.mode).to_bytes(), "{mode}: the nondefault profile must distinguish the old fallback");
         assert_eq!(export_profile(&mut s).as_slice(), expected.as_slice(), "{mode}");
         assert!(s.active().unwrap().doc.icc_profile.is_none());
-        assert_eq!(photocraft_compose::flatten(&s.active().unwrap().doc).px.to_vec(), samples);
+        assert_eq!(photowaraq_compose::flatten(&s.active().unwrap().doc).px.to_vec(), samples);
 
         s.execute("edit.assignProfile", json!({"profile": tagged})).unwrap();
         let own = s.active().unwrap().doc.icc_profile.clone().unwrap();
         assert_ne!(own, expected);
         assert_eq!(export_profile(&mut s).as_slice(), own.as_slice(), "{mode}: a tag wins over the working space");
         assert_eq!(s.active().unwrap().doc.icc_profile.as_deref(), Some(own.as_ref()));
-        assert_eq!(photocraft_compose::flatten(&s.active().unwrap().doc).px.to_vec(), samples);
+        assert_eq!(photowaraq_compose::flatten(&s.active().unwrap().doc).px.to_vec(), samples);
     }
     let mut s = session("rgb", 8);
     s.execute("edit.assignProfile", json!({"profile": "none"})).unwrap();

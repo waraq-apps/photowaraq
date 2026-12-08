@@ -2,18 +2,18 @@
 //! commands.
 
 use super::{Target, report, select, stroke, target};
-use crate::PhotocraftApp;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, GlyphLabel, LabelKind, LabelScheme, Props as _, Show as _, ShowContainer as _, SideLabel};
-use craft::ui::display::Divider;
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::sections::Section;
-use craft::ui::text::NumberField;
+use crate::PhotowaraqApp;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, GlyphLabel, LabelKind, LabelScheme, Props as _, Show as _, ShowContainer as _, SideLabel};
+use waraq::ui::display::Divider;
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::sections::Section;
+use waraq::ui::text::NumberField;
 use egui::Ui;
-use photocraft_doc::Layer;
+use photowaraq_doc::Layer;
 use serde_json::json;
 use std::ops::RangeInclusive;
 
@@ -35,7 +35,7 @@ fn field(ui: &mut Ui, glyph: &'static str, name: &'static str, value: f64, range
 }
 
 /// Frame-aware Properties: W/H/X/Y edit the container; the content can be selected, fitted or replaced.
-pub(crate) fn properties(app: &mut PhotocraftApp, ui: &mut Ui, l: &Layer) {
+pub(crate) fn properties(app: &mut PhotowaraqApp, ui: &mut Ui, l: &Layer) {
     let Some(f) = &l.frame else { return };
     let locked = app.session.active().is_some_and(|st| {
         let locks = st.doc.effective_locks(l.id);

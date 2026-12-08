@@ -1,19 +1,19 @@
 //! The Navigator panel: the framework's `NavigatorPanel` bound to the active document's main canvas view,
 //! with the document's picture in its preview box.
 
-use craft::behavior::kurbo::Size;
-use craft::theme::variant::Tone;
-use craft::ui::canvas::{AppPaint, NavigatorPreview};
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::canvas::NavigatorPanel;
-use craft::ui::primitives::ContentPainterCx;
+use waraq::behavior::kurbo::Size;
+use waraq::theme::variant::Tone;
+use waraq::ui::canvas::{AppPaint, NavigatorPreview};
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::canvas::NavigatorPanel;
+use waraq::ui::primitives::ContentPainterCx;
 use egui::{Pos2, Rect, pos2};
 
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 use crate::canvas::document_display;
 
-pub(super) fn navigator(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn navigator(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let Some(idx) = app.session.active_index() else {
         let _ = Notice::new(Tone::Neutral, tl!("No document")).layout(NoticeLayout::Centred).show(ui);
@@ -49,7 +49,7 @@ pub(super) fn navigator(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The document's picture in the preview box `rect`: the GPU canvas's own texture at this size while the
 /// canvas is on the GPU (#4518), the checkerboard while that texture is not ready, else the CPU thumbnail.
-fn picture(app: &mut PhotocraftApp, ctx: &egui::Context, idx: usize, painter: &ContentPainterCx<'_>, rect: Rect) {
+fn picture(app: &mut PhotowaraqApp, ctx: &egui::Context, idx: usize, painter: &ContentPainterCx<'_>, rect: Rect) {
     if let Some(params) = crate::canvas::navigator_gpu_view(app, idx, rect, ctx) {
         crate::gpu_canvas::GpuCanvas::paint(&painter.painter, rect, params);
         return;

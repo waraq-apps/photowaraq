@@ -9,18 +9,18 @@
 //! The rows edit the caller's copy of the brush; the Tolerance control is a tool option
 //! (`ToolOptions::bg_tolerance_control`, `ToolOptions::cr_tolerance_control`).
 
-use craft::behavior::IconId;
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Icon;
-use craft::ui::form::SliderField;
-use craft::ui::layout_components::Row;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::RangeAlert;
-use photocraft_engine::BrushSettings;
-use photocraft_engine::paint::Control;
+use waraq::behavior::IconId;
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Icon;
+use waraq::ui::form::SliderField;
+use waraq::ui::layout_components::Row;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::RangeAlert;
+use photowaraq_engine::BrushSettings;
+use photowaraq_engine::paint::Control;
 
 /// The pen selects' entries, as stored.
 pub const OFF: &str = "off";

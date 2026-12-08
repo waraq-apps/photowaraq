@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Effect, FxCommon, Layer, Pattern};
-use photocraft_geom::{Rect, Size};
+use photowaraq_color::{Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, Effect, FxCommon, Layer, Pattern};
+use photowaraq_geom::{Rect, Size};
 
 use super::{PatternSpace, pattern_rgba};
 use crate::render;
@@ -16,7 +16,7 @@ use crate::render;
 /// The issue's test pattern: 20 x 20 px, quadrants red (top left), green (top right), blue
 /// (bottom left) and black (bottom right).
 fn quadrants() -> Pattern {
-    let mut s = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut s = photowaraq_raster::Surface::new(PixelFormat::RGBA8);
     s.fill_rect(Rect::new(0, 0, 10, 10), &[1.0, 0.0, 0.0, 1.0]);
     s.fill_rect(Rect::new(10, 0, 20, 10), &[0.0, 1.0, 0.0, 1.0]);
     s.fill_rect(Rect::new(0, 10, 10, 20), &[0.0, 0.0, 1.0, 1.0]);
@@ -28,7 +28,7 @@ fn quadrants() -> Pattern {
 /// 0.114 B): no document converts a grey pattern, so it paints what the quadrants painted in a
 /// Grayscale document before #14975.
 fn luma_quadrants() -> Pattern {
-    let mut s = photocraft_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U16, true));
+    let mut s = photowaraq_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U16, true));
     s.fill_rect(Rect::new(0, 0, 10, 10), &[0.299, 1.0]);
     s.fill_rect(Rect::new(10, 0, 20, 10), &[0.587, 1.0]);
     s.fill_rect(Rect::new(0, 10, 10, 20), &[0.114, 1.0]);
@@ -49,10 +49,10 @@ fn overlay_doc_of(pat: Pattern, mode: ColorMode, depth: SampleType) -> Document 
     let fmt = d.pixel_format();
     let mut l = Layer::raster("overlay", fmt);
     // An opaque mid grey, encoded in the document's own channels.
-    l.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 20, 20), &photocraft_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
+    l.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 20, 20), &photowaraq_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
     l.effects.enabled = true;
     l.effects.items.push(Effect::PatternOverlay {
-        common: FxCommon::new(photocraft_color::BlendMode::Normal, 1.0),
+        common: FxCommon::new(photowaraq_color::BlendMode::Normal, 1.0),
         name: pat.name.clone(),
         id: pat.id.clone(),
         scale: 1.0,
@@ -75,7 +75,7 @@ fn at(d: &Document, (x, y): (i32, i32)) -> [f32; 4] {
 }
 
 /// The ICC bytes of a built-in profile, as a document embeds them.
-fn icc(profile: craft_cms::Builtin) -> Option<Arc<Vec<u8>>> {
+fn icc(profile: waraq_cms::Builtin) -> Option<Arc<Vec<u8>>> {
     Some(profile.profile().to_bytes())
 }
 
@@ -119,7 +119,7 @@ fn a_pattern_overlay_in_a_grayscale_document_paints_the_measured_greys() {
         for tagged in [false, true] {
             let mut d = overlay_doc(ColorMode::Grayscale, depth);
             if tagged {
-                d.icc_profile = icc(craft_cms::Builtin::DotGain20Compat);
+                d.icc_profile = icc(waraq_cms::Builtin::DotGain20Compat);
             }
             assert_eq!(PatternSpace::of(&d), PatternSpace::ProfileGray, "{depth:?} tagged {tagged}");
             for (cell, xy, want) in MEASURED {
@@ -139,7 +139,7 @@ fn a_pattern_overlay_in_a_grayscale_document_paints_the_measured_greys() {
 fn unmeasured_grayscale_documents_keep_the_luma_greys() {
     let gamma22 = |depth| {
         let mut d = overlay_doc(ColorMode::Grayscale, depth);
-        d.icc_profile = icc(craft_cms::Builtin::GrayGamma22);
+        d.icc_profile = icc(waraq_cms::Builtin::GrayGamma22);
         d
     };
     let cases = [
@@ -182,14 +182,14 @@ fn the_grey_working_space_is_read_from_the_documents_profile() {
         PatternSpace::of(&d)
     };
     assert_eq!(gray(None), PatternSpace::ProfileGray);
-    assert_eq!(gray(icc(craft_cms::Builtin::DotGain20Compat)), PatternSpace::ProfileGray);
-    assert_eq!(gray(icc(craft_cms::Builtin::Srgb)), PatternSpace::ProfileGray, "an RGB profile is not the document's");
+    assert_eq!(gray(icc(waraq_cms::Builtin::DotGain20Compat)), PatternSpace::ProfileGray);
+    assert_eq!(gray(icc(waraq_cms::Builtin::Srgb)), PatternSpace::ProfileGray, "an RGB profile is not the document's");
     assert_eq!(gray(Some(Arc::new(b"not a profile".to_vec()))), PatternSpace::ProfileGray, "unreadable bytes are not the document's profile");
-    for other in [craft_cms::Builtin::GrayGamma22, craft_cms::Builtin::SGray] {
+    for other in [waraq_cms::Builtin::GrayGamma22, waraq_cms::Builtin::SGray] {
         assert_eq!(gray(icc(other)), PatternSpace::Mode(ColorMode::Grayscale), "{other:?}");
     }
     // The same allocation asked twice (the answer is cached by allocation).
-    let tagged = icc(craft_cms::Builtin::GrayGamma22);
+    let tagged = icc(waraq_cms::Builtin::GrayGamma22);
     assert_eq!((gray(tagged.clone()), gray(tagged)), (PatternSpace::Mode(ColorMode::Grayscale), PatternSpace::Mode(ColorMode::Grayscale)));
     // Other colour modes are themselves, and written pixels keep the pattern's own colours.
     for mode in [ColorMode::Rgb, ColorMode::Cmyk, ColorMode::Lab] {

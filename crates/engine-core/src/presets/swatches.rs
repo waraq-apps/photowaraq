@@ -1,28 +1,28 @@
 //! Window › Swatches: named colours in groups (folders), as in Photoshop's Swatches panel.
 //!
-//! The swatch model is craft-color's (`craft::color_ui::palette`), re-exported here: a swatch keeps
+//! The swatch model is waraq-color's (`waraq::color_ui::palette`), re-exported here: a swatch keeps
 //! its colour in the model it was made in (RGB, HSB, CMYK, Lab or grayscale) as `f32` components
 //! that hold 16-bit file values exactly, plus colour-book entries we cannot evaluate kept
 //! verbatim. Nothing assumes sRGB: RGB and HSB components are in the RGB working space, CMYK and
 //! gray in the CMYK and gray working spaces (Edit › Color Settings), Lab is D50. Turning a swatch
-//! into the RGB the foreground colour holds goes through `craft-cms` ([`SwatchConv`]).
+//! into the RGB the foreground colour holds goes through `waraq-cms` ([`SwatchConv`]).
 //!
 //! The library persists with the preferences document (`presets.swatches`, see
 //! [`super::PresetState::to_json`]). The default set is `default_swatches()`. The commands live in
-//! `crate::swatch_cmds`; the file formats are craft-color's.
+//! `crate::swatch_cmds`; the file formats are waraq-color's.
 
 use crate::color_cmds::ColorExt;
 use std::sync::Arc;
 
-use craft_cms::{Builtin, Profile, Transform, TransformOptions};
-use photocraft_color::ColorMode;
+use waraq_cms::{Builtin, Profile, Transform, TransformOptions};
+use photowaraq_color::ColorMode;
 use serde_json::{Value, json};
 
 use crate::Session;
 
-pub use craft::color_ui::palette::{SwatchColor, SwatchEntry, SwatchGroup, SwatchKind, SwatchPaint};
+pub use waraq::color_ui::palette::{SwatchColor, SwatchEntry, SwatchGroup, SwatchKind, SwatchPaint};
 
-/// Rewrites a saved `swatches` value from the shape before craft-color's model (groups holding
+/// Rewrites a saved `swatches` value from the shape before waraq-color's model (groups holding
 /// `items`) to the current one (`entries`). Called once, where the preferences are read.
 pub fn upgrade_saved(saved: &mut Value) {
     let Some(groups) = saved.as_array_mut() else { return };
@@ -172,7 +172,7 @@ pub fn color_json(c: &SwatchColor) -> Value {
 
 // ------------------------------------------------------------------ colour management
 
-/// Converts swatch colours to the RGB working space through `craft-cms` (relative
+/// Converts swatch colours to the RGB working space through `waraq-cms` (relative
 /// colorimetric + black point compensation, Photoshop's default). Build one per library or
 /// colour-settings change; evaluating is cheap.
 pub struct SwatchConv {
@@ -208,8 +208,8 @@ impl SwatchConv {
 
     fn with(s: Option<&Session>) -> Self {
         let rgb = working(s, ColorMode::Rgb);
-        let opts = TransformOptions { intent: craft_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
-        let link = |src: &Profile| craft_cms::cached(src, &rgb, opts).ok();
+        let opts = TransformOptions { intent: waraq_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
+        let link = |src: &Profile| waraq_cms::cached(src, &rgb, opts).ok();
         SwatchConv { cmyk: link(&working(s, ColorMode::Cmyk)), lab: link(Builtin::LabD50.profile()), gray: link(&working(s, ColorMode::Grayscale)) }
     }
 
@@ -227,12 +227,12 @@ impl SwatchConv {
             SwatchColor::Hsb(v) => hsb_to_rgb(v),
             SwatchColor::Cmyk(v) => {
                 let v = v.map(unit);
-                eval(&self.cmyk, &v).unwrap_or_else(|| photocraft_color::convert::cmyk_to_rgb(v))
+                eval(&self.cmyk, &v).unwrap_or_else(|| photowaraq_color::convert::cmyk_to_rgb(v))
             }
             SwatchColor::Lab([l, a, b]) => {
                 // ICC v4 Lab encoding (the Lab D50 profile's device values).
                 let enc = [unit(finite(l) / 100.0), unit((finite(a) + 128.0) / 255.0), unit((finite(b) + 128.0) / 255.0)];
-                eval(&self.lab, &enc).unwrap_or_else(|| photocraft_color::convert::lab_to_srgb([finite(l), finite(a), finite(b)]))
+                eval(&self.lab, &enc).unwrap_or_else(|| photowaraq_color::convert::lab_to_srgb([finite(l), finite(a), finite(b)]))
             }
             SwatchColor::Gray(k) => {
                 let level = 1.0 - unit(k);
@@ -339,7 +339,7 @@ mod tests {
         }
     }
 
-    /// Preferences saved before the craft-color model hold groups of `items` and no `kind` on
+    /// Preferences saved before the waraq-color model hold groups of `items` and no `kind` on
     /// process swatches; they load into `SwatchGroup`s and save back as `entries`.
     #[test]
     fn serde_round_trip() {

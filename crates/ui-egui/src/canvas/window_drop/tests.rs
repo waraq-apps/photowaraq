@@ -7,9 +7,9 @@ use egui::vec2;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A dropped file that exists only as a path, as the desktop gives it.
 #[derive(Debug)]
@@ -28,14 +28,14 @@ impl egui::DroppedFile for DroppedPath {
 /// A real app window with `docs` documents, the pointer at a position the test sets.
 fn harness(docs: usize) -> H {
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
         let services = crate::Services {
-            import: Some(Box::new(|name: &str, bytes: &[u8], opts: &photocraft_io::ImportOptions| {
-                photocraft_io::import_with_options(name, bytes, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
+            import: Some(Box::new(|name: &str, bytes: &[u8], opts: &photowaraq_io::ImportOptions| {
+                photowaraq_io::import_with_options(name, bytes, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
             })),
             ..Default::default()
         };
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), services);
         for n in 1..=docs {
             app.run("file.new", json!({"width": 320, "height": 240, "name": format!("doc-{n}.png")})).unwrap();
         }
@@ -47,11 +47,11 @@ fn harness(docs: usize) -> H {
 
 /// A PNG of a white `w`×`h` image written to a fresh folder, and the folder.
 fn png_file(tag: &str) -> (std::path::PathBuf, std::path::PathBuf) {
-    let dir = std::env::temp_dir().join(format!("photocraft-window-drop-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-window-drop-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
-    let bytes = photocraft_io::export(&s.active().unwrap().doc, "p.png", &Default::default()).unwrap().bytes;
+    let bytes = photowaraq_io::export(&s.active().unwrap().doc, "p.png", &Default::default()).unwrap().bytes;
     let file = dir.join("photo.png");
     std::fs::write(&file, bytes).unwrap();
     (dir, file)
@@ -173,7 +173,7 @@ fn a_file_dropped_on_the_main_canvas_while_a_floating_document_is_active_goes_to
 
 #[test]
 fn a_file_dropped_where_the_canvas_was_during_a_batch_preview_opens() {
-    use photocraft_engine::jobs::Started;
+    use photowaraq_engine::jobs::Started;
     let (dir, file) = png_file("batch");
     let mut h = harness(1);
     let canvas = h.state().drop_canvas_rect.expect("the canvas is shown");
@@ -189,7 +189,7 @@ fn a_file_dropped_where_the_canvas_was_during_a_batch_preview_opens() {
             "Batch",
             false,
             move |ctx| {
-                let mut scratch = photocraft_engine::Session::new();
+                let mut scratch = photowaraq_engine::Session::new();
                 scratch.execute("file.new", json!({"name": "input.png", "width": 16, "height": 12}))?;
                 ctx.publish_batch_preview("/source/input.png", scratch.active().map(|state| state.doc.clone()));
                 let _ = ready_tx.send(());

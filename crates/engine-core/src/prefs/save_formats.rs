@@ -11,14 +11,14 @@ pub const COMMAND: &str = "edit.customizeSaveFormats";
 
 /// File › Save As formats: (filter name, extensions). PSD, PSB and PhotoWaraq's own format, which
 /// keep the most of a document, then the rest by name, so a long list stays easy to search. The
-/// filter matching the suggested name's extension comes first, so a .pcraft document saves as
-/// .pcraft by default and everything else keeps defaulting to PSD. The PSD type takes `.psb` too:
+/// filter matching the suggested name's extension comes first, so a .pwaraq document saves as
+/// .pwaraq by default and everything else keeps defaulting to PSD. The PSD type takes `.psb` too:
 /// Windows adds the selected type's extension to a name whose extension isn't one of the type's,
 /// so `art.psb` typed under the PSD type would come back as `art.psb.psd`.
 pub const SAVE_FILTERS: &[(&str, &[&str])] = &[
     ("PSD Document", &["psd", "psb"]),
     ("PSB Large Document", &["psb"]),
-    ("PhotoWaraq", &["pcraft"]),
+    ("PhotoWaraq", &["pwaraq"]),
     ("Amiga IFF", &["iff"]),
     ("BMP", &["bmp", "dib"]),
     ("Cineon", &["cin"]),

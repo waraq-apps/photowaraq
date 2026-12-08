@@ -3,7 +3,7 @@
 //! the opening state fell off. The opened pixels are read from the open snapshot itself, so the
 //! comparison is against the state captured at open, not a hand-written colour.
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::{Value, json};
 
 /// A white 8×8 document.
@@ -27,7 +27,7 @@ fn close(a: [f32; 4], b: [f32; 4]) -> bool {
     a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01)
 }
 
-fn paint(s: &mut Session, extra: Value) -> photocraft_engine::Result<Value> {
+fn paint(s: &mut Session, extra: Value) -> photowaraq_engine::Result<Value> {
     let mut p = json!({"points": [[3, 3]], "size": 40, "hardness": 100});
     if let (Some(p), Some(e)) = (p.as_object_mut(), extra.as_object()) {
         p.extend(e.clone());
@@ -39,7 +39,7 @@ fn paint(s: &mut Session, extra: Value) -> photocraft_engine::Result<Value> {
 fn default_source_reports_the_open_snapshot() {
     let s = session();
     let name = s.active().unwrap().doc.name.clone();
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"], json!({"snapshot": 0, "name": name}));
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"], json!({"snapshot": 0, "name": name}));
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn a_default_brush_click_still_paints_the_opened_image_after_the_history_fills_u
 fn deleting_the_open_snapshot_leaves_the_default_without_a_source() {
     let mut s = session();
     s.execute("history.deleteSnapshot", json!({"snapshot": 0})).unwrap();
-    assert!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
+    assert!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
     let before = rgba(&s, 3, 3);
     let e = paint(&mut s, json!({})).unwrap_err().to_string();
     assert!(e.contains("source was deleted"), "{e}");
@@ -102,7 +102,7 @@ fn without_the_open_snapshot_the_default_still_paints_the_oldest_state() {
     s.execute("paint.stroke", json!({"points": [[0, 3], [7, 3]], "size": 8, "hardness": 100, "color": "#ff0000"})).unwrap();
     paint(&mut s, json!({})).unwrap();
     assert!(close(rgba(&s, 3, 3), opened), "the oldest state (the opening state) is the source");
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"], json!({"state": 0, "label": "New"}));
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"], json!({"state": 0, "label": "New"}));
     restore(&mut s);
 }
 
@@ -148,7 +148,7 @@ fn a_replacement_snapshot_named_after_the_document_leaves_the_brush_without_a_so
     s.execute("paint.stroke", json!({"points": [[0, 3], [7, 3]], "size": 8, "hardness": 100, "color": "#ff0000"})).unwrap();
     let fresh = s.execute("history.newSnapshot", json!({"name": name, "replaceExisting": true})).unwrap()["snapshot"].as_u64().unwrap();
     assert_ne!(fresh, 0, "a fresh id, so the new row is not the open snapshot");
-    assert!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
+    assert!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
     let before = rgba(&s, 3, 3);
     let e = paint(&mut s, json!({})).unwrap_err().to_string();
     assert!(e.contains("source was deleted"), "{e}");

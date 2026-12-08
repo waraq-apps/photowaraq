@@ -5,25 +5,25 @@
 use egui::{Event, Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_engine::print_cmds::PrintExt;
-use photocraft_ui_egui::PhotocraftApp;
-use photocraft_ui_egui::control::{ControlRequest, Reply};
+use photowaraq_engine::print_cmds::PrintExt;
+use photowaraq_ui_egui::PhotowaraqApp;
+use photowaraq_ui_egui::control::{ControlRequest, Reply};
 use serde_json::{Value, json};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), photowaraq_ui_egui::Services::default());
     // Print lists this printer and does not ask the spooler.
     *app.session.printer_source_mut() =
-        Some(std::sync::Arc::new(|| vec![craft::print::Printer { name: "Test printer".into(), default: true, two_sided: None, description: String::new() }]));
+        Some(std::sync::Arc::new(|| vec![waraq::print::Printer { name: "Test printer".into(), default: true, two_sided: None, description: String::new() }]));
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
-    photocraft_engine::print_cmds::with_spooler(|| photocraft_ui_egui::file_ui::open_print(&mut app));
+    photowaraq_engine::print_cmds::with_spooler(|| photowaraq_ui_egui::file_ui::open_print(&mut app));
     let mut h = Harness::builder()
         .with_size(egui::vec2(1000.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| photocraft_ui_egui::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| photowaraq_ui_egui::dialogs::run(app, ui), app);
     h.run_steps(4);
     h
 }
@@ -32,7 +32,7 @@ fn harness() -> H {
 fn scale(h: &mut H) -> f64 {
     let (request, _) = ControlRequest::new("ui.inspect", json!({}));
     let ctx = h.ctx.clone();
-    let Reply::Done(reply) = photocraft_ui_egui::control::handle(h.state_mut(), &ctx, &request) else { panic!("ui.inspect did not answer") };
+    let Reply::Done(reply) = photowaraq_ui_egui::control::handle(h.state_mut(), &ctx, &request) else { panic!("ui.inspect did not answer") };
     let dialogs = reply["result"]["dialogs"].as_array().cloned().unwrap_or_default();
     dialogs.iter().find_map(|d| d["fields"].get("scale").and_then(Value::as_f64)).expect("the Print dialog lists its scale")
 }
@@ -40,7 +40,7 @@ fn scale(h: &mut H) -> f64 {
 /// Types `text` into the Scale field and leaves it with Tab. The decimal mark is typed as the system writes it, since
 /// the field takes only that one on a system that sets it (a German system refuses a typed `.`).
 fn type_scale(h: &mut H, text: &str) {
-    let text = text.replace('.', &photocraft_ui_egui::i18n::decimal_separator().unwrap_or('.').to_string());
+    let text = text.replace('.', &photowaraq_ui_egui::i18n::decimal_separator().unwrap_or('.').to_string());
     let pos = h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Scale (%)").rect().center();
     h.event(Event::PointerMoved(pos));
     h.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });

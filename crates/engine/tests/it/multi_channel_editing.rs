@@ -1,9 +1,9 @@
-use photocraft_color::SampleType;
-use photocraft_engine::brush_cmds::LiveStrokeExt;
-use photocraft_engine::retouch_cmds::LiveRetouchExt;
-use photocraft_engine::{Session, brush_cmds::LiveStroke, channel_cmds::ChannelTarget, color_channels};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::SampleType;
+use photowaraq_engine::brush_cmds::LiveStrokeExt;
+use photowaraq_engine::retouch_cmds::LiveRetouchExt;
+use photowaraq_engine::{Session, brush_cmds::LiveStroke, channel_cmds::ChannelTarget, color_channels};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use serde_json::json;
 
 fn setup(mode: &str, depth: u32) -> Session {
@@ -186,8 +186,8 @@ fn live_brush_and_eraser_match_commit_at_all_native_depths() {
 
 #[test]
 fn live_mixer_captures_selected_components_and_matches_commit_and_replay() {
-    use photocraft_engine::brush_cmds::mixer_live::LiveMixer;
-    use photocraft_engine::paint::StrokePoint;
+    use photowaraq_engine::brush_cmds::mixer_live::LiveMixer;
+    use photowaraq_engine::paint::StrokePoint;
 
     // The mixer is generic over mode and depth: one case per mode, each at a different depth.
     for (mode, depth) in [("rgb", 8), ("cmyk", 16), ("lab", 32)] {
@@ -243,10 +243,10 @@ fn unsupported_geometric_edits_and_camera_raw_fail_before_modification() {
 #[test]
 fn native_float_payloads_survive_unselected_component_restoration() {
     // Exercise the low-level helper directly with raw HDR, signed zero and NaN payloads.
-    let fmt = photocraft_color::PixelFormat::RGBA32F;
+    let fmt = photowaraq_color::PixelFormat::RGBA32F;
     let mut before = Surface::new(fmt);
     before.fill_rect(Rect::new(0, 0, 1, 1), &[2.0, 0.1, -1.0, 0.5]);
-    let coord = photocraft_geom::TileCoord { tx: 0, ty: 0 };
+    let coord = photowaraq_geom::TileCoord { tx: 0, ty: 0 };
     before.tile_mut(coord).bytes_mut()[4..8].copy_from_slice(&0x7fc0_1234u32.to_ne_bytes());
     let mut after = Surface::new(fmt);
     after.fill_rect(Rect::new(0, 0, 1, 1), &[0.3, 0.5, 0.7, 0.9]);
@@ -276,13 +276,13 @@ fn live_retouching_matches_direct_replay_and_preserves_unselected_bytes() {
         let original = surface(&s);
         let p = json!({"points":[[6,7,1],[23,15,0.7]],"size":9,"source":[2,2]});
         let shown = if matches!(cmd, "paint.cloneStamp" | "paint.historyBrush") {
-            let live = photocraft_engine::retouch_cmds::LiveRetouch::begin(&s, cmd, &p).unwrap();
+            let live = photowaraq_engine::retouch_cmds::LiveRetouch::begin(&s, cmd, &p).unwrap();
             let st = s.active().unwrap();
             let shown = live.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().clone();
             s.offer_live_retouch(live).unwrap();
             shown
         } else {
-            let live = photocraft_engine::retouch_cmds::LiveDab::begin(&s, cmd, &p).unwrap();
+            let live = photowaraq_engine::retouch_cmds::LiveDab::begin(&s, cmd, &p).unwrap();
             let st = s.active().unwrap();
             let shown = live.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().clone();
             s.offer_live_dab(live).unwrap();
@@ -343,7 +343,7 @@ fn background_eraser_refuses_a_partial_channel_target_on_an_opaque_background() 
         let id = s.active().unwrap().active_layer.unwrap();
         let steps = s.active().unwrap().history.past_len();
         let p = json!({"points":[[12,12]],"size":12,"hardness":1,"tolerance":100});
-        assert!(photocraft_engine::eraser_cmds::live_background_eraser(&s, &p).is_err(), "preview depth {depth}");
+        assert!(photowaraq_engine::eraser_cmds::live_background_eraser(&s, &p).is_err(), "preview depth {depth}");
         let err = s.execute("paint.backgroundEraser", p).unwrap_err().to_string();
         assert!(err.contains("target channels do not cover the composite"), "depth {depth}: {err}");
         assert!(before == surface(&s), "depth {depth}: nothing erased");
@@ -393,7 +393,7 @@ fn explicit_copy_and_singleton_paste_use_the_requested_components() {
     assert_eq!(s.clipboard.as_ref().unwrap().components, Some(vec![0, 2]));
     s.execute("channel.target", json!({"colors":[0,2]})).unwrap();
     s.execute("edit.copy", json!({"target":{"colors":[1]}})).unwrap();
-    assert_eq!(s.clipboard.as_ref().unwrap().surface.format().mode, photocraft_color::ColorMode::Grayscale);
+    assert_eq!(s.clipboard.as_ref().unwrap().surface.format().mode, photowaraq_color::ColorMode::Grayscale);
     let layers = s.active().unwrap().doc.layers.len();
     s.execute("edit.pasteSpecial.pasteInPlace", json!({"target":{"colors":[0]}})).unwrap();
     assert_eq!(s.active().unwrap().doc.layers.len(), layers);
@@ -564,7 +564,7 @@ fn lab_chroma_inversion_materializes_selected_default_pixels_and_preserves_holes
             s.edit("sparse opaque", |doc, id| {
                 let surf = doc.layer_mut(id.unwrap()).unwrap().surface_mut().unwrap();
                 *surf = Surface::with_default(surf.format(), &[0.2, 0.3, 0.4, 1.0]);
-                let mut mask = Surface::new(photocraft_color::PixelFormat::GRAY8);
+                let mut mask = Surface::new(photowaraq_color::PixelFormat::GRAY8);
                 if inverse {
                     mask.fill_rect(doc.bounds(), &[1.0]);
                 }
@@ -680,7 +680,7 @@ fn last_filter_rejects_non_object_journal_params_without_panicking() {
         let before = surface(&s);
         let p = json!({"target":{"colors":[0,2]},"layer":s.active().unwrap().active_layer.unwrap().0});
         assert!(s.execute("filter.lastFilter", p.clone()).is_err());
-        let spec = photocraft_engine::command_specs().iter().find(|s| s.id == "filter.lastFilter").unwrap();
+        let spec = photowaraq_engine::command_specs().iter().find(|s| s.id == "filter.lastFilter").unwrap();
         assert!((spec.run)(&mut s, &p).is_err());
         assert_eq!(surface(&s), before);
     }
@@ -699,12 +699,12 @@ fn first_single_channel_retouch_preview_preserves_every_other_sample() {
         let p = json!({"points":[[6,7,1],[23,15,0.7]],"size":9,"color":"#ffffff","tolerance":100});
         // Color Replacement refuses one colour channel, preview and commit alike (#17783).
         if cmd == "paint.colorReplacement" {
-            assert!(photocraft_engine::brush_cmds::live_color_replacement(&s, &p).is_err());
+            assert!(photowaraq_engine::brush_cmds::live_color_replacement(&s, &p).is_err());
             assert!(s.execute(cmd, p).is_err());
             assert_eq!(surface(&s), before);
             continue;
         }
-        let live = photocraft_engine::retouch_cmds::LiveDab::begin(&s, cmd, &p).unwrap();
+        let live = photowaraq_engine::retouch_cmds::LiveDab::begin(&s, cmd, &p).unwrap();
         let shown = live.doc.layer(s.active().unwrap().active_layer.unwrap()).unwrap().surface().unwrap();
         for y in 0..24 {
             for x in 0..32 {
@@ -762,9 +762,9 @@ fn native_plane_writeback_rejects_incompatible_formats_without_editing() {
     let mut dest = surface(&setup("rgb", 16));
     let before = dest.clone();
     for format in [
-        photocraft_color::PixelFormat::GRAY8,
-        photocraft_color::PixelFormat::RGBA8,
-        photocraft_color::PixelFormat::new(photocraft_color::ColorMode::Grayscale, SampleType::U16, true),
+        photowaraq_color::PixelFormat::GRAY8,
+        photowaraq_color::PixelFormat::RGBA8,
+        photowaraq_color::PixelFormat::new(photowaraq_color::ColorMode::Grayscale, SampleType::U16, true),
     ] {
         let plane = Surface::new(format);
         assert!(color_channels::scatter(&mut dest, &plane, 0, Rect::new(0, 0, 32, 24)).is_err());
@@ -774,14 +774,14 @@ fn native_plane_writeback_rejects_incompatible_formats_without_editing() {
 
 #[test]
 fn lab_single_channel_tone_parameters_round_trip_without_applying_lightness_twice() {
-    use photocraft_engine::adjust_params;
+    use photowaraq_engine::adjust_params;
     for (kind, params) in [("levels", json!({"lightness":{"gamma":2.0}})), ("curves", json!({"lightness":[[0,0],[128,200],[255,255]]}))] {
         let mut raw = setup("lab", 32);
         let mut canonical = setup("lab", 32);
         for session in [&mut raw, &mut canonical] {
             session.execute("channel.target", json!({"channel":{"color":0}})).unwrap();
         }
-        let serialized = adjust_params::to_params(&adjust_params::from_params(kind, &params, None, photocraft_color::ColorMode::Lab).unwrap());
+        let serialized = adjust_params::to_params(&adjust_params::from_params(kind, &params, None, photowaraq_color::ColorMode::Lab).unwrap());
         let command = format!("image.adjustments.{kind}");
         raw.execute(&command, params).unwrap();
         canonical.execute(&command, serialized).unwrap();
@@ -870,7 +870,7 @@ fn small_filter_selections_preserve_shared_tiles_outside_the_selection() {
     let before = surface(&s);
     s.execute("filter.noise.addNoise", json!({"amount":50,"seed":42})).unwrap();
     let after = surface(&s);
-    let distant = photocraft_geom::TileCoord { tx: 1, ty: 1 };
+    let distant = photowaraq_geom::TileCoord { tx: 1, ty: 1 };
     assert_eq!(before.pixel(300, 300), after.pixel(300, 300));
     assert!(std::sync::Arc::ptr_eq(before.tile(distant).unwrap(), after.tile(distant).unwrap()));
 }
@@ -929,11 +929,11 @@ fn color_replacement_live_preview_forwards_pixel_targets_and_refuses_single_comp
     // One colour component is refused, preview and commit alike (#17783).
     let one = params(json!({"colors":[1]}));
     let before = surface(&s);
-    assert!(photocraft_engine::brush_cmds::live_color_replacement(&s, &one).is_err());
+    assert!(photowaraq_engine::brush_cmds::live_color_replacement(&s, &one).is_err());
     assert!(s.execute("paint.colorReplacement", one).is_err());
     assert_eq!(surface(&s), before);
     let pixels = params(json!("pixels"));
-    let live = photocraft_engine::brush_cmds::live_color_replacement(&s, &pixels).unwrap();
+    let live = photowaraq_engine::brush_cmds::live_color_replacement(&s, &pixels).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     let preview = live.doc.layer(id).unwrap().surface().unwrap().clone();
     s.execute("paint.colorReplacement", pixels).unwrap();
@@ -1076,7 +1076,7 @@ fn the_background_eraser_resolves_a_named_layer_on_the_composite() {
 
 #[test]
 fn patch_and_content_aware_move_previews_protect_the_same_components_as_commit() {
-    use photocraft_engine::retouch_cmds;
+    use photowaraq_engine::retouch_cmds;
     for command in ["paint.patch", "paint.contentAwareMove"] {
         let mut s = Session::new();
         s.execute("file.new", json!({"width":100,"height":60})).unwrap();
@@ -1089,7 +1089,7 @@ fn patch_and_content_aware_move_previews_protect_the_same_components_as_commit()
         let preview = if command == "paint.patch" {
             retouch_cmds::patch_preview(&s, &params, 16384, 1).unwrap().0
         } else {
-            retouch_cmds::content_aware_move_preview(&s, &params).unwrap().run(&photocraft_engine::jobs::JobCtx::new()).unwrap().0
+            retouch_cmds::content_aware_move_preview(&s, &params).unwrap().run(&photowaraq_engine::jobs::JobCtx::new()).unwrap().0
         };
         unchanged(&before, preview.layer(id).unwrap().surface().unwrap());
         assert_eq!(surface(&s), before, "preview is read-only");
@@ -1220,7 +1220,7 @@ fn selections_with_a_selected_default_and_stored_holes_edit_the_remaining_compon
         let mut s = setup("rgb", depth);
         let before = surface(&s);
         s.edit("selected default with a hole", |doc, _| {
-            let mut mask = Surface::with_default(photocraft_color::PixelFormat::GRAY8, &[1.0]);
+            let mut mask = Surface::with_default(photowaraq_color::PixelFormat::GRAY8, &[1.0]);
             mask.fill_rect(Rect::new(0, 0, 4, 4), &[0.0]);
             doc.selection = Some(mask);
             Ok(())
@@ -1249,7 +1249,7 @@ fn geometric_filters_on_colour_sets_preserve_background_identity_and_linked_mask
         s.edit("coloured background and linked mask", |doc, _| {
             let layer = doc.layer_mut(id).unwrap();
             layer.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 12, 24), &[0.2, 0.4, 0.6, 1.0]);
-            let mut mask = photocraft_doc::LayerMask::reveal_all();
+            let mut mask = photowaraq_doc::LayerMask::reveal_all();
             mask.surface.fill_rect(Rect::new(0, 0, 10, 24), &[0.3]);
             layer.mask = Some(mask);
             Ok(())
@@ -1375,7 +1375,7 @@ fn clear_and_cut_in_mask_view_preserve_pixels_and_clear_only_selected_mask_sampl
                 s.execute("view.layerMask", json!({"mode":"gray"})).unwrap();
                 s.execute("tools.setColors", json!({"background":"#000000"})).unwrap();
                 s.edit("Feathered selection", |doc, _| {
-                    let mut mask = Surface::new(photocraft_color::PixelFormat::GRAY8);
+                    let mut mask = Surface::new(photowaraq_color::PixelFormat::GRAY8);
                     mask.fill_rect(Rect::new(4, 4, 12, 12), &[0.5]);
                     doc.selection = Some(mask);
                     Ok(())
@@ -1394,7 +1394,7 @@ fn clear_and_cut_in_mask_view_preserve_pixels_and_clear_only_selected_mask_sampl
                 assert_eq!(s.active().unwrap().history.past_len(), steps + 1);
                 if command == "edit.cut" {
                     let clip = s.clipboard.as_ref().unwrap();
-                    assert_eq!(clip.surface.format().mode, photocraft_doc::ColorMode::Grayscale);
+                    assert_eq!(clip.surface.format().mode, photowaraq_doc::ColorMode::Grayscale);
                     assert_eq!(clip.surface.sample_channel(8, 8, 0), 1.0);
                     assert!(clip.components.is_none());
                 }
@@ -1481,8 +1481,8 @@ fn mask_view_routes_implicit_edits_and_tone_editors_to_the_mask_before_colour_se
             let before = surface(&s);
             let st = s.active().unwrap();
             let layer = st.active_layer.unwrap();
-            let descriptor = photocraft_engine::channel_cmds::isolated_curve_channel(st).unwrap();
-            assert_eq!(descriptor.gray, Some(photocraft_engine::channel_cmds::GraySurface::LayerMask));
+            let descriptor = photowaraq_engine::channel_cmds::isolated_curve_channel(st).unwrap();
+            assert_eq!(descriptor.gray, Some(photowaraq_engine::channel_cmds::GraySurface::LayerMask));
             assert!(descriptor.components.is_none());
             s.execute("image.adjustments.invert", json!({})).unwrap();
             assert_eq!(surface(&s), before);
@@ -1499,10 +1499,10 @@ fn mask_view_routes_implicit_edits_and_tone_editors_to_the_mask_before_colour_se
             assert_ne!(surface(&s), before);
             assert_eq!(mask(&s), mask_before);
             s.execute("channel.target", json!({"colors":colors})).unwrap();
-            assert!(photocraft_engine::mask_view_cmds::current(s.active().unwrap()).is_none(), "selecting colours leaves mask view");
+            assert!(photowaraq_engine::mask_view_cmds::current(s.active().unwrap()).is_none(), "selecting colours leaves mask view");
             s.execute("view.layerMask", json!({"mode":view})).unwrap();
             s.execute("channel.target", json!({"channel":"composite"})).unwrap();
-            assert!(photocraft_engine::mask_view_cmds::current(s.active().unwrap()).is_none(), "selecting the composite leaves mask view");
+            assert!(photowaraq_engine::mask_view_cmds::current(s.active().unwrap()).is_none(), "selecting the composite leaves mask view");
         }
     }
 }
@@ -1582,10 +1582,10 @@ fn named_red_eye_target_does_not_bypass_channel_protection_on_the_active_layer()
 #[test]
 fn only_pixel_editing_paint_commands_follow_a_colour_set() {
     for id in ["paint.patch", "paint.contentAwareMove", "paint.stroke", "paint.magicEraser"] {
-        assert!(photocraft_engine::channel_cmds::follows_target(id), "{id}");
+        assert!(photowaraq_engine::channel_cmds::follows_target(id), "{id}");
     }
     for id in ["paint.mixerLoad", "paint.setSymmetry", "paint.symmetryFromPath", "paint.symmetryDisable"] {
-        assert!(!photocraft_engine::channel_cmds::follows_target(id), "{id}");
+        assert!(!photowaraq_engine::channel_cmds::follows_target(id), "{id}");
     }
     // ⌥-click with the Mixer Brush samples a fill layer with a colour set targeted: it edits
     // nothing, so it is not refused with "Rasterize the layer".
@@ -1604,11 +1604,11 @@ fn stroke_session(depth: u32) -> Session {
     s
 }
 
-fn stroke_doc(s: &Session) -> &photocraft_doc::Document {
+fn stroke_doc(s: &Session) -> &photowaraq_doc::Document {
     &s.active().unwrap().doc
 }
 
-fn stroke_layer(s: &Session) -> &photocraft_doc::Layer {
+fn stroke_layer(s: &Session) -> &photowaraq_doc::Layer {
     let st = s.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
@@ -1711,7 +1711,7 @@ fn stroke_materializes_an_implicit_filter_mask_without_a_selection() {
         }
         s.execute("layer.setProps", json!({"locks": {"pixels": true, "transparency": true}})).unwrap();
         let mask = |s: &Session| match &stroke_layer(s).content {
-            photocraft_doc::LayerContent::Smart(sm) => sm.filter_mask.clone(),
+            photowaraq_doc::LayerContent::Smart(sm) => sm.filter_mask.clone(),
             _ => panic!("expected a smart object"),
         };
         let before = mask(&s);

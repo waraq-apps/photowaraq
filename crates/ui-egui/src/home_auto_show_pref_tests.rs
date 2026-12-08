@@ -6,16 +6,16 @@ use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 use super::ChromeState;
-use crate::{PhotocraftApp, theme::AppTheme};
+use crate::{PhotowaraqApp, theme::AppTheme};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn app(auto_show: bool) -> H {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.edit_prefs(|prefs| prefs.general.auto_show_home_screen = auto_show);
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, AppTheme::pro());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), session, Default::default());
         app.background_jobs = false;
         app
     });
@@ -54,7 +54,7 @@ fn prefs_set_off_keeps_the_already_visible_home_until_escape() {
 
 #[test]
 fn preferences_ok_keeps_the_already_visible_home() {
-    use craft::ui::patterns::preferences::PrefValue;
+    use waraq::ui::patterns::preferences::PrefValue;
     let mut h = app(true);
     assert_home(&mut h, true);
     crate::prefs_ui::open_preferences(h.state_mut(), "general");

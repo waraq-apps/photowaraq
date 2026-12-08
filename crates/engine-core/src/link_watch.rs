@@ -1,7 +1,7 @@
 //! Linked smart objects follow their files while the document is open, as in Photoshop
 //! ("Linked Smart Objects update automatically when the Photoshop document is open, provided the
 //! source file has changed", <https://helpx.adobe.com/photoshop/desktop/create-manage-layers/smart-objects/update-linked-smart-objects.html>):
-//! a file another app saves (VectorCraft, LightCraft, Illustrator) updates its layers without
+//! a file another app saves (VectorWaraq, LightWaraq, Illustrator) updates its layers without
 //! Layer › Smart Objects › Update Modified Content.
 //!
 //! The active document's linked files are compared by size and modification time with what they
@@ -23,7 +23,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, PoisonError};
 
-use photocraft_doc::{Document, LayerContent, LayerId, SmartSource};
+use photowaraq_doc::{Document, LayerContent, LayerId, SmartSource};
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session};
@@ -92,7 +92,7 @@ pub trait LinkWatchExt {
     /// at, so it is not listed.
     fn missing_links(&self) -> HashSet<String>;
     /// Moves whenever the missing linked files ([`Self::missing_links`]) of any open document change.
-    fn missing_links_revision(&self) -> craft_tracked::Revision;
+    fn missing_links_revision(&self) -> waraq_tracked::Revision;
     /// Apply a finished look (`None` while there is none, or it is still running).
     fn poll_link_scan(&mut self) -> Option<Result<Value>>;
 }
@@ -134,7 +134,7 @@ impl LinkWatchExt for Session {
         self.link_missing.iter().filter(|(d, _)| *d == doc).map(|(_, p)| p.clone()).collect()
     }
 
-    fn missing_links_revision(&self) -> craft_tracked::Revision {
+    fn missing_links_revision(&self) -> waraq_tracked::Revision {
         self.link_missing.revision()
     }
 
@@ -233,14 +233,14 @@ fn apply_link_stamps(s: &mut Session, doc: u64, now: Vec<(String, Vec<u64>, Opti
 
 #[cfg(test)]
 mod tests {
-    use photocraft_geom::Rect;
+    use photowaraq_geom::Rect;
     use serde_json::json;
 
     use super::LinkWatchExt;
     use crate::{EngineError, Session};
 
     fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("photocraft-link-watch-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("photowaraq-link-watch-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -275,7 +275,7 @@ mod tests {
     }
 
     fn centre(s: &Session) -> [f32; 3] {
-        let p = photocraft_compose::render(&s.active().unwrap().doc, Rect::new(20, 20, 21, 21)).px[0];
+        let p = photowaraq_compose::render(&s.active().unwrap().doc, Rect::new(20, 20, 21, 21)).px[0];
         [p[0], p[1], p[2]]
     }
 
@@ -365,7 +365,7 @@ mod tests {
     #[test]
     fn a_reopened_document_lists_no_file_missing_before_it_closed() {
         let d = dir("reopen");
-        let (path, saved) = (d.join("art.png"), d.join("doc.pcraft"));
+        let (path, saved) = (d.join("art.png"), d.join("doc.pwaraq"));
         std::fs::write(&path, png(10, 10, "#ff0000")).unwrap();
         let (mut s, _) = placed(&path);
         s.execute("file.saveACopy", json!({"path": saved.to_string_lossy()})).unwrap();
@@ -376,7 +376,7 @@ mod tests {
         s.close(0);
         std::fs::write(&path, png(10, 10, "#0000ff")).unwrap();
         let bytes = std::fs::read(&saved).unwrap();
-        crate::file_cmds::open_bytes_as(&mut s, "doc.pcraft", &bytes, None, Some(saved.to_string_lossy().into_owned())).unwrap();
+        crate::file_cmds::open_bytes_as(&mut s, "doc.pwaraq", &bytes, None, Some(saved.to_string_lossy().into_owned())).unwrap();
         assert_eq!(s.active().unwrap().doc.id, id, "the saved document keeps its id");
         assert!(s.missing_links().is_empty(), "nothing looked at since it opened");
     }
@@ -404,7 +404,7 @@ mod tests {
     fn a_scan_finished_after_close_cannot_change_a_reopened_document() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("art.png");
-        let saved = directory.path().join("doc.pcraft");
+        let saved = directory.path().join("doc.pwaraq");
         std::fs::write(&path, png(10, 10, "#ff0000")).unwrap();
         let (mut s, layer) = placed(&path);
         s.execute("file.saveACopy", json!({"path": saved.to_string_lossy()})).unwrap();
@@ -414,7 +414,7 @@ mod tests {
         s.link_scan = Some(scan.clone());
         s.close(0);
         let bytes = std::fs::read(&saved).unwrap();
-        crate::file_cmds::open_bytes_as(&mut s, "doc.pcraft", &bytes, None, Some(saved.to_string_lossy().into_owned())).unwrap();
+        crate::file_cmds::open_bytes_as(&mut s, "doc.pwaraq", &bytes, None, Some(saved.to_string_lossy().into_owned())).unwrap();
         assert_eq!(s.active().unwrap().doc.id, id);
         *scan.lock().unwrap() = Some((id.0, vec![(stored.clone(), crate::doc_path::resolve_in(&stored, Some(&saved)).ok(), vec![layer], None)]));
         assert!(s.poll_link_scan().is_none());
@@ -427,14 +427,14 @@ mod tests {
         let new = dir("saveas-new");
         std::fs::write(new.join("art.png"), png(10, 10, "#ff0000")).unwrap();
         let (mut s, layer) = placed(&new.join("art.png"));
-        s.saved_to(new.join("doc.pcraft").to_string_lossy().into_owned());
+        s.saved_to(new.join("doc.pwaraq").to_string_lossy().into_owned());
         s.execute("layer.smartObjects.relinkToFile", json!({"path": "art.png"})).unwrap();
-        s.saved_to(old.join("doc.pcraft").to_string_lossy().into_owned());
+        s.saved_to(old.join("doc.pwaraq").to_string_lossy().into_owned());
         let doc = s.active().unwrap().doc.id.0;
         // The look ran in the old folder, where art.png is not.
         let file = Some(old.join("art.png"));
         s.link_scan = Some(std::sync::Arc::new(std::sync::Mutex::new(Some((doc, vec![("art.png".to_string(), file, vec![layer], None)])))));
-        s.saved_to(new.join("doc.pcraft").to_string_lossy().into_owned());
+        s.saved_to(new.join("doc.pwaraq").to_string_lossy().into_owned());
         assert_eq!(s.poll_link_scan().unwrap().unwrap(), json!({"updated": []}));
         assert!(s.missing_links().is_empty());
     }

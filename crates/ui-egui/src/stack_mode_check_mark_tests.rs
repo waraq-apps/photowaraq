@@ -1,17 +1,17 @@
 //! The Stack Mode flyout reports the active Smart Object's stored mode in automation and AccessKit.
 
-use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
 use egui::accesskit::{Role, Toggled};
 use egui::{Event, Modifiers, PointerButton};
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::StackMode;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use photowaraq_doc::StackMode;
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::control::{ControlRequest, Reply};
 use crate::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 const PREFIX: &str = "layer.smartObjects.stackMode.";
 const NONE: &str = "layer.smartObjects.stackMode.none";
@@ -30,7 +30,7 @@ fn smart_object() -> Session {
     session
 }
 
-fn assert_listed_mode(app: &mut PhotocraftApp, current: Option<StackMode>, enabled: bool) {
+fn assert_listed_mode(app: &mut PhotowaraqApp, current: Option<StackMode>, enabled: bool) {
     let (request, _reply) = ControlRequest::new("ui.menu.list", json!({}));
     let ctx = app.ctx().clone();
     let Reply::Done(reply) = crate::control::handle(app, &ctx, &request) else { panic!("expected an immediate menu response") };
@@ -47,7 +47,7 @@ fn assert_listed_mode(app: &mut PhotocraftApp, current: Option<StackMode>, enabl
 
 #[test]
 fn menu_list_checks_only_the_active_smart_objects_current_mode() {
-    let mut app = PhotocraftApp::new(smart_object(), Services::default());
+    let mut app = PhotowaraqApp::new(smart_object(), Services::default());
     let smart = app.session.active().unwrap().active_layer.unwrap();
     assert_listed_mode(&mut app, None, true);
 
@@ -73,10 +73,10 @@ fn the_stack_mode_flyout_exposes_its_check_in_the_accessibility_tree() {
 
     // Use the in-window bar even on hosts that ordinarily use a native menu bar.
     let ctx = egui::Context::default();
-    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
-    let mut h = app_harness(PhotocraftApp::with_context(ctx, session, Services::default()));
+    PhotowaraqApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+    let mut h = app_harness(PhotowaraqApp::with_context(ctx, session, Services::default()));
 
     let at = h.get_by_role_and_label(Role::MenuItem, "Layer").rect().center();
     h.event(Event::PointerMoved(at));

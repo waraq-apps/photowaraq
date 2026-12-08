@@ -1,10 +1,10 @@
 //! Tests that run paint commands, moved from the engine-core `pattern_cmds` tests: 8 test(s).
 
-use photocraft_doc::{Pattern, Rect};
-use photocraft_engine::Session;
+use photowaraq_doc::{Pattern, Rect};
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use photocraft_engine::pattern_cmds::*;
+use photowaraq_engine::pattern_cmds::*;
 
 fn session(depth: u64) -> Session {
     let mut s = Session::new();
@@ -13,7 +13,7 @@ fn session(depth: u64) -> Session {
 }
 
 fn pixel(s: &Session, x: i32, y: i32) -> [f32; 4] {
-    let b = photocraft_compose::render(&s.active().unwrap().doc, Rect::new(x, y, x + 1, y + 1));
+    let b = photowaraq_compose::render(&s.active().unwrap().doc, Rect::new(x, y, x + 1, y + 1));
     b.px[0]
 }
 
@@ -47,7 +47,7 @@ fn define_rename_delete_and_pat_round_trip() {
     // The same file as bytes (a dropped file, the web build).
     let bytes = std::fs::read(path).unwrap();
     s.execute("pattern.delete", json!({"pattern": "Crimson"})).unwrap();
-    let v = s.execute("pattern.import", json!({"data": photocraft_paint::tile::b64_encode(&bytes)})).unwrap();
+    let v = s.execute("pattern.import", json!({"data": photowaraq_paint::tile::b64_encode(&bytes)})).unwrap();
     assert_eq!(v["count"], v["imported"].as_array().unwrap().len());
     assert_eq!(resolve(&s, "Crimson").unwrap().id, id);
     std::fs::remove_dir_all(dir).ok();
@@ -92,7 +92,7 @@ fn a_pattern_that_would_paint_nothing_is_reported() {
     let mut s = Session::new();
     s.execute("file.new", json!({"width": 40, "height": 30, "depth": 8})).unwrap();
     // A 32-bit 5000 x 5000 pattern (declared only: 400 MB as a working copy, past the cap).
-    let surface = photocraft_raster::Surface::new(photocraft_doc::PixelFormat::RGBA32F);
+    let surface = photowaraq_raster::Surface::new(photowaraq_doc::PixelFormat::RGBA32F);
     s.patterns.items.push(Pattern { id: "huge".into(), name: "Huge".into(), width: 5000, height: 5000, source_mode: None, source_table: None, surface });
     let list = s.execute("pattern.list", json!({})).unwrap();
     let huge = list.as_array().unwrap().iter().find(|p| p["name"] == "Huge").unwrap().clone();
@@ -166,7 +166,7 @@ fn pattern_overlay_renders_and_brush_texture_uses_library() {
     assert_eq!(st.doc.layer(st.active_layer.unwrap()).unwrap().effects.items.len(), 2);
     s.execute("brush.texturePattern", json!({"pattern": "Dots", "scale": 50})).unwrap();
     assert!(s.tools.brush.texture.enabled);
-    assert!(matches!(s.tools.brush.texture.pattern, photocraft_paint::Pattern::Tile(_)));
+    assert!(matches!(s.tools.brush.texture.pattern, photowaraq_paint::Pattern::Tile(_)));
 }
 
 #[test]

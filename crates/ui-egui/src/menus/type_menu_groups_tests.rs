@@ -1,9 +1,9 @@
-use crate::PhotocraftApp;
-use craft::menu::{Node, from_items};
+use crate::PhotowaraqApp;
+use waraq::menu::{Node, from_items};
 
 #[test]
 fn type_submenus_keep_their_reference_groups() {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let bar = from_items(&["Type"], &crate::menus::menu_rows(&app));
     let entries: Vec<_> = bar.menus[0]
         .children

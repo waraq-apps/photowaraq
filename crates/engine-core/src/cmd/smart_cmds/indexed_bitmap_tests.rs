@@ -1,6 +1,6 @@
 use super::{ColorMode, Document, Layer, LayerContent, SO, SampleType, Session, SmartObject, SmartSource, specs};
-use photocraft_color::Color;
-use photocraft_geom::{Affine, Size};
+use photowaraq_color::Color;
+use photowaraq_geom::{Affine, Size};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -55,7 +55,7 @@ fn supported_document_modes_keep_their_smart_object_commands_at_each_depth() {
 fn an_existing_smart_object_retains_its_content_commands() {
     for mode in [ColorMode::Bitmap, ColorMode::Indexed] {
         let mut doc = document(mode, SampleType::U8);
-        let source = SmartSource::Embedded { file_name: "Existing.pcraft".into(), bytes: Arc::new(Vec::new()) };
+        let source = SmartSource::Embedded { file_name: "Existing.pwaraq".into(), bytes: Arc::new(Vec::new()) };
         let layer = Layer::new("Existing", LayerContent::Smart(SmartObject::new(source, Affine::translate(0.0, 0.0), None)));
         let id = doc.insert_above(None, layer);
         let mut s = session(doc);

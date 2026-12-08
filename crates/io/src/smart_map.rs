@@ -14,7 +14,7 @@
 //! ```
 //!
 //! The list is in application order (first = bottom, applied first), like
-//! [`SmartObject::smart_filters`](photocraft_doc::SmartObject). Filters PhotoWaraq implements map
+//! [`SmartObject::smart_filters`](photowaraq_doc::SmartObject). Filters PhotoWaraq implements map
 //! to their command id and dialog parameters; any other filter becomes a
 //! [`UNSUPPORTED_FILTER`] entry that keeps its descriptor verbatim (hex in `params.psd`), so it is
 //! listed, can be hidden, reordered or deleted, and is written back unchanged.
@@ -24,15 +24,15 @@
 //! Warp (`perspective_warp_map.rs`), whose quads become the planes of its command. Hue/Saturation
 //! (`HStr`) maps to its adjustment command in `hue_sat_filter_map.rs`.
 
-use craft_psd::Compression;
-use craft_psd::Rect as PsdRect;
-use craft_psd::descriptor::{Class, Descriptor, Id, ObjectArray, ReferenceItem, UnicodeString, Value, VersionedDescriptor};
-use craft_psd::filter_effects::{EffectsPlane, FilterEffectsItem};
-use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{LayerMask, SmartFilter, SmartObject};
-use photocraft_geom::warp::{BezierMesh, Warp, WarpStyle};
-use photocraft_geom::{Affine, Rect as GeomRect};
-use photocraft_raster::Surface;
+use waraq_psd::Compression;
+use waraq_psd::Rect as PsdRect;
+use waraq_psd::descriptor::{Class, Descriptor, Id, ObjectArray, ReferenceItem, UnicodeString, Value, VersionedDescriptor};
+use waraq_psd::filter_effects::{EffectsPlane, FilterEffectsItem};
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{LayerMask, SmartFilter, SmartObject};
+use photowaraq_geom::warp::{BezierMesh, Warp, WarpStyle};
+use photowaraq_geom::{Affine, Rect as GeomRect};
+use photowaraq_raster::Surface;
 use serde_json::{Map, Value as J, json};
 
 use crate::blocks::{enum_of, get_desc, num};
@@ -228,7 +228,7 @@ pub(crate) fn mask_surface_from_item(item: &FilterEffectsItem, sample: SampleTyp
     let n = w.checked_mul(h).ok_or("the smart filter mask is too large")?;
     let bytes = crate::pixels::interleave(&[Some(&plane)], &[crate::pixels::zero_sample(sample)], n, sample, &[false]);
     surface.write_interleaved(GeomRect::new(rect.left, rect.top, rect.right, rect.bottom), &bytes);
-    photocraft_raster::scratch::give(bytes);
+    photowaraq_raster::scratch::give(bytes);
     surface.prune();
     Ok(Some(surface))
 }
@@ -279,7 +279,7 @@ pub fn unfiltered_from_item(item: &FilterEffectsItem, fmt: PixelFormat) -> Optio
     }
     let mut surface = Surface::new(fmt);
     surface.write_interleaved(GeomRect::new(item.rect.left, item.rect.top, item.rect.right, item.rect.bottom), &bytes);
-    photocraft_raster::scratch::give(bytes);
+    photowaraq_raster::scratch::give(bytes);
     surface.prune();
     Some(surface)
 }
@@ -312,7 +312,7 @@ pub fn feid_item(placed: &str, unfiltered: &Surface, mask: Option<&LayerMask>, b
     // Fully transparent pixels carry white, as in Photoshop's own cache: filters that look at
     // colour regardless of alpha (Shadows/Highlights) read it.
     let mut vals = px.read_region(r);
-    let white = photocraft_raster::from_rgba(&doc_fmt, [1.0, 1.0, 1.0, 1.0]);
+    let white = photowaraq_raster::from_rgba(&doc_fmt, [1.0, 1.0, 1.0, 1.0]);
     for p in vals.chunks_exact_mut(cc + 1) {
         if p[cc] <= 0.0 {
             p[..cc].copy_from_slice(&white[..cc]);

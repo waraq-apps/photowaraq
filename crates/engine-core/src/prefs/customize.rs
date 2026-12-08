@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
-use craft::keymap::import::kys;
-use craft::keymap::import::{PlannedBinding, SkipReason};
-use craft::keymap::{ForeignSet, ImportOptions, NoneDefined, Platform, Scope};
+use waraq::keymap::import::kys;
+use waraq::keymap::import::{PlannedBinding, SkipReason};
+use waraq::keymap::{ForeignSet, ImportOptions, NoneDefined, Platform, Scope};
 
 use super::cmds::bad;
 use super::files::{file_target, read_text_file, rename_path, writable, write_files_atomically};
@@ -17,7 +17,7 @@ fn plan_kys(prefs: &Preferences, foreign: &ForeignSet, platform: Platform) -> (s
     let keymap = keymap_defs::keymap(prefs, platform);
     // A row without a key leaves its command alone, as imports always did here.
     let options = ImportOptions { none_defined: NoneDefined::Keep, ..ImportOptions::default() };
-    let plan = craft::keymap::plan(foreign, &keymap, &options);
+    let plan = waraq::keymap::plan(foreign, &keymap, &options);
     let mut applied = keymap.clone();
     let report = plan.apply(&mut applied);
     let (set_before, alternates_before) = keymap_defs::overrides_to_prefs(keymap.overrides());
@@ -112,7 +112,7 @@ pub(super) fn keyboard_shortcuts(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     // A Photoshop `.kys` set (`importKys`, its XML text) becomes `set` and `alternates` entries,
-    // matched by craft-keymap's `plan` over `keymap_defs::keymap`; a key equal to the command's
+    // matched by waraq-keymap's `plan` over `keymap_defs::keymap`; a key equal to the command's
     // default restores the default, and keys given in `set` / `alternates` as well win over the
     // file's.
     let imported;

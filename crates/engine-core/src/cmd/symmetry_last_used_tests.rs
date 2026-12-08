@@ -1,7 +1,7 @@
 //! #17379: Symmetry Off remembers the symmetry it turned off, and Last Used Symmetry brings it
 //! back where it was, per document.
 
-use photocraft_paint::StrokePoint;
+use photowaraq_paint::StrokePoint;
 use serde_json::json;
 
 use super::PaintingSymmetry;

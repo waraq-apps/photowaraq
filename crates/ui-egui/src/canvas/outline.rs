@@ -1,8 +1,8 @@
 //! The coverage of a selection or mask surface, served to the framework tracer
-//! (`craft::imaging::trace::outline`) and to `SelectionOverlay`: the one PhotoWaraq mask adapter.
+//! (`waraq::imaging::trace::outline`) and to `SelectionOverlay`: the one PhotoWaraq mask adapter.
 
-use craft::imaging::trace::{MaskRect, MaskSource};
-use photocraft_raster::Surface;
+use waraq::imaging::trace::{MaskRect, MaskSource};
+use photowaraq_raster::Surface;
 
 /// A coverage mask over a PhotoWaraq `Surface` (channel 0, 0 unselected to 1 selected).
 pub(crate) struct SurfaceMask<'a> {

@@ -4,30 +4,30 @@
 //! application's alert and inserts the closest limit. The alert writes the limits the shared form
 //! framework's way (no trailing zeros, Radius in px), not the reference's "0.10 and 4.00".
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const CMD: &str = "image.adjustments.hdrToning";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn open() -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let id = super::open(&mut app, CMD).unwrap();
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1000.0, 900.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     (h, id)
 }

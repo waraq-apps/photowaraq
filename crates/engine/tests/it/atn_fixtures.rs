@@ -1,7 +1,7 @@
 //! Descriptor builders the moved atn tests use: test-local copies of the one-line builders in the
 //! engine-core atn module.
 
-use craft_psd::descriptor::{Class, Id, ReferenceItem, UnicodeString, Value as D};
+use waraq_psd::descriptor::{Class, Id, ReferenceItem, UnicodeString, Value as D};
 
 pub fn code(s: &str) -> Id {
     if s.len() < 4 { Id::new(&format!("{s:<4}")) } else { Id::new(s) }
@@ -43,6 +43,6 @@ pub fn class_ref(cls: &str) -> D {
     D::Reference(vec![ReferenceItem::Class(class(cls))])
 }
 
-pub fn desc(cls: &str) -> craft_psd::descriptor::Descriptor {
-    craft_psd::descriptor::Descriptor::new(cls)
+pub fn desc(cls: &str) -> waraq_psd::descriptor::Descriptor {
+    waraq_psd::descriptor::Descriptor::new(cls)
 }

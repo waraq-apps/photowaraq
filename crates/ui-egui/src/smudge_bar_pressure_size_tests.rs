@@ -3,17 +3,17 @@
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::BrushSettings;
+use photowaraq_engine::BrushSettings;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 const PRESSURE: &str = "Always use pressure for size";
 const TOOLTIP: &str = "Always use Pressure for Size. When off, Brush Preset controls pressure";
 
-fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar(tool: Tool) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     let mut h =
@@ -22,12 +22,12 @@ fn bar(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn toggle(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn toggle(h: &mut Harness<'static, Box<PhotowaraqApp>>) {
     h.get_by_label(PRESSURE).click();
     h.run_steps(3);
 }
 
-fn brush_commands(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn brush_commands(h: &Harness<'static, Box<PhotowaraqApp>>) -> usize {
     h.state().session.journal.iter().filter(|(id, _)| id == "tools.setBrush").count()
 }
 
@@ -81,9 +81,9 @@ fn reset_tool_turns_pressure_off_and_other_tools_keep_their_own_setting() {
 
 /// Read the actual shared generator's dabs for a pen tap, rather than duplicating its formula.
 fn radii(brush: &BrushSettings, pressure: f32) -> Vec<f32> {
-    let mut generator = photocraft_paint::dynamics::DabGenerator::new(brush, 1.0);
+    let mut generator = photowaraq_paint::dynamics::DabGenerator::new(brush, 1.0);
     let (mut dabs, mut dual) = (Vec::new(), Vec::new());
-    generator.push(&[photocraft_paint::StrokePoint::new(28.0, 40.0, pressure)], &mut dabs, &mut dual);
+    generator.push(&[photowaraq_paint::StrokePoint::new(28.0, 40.0, pressure)], &mut dabs, &mut dual);
     generator.finish(&mut dabs, &mut dual);
     assert!(!dabs.is_empty());
     dabs.into_iter().map(|dab| dab.radius).collect()
@@ -109,7 +109,7 @@ fn the_ui_toggle_changes_generated_dab_size_with_pressure_and_off_restores_the_b
 /// A red/white edge and a real paint.smudge command, with the UI-selected brush and real point
 /// pressures. All comparisons use complete resulting pixels, with no visual threshold.
 fn smudged(brush: &BrushSettings, pressure: f32) -> (Vec<f32>, Vec<f32>) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80, "depth": 32, "background": "white"})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 40, "height": 80})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -118,7 +118,7 @@ fn smudged(brush: &BrushSettings, pressure: f32) -> (Vec<f32>, Vec<f32>) {
     crate::paint_mouse::sync_tool_brush(&mut app);
     app.run("tools.setBrush", json!({"brush": brush})).unwrap();
     app.ui.tool_options.strength = 100.0;
-    let read = |app: &PhotocraftApp| {
+    let read = |app: &PhotowaraqApp| {
         let state = app.session.active().unwrap();
         state.doc.layer(state.active_layer.unwrap()).unwrap().surface().unwrap().read_region(state.doc.bounds())
     };

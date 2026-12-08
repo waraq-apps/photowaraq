@@ -52,7 +52,7 @@ fn strips(colors: &[[u8; 3]]) -> Session {
         for _ in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let c = colors[(x / STRIP) as usize];
-                data.extend(photocraft_raster::from_rgba(&fmt, [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0, 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0, 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -134,7 +134,7 @@ fn by_default_a_fraction_is_dithered_over_its_two_levels() {
 }
 
 /// The interpolation and dither of the Color Lookup layer `id`.
-fn layer_look(s: &Session, id: photocraft_doc::LayerId) -> (bool, bool) {
+fn layer_look(s: &Session, id: photowaraq_doc::LayerId) -> (bool, bool) {
     match &s.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Adjustment(Adjustment::ColorLookup { tetrahedral, dither, .. }) => (*tetrahedral, *dither),
         other => panic!("{other:?}"),
@@ -144,7 +144,7 @@ fn layer_look(s: &Session, id: photocraft_doc::LayerId) -> (bool, bool) {
 #[test]
 fn a_new_adjustment_layer_is_tetrahedral_and_dithered_and_an_edit_keeps_what_it_holds() {
     let mut s = strips(&[[128, 128, 128]]);
-    let new = |s: &mut Session, p: Value| photocraft_doc::LayerId(s.execute(LAYER, p).unwrap()["layer"].as_u64().unwrap());
+    let new = |s: &mut Session, p: Value| photowaraq_doc::LayerId(s.execute(LAYER, p).unwrap()["layer"].as_u64().unwrap());
     let id = new(&mut s, json!({}));
     assert_eq!(layer_look(&s, id), (true, true), "a new layer starts tetrahedral with Dither on");
     let id = new(&mut s, json!({"interpolation": "trilinear", "dither": false}));

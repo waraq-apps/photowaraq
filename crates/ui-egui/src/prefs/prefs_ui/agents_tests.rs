@@ -1,23 +1,23 @@
 #![cfg(not(target_arch = "wasm32"))]
 //! Agents in the open window (`agents.rs`): the agent link follows the preferences and the
-//! ArtCraft Launcher's switch, and agent requests get the app's policy while it runs. The link, the
-//! switch and the Agents page have their own trials in craft-automation (`tests/it/agents.rs`).
+//! Waraq Hub's switch, and agent requests get the app's policy while it runs. The link, the
+//! switch and the Agents page have their own trials in waraq-automation (`tests/it/agents.rs`).
 
 use super::tests::app_with_store;
 use super::*;
-use craft::automation::agents::{AgentLink, AgentSettings, AgentSwitch, LinkProblem};
+use waraq::automation::agents::{AgentLink, AgentSettings, AgentSwitch, LinkProblem};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 /// One upkeep pass.
-fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn tick(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     super::save::tick(app, ctx, Instant::now());
 }
 
 /// An app whose agent link keeps its files in a fresh folder, with `switch` as the launcher's
 /// switch. The policy it installs refuses commands, names a folder `/missing` as not used, and
 /// records the settings it was asked for.
-fn linked_app(switch: AgentSwitch) -> (Box<PhotocraftApp>, tempfile::TempDir, Arc<Mutex<Vec<AgentSettings>>>) {
+fn linked_app(switch: AgentSwitch) -> (Box<PhotowaraqApp>, tempfile::TempDir, Arc<Mutex<Vec<AgentSettings>>>) {
     let (mut app, _) = app_with_store();
     let dir = tempfile::tempdir().unwrap();
     app.services.agent_link = Some(AgentLink::new(Some(dir.path().to_path_buf()), "PhotoWaraq test"));
@@ -32,7 +32,7 @@ fn linked_app(switch: AgentSwitch) -> (Box<PhotocraftApp>, tempfile::TempDir, Ar
     (app, dir, asked)
 }
 
-fn port(app: &PhotocraftApp) -> Option<u16> {
+fn port(app: &PhotowaraqApp) -> Option<u16> {
     app.services.agent_link.as_ref().and_then(|link| link.status().port)
 }
 
@@ -73,7 +73,7 @@ fn preferences_start_and_stop_the_agent_link_and_the_policy_follows() {
     assert!(app.control.is_none() && port(&app).is_none() && app.services.automation_command.is_none());
 }
 
-/// With the AI-MCP flag the ArtCraft Launcher's switch is the one consent: it starts the link,
+/// With the AI-MCP flag the Waraq Hub's switch is the one consent: it starts the link,
 /// turning it off there stops it again, and a Control Port saved before doesn't keep it on.
 #[test]
 fn with_the_flag_the_launcher_switch_alone_turns_the_agent_link_on_and_off() {

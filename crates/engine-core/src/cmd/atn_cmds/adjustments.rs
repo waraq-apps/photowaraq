@@ -315,7 +315,7 @@ pub(super) fn selective_from(d: &Descriptor) -> Option<Value> {
 fn selective_to(p: &Value) -> Option<Descriptor> {
     // Match command execution: scalar components override only the selected range, `relative`
     // takes precedence over `method`, and invalid values must not become a different edit.
-    let photocraft_doc::Adjustment::SelectiveColor { relative, adjustments } = crate::adjust_cmds::selective_from_params(p, None).ok()? else {
+    let photowaraq_doc::Adjustment::SelectiveColor { relative, adjustments } = crate::adjust_cmds::selective_from_params(p, None).ok()? else {
         return None;
     };
     let mut list = Vec::new();

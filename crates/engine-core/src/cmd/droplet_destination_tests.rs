@@ -88,12 +88,12 @@ fn a_droplet_without_a_destination_key_still_runs_as_folder() {
     input_picture(&input);
     let before = std::fs::read(&input).unwrap();
     let dp = format!("{dir}/old.pcdroplet");
-    std::fs::write(&dp, json!({"photocraftDroplet": 1, "action": {"steps": [["image.imageRotation.90cw", {}]]}, "options": {"output": format!("{dir}/out-old"), "format": "png"}}).to_string()).unwrap();
+    std::fs::write(&dp, json!({"photowaraqDroplet": 1, "action": {"steps": [["image.imageRotation.90cw", {}]]}, "options": {"output": format!("{dir}/out-old"), "format": "png"}}).to_string()).unwrap();
     let r = crate::session().execute("file.automate.runDroplet", json!({"droplet": &dp, "input": [format!("{dir}/in")]})).unwrap();
     assert_eq!(r["errors"], json!([]), "{r}");
     assert_eq!(r["output"], json!(format!("{dir}/out-old")), "{r}");
     assert_eq!(std::fs::read(&input).unwrap(), before, "the input keeps its bytes: the copy went to the output folder");
-    let out = photocraft_codecs::decode(&std::fs::read(format!("{dir}/out-old/a.png")).unwrap()).unwrap();
+    let out = photowaraq_codecs::decode(&std::fs::read(format!("{dir}/out-old/a.png")).unwrap()).unwrap();
     assert_eq!(out.dimensions(), (2, 4), "the rotation ran and wrote into the stored output folder");
 }
 
@@ -110,7 +110,7 @@ fn a_droplet_with_destination_folder_writes_its_copy_as_before() {
     assert_eq!(r["errors"], json!([]), "{r}");
     assert_eq!(r["output"], json!(format!("{dir}/out")), "{r}");
     assert_eq!(std::fs::read(&input).unwrap(), before, "the input is not touched");
-    let out = photocraft_codecs::decode(&std::fs::read(format!("{dir}/out/a.png")).unwrap()).unwrap();
+    let out = photowaraq_codecs::decode(&std::fs::read(format!("{dir}/out/a.png")).unwrap()).unwrap();
     assert_eq!(out.dimensions(), (2, 4));
 }
 
@@ -126,7 +126,7 @@ fn destination_save_and_close_overwrites_each_input_in_its_own_format() {
     let r = crate::session().execute("file.automate.runDroplet", json!({"droplet": &dp, "input": [&a, &b]})).unwrap();
     assert_eq!(r["errors"], json!([]), "{r}");
     for (path, name) in [(&a, "a.png"), (&b, "b.jpg")] {
-        let out = photocraft_codecs::decode(&std::fs::read(path).unwrap()).unwrap();
+        let out = photowaraq_codecs::decode(&std::fs::read(path).unwrap()).unwrap();
         assert_eq!(out.dimensions(), (2, 4), "{name}: the input itself holds the rotated picture");
     }
     assert!(!std::path::Path::new(&format!("{dir}/out")).exists(), "Save and Close takes no output folder");
@@ -214,7 +214,7 @@ fn destination_none_ignores_a_call_output_override_and_writes_nothing() {
     assert!(!std::path::Path::new(&format!("{dir}/forced")).exists(), "the override folder was not even created");
 }
 
-/// #13711: headless (the `photocraft-cli droplet` kind: a bare session, no preset store attached)
+/// #13711: headless (the `photowaraq-cli droplet` kind: a bare session, no preset store attached)
 /// the run returns an error saying None needs the app, instead of writing anything.
 #[test]
 fn destination_none_is_refused_when_no_app_is_involved() {
@@ -240,7 +240,7 @@ fn an_unknown_stored_destination_is_refused_without_writing() {
     input_picture(&input);
     let before = std::fs::read(&input).unwrap();
     let dp = format!("{dir}/bad.pcdroplet");
-    std::fs::write(&dp, json!({"photocraftDroplet": 1, "action": {"steps": [["image.imageRotation.90cw", {}]]}, "options": {"destination": "banana", "output": format!("{dir}/out"), "format": "png"}}).to_string()).unwrap();
+    std::fs::write(&dp, json!({"photowaraqDroplet": 1, "action": {"steps": [["image.imageRotation.90cw", {}]]}, "options": {"destination": "banana", "output": format!("{dir}/out"), "format": "png"}}).to_string()).unwrap();
     let e = crate::session().execute("file.automate.runDroplet", json!({"droplet": &dp, "input": [&input]})).unwrap_err();
     assert!(e.to_string().contains("destination"), "{e}");
     assert_eq!(std::fs::read(&input).unwrap(), before, "refused before writing");
@@ -266,8 +266,8 @@ fn a_stored_override_tick_does_not_change_the_run() {
     assert_eq!(a["errors"], json!([]), "{a}");
     let b = s.execute("file.automate.runDroplet", json!({"droplet": &without, "input": [&plain]})).unwrap();
     assert_eq!(b["errors"], json!([]), "{b}");
-    let x = photocraft_codecs::decode(&std::fs::read(format!("{dir}/out-with/a.png")).unwrap()).unwrap();
-    let y = photocraft_codecs::decode(&std::fs::read(format!("{dir}/out-without/b.png")).unwrap()).unwrap();
+    let x = photowaraq_codecs::decode(&std::fs::read(format!("{dir}/out-with/a.png")).unwrap()).unwrap();
+    let y = photowaraq_codecs::decode(&std::fs::read(format!("{dir}/out-without/b.png")).unwrap()).unwrap();
     assert_eq!((x.dimensions(), y.dimensions()), ((2, 4), (2, 4)), "both write the folder copy as before");
 }
 
@@ -285,7 +285,7 @@ fn a_none_droplet_that_runs_itself_stops_at_the_nesting_limit() {
     let before = std::fs::read(&input).unwrap();
     let dp = format!("{dir}/self.pcdroplet");
     let step = json!(["file.automate.runDroplet", {"droplet": dp, "input": [input]}]);
-    std::fs::write(&dp, json!({"photocraftDroplet": 1, "name": "self", "action": {"steps": [step]}, "options": {"destination": "none"}}).to_string()).unwrap();
+    std::fs::write(&dp, json!({"photowaraqDroplet": 1, "name": "self", "action": {"steps": [step]}, "options": {"destination": "none"}}).to_string()).unwrap();
     let mut s = app_session();
     let r = s.execute("file.automate.runDroplet", json!({"droplet": &dp, "input": [&input]})).unwrap();
     assert!(r["errors"][0]["error"].as_str().unwrap().contains("nested more than"), "{r}");
@@ -338,7 +338,7 @@ fn a_none_droplet_with_unparsable_steps_leaves_the_caller_s_action_state_untouch
     // carries a captured action, which is what the run would install before parsing.
     std::fs::write(
         &dp,
-        json!({"photocraftDroplet": 1, "name": "Broken", "action": {"steps": [[]]}, "options": {"destination": "none"}, "calledActions": [{"name": "Captured", "steps": []}]}).to_string(),
+        json!({"photowaraqDroplet": 1, "name": "Broken", "action": {"steps": [[]]}, "options": {"destination": "none"}, "calledActions": [{"name": "Captured", "steps": []}]}).to_string(),
     )
     .unwrap();
     let mut s = app_session();
@@ -478,7 +478,7 @@ fn a_none_droplet_treats_a_nested_engine_save_exactly_as_batch_does() {
 /// `Session::open_document` - but its pin would need an ICC fixture, so it is not re-pinned here.)
 #[test]
 fn a_none_droplet_opens_a_raw_at_the_raw_defaults_resolution() {
-    use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+    use photowaraq_raw::testgen::{DngSpec, mosaic, scene};
 
     let (_tmp, dir) = tmp("raw-ppi");
     let input = format!("{dir}/IMG.dng");
@@ -495,7 +495,7 @@ fn a_none_droplet_opens_a_raw_at_the_raw_defaults_resolution() {
 }
 
 /// #13711 review MEDIUM-4: a none droplet gets no Unix `.command` shim, even one asked for: the
-/// shim runs `photocraft-cli droplet`, and a headless run of a none droplet is always refused, so
+/// shim runs `photowaraq-cli droplet`, and a headless run of a none droplet is always refused, so
 /// the launcher could only ever fail. A folder droplet still gets the shim as today.
 #[test]
 fn a_none_droplet_gets_no_shim_even_when_one_is_asked_for() {

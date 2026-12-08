@@ -1,13 +1,13 @@
-use craft::menu::{MenuBar, Node};
-use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+use waraq::menu::{MenuBar, Node};
+use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::shortcut_dispatch::tests::app_harness;
 
 use super::fresh_bar;
@@ -44,7 +44,7 @@ fn align_rows<'a>(bar: &'a MenuBar, title: &str) -> Result<Vec<(&'a str, bool)>,
 
 #[test]
 fn the_title_changes_without_changing_the_alignment_commands() -> Result<(), String> {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(Session::new(), Default::default());
     let bar = fresh_bar(&app);
     let rows = align_rows(&bar, "Align")?;
     assert_eq!(rows.iter().map(|(id, _)| *id).collect::<Vec<_>>(), ALIGN_COMMANDS);
@@ -63,7 +63,7 @@ fn the_title_changes_without_changing_the_alignment_commands() -> Result<(), Str
     Ok(())
 }
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn assert_accessible_title(h: &mut AppHarness, title: &str) {
     let at = h.get_by_role_and_label(Role::MenuItem, "Layer").rect().center();
@@ -82,10 +82,10 @@ fn assert_accessible_title(h: &mut AppHarness, title: &str) {
 #[test]
 fn the_rendered_menu_exposes_the_current_title_to_accessibility() {
     let ctx = egui::Context::default();
-    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
-    let mut app = PhotocraftApp::with_context(ctx, Session::new(), Default::default());
+    PhotowaraqApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+    let mut app = PhotowaraqApp::with_context(ctx, Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     let mut h = app_harness(app);
 

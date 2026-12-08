@@ -1,21 +1,21 @@
 //! #20023: English Layer > New > Layer from Background… underlines the B of "Background"; its neighbours keep their letters.
 
-use craft::host::target::Os;
+use waraq::host::target::Os;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::shortcut_dispatch::tests::app_harness;
 
 /// The access keys of the open Layer > New submenu, by visible label, for a new document with or without a Background.
 fn new_submenu_keys(background: bool, labels: &[&str]) -> Result<Vec<Option<String>>, String> {
     let _english = crate::i18n::language_scope(crate::i18n::Lang::from_code("en").ok_or("English is a language")?);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48}))?;
     if !background {
         app.run("layer.new.layerFromBackground", json!({}))?;
     }
-    craft::ui::testing::windows::set_os(app.ctx(), Os::Windows);
+    waraq::ui::testing::windows::set_os(app.ctx(), Os::Windows);
     let mut h = app_harness(app);
     h.get_by_role_and_label(egui::accesskit::Role::MenuItem, "Layer").click();
     h.run_steps(4);

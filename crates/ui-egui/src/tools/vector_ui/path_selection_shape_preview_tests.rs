@@ -1,17 +1,17 @@
 use egui::Modifiers;
-use photocraft_doc::{LayerContent, LayerId, LiveShape};
-use photocraft_geom::Affine;
+use photowaraq_doc::{LayerContent, LayerId, LiveShape};
+use photowaraq_geom::Affine;
 use serde_json::json;
 
 use super::overlay::overlay_paths;
 use super::path_ops::{MovedPath, path_selection_preview};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
@@ -19,7 +19,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     assert!(testing::in_gesture(app));

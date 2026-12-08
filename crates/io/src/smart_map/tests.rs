@@ -1039,7 +1039,7 @@ fn unscaled_wave() -> Descriptor {
 /// the generators the renderer models; one more and it stays Photoshop's, unchanged.
 #[test]
 fn wave_maps_up_to_the_generators_the_renderer_models() {
-    let max = i32::try_from(photocraft_algo::MAX_WAVE_GENERATORS).unwrap();
+    let max = i32::try_from(photowaraq_algo::MAX_WAVE_GENERATORS).unwrap();
     assert_eq!(max, 64);
     let mut wave = Descriptor::from_bytes(&from_hex(PHOTOSHOP_WAVE).unwrap()).unwrap();
     set(&mut wave, "SclV", Value::Integer(100));
@@ -1072,7 +1072,7 @@ fn wave_maps_up_to_the_generators_the_renderer_models() {
 /// the 64 it rendered, and a count below 1 exports 1, instead of Photoshop drawing more.
 #[test]
 fn wave_export_writes_only_the_generators_the_renderer_draws() {
-    let max = i32::try_from(photocraft_algo::MAX_WAVE_GENERATORS).unwrap();
+    let max = i32::try_from(photowaraq_algo::MAX_WAVE_GENERATORS).unwrap();
     for (stored, written) in [(100, max), (999, max), (max + 1, max), (max, max), (5, 5), (1, 1), (0, 1), (-3, 1)] {
         let wave = sf(
             "filter.distort.wave",
@@ -1656,7 +1656,7 @@ fn filter_gallery_photoshop_inline_effect_imports_and_writes_back_inline() {
 #[test]
 fn gallery_table_matches_the_gallery_filters() {
     for g in &GALLERY_EFFECTS {
-        let f = photocraft_algo::GalleryFilter::from_key(g.key).unwrap();
+        let f = photowaraq_algo::GalleryFilter::from_key(g.key).unwrap();
         let keys: Vec<&str> = f.params().iter().map(|p| p.key).collect();
         for (_, ours) in g.settings {
             assert!(keys.contains(ours), "{}.{ours}", g.key);
@@ -1752,9 +1752,9 @@ fn placed_blocks_parse_back() {
         assert!((a - b).abs() < 1e-9);
     }
     assert_eq!(p.stack, Some(stack));
-    let tb = craft_psd::TaggedBlock::new(*b"SoLd", sold.clone());
+    let tb = waraq_psd::TaggedBlock::new(*b"SoLd", sold.clone());
     tb.check_structure().unwrap();
-    let pl = craft_psd::TaggedBlock::new(*b"PlLd", plld_bytes(&spec, &mut w));
+    let pl = waraq_psd::TaggedBlock::new(*b"PlLd", plld_bytes(&spec, &mut w));
     pl.check_structure().unwrap();
     // A template keeps its other keys; an unmoved transform keeps its exact quad.
     let mut tmpl = sold_descriptor(&sold).unwrap();
@@ -1770,7 +1770,7 @@ fn placed_blocks_parse_back() {
 /// and comes back as the same projective map; an affine one reads back as no perspective.
 #[test]
 fn perspective_placement_round_trips_through_sold() {
-    let h = photocraft_algo::transform::Homography::rect_to_quad([0.0, 0.0, 64.0, 32.0], [[10.0, 5.0], [80.0, 8.0], [70.0, 50.0], [12.0, 40.0]]).unwrap();
+    let h = photowaraq_algo::transform::Homography::rect_to_quad([0.0, 0.0, 64.0, 32.0], [[10.0, 5.0], [80.0, 8.0], [70.0, 50.0], [12.0, 40.0]]).unwrap();
     let mut w = Vec::new();
     let mut spec = PlacedSpec {
         idnt: "id",
@@ -1809,7 +1809,7 @@ fn quad_moved_detects_corner_changes() {
     assert!(quad_moved(&template, &spec, spec.warp), "moved half a pixel");
     spec.transform = t;
     spec.perspective =
-        photocraft_algo::transform::Homography::rect_to_quad([0.0, 0.0, 20.0, 10.0], [[3.0, 4.0], [23.0, 4.0], [20.0, 12.0], [3.0, 14.0]]).map(|h| h.0);
+        photowaraq_algo::transform::Homography::rect_to_quad([0.0, 0.0, 20.0, 10.0], [[3.0, 4.0], [23.0, 4.0], [20.0, 12.0], [3.0, 14.0]]).map(|h| h.0);
     assert!(quad_moved(&template, &spec, spec.warp), "one corner moved (Distort)");
     assert!(quad_moved(&Descriptor::new("null"), &spec, spec.warp), "no stored quad");
 }
@@ -1862,7 +1862,7 @@ fn mutated_placed_data_never_panics() {
 
 #[test]
 fn warps_are_written_and_read_back() {
-    use photocraft_geom::warp::BezierMesh;
+    use photowaraq_geom::warp::BezierMesh;
     let bounds = [0.0, 0.0, 60.0, 30.0];
     let mut custom = BezierMesh::identity(bounds, 1, 1);
     custom.points[15] = [67.0, 30.0];
@@ -1900,7 +1900,7 @@ fn placed<'a>(transform: Affine, warp: Option<&'a Warp>) -> PlacedSpec<'a> {
 
 /// A 3 × 2 patch split warp over the 50 × 25 source with one interior control point pulled.
 fn split_warp() -> Warp {
-    use photocraft_geom::warp::BezierMesh;
+    use photowaraq_geom::warp::BezierMesh;
     let mut mesh = BezierMesh::identity([0.0, 0.0, 50.0, 25.0], 3, 2);
     mesh.points[10 * 3 + 4][1] += 3.0;
     Warp::custom(mesh, [0.0, 0.0, 50.0, 25.0])
@@ -1966,7 +1966,7 @@ fn quilt_of(d: &Descriptor) -> Option<&Descriptor> {
 /// still framed its control box: the layer came back stretched and shifted.
 #[test]
 fn a_split_warp_past_the_quilt_limit_keeps_its_placement() {
-    use photocraft_geom::warp::BezierMesh;
+    use photowaraq_geom::warp::BezierMesh;
     let mut mesh = BezierMesh::identity([0.0, 0.0, 50.0, 25.0], crate::blocks::QUILT_MAX_PATCHES, 1);
     assert!(mesh.split_u(0.005));
     mesh.points[0] = [-10.0, -5.0];
@@ -2008,7 +2008,7 @@ fn a_split_warp_past_the_quilt_limit_keeps_its_placement() {
 /// came back stretched and shifted.
 #[test]
 fn split_warp_round_trips_through_sold() {
-    use photocraft_geom::warp::BezierMesh;
+    use photowaraq_geom::warp::BezierMesh;
     let mut mesh = BezierMesh::identity([0.0, 0.0, 50.0, 25.0], 2, 1);
     mesh.points[0] = [-10.0, -5.0];
     let warp = Warp::custom(mesh, [0.0, 0.0, 50.0, 25.0]);
@@ -2039,7 +2039,7 @@ fn split_warp_round_trips_through_sold() {
 /// to one patch or to another mesh reads back as changed, not as the imported split warp.
 #[test]
 fn a_replaced_split_warp_does_not_come_back() {
-    use photocraft_geom::warp::BezierMesh;
+    use photowaraq_geom::warp::BezierMesh;
     let bounds = [0.0, 0.0, 50.0, 25.0];
     let split = split_warp();
     let template = photoshop_template(&split);
@@ -2103,7 +2103,7 @@ fn plld_of_a_split_warp_is_framed_by_the_source() {
 /// import: a spilled mesh comes back with the same transform and the quad Photoshop expects.
 #[test]
 fn warp_control_box_quad_round_trips() {
-    use photocraft_geom::warp::BezierMesh;
+    use photowaraq_geom::warp::BezierMesh;
     let mut mesh = BezierMesh::identity([0.0, 0.0, 50.0, 25.0], 1, 1);
     mesh.points[0] = [-10.0, -5.0];
     mesh.points[15] = [60.0, 25.0];
@@ -2154,7 +2154,7 @@ fn cylinder_warp_round_trips_through_sold() {
     }
     assert!(!quad_moved(&p.descriptor, &spec, spec.warp));
     // A projective placement comes back as the same map.
-    let h = photocraft_algo::transform::Homography::rect_to_quad(cb, [[10.0, 20.0], [410.0, 60.0], [400.0, 480.0], [30.0, 520.0]]).unwrap();
+    let h = photowaraq_algo::transform::Homography::rect_to_quad(cb, [[10.0, 20.0], [410.0, 60.0], [400.0, 480.0], [30.0, 520.0]]).unwrap();
     spec.perspective = Some(h.0);
     let sold = sold_bytes(None, &spec, &mut warnings);
     let back = crate::blocks::parse_smart_perspective(b"SoLd", &sold).expect("projective");
@@ -2296,7 +2296,7 @@ fn render_filters_with_settings_we_dont_model_stay_verbatim() {
 }
 
 #[test]
-fn render_filters_made_in_photocraft_are_written() {
+fn render_filters_made_in_photowaraq_are_written() {
     // Without colours (an older document or a script), Photoshop's default black and white.
     let back = filter_from_item(&item_for_filter(&sf("filter.render.clouds", json!({"seed": 7}))).unwrap());
     assert_eq!(back.params, json!({"seed": 7, "foreground": [0.0, 0.0, 0.0, 1.0], "background": [1.0, 1.0, 1.0, 1.0]}));

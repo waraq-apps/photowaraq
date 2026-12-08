@@ -2,7 +2,7 @@
 //! as in Grayscale 8-bit (Darker Color, Lighter Color, Hue, Saturation, Color, Luminosity) and takes every other.
 
 use super::*;
-use photocraft_color::{ColorMode, SampleType};
+use photowaraq_color::{ColorMode, SampleType};
 use serde_json::json;
 
 const GREYED: [&str; 6] = ["Darker Color", "Lighter Color", "Hue", "Saturation", "Color", "Luminosity"];

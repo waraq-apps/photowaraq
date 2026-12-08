@@ -1,12 +1,12 @@
 //! Tests that run paint commands, moved from the engine-core `float_cmds` tests: 5 test(s).
 
-use photocraft_doc::{Document, LayerId};
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use photowaraq_doc::{Document, LayerId};
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 
 use serde_json::json;
 
-use photocraft_engine::float_cmds::*;
+use photowaraq_engine::float_cmds::*;
 
 /// An 80×60 transparent document whose layer is painted red over (10..30)²; (10..30)² selected.
 fn session() -> (Session, LayerId) {
@@ -135,7 +135,7 @@ fn a_command_refused_on_a_hidden_layer_leaves_the_piece_floating() {
     let steps = s.active().unwrap().history.past_len();
     s.execute("select.float", json!({"dx": 15, "dy": 0})).unwrap();
     let refused = s.execute("paint.stroke", json!({"points": [[40, 40], [50, 50]], "color": "#00ff00"}));
-    assert!(refused.unwrap_err().to_string().contains(photocraft_engine::hidden_target::HIDDEN));
+    assert!(refused.unwrap_err().to_string().contains(photowaraq_engine::hidden_target::HIDDEN));
     assert_still_floating(&s, id, steps, "Brush on a hidden layer");
 }
 
@@ -150,7 +150,7 @@ fn a_magic_eraser_click_refused_in_indexed_color_leaves_the_piece_floating() {
     let steps = s.active().unwrap().history.past_len();
     s.execute("select.float", json!({"dx": 5, "dy": 0})).unwrap();
     let refused = s.execute("paint.magicEraser", json!({"x": 30, "y": 30}));
-    assert_eq!(refused.unwrap_err().to_string(), photocraft_engine::eraser_cmds::MAGIC_ERASER_INDEXED_ERROR, "the tool's alert, unchanged");
+    assert_eq!(refused.unwrap_err().to_string(), photowaraq_engine::eraser_cmds::MAGIC_ERASER_INDEXED_ERROR, "the tool's alert, unchanged");
     let st = s.active().unwrap();
     assert_eq!(floating(st).map(|f| f.offset), Some((5, 0)), "the piece still floats");
     assert_eq!(st.doc.selection.as_ref().unwrap().content_bounds(), Rect::new(5, 5, 15, 15));

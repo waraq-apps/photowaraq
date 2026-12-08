@@ -1,7 +1,7 @@
 //! Tests that run paint commands, moved from the engine-core `lib` tests: 21 test(s).
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
 use serde_json::Value;
 
 use serde_json::json;
@@ -206,16 +206,16 @@ fn group_effect_maps_follow_child_visibility_and_opacity() {
         s.execute("layer.moveTo", json!({"layer": l, "target": g, "position": "into"})).unwrap();
     }
     s.edit("shadow", |doc, _| {
-        doc.layer_mut(LayerId(g)).unwrap().effects.items.push(photocraft_doc::Effect::default_drop_shadow());
+        doc.layer_mut(LayerId(g)).unwrap().effects.items.push(photowaraq_doc::Effect::default_drop_shadow());
         Ok(())
     })
     .unwrap();
     let render = |s: &Session| {
         let d = &s.active().unwrap().doc;
-        photocraft_compose::render(d, d.bounds()).into_px()
+        photowaraq_compose::render(d, d.bounds()).into_px()
     };
     let mut prev = render(&s); // populate the effect-map cache
-    type Edit = (&'static str, fn(&mut photocraft_doc::Layer));
+    type Edit = (&'static str, fn(&mut photowaraq_doc::Layer));
     let edits: [Edit; 2] = [("hide", |l| l.visible = false), ("opacity", |l| l.opacity = 0.3)];
     for ((name, edit), child) in edits.into_iter().zip([a, b]) {
         let child = LayerId(child);
@@ -226,7 +226,7 @@ fn group_effect_maps_follow_child_visibility_and_opacity() {
         .unwrap();
         let warm = render(&s);
         assert_ne!(warm, prev, "{name}: the composite changes");
-        photocraft_compose::purge_effect_cache();
+        photowaraq_compose::purge_effect_cache();
         assert_eq!(warm, render(&s), "{name}: the group's maps follow its children");
         prev = warm;
     }
@@ -280,7 +280,7 @@ fn damage_is_reported_for_strokes_only() {
     let mut s = session_with_doc();
     s.execute("layer.new.layer", json!({})).unwrap();
     // A new empty layer changes no pixels (#1771).
-    assert_eq!(s.active().unwrap().last_damage, Some(photocraft_geom::Rect::EMPTY));
+    assert_eq!(s.active().unwrap().last_damage, Some(photowaraq_geom::Rect::EMPTY));
     s.execute("paint.stroke", json!({"points": [[10, 10], [20, 10]], "size": 4})).unwrap();
     let d = s.active().unwrap().last_damage.unwrap();
     assert!(d.contains(15, 10) && d.width() < 30);
@@ -296,16 +296,16 @@ fn edits_that_change_no_pixels_report_empty_damage() {
     let mut s = session_with_doc();
     let points = json!([[2, 2], [40, 3], [30, 30], [5, 25]]);
     s.execute("select.lasso", json!({"points": points, "mode": "replace"})).unwrap();
-    assert_eq!(s.active().unwrap().last_damage, Some(photocraft_geom::Rect::EMPTY));
+    assert_eq!(s.active().unwrap().last_damage, Some(photowaraq_geom::Rect::EMPTY));
     s.execute("select.inverse", json!({})).unwrap();
-    assert_eq!(s.active().unwrap().last_damage, Some(photocraft_geom::Rect::EMPTY));
+    assert_eq!(s.active().unwrap().last_damage, Some(photowaraq_geom::Rect::EMPTY));
     s.execute("select.deselect", json!({})).unwrap();
-    assert_eq!(s.active().unwrap().last_damage, Some(photocraft_geom::Rect::EMPTY));
+    assert_eq!(s.active().unwrap().last_damage, Some(photowaraq_geom::Rect::EMPTY));
     // A new empty layer draws nothing either (#1771); filling it does recomposite.
     s.execute("layer.new.layer", json!({})).unwrap();
-    assert_eq!(s.active().unwrap().last_damage, Some(photocraft_geom::Rect::EMPTY));
+    assert_eq!(s.active().unwrap().last_damage, Some(photowaraq_geom::Rect::EMPTY));
     s.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
-    assert_ne!(s.active().unwrap().last_damage, Some(photocraft_geom::Rect::EMPTY));
+    assert_ne!(s.active().unwrap().last_damage, Some(photowaraq_geom::Rect::EMPTY));
 }
 
 #[test]
@@ -314,17 +314,17 @@ fn same_pixels_ignores_the_selection_but_not_layers() {
     let a = s.active().unwrap().doc.clone();
     s.execute("select.all", json!({})).unwrap();
     let b = s.active().unwrap().doc.clone();
-    assert!(photocraft_engine::layer_multi_cmds::same_pixels(&a, &b));
+    assert!(photowaraq_engine::layer_multi_cmds::same_pixels(&a, &b));
     s.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
-    assert!(!photocraft_engine::layer_multi_cmds::same_pixels(&b, &s.active().unwrap().doc));
+    assert!(!photowaraq_engine::layer_multi_cmds::same_pixels(&b, &s.active().unwrap().doc));
     // A pathologically deep group nest is treated as changed (bounded walk), never a crash.
     let mut deep = (*b).clone();
-    let mut l = photocraft_doc::Layer::group("g", Vec::new());
+    let mut l = photowaraq_doc::Layer::group("g", Vec::new());
     for _ in 0..300 {
-        l = photocraft_doc::Layer::group("g", vec![l]);
+        l = photowaraq_doc::Layer::group("g", vec![l]);
     }
     deep.layers.push(l);
-    assert!(!photocraft_engine::layer_multi_cmds::same_pixels(&deep, &deep.clone()));
+    assert!(!photowaraq_engine::layer_multi_cmds::same_pixels(&deep, &deep.clone()));
 }
 
 /// ⌥-dragging a Layers panel row: `copy` leaves the layer where it is and drops a duplicate at the
@@ -346,9 +346,9 @@ fn move_to_copy_places_a_duplicate_in_one_step() {
     assert_eq!(names(&s), ["Background", "A", "B", "A copy", "G"]);
     assert_eq!(steps(&s), before + 1, "one history step");
     assert_eq!(s.active().unwrap().history.undo_label(), Some("Duplicate Layer"));
-    assert_eq!(s.active().unwrap().active_layer, Some(photocraft_doc::LayerId(copy)), "the copy is active");
+    assert_eq!(s.active().unwrap().active_layer, Some(photowaraq_doc::LayerId(copy)), "the copy is active");
     let doc = &s.active().unwrap().doc;
-    let (orig, dup) = (doc.layer(photocraft_doc::LayerId(a)).unwrap(), doc.layer(photocraft_doc::LayerId(copy)).unwrap());
+    let (orig, dup) = (doc.layer(photowaraq_doc::LayerId(a)).unwrap(), doc.layer(photowaraq_doc::LayerId(copy)).unwrap());
     assert_eq!(orig.content, dup.content, "the pixels are copied");
     // Below and into a group.
     s.execute("layer.moveTo", json!({"layer": b, "target": a, "position": "below", "copy": true})).unwrap();
@@ -424,7 +424,7 @@ fn painting_can_target_the_layer_mask() {
     s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     s.edit("mask", |doc, _| {
-        doc.layer_mut(id).unwrap().mask = Some(photocraft_doc::LayerMask::reveal_all());
+        doc.layer_mut(id).unwrap().mask = Some(photowaraq_doc::LayerMask::reveal_all());
         Ok(())
     })
     .unwrap();
@@ -465,7 +465,7 @@ fn all_lock_blocks_painting_a_mask_but_pixels_lock_does_not() {
     s.execute("layer.new.layer", json!({})).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     s.edit("mask", |doc, _| {
-        doc.layer_mut(id).unwrap().mask = Some(photocraft_doc::LayerMask::reveal_all());
+        doc.layer_mut(id).unwrap().mask = Some(photowaraq_doc::LayerMask::reveal_all());
         Ok(())
     })
     .unwrap();
@@ -513,8 +513,8 @@ fn merge_down_on_a_group_merges_the_group() {
     let st = s.active().unwrap();
     let merged = st.doc.layer(st.active_layer.unwrap()).unwrap().clone();
     assert_eq!(merged.name, "Badge");
-    assert!(matches!(merged.content, photocraft_doc::LayerContent::Raster(_)), "one pixel layer");
-    assert!(st.doc.layer(photocraft_doc::LayerId(below)).is_some(), "the layer below stays");
+    assert!(matches!(merged.content, photowaraq_doc::LayerContent::Raster(_)), "one pixel layer");
+    assert!(st.doc.layer(photowaraq_doc::LayerId(below)).is_some(), "the layer below stays");
     assert_eq!(st.doc.layer_count(), layers - 2, "group and its two layers became one");
     let after = [px(&mut s, 5, 5), px(&mut s, 25, 5), px(&mut s, 50, 5)];
     for (a, b) in before.iter().zip(&after) {
@@ -522,7 +522,7 @@ fn merge_down_on_a_group_merges_the_group() {
     }
     // Undo brings the group back.
     s.execute("edit.undo", json!({})).unwrap();
-    assert!(s.active().unwrap().doc.layer(photocraft_doc::LayerId(group)).is_some());
+    assert!(s.active().unwrap().doc.layer(photowaraq_doc::LayerId(group)).is_some());
 }
 
 #[test]

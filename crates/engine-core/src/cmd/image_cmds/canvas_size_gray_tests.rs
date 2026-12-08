@@ -2,8 +2,8 @@
 //! from the command and from recorded `.atn` steps (`canvasExtensionColorType` `Gry `), and a
 //! `gray` step is written back as Gray.
 
-use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
-use craft_psd::descriptor::{Descriptor, Id, UnicodeString, Value as D};
+use waraq_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
+use waraq_psd::descriptor::{Descriptor, Id, UnicodeString, Value as D};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -110,7 +110,7 @@ fn a_recorded_gray_step_imports_as_gray_and_plays_back_128_gray() {
     assert!(imported.unsupported.is_empty(), "the Gray step is supported: {:?}", imported.unsupported);
     assert_eq!(imported.actions[0].steps[0].params["extensionColor"], json!("gray"));
     let mut s = doc(8);
-    let loaded = s.execute("actions.load", json!({"data": photocraft_paint::tile::b64_encode(&bytes)})).unwrap();
+    let loaded = s.execute("actions.load", json!({"data": photowaraq_paint::tile::b64_encode(&bytes)})).unwrap();
     assert_eq!(loaded["unsupported"], json!([]));
     let played = s.execute("actions.play", json!({"action": loaded["actions"][0]})).unwrap();
     assert!(played.get("failed").is_none(), "{played}");

@@ -2,8 +2,8 @@
 //! exact samples, metadata, the DefaultCrop area, and the unsupported and
 //! hostile variants.
 
-use photocraft_raw::testgen::{Hasselblad3frSpec, mosaic, scene};
-use photocraft_raw::*;
+use photowaraq_raw::testgen::{Hasselblad3frSpec, mosaic, scene};
+use photowaraq_raw::*;
 
 const RGGB: [u8; 4] = [0, 1, 1, 2];
 
@@ -48,7 +48,7 @@ fn metadata() {
     let wb = sensor.camera_wb.unwrap();
     assert!((wb[0] - 1.0 / 0.375).abs() < 1e-9, "{wb:?}");
     assert!((wb[2] - 1.0 / 0.617).abs() < 1e-9, "{wb:?}");
-    // craft-raw reads AsShotNeutral as the DNG colour tag; development turns it into multipliers.
+    // waraq-raw reads AsShotNeutral as the DNG colour tag; development turns it into multipliers.
     let neutral = sensor.color.as_shot_neutral.unwrap();
     assert!((neutral[0] - 0.375).abs() < 1e-9 && (neutral[2] - 0.617).abs() < 1e-9, "{neutral:?}");
     assert_eq!((sensor.make.as_deref(), sensor.model.as_deref()), (Some("Hasselblad"), Some("X2D II 100C")));
@@ -134,7 +134,7 @@ fn truncated_strip_is_refused() {
     let mut b = spec().build();
     // The preview blob sits past the strip; cutting 60 bytes eats into the strip.
     b.truncate(b.len() - 60);
-    assert!(matches!(decode(&b, &Limits::default()), Err(photocraft_raw::RawError::Malformed(_))));
+    assert!(matches!(decode(&b, &Limits::default()), Err(photowaraq_raw::RawError::Malformed(_))));
 }
 
 #[test]

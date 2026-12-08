@@ -21,11 +21,11 @@
 //! every ink's Lab equivalent in image resource 1066 (Alternate Duotone Colors): version 1, a
 //! count, then one 10-byte colour per ink in the same order.
 
-use craft_psd::aco::AcoColor;
-use photocraft_doc::adjust::CurvePoint;
-use photocraft_doc::{Duotone, DuotoneInk};
+use waraq_psd::aco::AcoColor;
+use photowaraq_doc::adjust::CurvePoint;
+use photowaraq_doc::{Duotone, DuotoneInk};
 
-use craft_psd::duotone as wire;
+use waraq_psd::duotone as wire;
 #[cfg(test)]
 const BLOCK_LEN: usize = wire::BLOCK_LEN;
 const CURVE_AT: [u16; 13] = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100];

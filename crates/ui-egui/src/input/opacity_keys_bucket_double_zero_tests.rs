@@ -1,10 +1,10 @@
 //! The Paint Bucket's number keys: `0`, `0` typed quickly is 100 %, never the 0 % its Opacity field can't hold (#17742).
 
-use craft::ui::canvas::OpacityDigit as D;
+use waraq::ui::canvas::OpacityDigit as D;
 use serde_json::json;
 
 use super::fired;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::blend_keys::test_fired;
 use crate::state::Tool;
 
@@ -23,7 +23,7 @@ const DIGITS: [D; 10] = [
 
 /// The tool's Opacity after typing `digits` 0.1 s apart, from a start of 50 %.
 fn typed(tool: Tool, digits: &[usize]) -> f32 {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.ui.tool = tool;
     app.ui.tool_options.fill_opacity = 50.0;

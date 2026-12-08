@@ -4,16 +4,16 @@
 
 use egui::{Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::shortcut_dispatch::tests::tap;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 struct Stack {
     background: LayerId,
@@ -22,7 +22,7 @@ struct Stack {
     green: LayerId,
 }
 
-fn paint(app: &mut PhotocraftApp, name: &str, bounds: Rect) -> LayerId {
+fn paint(app: &mut PhotowaraqApp, name: &str, bounds: Rect) -> LayerId {
     let layer = LayerId(app.run("layer.new.layer", json!({"name": name})).unwrap()["layer"].as_u64().unwrap());
     app.session
         .edit("Paint fixture", |doc, _| {
@@ -78,7 +78,7 @@ fn the_two_commands_are_listed_under_tools_and_run_without_the_shell() {
     }
 
     // Headless: the engine answers for a pointer position and changes nothing.
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     let none = session.execute("move.showNextLayerBoundary", json!({"x": 130, "y": 130}));
     assert!(none.is_err(), "no document: refused, not a crash");
     session.execute("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -215,7 +215,7 @@ fn a_click_or_drag_after_cycling_takes_the_layer_the_outline_shows() {
     h.event(egui::Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
     h.run_steps(3);
     let st = h.state().session.active().unwrap();
-    let bounds = |id: LayerId| photocraft_compose::bounds::content_bounds(st.doc.layer(id).unwrap().surface().unwrap());
+    let bounds = |id: LayerId| photowaraq_compose::bounds::content_bounds(st.doc.layer(id).unwrap().surface().unwrap());
     assert!(bounds(s.red).x0 > 60, "Red moved right: {:?}", bounds(s.red));
     assert_eq!(bounds(s.green).x0, 120, "Green stayed");
     assert_eq!(st.active_layer, Some(s.red));

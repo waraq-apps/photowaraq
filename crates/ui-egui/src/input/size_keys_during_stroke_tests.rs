@@ -5,7 +5,7 @@ use egui_kittest::Harness;
 use serde_json::json;
 
 use super::tests::{app_harness, tap};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{paint_tool, testing};
 use crate::state::Tool;
 
@@ -16,8 +16,8 @@ const BRUSH_KEYS: [(Key, Modifiers, (f32, f32)); 4] = [
     (Key::CloseBracket, Modifiers::SHIFT, (20.0, 0.5)),
 ];
 
-fn harness(tool: Tool, secondary_erase: bool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn harness(tool: Tool, secondary_erase: bool) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     testing::still_clock(&mut app);
     app.run("file.new", json!({"width": 120, "height": 60, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -37,11 +37,11 @@ fn harness(tool: Tool, secondary_erase: bool) -> Harness<'static, Box<Photocraft
     app_harness(app)
 }
 
-fn tip(app: &PhotocraftApp) -> (f32, f32) {
+fn tip(app: &PhotowaraqApp) -> (f32, f32) {
     (app.session.tools.brush.size, app.session.tools.brush.hardness)
 }
 
-fn pointer(h: &mut Harness<'_, Box<PhotocraftApp>>, pos: Pos2, button: PointerButton, pressed: bool) {
+fn pointer(h: &mut Harness<'_, Box<PhotowaraqApp>>, pos: Pos2, button: PointerButton, pressed: bool) {
     h.event(Event::PointerButton { pos, button, pressed, modifiers: Modifiers::NONE });
     h.run_steps(3);
 }

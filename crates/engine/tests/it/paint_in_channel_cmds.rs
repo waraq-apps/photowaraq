@@ -1,7 +1,7 @@
 //! Tests that run paint commands, moved from the engine-core `channel_cmds` tests: 46 test(s).
 
 mod apply_image_darker_lighter_tests {
-    use photocraft_engine::{Result, Session};
+    use photowaraq_engine::{Result, Session};
     use serde_json::{Value, json};
 
     const W: u32 = 400;
@@ -146,8 +146,8 @@ mod apply_image_darker_lighter_tests {
 }
 
 mod apply_image_lock_transparency_tests {
-    use photocraft_doc::Layer;
-    use photocraft_engine::Session;
+    use photowaraq_doc::Layer;
+    use photowaraq_engine::Session;
     use serde_json::{Value, json};
 
     /// A 40 x 20 document whose layer "Top" is empty except a half-transparent green 10 x 10 square
@@ -252,8 +252,8 @@ mod apply_image_lock_transparency_tests {
 }
 
 mod apply_image_locked_layer_tests {
-    use photocraft_doc::Layer;
-    use photocraft_engine::Session;
+    use photowaraq_doc::Layer;
+    use photowaraq_engine::Session;
     use serde_json::{Value, json};
 
     /// The spec's test document "target" (400 x 300): layer "Top" is empty except a 100 x 100 square
@@ -404,7 +404,7 @@ mod apply_image_locked_layer_tests {
 
 mod apply_image_preserve_tests {
 
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
 
     use serde_json::{Value, json};
 
@@ -510,9 +510,9 @@ mod apply_image_preserve_tests {
 }
 
 mod tests {
-    use photocraft_color::{Color, ColorMode};
-    use photocraft_doc::{ColorIndicates, Document, Layer};
-    use photocraft_engine::Session;
+    use photowaraq_color::{Color, ColorMode};
+    use photowaraq_doc::{ColorIndicates, Document, Layer};
+    use photowaraq_engine::Session;
     use serde_json::json;
 
     fn session_depth(depth: u32) -> Session {
@@ -1009,7 +1009,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", json!({"width": 40, "height": 20, "mode": "cmyk", "background": "white"})).unwrap();
         // Rich black (#8359): its inks don't survive a trip through RGB, so the old path fails here.
-        let rgb = photocraft_color::convert::cmyk_to_rgb([1.0, 1.0, 1.0, 0.0]).map(|c| c.clamp(0.0, 1.0));
+        let rgb = photowaraq_color::convert::cmyk_to_rgb([1.0, 1.0, 1.0, 0.0]).map(|c| c.clamp(0.0, 1.0));
         s.execute("tools.setColors", json!({"foreground": rgb, "foregroundCmyk": [1.0, 1.0, 1.0, 0.0]})).unwrap();
         s.execute("select.rect", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
         s.execute("edit.fillForeground", json!({})).unwrap();
@@ -1107,7 +1107,7 @@ mod tests {
         rect(&mut s, 0, 0, 20, 20, "replace");
         s.execute("edit.fill", json!({"contents": "black"})).unwrap();
         s.execute("select.deselect", json!({})).unwrap();
-        assert_eq!(photocraft_engine::commands::find("select.loadLuminosity").and_then(|c| c.shortcut), Some("Cmd+Alt+2"));
+        assert_eq!(photowaraq_engine::commands::find("select.loadLuminosity").and_then(|c| c.shortcut), Some("Cmd+Alt+2"));
         s.execute("select.loadLuminosity", json!({})).unwrap();
         assert!(sel_at(&s, 5, 5) < 0.01, "black: unselected");
         assert!(sel_at(&s, 30, 5) > 0.99, "white: selected");

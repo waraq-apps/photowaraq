@@ -25,11 +25,11 @@ fn session(depth: u32, mode: &str) -> Session {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 16, "height": 16, "depth": depth, "mode": mode, "background": "white"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Paint"})).unwrap();
-    // Painted directly, since Edit › Fill lives in photocraft-engine-paint.
+    // Painted directly, since Edit › Fill lives in photowaraq-engine-paint.
     s.edit("red square", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let red = photocraft_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 1.0]);
-        surf.fill_rect(photocraft_geom::Rect::new(4, 4, 12, 12), &red);
+        let red = photowaraq_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 1.0]);
+        surf.fill_rect(photowaraq_geom::Rect::new(4, 4, 12, 12), &red);
         Ok(())
     })
     .unwrap();
@@ -167,11 +167,11 @@ fn an_empty_pixel_layer_refuses_channel_mixer_with_the_empty_layer_message() {
 #[test]
 fn an_erased_layer_refuses_channel_mixer_with_the_empty_layer_message() {
     let mut s = session(8, "rgb");
-    // Erased directly (the Eraser lives in photocraft-engine-paint): alpha cleared, the red kept.
+    // Erased directly (the Eraser lives in photowaraq-engine-paint): alpha cleared, the red kept.
     s.edit("erase", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let clear_red = photocraft_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 0.0]);
-        surf.fill_rect(photocraft_geom::Rect::new(0, 0, 16, 16), &clear_red);
+        let clear_red = photowaraq_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 0.0]);
+        surf.fill_rect(photowaraq_geom::Rect::new(0, 0, 16, 16), &clear_red);
         Ok(())
     })
     .unwrap();
@@ -184,13 +184,13 @@ fn an_erased_layer_refuses_channel_mixer_with_the_empty_layer_message() {
 /// default.
 #[test]
 fn an_erased_layer_with_an_opaque_default_is_empty_only_when_the_whole_canvas_is_erased() {
-    for (erased, empty) in [(photocraft_geom::Rect::new(0, 0, 16, 16), true), (photocraft_geom::Rect::new(0, 0, 8, 16), false)] {
+    for (erased, empty) in [(photowaraq_geom::Rect::new(0, 0, 16, 16), true), (photowaraq_geom::Rect::new(0, 0, 8, 16), false)] {
         let mut s = session(8, "rgb");
         s.edit("opaque default, erased", |doc, active| {
             let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
             let fmt = surf.format();
-            *surf = photocraft_raster::Surface::with_default(fmt, &photocraft_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 1.0]));
-            surf.fill_rect(erased, &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 0.0]));
+            *surf = photowaraq_raster::Surface::with_default(fmt, &photowaraq_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 1.0]));
+            surf.fill_rect(erased, &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 0.0]));
             Ok(())
         })
         .unwrap();
@@ -246,7 +246,7 @@ fn channel_mixer_keeps_working_where_it_did() {
     works(&mut s, swap(), "smart object");
     let d = s.active().unwrap();
     let layer = d.doc.layer(d.active_layer.unwrap()).unwrap();
-    let photocraft_doc::LayerContent::Smart(sm) = &layer.content else { panic!("smart object") };
+    let photowaraq_doc::LayerContent::Smart(sm) = &layer.content else { panic!("smart object") };
     assert_eq!(sm.smart_filters.last().map(|f| f.command.as_str()), Some(MIXER));
 
     // An alpha channel target keeps today's behaviour.

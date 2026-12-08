@@ -1,8 +1,8 @@
 //! #17315: Dual Brush in Hard Mix and Linear Height. A path through a 60 px main tip at 150 % spacing
 //! with a 20 px soft dual tip at 100 % spacing; the column runs through the first dab (x 100).
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use crate::{BrushSettings, DualBrush, MaskMode, StrokePoint, render_stroke};
 

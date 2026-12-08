@@ -27,7 +27,7 @@ fn doc(depth: u64, transparent: bool, f: impl Fn(i32, i32) -> [f32; 4]) -> Sessi
         let mut data = Vec::new();
         for y in b.y0..b.y1 {
             for x in b.x0..b.x1 {
-                data.extend(photocraft_raster::from_rgba(&fmt, f(x, y)));
+                data.extend(photowaraq_raster::from_rgba(&fmt, f(x, y)));
             }
         }
         surf.write_region(b, &data);

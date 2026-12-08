@@ -1,32 +1,32 @@
-use craft::behavior::ColumnWidth;
-use craft::color_ui::ui::{InfoColor, InfoMeasure, InfoPanel, InfoReadings, InfoWords, SamplerReadout};
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout::{CellAlign, GridFit};
-use craft::ui::layout_components::{Grid, Stack};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::runtime::env::{Env, Label};
+use waraq::behavior::ColumnWidth;
+use waraq::color_ui::ui::{InfoColor, InfoMeasure, InfoPanel, InfoReadings, InfoWords, SamplerReadout};
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout::{CellAlign, GridFit};
+use waraq::ui::layout_components::{Grid, Stack};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::runtime::env::{Env, Label};
 use egui::Ui;
-use photocraft_engine::color_cmds::ColorExt;
-use photocraft_engine::prefs::{Unit, UnitsAndRulers};
+use photowaraq_engine::color_cmds::ColorExt;
+use photowaraq_engine::prefs::{Unit, UnitsAndRulers};
 
-use super::{PhotocraftApp, Value, json};
+use super::{PhotowaraqApp, Value, json};
 use crate::canvas::document_display::CanvasHost;
 
 #[cfg(test)]
 #[path = "info_cmyk_values_tests.rs"]
 mod info_cmyk_values_tests;
 
-/// A missing Info readout value, as craft's Info panel draws it.
+/// A missing Info readout value, as waraq's Info panel draws it.
 const DASH: &str = "–";
 
 /// The Info panel's two equal halves.
 const HALVES: [ColumnWidth; 2] = [ColumnWidth::fill(1.0), ColumnWidth::fill(1.0)];
 
 /// The active document's pixel under the pointer, if the pointer is over the image.
-pub(crate) fn hover_pixel(app: &PhotocraftApp) -> Option<(i32, i32)> {
+pub(crate) fn hover_pixel(app: &PhotowaraqApp) -> Option<(i32, i32)> {
     let size = app.session.active()?.doc.size;
     app.hover_doc.map(|p| (p[0].floor() as i32, p[1].floor() as i32)).filter(|(x, y)| *x >= 0 && *y >= 0 && *x < size.width as i32 && *y < size.height as i32)
 }
@@ -34,7 +34,7 @@ pub(crate) fn hover_pixel(app: &PhotocraftApp) -> Option<(i32, i32)> {
 /// The colour the Info panel reads at document pixel `(x, y)`, straight RGBA 0..1: averaged over
 /// the Eyedropper's Sample Size over the box it reads at the view zoom, as in Photoshop (#1649,
 /// #11751), and cached per pixel, revision, size and zoom.
-pub(crate) fn pointer_sample(app: &mut PhotocraftApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
+pub(crate) fn pointer_sample(app: &mut PhotowaraqApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
     let st = app.session.active()?;
     let (doc, rev) = (st.doc.id, st.revision);
     let sample_size = app.ui.tool_options.eyedropper.size.pixels();
@@ -52,7 +52,7 @@ pub(crate) fn pointer_sample(app: &mut PhotocraftApp, (x, y): (i32, i32)) -> Opt
     Some(v)
 }
 
-fn pointer_cmyk_sample(app: &mut PhotocraftApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
+fn pointer_cmyk_sample(app: &mut PhotowaraqApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
     let st = app.session.active()?;
     let size = app.ui.tool_options.eyedropper.size;
     let key = (st.doc.id, x, y, st.revision, size.pixels(), app.current_zoom().to_bits());
@@ -61,7 +61,7 @@ fn pointer_cmyk_sample(app: &mut PhotocraftApp, (x, y): (i32, i32)) -> Option<[f
     {
         return value;
     }
-    let value = crate::canvas::sampling::native_color(app, [f64::from(x) + 0.5, f64::from(y) + 0.5], size, craft::color_ui::ui::SampleSource::All)
+    let value = crate::canvas::sampling::native_color(app, [f64::from(x) + 0.5, f64::from(y) + 0.5], size, waraq::color_ui::ui::SampleSource::All)
         .map(|(_, inks)| inks);
     app.info_cmyk_sample = Some((key, value));
     value
@@ -104,14 +104,14 @@ pub(crate) struct RulerRows {
 /// [`RulerRows`] for the active document, or `None` with another tool or no ruler. Lengths are in
 /// the ruler unit with 2 decimals and the angle has 1 decimal and "°"; the options bar's Use
 /// Measurement Scale never changes them, as measured.
-pub(crate) fn ruler_rows(app: &PhotocraftApp) -> Option<RulerRows> {
+pub(crate) fn ruler_rows(app: &PhotowaraqApp) -> Option<RulerRows> {
     if app.ui.tool != crate::state::Tool::Ruler {
         return None;
     }
     let doc = &app.session.active()?.doc;
     let r = doc.measurement.ruler?;
     // A unit scale: the Info panel reads pixels converted to the ruler unit, never the scale.
-    let info = photocraft_engine::analysis_cmds::ruler_info(&r, &Default::default());
+    let info = photowaraq_engine::analysis_cmds::ruler_info(&r, &Default::default());
     let g = |k: &str| info[k].as_f64();
     let units = &app.session.prefs().units_and_rulers;
     let dpi = f64::from(doc.resolution_dpi);
@@ -132,21 +132,21 @@ fn byte(v: f32) -> u8 {
 }
 
 /// Resolve a custom ICC file only when its working-space setting changes, not every pointer frame.
-fn working_cmyk_converter(app: &PhotocraftApp) -> craft::cms::convert::CmykConverter {
+fn working_cmyk_converter(app: &PhotowaraqApp) -> waraq::cms::convert::CmykConverter {
     let spec = &app.session.color().settings.working_cmyk;
     let key = egui::Id::unique("Info working CMYK converter");
-    if let Some((stored, converter)) = app.ctx().data(|data| data.get_temp::<(String, craft::cms::convert::CmykConverter)>(key))
+    if let Some((stored, converter)) = app.ctx().data(|data| data.get_temp::<(String, waraq::cms::convert::CmykConverter)>(key))
         && stored == *spec
     {
         return converter;
     }
-    let converter = photocraft_engine::sampler_cmds::working_cmyk(&app.session);
+    let converter = photowaraq_engine::sampler_cmds::working_cmyk(&app.session);
     app.ctx().data_mut(|data| data.insert_temp(key, (spec.clone(), converter.clone())));
     converter
 }
 
 /// The Quick Mask channel under the pointer as an 8-bit K value, or `None` out of Quick Mask or off the image.
-pub(crate) fn quick_mask_k(app: &PhotocraftApp, (x, y): (i32, i32)) -> Option<u8> {
+pub(crate) fn quick_mask_k(app: &PhotowaraqApp, (x, y): (i32, i32)) -> Option<u8> {
     let mask = app.session.active()?.doc.quick_mask.as_ref()?;
     Some(byte(mask.surface.sample_channel(x, y, 0)))
 }
@@ -161,7 +161,7 @@ pub(crate) enum FirstColorReadout {
 }
 
 /// The first colour readout [`readings`] carries for the active document.
-pub(crate) fn first_color_readout(app: &PhotocraftApp, color: Option<InfoColor>) -> Option<FirstColorReadout> {
+pub(crate) fn first_color_readout(app: &PhotowaraqApp, color: Option<InfoColor>) -> Option<FirstColorReadout> {
     let color = color?;
     if app.session.active().is_some_and(|st| st.doc.quick_mask.is_some()) {
         Some(FirstColorReadout::K(color.rgb[0]))
@@ -173,19 +173,19 @@ pub(crate) fn first_color_readout(app: &PhotocraftApp, color: Option<InfoColor>)
 /// CMYK percent for the pointer sample `c`, through the same path as out of Quick Mask. With `working_cmyk` (an RGB
 /// document) the selected working CMYK converts it, as in the Color Picker.
 fn pointer_cmyk(
-    app: &mut PhotocraftApp,
+    app: &mut PhotowaraqApp,
     pointer: Option<(i32, i32)>,
     c: [f32; 4],
-    cmyk_space: Option<&std::sync::Arc<photocraft_color::convert::CmykSpace>>,
+    cmyk_space: Option<&std::sync::Arc<photowaraq_color::convert::CmykSpace>>,
     working_cmyk: bool,
 ) -> [u8; 4] {
     let native = pointer.and_then(|point| pointer_cmyk_sample(app, point));
     let cmyk = native.map(|inks| inks.map(|v| (v.clamp(0.0, 1.0) * 100.0).round() as i32)).unwrap_or_else(|| {
         if !working_cmyk {
-            photocraft_color::convert::with_cmyk_space(cmyk_space, || photocraft_engine::sampler_cmds::device_cmyk(c[0], c[1], c[2]))
+            photowaraq_color::convert::with_cmyk_space(cmyk_space, || photowaraq_engine::sampler_cmds::device_cmyk(c[0], c[1], c[2]))
         } else {
             let working = working_cmyk_converter(app);
-            photocraft_engine::sampler_cmds::device_cmyk_in(&working, [c[0], c[1], c[2]])
+            photowaraq_engine::sampler_cmds::device_cmyk_in(&working, [c[0], c[1], c[2]])
         }
     });
     cmyk.map(|v| v.clamp(0, 100) as u8)
@@ -196,8 +196,8 @@ enum GradientReadout {
     Live { start: (i32, i32) },
 }
 
-fn gradient_readout(app: &PhotocraftApp, unit: Unit) -> Option<GradientReadout> {
-    use photocraft_doc::ColorMode;
+fn gradient_readout(app: &PhotowaraqApp, unit: Unit) -> Option<GradientReadout> {
+    use photowaraq_doc::ColorMode;
 
     let drag = &app.canvas_tools.gradient;
     let doc = &app.session.active()?.doc;
@@ -221,7 +221,7 @@ fn gradient_readout(app: &PhotocraftApp, unit: Unit) -> Option<GradientReadout> 
     Some(GradientReadout::Classic { from, to: drag.to.map(f64::from) })
 }
 
-fn classic_gradient_measure(app: &PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> InfoMeasure {
+fn classic_gradient_measure(app: &PhotowaraqApp, from: [f64; 2], to: [f64; 2]) -> InfoMeasure {
     let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
     // Document Y points down. A horizontal drag to the left is shown as positive 180 degrees.
     let angle = (0.0 - dy).atan2(dx).to_degrees();
@@ -236,13 +236,13 @@ fn classic_gradient_measure(app: &PhotocraftApp, from: [f64; 2], to: [f64; 2]) -
 /// document size and the Color Sampler `samplers`. A guide being dragged (#5728) shows its position on its own axis
 /// only, even when the pointer is outside the canvas. Without a document the readings are empty, which the panel
 /// shows as its no-document notice.
-pub(crate) fn readings<'a>(app: &mut PhotocraftApp, samplers: &'a [(SamplerReadout, [Label; 2])]) -> InfoReadings<'a> {
+pub(crate) fn readings<'a>(app: &mut PhotowaraqApp, samplers: &'a [(SamplerReadout, [Label; 2])]) -> InfoReadings<'a> {
     let Some(st) = app.session.active() else { return InfoReadings::new() };
     let in_quick_mask = st.doc.quick_mask.is_some();
     let (size, origin, dpi, idx) = (st.doc.size, st.doc.ruler_origin, f64::from(st.doc.resolution_dpi), app.session.active_index());
-    let cmyk_space = photocraft_compose::cmyk_space(&st.doc);
-    let working_cmyk = st.doc.mode == photocraft_doc::ColorMode::Rgb;
-    let selection = st.doc.selection.as_ref().map(photocraft_compose::bounds::content_bounds).map(|r| [r.width() as f64, r.height() as f64]);
+    let cmyk_space = photowaraq_compose::cmyk_space(&st.doc);
+    let working_cmyk = st.doc.mode == photowaraq_doc::ColorMode::Rgb;
+    let selection = st.doc.selection.as_ref().map(photowaraq_compose::bounds::content_bounds).map(|r| [r.width() as f64, r.height() as f64]);
     // Positions and sizes in the ruler unit (Preferences › Units & Rulers).
     let units = app.session.prefs().units_and_rulers.clone();
     let extent = [f64::from(size.width), f64::from(size.height)];
@@ -250,7 +250,7 @@ pub(crate) fn readings<'a>(app: &mut PhotocraftApp, samplers: &'a [(SamplerReado
     // With a drawn ruler and the Ruler tool, X/Y are its point and W/H its size (#11991).
     let ruler = ruler_rows(app);
     let wh = ruler.as_ref().and_then(|r| r.size).or(crate::crop_ui::info_size(app)).or(selection);
-    let guide = idx.and_then(|idx| craft::ui::canvas_controls::reading::running(app.ctx(), CanvasHost::primary(app, idx).canvas_id()));
+    let guide = idx.and_then(|idx| waraq::ui::canvas_controls::reading::running(app.ctx(), CanvasHost::primary(app, idx).canvas_id()));
     let gradient = gradient_readout(app, units.rulers);
     let pointer = match &gradient {
         Some(GradientReadout::Classic { .. }) => None,
@@ -282,7 +282,7 @@ pub(crate) fn readings<'a>(app: &mut PhotocraftApp, samplers: &'a [(SamplerReado
     let at = |axis: usize, px: f64| position_readout(&units, px - origin[axis], dpi, extent[axis]);
     let position = match (&ruler, guide) {
         (Some(r), _) => Some([at(0, r.point[0]), at(1, r.point[1])]),
-        (None, Some(g)) if g.along == craft::behavior::Axis::Y => Some([at(0, g.position), Label::Empty]),
+        (None, Some(g)) if g.along == waraq::behavior::Axis::Y => Some([at(0, g.position), Label::Empty]),
         (None, Some(g)) => Some([Label::Empty, at(1, g.position)]),
         (None, None) => match &gradient {
             Some(GradientReadout::Classic { to, .. }) => Some([at(0, to[0].floor()), at(1, to[1].floor())]),
@@ -310,7 +310,7 @@ fn channels<const N: usize>(v: &Value) -> Option<[u8; N]> {
 /// The Color Sampler points (#1046) as the panel shows them: each with its position in the current ruler
 /// unit and the same RGB/CMYK readout as the pointer (one composite pixel each). A point with no colour
 /// to read is left out.
-pub(crate) fn sampler_rows(app: &mut PhotocraftApp) -> Vec<(SamplerReadout, [Label; 2])> {
+pub(crate) fn sampler_rows(app: &mut PhotowaraqApp) -> Vec<(SamplerReadout, [Label; 2])> {
     if app.ui.analysis.hide_color_samplers {
         return Vec::new();
     }
@@ -335,7 +335,7 @@ pub(crate) fn sampler_rows(app: &mut PhotocraftApp) -> Vec<(SamplerReadout, [Lab
 }
 
 /// Photoshop's Info panel: colour under the pointer (RGB and CMYK, or one K row in Quick Mask), position, selection size.
-pub(super) fn info_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn info_panel(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let in_quick_mask = app.session.active().is_some_and(|st| st.doc.quick_mask.is_some());
     let samplers = sampler_rows(app);
     let readings = readings(app, &samplers);
@@ -347,7 +347,7 @@ pub(super) fn info_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     tool_hint(app, ui, readings.document.is_some());
 }
 
-/// A name and its value, or `None` for a dash — same cell shape as craft's Info panel.
+/// A name and its value, or `None` for a dash — same cell shape as waraq's Info panel.
 type InfoCell = (Label, Option<Label>);
 
 fn info_number(value: Option<impl ToString>) -> Option<Label> {
@@ -442,14 +442,14 @@ fn show_quick_mask_info(ui: &mut Ui, readings: &InfoReadings<'_>, first_readout:
 /// What the Zoom tool's Info hint reads from the app rather than the pointer and keys: the options bar's direction,
 /// which it changes without a command, and whether a canvas drag is on, whose end shows the hint for the keys held
 /// then. The Info panel's version holds it, so the panel does not replay a stale hint.
-pub(crate) fn zoom_hint_inputs(app: &PhotocraftApp) -> Option<(bool, bool)> {
+pub(crate) fn zoom_hint_inputs(app: &PhotowaraqApp) -> Option<(bool, bool)> {
     (app.ui.tool == crate::state::Tool::Zoom).then(|| (app.ui.tool_options.zoom_in, crate::canvas::tools::in_gesture(app)))
 }
 
 /// Whether a Zoom tool click in direction `inward` changes the active view's zoom: not at the greatest zoom inward
 /// or at the document's least zoom outward (#17964).
-fn zoom_can_step(app: &PhotocraftApp, inward: bool) -> bool {
-    use craft::behavior::{canvas::ZoomScheme, kurbo::Size};
+fn zoom_can_step(app: &PhotowaraqApp, inward: bool) -> bool {
+    use waraq::behavior::{canvas::ZoomScheme, kurbo::Size};
 
     let Some(document) = app.session.active() else { return true };
     let size = Size::new(f64::from(document.doc.size.width), f64::from(document.doc.size.height));
@@ -464,8 +464,8 @@ fn zoom_can_step(app: &PhotocraftApp, inward: bool) -> bool {
 /// general line off the image and when the click cannot zoom further (#17964). Space alone is the temporary Hand tool
 /// and shows its hint (#17965); Ctrl is the temporary Move tool, whose hint is its own item. While the mouse button is
 /// down the hint stays what it was at the press.
-fn zoom_hint(app: &PhotocraftApp, ui: &egui::Ui, key: egui::Id) -> Option<&'static str> {
-    use craft::ui::runtime::{keys, pointer};
+fn zoom_hint(app: &PhotowaraqApp, ui: &egui::Ui, key: egui::Id) -> Option<&'static str> {
+    use waraq::ui::runtime::{keys, pointer};
 
     let ctx = ui.ctx();
     // The press frame reads the keys it brings; the frames after it keep that hint.
@@ -477,7 +477,7 @@ fn zoom_hint(app: &PhotocraftApp, ui: &egui::Ui, key: egui::Id) -> Option<&'stat
 
     let mods = pointer::mods(ctx);
     let command = mods.cmd || mods.ctrl;
-    let space = keys::held(ctx).contains(&craft::keymap::Key::Space);
+    let space = keys::held(ctx).contains(&waraq::keymap::Key::Space);
     let mode_in = app.ui.tool_options.zoom_in || crate::spring_tools::holds(app, crate::state::Tool::Zoom);
     let general = tl!("Click or drag over the image to enlarge it. The options bar sets the zoom direction.");
     let hint = if command && (!space || mods.alt) {
@@ -511,10 +511,10 @@ fn zoom_hint(app: &PhotocraftApp, ui: &egui::Ui, key: egui::Id) -> Option<&'stat
     hint
 }
 
-fn tool_hint(app: &PhotocraftApp, ui: &mut egui::Ui, has_document: bool) {
-    use craft::ui::contract::{Politeness, Show as _, announce};
-    use craft::ui::display::{Divider, Text};
-    use craft::ui::runtime::pointer;
+fn tool_hint(app: &PhotowaraqApp, ui: &mut egui::Ui, has_document: bool) {
+    use waraq::ui::contract::{Politeness, Show as _, announce};
+    use waraq::ui::display::{Divider, Text};
+    use waraq::ui::runtime::pointer;
 
     let zoom_hint_key = ui.scope_id().with("info-zoom-hint");
     let [first, second] = match app.ui.tool {
@@ -587,18 +587,18 @@ mod info_temporary_hand_hint_tests;
 
 /// The Info panel's Color Sampler readouts and the (document, revision, Sample Size, working CMYK) they were
 /// composited for.
-pub(crate) type SamplerReadouts = ((photocraft_doc::DocId, u64, u32, String), std::sync::Arc<Vec<Value>>);
+pub(crate) type SamplerReadouts = ((photowaraq_doc::DocId, u64, u32, String), std::sync::Arc<Vec<Value>>);
 
 /// The Color Sampler readouts of the active document, composited once per revision (#4528):
 /// adding, moving or deleting a sampler and every pixel edit bump the revision, so between them
 /// the Info panel reuses them instead of compositing each point through the stack every frame.
 /// They average over the Sample Size shared with the Eyedropper (#11732), which is part of the
 /// key, so changing it re-reads every sampler at once.
-pub(crate) fn sampler_readouts(app: &mut PhotocraftApp) -> std::sync::Arc<Vec<Value>> {
+pub(crate) fn sampler_readouts(app: &mut PhotowaraqApp) -> std::sync::Arc<Vec<Value>> {
     let size = app.ui.tool_options.eyedropper.size.pixels();
     let Some(st) = app.session.active() else { return std::sync::Arc::default() };
     // Working-space edits leave document revision unchanged, but must refresh the CMYK cells.
-    let working = if st.doc.mode == photocraft_doc::ColorMode::Rgb { app.session.color().settings.working_cmyk.clone() } else { String::new() };
+    let working = if st.doc.mode == photowaraq_doc::ColorMode::Rgb { app.session.color().settings.working_cmyk.clone() } else { String::new() };
     let key = (st.doc.id, st.revision, size, working);
     if let Some((k, v)) = &app.info_samplers
         && *k == key
@@ -623,7 +623,7 @@ mod tests {
     /// edit recomputes them (#4528).
     #[test]
     fn sampler_readouts_are_reused_until_the_document_changes() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 32, "height": 32, "background": "white"})).unwrap();
         app.run("view.colorSamplers.add", json!({"x": 4, "y": 4})).unwrap();
         let a = sampler_readouts(&mut app);
@@ -647,7 +647,7 @@ mod tests {
         use crate::canvas::document_display::CanvasHost;
         use crate::state::{Tool, View};
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
         app.run("prefs.set", json!({"path": "unitsAndRulers.rulers", "value": "pixels"})).unwrap();
@@ -656,7 +656,7 @@ mod tests {
             .edit("blue half", |doc, active| {
                 let id = active.unwrap();
                 let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
-                surf.fill_rect(photocraft_geom::Rect::new(50, 0, 100, 100), &[0.0, 0.0, 1.0, 1.0]);
+                surf.fill_rect(photowaraq_geom::Rect::new(50, 0, 100, 100), &[0.0, 0.0, 1.0, 1.0]);
                 Ok(())
             })
             .unwrap();
@@ -665,7 +665,7 @@ mod tests {
         let mut view = View { zoom: 1.0, center: [50.0, 50.0], doc_size: [100, 100], ..Default::default() };
         view.clear_pending();
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(100.0, 100.0));
-        let step = |app: &mut PhotocraftApp, events: Vec<Event>| {
+        let step = |app: &mut PhotowaraqApp, events: Vec<Event>| {
             let input = RawInput { screen_rect: Some(rect), events, ..Default::default() };
             let mut out = ctx.run_ui(input, |ui| {
                 crate::canvas::canvas_view(app, ui, CanvasHost::main(0), rect, view.clone(), true);

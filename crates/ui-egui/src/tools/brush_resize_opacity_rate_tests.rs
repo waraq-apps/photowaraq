@@ -1,17 +1,17 @@
 //! #19003: the Brush resize HUD changes opacity by 0.25 % per screen point at every zoom.
 
-use craft::behavior::PointerButton;
-use craft::keymap::Mods;
-use craft::ui::runtime::windows::{Released, WindowHost};
+use waraq::behavior::PointerButton;
+use waraq::keymap::Mods;
+use waraq::ui::runtime::windows::{Released, WindowHost};
 use egui::Pos2;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-fn app(zoom: f32, vary_hardness: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(zoom: f32, vary_hardness: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.ui.tool = Tool::Brush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -24,7 +24,7 @@ fn app(zoom: f32, vary_hardness: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut PhotowaraqApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {
@@ -35,7 +35,7 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
 }
 
 /// Begin the measured Alt+right-drag at the canvas centre, keeping subsequent offsets in screen points.
-fn begin(app: &mut PhotocraftApp, zoom: f32) -> (WindowHost, Pos2) {
+fn begin(app: &mut PhotowaraqApp, zoom: f32) -> (WindowHost, Pos2) {
     testing::shown(app);
     let shown = testing::view(app).expect("the canvas shows a view");
     let shown_zoom = shown.zoom * f64::from(app.canvas_ppp());
@@ -47,17 +47,17 @@ fn begin(app: &mut PhotocraftApp, zoom: f32) -> (WindowHost, Pos2) {
     (host, start)
 }
 
-fn move_to(app: &mut PhotocraftApp, host: &WindowHost, at: Pos2) {
+fn move_to(app: &mut PhotowaraqApp, host: &WindowHost, at: Pos2) {
     host.inject_move(egui::ViewportId::ROOT, at, Mods::ALT, 0.0);
     settle(app, host);
 }
 
-fn release(app: &mut PhotocraftApp, host: &WindowHost, at: Pos2) {
+fn release(app: &mut PhotowaraqApp, host: &WindowHost, at: Pos2) {
     host.inject_release(egui::ViewportId::ROOT, Some(at), Released::Button(PointerButton::Secondary));
     settle(app, host);
 }
 
-fn opacity(app: &PhotocraftApp) -> i32 {
+fn opacity(app: &PhotowaraqApp) -> i32 {
     (app.session.tools.brush.opacity * 100.0).round() as i32
 }
 

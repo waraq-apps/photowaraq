@@ -20,7 +20,7 @@ fn session(boards: &[(&str, [u32; 4])]) -> Session {
 
 /// A fresh empty folder for one test.
 fn folder(test: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("photocraft-13649-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-13649-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -139,7 +139,7 @@ fn boards_with_equal_names_still_get_a_file_each() {
 fn a_board_that_cannot_be_exported_writes_nothing() {
     let mut s = session(&MEASURED);
     s.execute("layer.new.artboard", json!({"x": i32::MIN, "width": 50, "height": 50, "name": "Far"})).unwrap();
-    let dir = std::env::temp_dir().join(format!("photocraft-13649-far-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-13649-far-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let d = dir.to_string_lossy().into_owned();
     assert!(s.execute("file.export.artboardsToPdf", json!({"mode": "perArtboard", "dir": d, "prefix": "pre_"})).is_err());
@@ -149,7 +149,7 @@ fn a_board_that_cannot_be_exported_writes_nothing() {
 #[test]
 fn a_wrong_mode_or_missing_destination_is_an_error_not_a_panic() {
     let mut s = session(&MEASURED);
-    let dir = std::env::temp_dir().join(format!("photocraft-13649-bad-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-13649-bad-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let path = join(&dir.to_string_lossy(), "x.pdf");
     for mode in [json!("nope"), json!("PerArtboard"), json!(""), json!(1), json!(true), json!(["perArtboard"]), json!({})] {

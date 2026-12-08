@@ -1,6 +1,6 @@
 //! #17546: the Gradient tool opts into a continuous opacity ramp without changing other bakes.
 use super::{Method, bake, bake_with_linear_alpha};
-use photocraft_color::Color;
+use photowaraq_color::Color;
 
 const METHODS: [Method; 3] = [Method::Classic, Method::Perceptual, Method::Linear];
 

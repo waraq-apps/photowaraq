@@ -1,10 +1,10 @@
 //! A layer's own XMP packet, as Photoshop scripts reach it through `layer.xmpMetadata.rawData`:
 //! scripts and embedding apps keep data about a layer there under their own namespaces. It is
-//! saved in PSD, PSB, layered TIFF and `.pcraft`, and copied when the layer is duplicated.
+//! saved in PSD, PSB, layered TIFF and `.pwaraq`, and copied when the layer is duplicated.
 
 use std::sync::Arc;
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::{Map, Value, json};
 
 use crate::commands::CommandSpec;
@@ -34,9 +34,9 @@ fn check_packet(raw: &str) -> Result<()> {
         return Err(bad("`rawData` can't contain NUL characters"));
     }
     let namespaces = [("x", "adobe:ns:meta/"), ("rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")];
-    let canonical = craft_xml::Canonical::new(&namespaces);
-    let options = craft_xml::Options { doctype: craft_xml::Doctype::Reject, ..craft_xml::Options::canonical(&canonical) }
-        .with_limits(craft_xml::Limits { max_input: MAX_LAYER_XMP, max_depth: 512, ..craft_xml::Limits::default() })
+    let canonical = waraq_xml::Canonical::new(&namespaces);
+    let options = waraq_xml::Options { doctype: waraq_xml::Doctype::Reject, ..waraq_xml::Options::canonical(&canonical) }
+        .with_limits(waraq_xml::Limits { max_input: MAX_LAYER_XMP, max_depth: 512, ..waraq_xml::Limits::default() })
         .strict();
     let xml = options.parse(raw.as_bytes()).map_err(|e| bad(format!("`rawData` isn't well-formed XML: {e}")))?;
     let xmp = matches!(xml.name.as_str(), "x:xmpmeta" | "rdf:RDF");
@@ -77,7 +77,7 @@ fn xmp_metadata(s: &mut Session, p: &Value) -> Result<Value> {
         })?;
         if let Some(st) = s.active_mut() {
             // Saved metadata only; no canvas pixels need recompositing.
-            st.last_damage = Some(photocraft_geom::Rect::EMPTY);
+            st.last_damage = Some(photowaraq_geom::Rect::EMPTY);
             st.record_damage();
         }
     }

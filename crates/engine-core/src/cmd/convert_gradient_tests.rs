@@ -3,8 +3,8 @@
 //! the converted gradient, so a save still writes it.
 
 use super::*;
-use photocraft_doc::effects::{FxCommon, Gradient, GradientInterpolation};
-use photocraft_io::gradient_bake::{bake_interpolation, interpolation_matches};
+use photowaraq_doc::effects::{FxCommon, Gradient, GradientInterpolation};
+use photowaraq_io::gradient_bake::{bake_interpolation, interpolation_matches};
 
 fn source() -> GradientInterpolation {
     let mut g = GradientInterpolation::new("classic", 100.0, vec![(0.0, Color::rgba(0.9, 0.1, 0.1, 1.0)), (1.0, Color::rgba(0.1, 0.2, 0.9, 1.0))]);
@@ -13,7 +13,7 @@ fn source() -> GradientInterpolation {
 }
 
 fn document(source: &GradientInterpolation) -> Document {
-    let mut d = Document::with_background("t", photocraft_doc::Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::rgba(1.0, 1.0, 1.0, 1.0));
+    let mut d = Document::with_background("t", photowaraq_doc::Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::rgba(1.0, 1.0, 1.0, 1.0));
     d.icc_profile = Some(Builtin::Srgb.profile().to_bytes());
     let stops = bake_interpolation(source);
     let mut fill = Fill::gradient(stops.clone(), 90.0, 1.0, Default::default(), false);
@@ -23,7 +23,7 @@ fn document(source: &GradientInterpolation) -> Document {
     let mut layer = Layer::new("Gradient Fill", LayerContent::Fill(fill));
     let gradient = Gradient { stops, ..Gradient::default() };
     layer.effects.items.push(Effect::GradientOverlay {
-        common: FxCommon::new(photocraft_doc::BlendMode::Normal, 1.0),
+        common: FxCommon::new(photowaraq_doc::BlendMode::Normal, 1.0),
         gradient,
         dither: false,
         interpolation: Some(source.clone()),

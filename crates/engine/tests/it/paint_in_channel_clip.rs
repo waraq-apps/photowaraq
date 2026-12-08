@@ -1,6 +1,6 @@
 //! Tests that run paint commands, moved from the engine-core `channel_clip` tests: 2 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 const W: i32 = 40;

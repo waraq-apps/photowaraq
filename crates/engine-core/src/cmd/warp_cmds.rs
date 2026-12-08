@@ -2,17 +2,17 @@
 //!
 //! A warp is a [`Warp`] (preset style + bend/distortions, or a custom bicubic Bezier mesh)
 //! defined over a source box in document space. Pixel layers are resampled once
-//! (`photocraft_algo::warp`); smart objects store the warp in their source space and re-render
+//! (`photowaraq_algo::warp`); smart objects store the warp in their source space and re-render
 //! from the source, so editing a smart object's warp never degrades it.
 //!
 //! The split and grid commands edit a mesh: either one passed in (`"warp"`, returned edited —
 //! what the Free Transform warp UI uses) or the active smart object's stored warp (a history step).
 
-use photocraft_algo::transform::{Homography, Interp};
-use photocraft_algo::warp::{Fold, Outline, warp_mesh_gray_with, warp_mesh_surface_outline, warp_mesh_surface_with};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId, Locks, Rect};
-use photocraft_geom::warp::{BezierMesh, Warp, WarpStyle};
-use photocraft_raster::{Interrupt, Surface};
+use photowaraq_algo::transform::{Homography, Interp};
+use photowaraq_algo::warp::{Fold, Outline, warp_mesh_gray_with, warp_mesh_surface_outline, warp_mesh_surface_with};
+use photowaraq_doc::{Document, Layer, LayerContent, LayerId, Locks, Rect};
+use photowaraq_geom::warp::{BezierMesh, Warp, WarpStyle};
+use photowaraq_raster::{Interrupt, Surface};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -270,7 +270,7 @@ fn warp_layer(
         return Err(EngineError::Other(format!("layer \"{}\" is locked", l.name)));
     }
     // The layer's own pixels decide the kernel (#17577); a group passes the choice on to each child.
-    let interp = l.surface().map_or(interp, |s| photocraft_algo::warp::warp_interp(interp, s.format()));
+    let interp = l.surface().map_or(interp, |s| photowaraq_algo::warp::warp_interp(interp, s.format()));
     let map = |x: f64, y: f64| w.map(x, y);
     // A selection limits the linked mask exactly as it limits the pixels (#4175, as Free Transform
     // and Perspective Warp do, #3083); a layer that moves whole takes its whole mask along.
@@ -320,7 +320,7 @@ fn warp_layer(
                 // The hard outline is measured on 8 and 16 bit RGB; 32 bit and other modes keep
                 // the antialiased one.
                 let fmt = surf.format();
-                let measured = fmt.mode == photocraft_color::ColorMode::Rgb && fmt.sample != photocraft_color::SampleType::F32;
+                let measured = fmt.mode == photowaraq_color::ColorMode::Rgb && fmt.sample != photowaraq_color::SampleType::F32;
                 let outline = if measured { outline } else { Outline::Antialiased };
                 *surf = match doc_sel {
                     Some(sel) => {
@@ -336,7 +336,7 @@ fn warp_layer(
                         let warped = warp_mesh_surface_outline(surf, rect, &map, Fold::IN_PLACE, interp, outline, ctl).ok_or(EngineError::Cancelled)?;
                         cancelled(ctl)?;
                         // Tiles are shared, so a surface that has alpha already costs nothing to copy.
-                        let mut rest = if fmt.alpha { surf.clone() } else { surf.convert(photocraft_color::PixelFormat::new(fmt.mode, fmt.sample, true)) };
+                        let mut rest = if fmt.alpha { surf.clone() } else { surf.convert(photowaraq_color::PixelFormat::new(fmt.mode, fmt.sample, true)) };
                         crate::pixels::try_clear_surface(&mut rest, rect, None)?;
                         if rest.content_bounds().is_empty() {
                             // The box held all of the layer: the warp is the whole result.
@@ -470,7 +470,7 @@ fn target(s: &Session, cmd: &str, p: &Value) -> Result<(LayerId, Rect)> {
 
 /// The Warp Text settings a transform warp gives a type layer: a preset style (or none) keeps the
 /// type editable, as Photoshop's Edit › Transform › Warp on type does (#3004).
-fn type_warp(cmd: &str, w: &Warp) -> Result<Option<photocraft_doc::text::TextWarp>> {
+fn type_warp(cmd: &str, w: &Warp) -> Result<Option<photowaraq_doc::text::TextWarp>> {
     let clamp = |v: f64| if v.is_finite() { v.clamp(-100.0, 100.0) as f32 } else { 0.0 };
     match w.style {
         // A style with no bend or distortion is no Warp Text (#12499): over type the bar offers no
@@ -479,7 +479,7 @@ fn type_warp(cmd: &str, w: &Warp) -> Result<Option<photocraft_doc::text::TextWar
         _ if w.is_identity() => Ok(None),
         WarpStyle::Custom => Err(bad(cmd, "type can only take a warp style (arc, flag, …); a custom mesh needs rasterized type")),
         WarpStyle::Cylinder => Err(bad(cmd, "type can only take a warp style (arc, flag, …); a cylinder needs rasterized type")),
-        s => Ok(Some(photocraft_doc::text::TextWarp {
+        s => Ok(Some(photowaraq_doc::text::TextWarp {
             style: s.psd_name().into(),
             value: clamp(w.bend),
             horizontal_distortion: clamp(w.h_distort),

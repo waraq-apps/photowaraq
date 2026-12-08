@@ -4,13 +4,13 @@
 //! the Sponge's mode). Every row sets exactly what the tool's options-bar control sets, through
 //! the same command (`tools.setBrush` for a brush-based tool's mode) or tool option.
 
-use craft::keymap::Mods;
-use craft::ui::contract::Entry; // PLAN: assumed path of the framework `Entry`
-use photocraft_doc::{BlendMode, Document, Fill, Layer, LayerContent};
+use waraq::keymap::Mods;
+use waraq::ui::contract::Entry; // PLAN: assumed path of the framework `Entry`
+use photowaraq_doc::{BlendMode, Document, Fill, Layer, LayerContent};
 use serde_json::{Value, json};
 
 use crate::canvas_tool_menu::MenuKind;
-use crate::{PhotocraftApp, state::Tool};
+use crate::{PhotowaraqApp, state::Tool};
 
 /// One row of the menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,7 +84,7 @@ pub(crate) fn pattern_stamp_choices() -> Vec<((Option<BlendMode>, bool), &'stati
 fn blend_items(behind: bool, clear: bool) -> Vec<Item> {
     let mut out = Vec::new();
     for m in BlendMode::LAYER_MODES {
-        if crate::panels::blend_shortcut(m).is_some_and(craft::ui::patterns::blend_keys::BlendShortcut::starts_group) {
+        if crate::panels::blend_shortcut(m).is_some_and(waraq::ui::patterns::blend_keys::BlendShortcut::starts_group) {
             out.push(Item::Separator);
         }
         out.push(Item::Blend(m));
@@ -142,12 +142,12 @@ fn context_items(tool: Tool, gradient_pixels: bool) -> Vec<Item> {
 }
 
 /// The rows' labels for the active target, separators left out (what `ui.inspect` reports as `choices`).
-pub(crate) fn labels(app: &PhotocraftApp, tool: Tool) -> Vec<&'static str> {
+pub(crate) fn labels(app: &PhotowaraqApp, tool: Tool) -> Vec<&'static str> {
     context_items(tool, gradient_context_layer(app, tool).is_some()).into_iter().filter_map(Item::label).collect()
 }
 
 /// Whether this Brush target uses the single-channel layer-mask mode list.
-pub(crate) fn limits_layer_mask_modes(app: &PhotocraftApp, tool: Tool) -> bool {
+pub(crate) fn limits_layer_mask_modes(app: &PhotowaraqApp, tool: Tool) -> bool {
     tool == Tool::Brush && app.layer_mask_targeted()
 }
 
@@ -164,10 +164,10 @@ pub(crate) fn allowed_on_layer_mask(item: Item) -> bool {
 /// Is a row available? A Brush on a layer mask loses the modes that need colour or transparency. Behind and Clear
 /// need transparency: greyed on the Background layer. The Brush's and Pencil's modes also follow the document
 /// ([`painting_enabled`]).
-pub(crate) fn enabled(app: &PhotocraftApp, item: Item) -> bool {
+pub(crate) fn enabled(app: &PhotowaraqApp, item: Item) -> bool {
     if app.ui.tool == Tool::HistoryBrush
         && let Item::Blend(mode) = item
-        && app.session.active().is_some_and(|st| photocraft_engine::retouch_cmds::history_brush_greyed_modes(st.doc.mode).contains(&mode))
+        && app.session.active().is_some_and(|st| photowaraq_engine::retouch_cmds::history_brush_greyed_modes(st.doc.mode).contains(&mode))
     {
         return false;
     }
@@ -184,8 +184,8 @@ pub(crate) fn enabled(app: &PhotocraftApp, item: Item) -> bool {
 }
 
 /// The Gradient context rules were measured on ordinary RGB8 layer pixels.
-fn gradient_context_layer(app: &PhotocraftApp, tool: Tool) -> Option<(&Document, &Layer)> {
-    use photocraft_color::{ColorMode, SampleType};
+fn gradient_context_layer(app: &PhotowaraqApp, tool: Tool) -> Option<(&Document, &Layer)> {
+    use photowaraq_color::{ColorMode, SampleType};
 
     if tool != Tool::Gradient {
         return None;
@@ -203,7 +203,7 @@ fn gradient_context_layer(app: &PhotocraftApp, tool: Tool) -> Option<(&Document,
     Some((doc, doc.layer(st.active_layer?)?))
 }
 
-fn context_enabled(app: &PhotocraftApp, item: Item) -> bool {
+fn context_enabled(app: &PhotowaraqApp, item: Item) -> bool {
     if app.ui.tool != Tool::Gradient || item != Item::Behind {
         return enabled(app, item);
     }
@@ -212,7 +212,7 @@ fn context_enabled(app: &PhotocraftApp, item: Item) -> bool {
     !locks.all && !locks.transparency && !doc.is_background(layer.id) && !matches!(layer.content, LayerContent::Fill(Fill::Solid(_)))
 }
 
-fn on_background(app: &PhotocraftApp) -> bool {
+fn on_background(app: &PhotowaraqApp) -> bool {
     app.session.active().is_some_and(|st| st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| crate::doc_props_ui::is_background(&st.doc, l)))
 }
 
@@ -236,8 +236,8 @@ const NOT_IN_RGB32: [BlendMode; 12] = [
 /// Behind and Clear need an open document with transparency (not the Background). Indexed documents paint only in
 /// Threshold (the Normal row) and Dissolve, Bitmap ones also in Darken and Lighten, and 32-bit
 /// RGB loses Behind, Clear and the [`NOT_IN_RGB32`] modes. Other documents keep every row.
-pub(crate) fn painting_enabled(app: &PhotocraftApp, item: Item) -> bool {
-    use photocraft_color::{ColorMode, SampleType};
+pub(crate) fn painting_enabled(app: &PhotowaraqApp, item: Item) -> bool {
+    use photowaraq_color::{ColorMode, SampleType};
     let Some(st) = app.session.active() else { return !matches!(item, Item::Behind | Item::Clear) };
     let (mode, depth) = (st.doc.mode, st.doc.depth);
     let blend = match item {
@@ -256,7 +256,7 @@ pub(crate) fn painting_enabled(app: &PhotocraftApp, item: Item) -> bool {
 }
 
 /// [`painting_enabled`] for an options-bar Mode choice: `(mode, behind)`, `(None, false)` Clear.
-pub(crate) fn choice_enabled(app: &PhotocraftApp, choice: (Option<BlendMode>, bool)) -> bool {
+pub(crate) fn choice_enabled(app: &PhotowaraqApp, choice: (Option<BlendMode>, bool)) -> bool {
     painting_enabled(
         app,
         match choice {
@@ -275,20 +275,20 @@ pub(crate) struct PaintModes {
 }
 
 impl PaintModes {
-    pub(crate) fn of(app: &PhotocraftApp) -> Self {
+    pub(crate) fn of(app: &PhotowaraqApp) -> Self {
         let disabled = choices().into_iter().map(|(c, _)| c).filter(|c| !choice_enabled(app, *c)).collect();
         Self { disabled, threshold: threshold_label(app) }
     }
 }
 
 /// Indexed and Bitmap documents call the first painting mode Threshold, not Normal (#11815).
-pub(crate) fn threshold_label(app: &PhotocraftApp) -> bool {
-    app.session.active().is_some_and(|st| matches!(st.doc.mode, photocraft_color::ColorMode::Indexed | photocraft_color::ColorMode::Bitmap))
+pub(crate) fn threshold_label(app: &PhotowaraqApp) -> bool {
+    app.session.active().is_some_and(|st| matches!(st.doc.mode, photowaraq_color::ColorMode::Indexed | photowaraq_color::ColorMode::Bitmap))
 }
 
 /// A row's label as the menu shows it: Normal reads Threshold for the Brush and Pencil in an
 /// Indexed or Bitmap document.
-fn shown_label(app: &PhotocraftApp, item: Item) -> Option<&'static str> {
+fn shown_label(app: &PhotowaraqApp, item: Item) -> Option<&'static str> {
     if item == Item::Blend(BlendMode::Normal) && matches!(app.ui.tool, Tool::Brush | Tool::Pencil) && threshold_label(app) {
         return Some("Threshold");
     }
@@ -296,7 +296,7 @@ fn shown_label(app: &PhotocraftApp, item: Item) -> Option<&'static str> {
 }
 
 /// The checked row: `tool`'s current mode, as its options bar shows it.
-pub(crate) fn current(app: &PhotocraftApp, tool: Tool) -> Option<Item> {
+pub(crate) fn current(app: &PhotowaraqApp, tool: Tool) -> Option<Item> {
     let o = &app.ui.tool_options;
     let brush = &app.session.tools.brush;
     let painting = |clear: bool| {
@@ -334,7 +334,7 @@ pub(crate) fn current(app: &PhotocraftApp, tool: Tool) -> Option<Item> {
 }
 
 /// Whether a tool-option row (Eraser, Range, Sponge) is the current value; `None` for other rows.
-fn ui_value(app: &PhotocraftApp, item: Item) -> Option<bool> {
+fn ui_value(app: &PhotowaraqApp, item: Item) -> Option<bool> {
     let o = &app.ui.tool_options;
     Some(match item {
         Item::Eraser(m) => o.eraser_mode == m,
@@ -356,7 +356,7 @@ pub(crate) fn is_gesture(tool: Tool, mods: Mods) -> bool {
 /// A plain right-click opens it only where it would otherwise open the picker or nothing: with the
 /// Erase preference it still erases, and on the pasteboard its colour menu opens. `doc` is `None`
 /// where the press has no document point (the pasteboard check is then the caller's).
-pub(crate) fn opens_on(app: &PhotocraftApp, tool: Tool, mods: Mods, doc: Option<[f64; 2]>) -> bool {
+pub(crate) fn opens_on(app: &PhotowaraqApp, tool: Tool, mods: Mods, doc: Option<[f64; 2]>) -> bool {
     let plain = mods.is_none();
     let block = tool == Tool::Eraser && app.ui.tool_options.eraser_mode == "block";
     let pasteboard = doc.is_some_and(|d| crate::canvas_tool_menu::pasteboard_at(app, tool, d));
@@ -368,7 +368,7 @@ pub(crate) fn opens_on(app: &PhotocraftApp, tool: Tool, mods: Mods, doc: Option<
 /// The engine command a row runs, if any: a brush-based tool's mode goes through
 /// `tools.setBrush`, as its options-bar dropdown does. The Brush, Pencil and Pattern Stamp also
 /// set or clear Behind (Clear keeps the underlying mode, as the options bar does).
-pub(crate) fn engine_call(app: &PhotocraftApp, tool: Tool, item: Item) -> Option<(&'static str, Value)> {
+pub(crate) fn engine_call(app: &PhotowaraqApp, tool: Tool, item: Item) -> Option<(&'static str, Value)> {
     let brush = match (tool, item) {
         (Tool::Brush | Tool::Pencil | Tool::PatternStamp, Item::Blend(m)) => json!({"mode": m, "behind": false}),
         (Tool::Brush | Tool::Pencil | Tool::PatternStamp, Item::Behind) => json!({"mode": BlendMode::Normal, "behind": true}),
@@ -380,7 +380,7 @@ pub(crate) fn engine_call(app: &PhotocraftApp, tool: Tool, item: Item) -> Option
 }
 
 /// The row of the open menu whose English label is `label`, if it can be chosen now.
-pub(crate) fn find(app: &PhotocraftApp, label: &str) -> Result<Item, String> {
+pub(crate) fn find(app: &PhotowaraqApp, label: &str) -> Result<Item, String> {
     if !app.ui.canvas_tool_menu.as_ref().is_some_and(|m| matches!(m.kind, MenuKind::BrushMode { .. }) && m.tool == app.ui.tool) {
         return Err("no Shift+right-click menu is open".into());
     }
@@ -396,7 +396,7 @@ pub(crate) fn find(app: &PhotocraftApp, label: &str) -> Result<Item, String> {
 }
 
 /// Chooses `item` for the active tool and closes the menu.
-pub(crate) fn choose(app: &mut PhotocraftApp, item: Item) {
+pub(crate) fn choose(app: &mut PhotowaraqApp, item: Item) {
     let tool = app.ui.tool;
     let pos = app.ui.canvas_tool_menu.take().filter(|m| matches!(m.kind, MenuKind::BrushMode { .. })).map(|m| m.pos);
     if !context_enabled(app, item) {
@@ -447,14 +447,14 @@ pub(crate) fn choose(app: &mut PhotocraftApp, item: Item) {
 
 /// The row drawn checked. The Paint Bucket's plain right-click menu and the Gradient's
 /// ordinary RGB context menu check none. `plain` identifies the plain right-click route.
-pub(crate) fn checked(app: &PhotocraftApp, tool: Tool, plain: bool) -> Option<Item> {
+pub(crate) fn checked(app: &PhotowaraqApp, tool: Tool, plain: bool) -> Option<Item> {
     if (plain && tool == Tool::PaintBucket) || gradient_context_layer(app, tool).is_some() { None } else { current(app, tool) }
 }
 
 /// `tool`'s menu rows for the framework menu: the English label is the row id (what
 /// `ui.context.choose` sends), the checked row is [`checked`], and Behind and Clear are greyed
 /// on the Background. The tool's own brush is synced when the menu opens.
-pub(crate) fn entries(app: &PhotocraftApp, tool: Tool, plain: bool) -> Vec<Entry<String>> {
+pub(crate) fn entries(app: &PhotowaraqApp, tool: Tool, plain: bool) -> Vec<Entry<String>> {
     let current = checked(app, tool, plain);
     context_items(tool, gradient_context_layer(app, tool).is_some())
         .into_iter()

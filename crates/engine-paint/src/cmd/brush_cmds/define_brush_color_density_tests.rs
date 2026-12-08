@@ -7,14 +7,14 @@
 
 use std::sync::Arc;
 
-use craft_cms::{Builtin, Intent, TransformOptions};
+use waraq_cms::{Builtin, Intent, TransformOptions};
 
 #[test]
 fn sgray_matches_six_literal_density_targets_and_alpha_selection_controls() {
     let source = Arc::new(Builtin::Srgb.profile().clone());
     let gray = Arc::new(Builtin::SGray.profile().clone());
     let options = TransformOptions { intent: Intent::RelativeColorimetric, bpc: true, ..Default::default() };
-    let transform = craft_cms::cached(&source, &gray, options).unwrap();
+    let transform = waraq_cms::cached(&source, &gray, options).unwrap();
     let gray_value = |rgb: [f32; 3]| {
         // Same public API and output scratch size as color_cmds::swatch_in_doc.
         let mut output = [0.0f32; 16];
@@ -69,7 +69,7 @@ fn rgb_source(depth: u32, rgba: [f32; 4]) -> Session {
     s.execute("edit.colorSettings", json!({"workingGray": Builtin::GrayGamma22.id()})).unwrap();
     s.execute("file.new", json!({"width": 40, "height": 40, "depth": depth, "background": "#ffffff"})).unwrap();
     s.edit("Colour square", |doc, active| {
-        doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(10, 10, 30, 30), &rgba);
+        doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(10, 10, 30, 30), &rgba);
         Ok(())
     })
     .unwrap();
@@ -129,7 +129,7 @@ fn command_density_applies_alpha_before_gray_and_selection_once() {
             let mut s = rgb_source(32, [0.0, 0.0, 0.0, alpha]);
             s.execute("select.rect", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
             s.edit("Selection coverage", |doc, _| {
-                doc.selection.as_mut().unwrap().fill_rect(photocraft_geom::Rect::new(10, 10, 30, 30), &[coverage]);
+                doc.selection.as_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(10, 10, 30, 30), &[coverage]);
                 Ok(())
             })
             .unwrap();
@@ -165,7 +165,7 @@ fn tagged_rgb_uses_the_document_encoding() {
                 Ok(())
             })
             .unwrap();
-        let explicit = craft_cms::cached(Builtin::LinearSrgb.profile(), Builtin::GrayGamma22.profile(), TransformOptions::default()).unwrap();
+        let explicit = waraq_cms::cached(Builtin::LinearSrgb.profile(), Builtin::GrayGamma22.profile(), TransformOptions::default()).unwrap();
         let mut gray = [0.0f32; 16];
         explicit.eval(&[0.5, 0.5, 0.5], &mut gray).unwrap();
         let actual = define_square(&mut tagged, command, false);
@@ -187,7 +187,7 @@ fn native_gray_keeps_numeric_density_in_its_existing_rgb_view() {
                     s.execute("file.new", json!({"width": 40, "height": 40, "mode": "gray", "depth": depth, "background": "white"})).unwrap();
                     s.edit("Native gray square", |doc, active| {
                         doc.icc_profile = profile.map(|p| p.profile().to_bytes());
-                        doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(10, 10, 30, 30), &[value, 1.0]);
+                        doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(10, 10, 30, 30), &[value, 1.0]);
                         Ok(())
                     })
                     .unwrap();
@@ -205,7 +205,7 @@ fn zero_alpha_and_zero_selection_skip_hidden_colour() {
         for transparent in [true, false] {
             for rgb in [[0.0, 0.0, 1.0], [f32::NAN, f32::INFINITY, f32::NEG_INFINITY]] {
                 let mut s = rgb_source(32, [0.0, 0.0, 0.0, 1.0]);
-                let hole = photocraft_geom::Rect::new(15, 15, 25, 25);
+                let hole = photowaraq_geom::Rect::new(15, 15, 25, 25);
                 s.edit("Hidden colour", |doc, active| {
                     let alpha = if transparent { 0.0 } else { 1.0 };
                     doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(hole, &[rgb[0], rgb[1], rgb[2], alpha]);
@@ -231,7 +231,7 @@ fn zero_alpha_and_zero_selection_skip_hidden_colour() {
                     .unwrap();
                     // The hole stays inside the sampled area, rather than being
                     // removed by selection bounds before the per-pixel check.
-                    assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photocraft_geom::Rect::new(10, 10, 30, 30));
+                    assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photowaraq_geom::Rect::new(10, 10, 30, 30));
                 }
                 let doc = s.active().unwrap().doc.clone();
                 let history = s.active().unwrap().history.past_len();
@@ -256,13 +256,13 @@ fn zero_alpha_and_zero_selection_skip_hidden_colour() {
 #[test]
 fn sampled_trcs_cannot_hide_non_finite_contributing_channels() {
     let mut profile = Builtin::Srgb.profile().clone();
-    profile.trc = profile.trc.take().map(|curves| curves.map(|curve| craft_cms::Curve::Table(curve.sample(256))));
+    profile.trc = profile.trc.take().map(|curves| curves.map(|curve| waraq_cms::Curve::Table(curve.sample(256))));
     // Reset the built-in's encoded bytes and cache key after replacing its curves.
     let icc = profile.with_encoded_bytes().to_bytes();
-    let parsed = craft_cms::Profile::parse(&icc).unwrap();
-    assert!(parsed.trc.as_ref().unwrap().iter().all(|curve| matches!(curve, craft_cms::Curve::Table(_))));
+    let parsed = waraq_cms::Profile::parse(&icc).unwrap();
+    assert!(parsed.trc.as_ref().unwrap().iter().all(|curve| matches!(curve, waraq_cms::Curve::Table(_))));
     let options = TransformOptions { intent: Intent::RelativeColorimetric, bpc: true, ..Default::default() };
-    let gray = craft_cms::cached(&parsed, Builtin::SGray.profile(), options).unwrap();
+    let gray = waraq_cms::cached(&parsed, Builtin::SGray.profile(), options).unwrap();
     let mut converted = [0.0f32; 16];
     gray.eval(&[f32::INFINITY, 0.0, 0.0], &mut converted).unwrap();
     assert!(converted[0].is_finite(), "the sampled-TRC fixture must expose clamping before the command's gray check");

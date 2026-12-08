@@ -6,13 +6,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::{Tool, ToolOptions};
 
 /// An 800 × 600 document with `tool` active and its options set by `set`.
-fn app(tool: Tool, set: impl FnOnce(&mut ToolOptions)) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool, set: impl FnOnce(&mut ToolOptions)) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = tool;
@@ -22,7 +22,7 @@ fn app(tool: Tool, set: impl FnOnce(&mut ToolOptions)) -> Box<PhotocraftApp> {
 
 /// A canvas drag from `from` to `to`, pressed with `press` held and moved and released with `held`
 /// (a key pressed after the drag starts), as the canvas sends it.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], press: Modifiers, held: Modifiers) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2], press: Modifiers, held: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, press);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, held);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, held);
@@ -40,7 +40,7 @@ fn drawn(tool: Tool, set: impl FnOnce(&mut ToolOptions), from: [f64; 2], to: [f6
     [r[0], r[1], r[0] + r[2], r[1] + r[3]]
 }
 
-fn layer_count(app: &PhotocraftApp) -> usize {
+fn layer_count(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
@@ -87,7 +87,7 @@ fn a_click_with_fixed_size_still_opens_create_rectangle() {
     let layers = layer_count(&app);
     tool_event(&mut app, ToolEvent::Down { x: 400.0, y: 300.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(&mut app, ToolEvent::Up { x: 400.0, y: 300.0 }, Modifiers::NONE);
-    let dialog = app.framework.dialogs.get::<craft::draw::ui::shape_drag::CreateShapeDialog>().expect("one Create Rectangle dialog");
+    let dialog = app.framework.dialogs.get::<waraq::draw::ui::shape_drag::CreateShapeDialog>().expect("one Create Rectangle dialog");
     assert_eq!(dialog.options().size, (100.0, 100.0));
     assert_eq!(layer_count(&app), layers);
 }
@@ -129,7 +129,7 @@ fn the_gear_settings_are_the_rectangles_alone() {
 
 #[test]
 fn path_mode_draws_the_constrained_outline() {
-    let mut app = app(Tool::Rectangle, |o| (o.rect_constraint, o.shape_mode) = ("square".into(), craft::draw::ui::VectorMode::Path));
+    let mut app = app(Tool::Rectangle, |o| (o.rect_constraint, o.shape_mode) = ("square".into(), waraq::draw::ui::VectorMode::Path));
     drag(&mut app, [400.0, 300.0], [600.0, 400.0], Modifiers::NONE, Modifiers::NONE);
     let path = app.session.active().unwrap().doc.work_path.clone().expect("the work path");
     let pts: Vec<_> = path.subpaths.iter().flat_map(|s| s.knots.iter().map(|k| k.anchor)).collect();

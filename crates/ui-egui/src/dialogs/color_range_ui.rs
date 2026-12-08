@@ -9,22 +9,22 @@
 //! full resolution (one history step). Reduced previews approximate fine detail and effects.
 //! Cancel never touches the document, so the previous selection stays as it was.
 
-use photocraft_engine::color_cmds::ColorExt;
+use photowaraq_engine::color_cmds::ColorExt;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use craft::behavior::PixelSize;
-use craft::imaging::selection::PreviewMode;
-use craft::imaging::trace::{MaskRect, MaskSource};
-use craft::imaging::ui::color_range::{ColorRangeSelect, ColorRangeValue, HostedColorRange};
-use craft::ui::canvas::{PixelRect, RasterSource};
-use craft::ui::dialog::{DialogId, DialogResult};
-use craft::ui::primitives::Revision;
+use waraq::behavior::PixelSize;
+use waraq::imaging::selection::PreviewMode;
+use waraq::imaging::trace::{MaskRect, MaskSource};
+use waraq::imaging::ui::color_range::{ColorRangeSelect, ColorRangeValue, HostedColorRange};
+use waraq::ui::canvas::{PixelRect, RasterSource};
+use waraq::ui::dialog::{DialogId, DialogResult};
+use waraq::ui::primitives::Revision;
 use egui::Color32;
-use photocraft_doc::{DocId, Document};
+use photowaraq_doc::{DocId, Document};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_display::CanvasHost;
 
 /// A rendered preview picture the framework dialog shows as a raster: one fixed image per revision.
@@ -114,8 +114,8 @@ pub struct SelectionPreview {
 
 /// Open the dialog with Photoshop's defaults (the value's `Default`). `Err` without a document: the
 /// dialog's sample points are clamped to the document's size.
-pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
-    let label = crate::dialogs::filter_dialog::title_of(photocraft_engine::commands::find(COMMAND).map_or(tl!("Color Range…"), |c| c.label));
+pub fn open(app: &mut PhotowaraqApp) -> Result<DialogId, String> {
+    let label = crate::dialogs::filter_dialog::title_of(photowaraq_engine::commands::find(COMMAND).map_or(tl!("Color Range…"), |c| c.label));
     let idx = app.session.active_index().ok_or("no document")?;
     let size = app.session.active().map(|st| [st.doc.size.width, st.doc.size.height]).ok_or("no document")?;
     app.color_range = None;
@@ -172,7 +172,7 @@ pub fn params(value: &ColorRangeValue) -> Value {
 
 /// What the canvas shows of the open Color Range dialog's Selection Preview, for the document area's version
 /// (`region_versions::canvas`): the preview mode and the fields, which change with no command.
-pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<(PreviewMode, String)> {
+pub(crate) fn canvas_key(app: &PhotowaraqApp) -> Option<(PreviewMode, String)> {
     let dialog = app.framework.dialogs.get::<HostedColorRange>()?;
     Some((dialog.preview_mode(), params(dialog.value()).to_string()))
 }
@@ -197,7 +197,7 @@ pub struct Preview {
     canvas_mask: Option<Arc<ProxyMask>>,
 }
 
-fn query_key(app: &PhotocraftApp, params: &Value) -> u64 {
+fn query_key(app: &PhotowaraqApp, params: &Value) -> u64 {
     let mut key = std::collections::hash_map::DefaultHasher::new();
     params.to_string().hash(&mut key);
     let foreground = app.session.tools.foreground;
@@ -217,7 +217,7 @@ fn query_key(app: &PhotocraftApp, params: &Value) -> u64 {
     // an untagged RGB or Grayscale document is Color Settings' working space. Hash the setting
     // rather than the resolved profile, for the same reason as the proof setup above.
     let color = app.session.color();
-    for mode in [photocraft_doc::ColorMode::Rgb, photocraft_doc::ColorMode::Grayscale] {
+    for mode in [photowaraq_doc::ColorMode::Rgb, photowaraq_doc::ColorMode::Grayscale] {
         color.working_space_spec(mode).hash(&mut key);
     }
     key.finish().max(1)
@@ -230,7 +230,7 @@ fn scope_preview(proxy: &Document, params: &Value, mask: &mut [f32]) {
         return;
     }
     if let Some(selection) = proxy.selection.as_ref() {
-        let prior = photocraft_algo::selection::mask_from_surface(Some(selection), proxy.bounds());
+        let prior = photowaraq_algo::selection::mask_from_surface(Some(selection), proxy.bounds());
         for (value, bound) in mask.iter_mut().zip(prior) {
             *value = value.min(bound);
         }
@@ -239,12 +239,12 @@ fn scope_preview(proxy: &Document, params: &Value, mask: &mut [f32]) {
 
 /// The selection mask `params` would make, on the proxy: the engine command run on a scratch
 /// session (Out Of Gamut uses the document's own proof setup).
-fn proxy_mask(app: &PhotocraftApp, proxy: &Document, k: u32, params: &Value) -> Result<Vec<f32>, String> {
+fn proxy_mask(app: &PhotowaraqApp, proxy: &Document, k: u32, params: &Value) -> Result<Vec<f32>, String> {
     let area = proxy.bounds();
     if params.get("select").and_then(Value::as_str).unwrap_or("sampledColors") == "sampledColors" {
         // Pick on the original document, not the thumbnail's nearest retained pixel. The
         // prepared Lab query is the same one the command uses at full resolution.
-        let query = photocraft_engine::selection_cmds::ColorRangeSamples::new(&app.session, params).map_err(|e| e.to_string())?;
+        let query = photowaraq_engine::selection_cmds::ColorRangeSamples::new(&app.session, params).map_err(|e| e.to_string())?;
         // Like the command (and OK): `sampleAllLayers: false` judges the active layer's own
         // pixels, otherwise the composite.
         let all_layers = params.get("sampleAllLayers").and_then(Value::as_bool).unwrap_or(true);
@@ -255,7 +255,7 @@ fn proxy_mask(app: &PhotocraftApp, proxy: &Document, k: u32, params: &Value) -> 
                 surf.read_rgba_into(area, &mut px);
                 px
             }
-            _ => photocraft_compose::render(proxy, area).into_px(),
+            _ => photowaraq_compose::render(proxy, area).into_px(),
         };
         let invert = params.get("invert").and_then(Value::as_bool).unwrap_or(false);
         let mut mask: Vec<f32> = query
@@ -295,7 +295,7 @@ fn proxy_mask(app: &PhotocraftApp, proxy: &Document, k: u32, params: &Value) -> 
             }
         }
     }
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.tools = app.session.tools.clone();
     // Preserve the proxy's pre-existing selection so preview and OK use the same scope.
     s.add_document(proxy.clone(), None);
@@ -304,11 +304,11 @@ fn proxy_mask(app: &PhotocraftApp, proxy: &Document, k: u32, params: &Value) -> 
     }
     s.execute(COMMAND, p).map_err(|e| e.to_string())?;
     let d = s.active().ok_or("no preview document")?;
-    Ok(photocraft_algo::selection::mask_from_surface(d.doc.selection.as_ref(), area))
+    Ok(photowaraq_algo::selection::mask_from_surface(d.doc.selection.as_ref(), area))
 }
 
 /// Record why the preview failed (logged once per new reason), or clear it. A thumbnail failure stays shown.
-fn report(app: &mut PhotocraftApp, error: Option<String>) {
+fn report(app: &mut PhotowaraqApp, error: Option<String>) {
     let Some(p) = app.color_range.as_mut() else { return };
     let error = error.or_else(|| p.image_error.clone());
     if p.error != error {
@@ -320,9 +320,9 @@ fn report(app: &mut PhotocraftApp, error: Option<String>) {
 }
 
 /// The proxy's thumbnail as the dialog's Image view shows it.
-fn thumbnail(app: &PhotocraftApp, proxy: &Document) -> Result<Arc<SharedPicture>, String> {
+fn thumbnail(app: &PhotowaraqApp, proxy: &Document) -> Result<Arc<SharedPicture>, String> {
     let (w, h) = (proxy.size.width as usize, proxy.size.height as usize);
-    let buf = photocraft_compose::thumbnail_buffer(proxy, proxy.size.width.max(proxy.size.height));
+    let buf = photowaraq_compose::thumbnail_buffer(proxy, proxy.size.width.max(proxy.size.height));
     let thumb = app.session.color().canvas_display(proxy).map_err(|e| e.to_string())?.to_rgba8(&buf);
     let size = [thumb.width as usize, thumb.height as usize];
     if size != [w, h] || thumb.pixels.len() != w * h * 4 {
@@ -332,7 +332,7 @@ fn thumbnail(app: &PhotocraftApp, proxy: &Document) -> Result<Arc<SharedPicture>
 }
 
 /// Makes the cached proxy current for the active document and its revision. `None` without a document.
-fn ensure_proxy(app: &mut PhotocraftApp) -> Option<()> {
+fn ensure_proxy(app: &mut PhotowaraqApp) -> Option<()> {
     let (doc_id, revision, doc) = {
         let st = app.session.active()?;
         (st.doc.id, st.revision, st.doc.clone())
@@ -367,7 +367,7 @@ fn ensure_proxy(app: &mut PhotocraftApp) -> Option<()> {
 }
 
 /// Rebuilds the dialog's mask picture when `params` differ from the cached ones and hands the pictures to the dialog.
-fn refresh(app: &mut PhotocraftApp, params: &Value) {
+fn refresh(app: &mut PhotowaraqApp, params: &Value) {
     if ensure_proxy(app).is_none() {
         return;
     }
@@ -400,7 +400,7 @@ fn refresh(app: &mut PhotocraftApp, params: &Value) {
 
 /// The dialog's turn each pass (a `TAKERS` entry): runs OK, drops the cache on Cancel, and while the dialog is open
 /// keeps its preview pictures current. Rebuilds nothing while the params, document and proof setup are unchanged.
-pub fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub fn take(app: &mut PhotowaraqApp, _ctx: &egui::Context) {
     match app.framework.dialogs.take::<HostedColorRange>() {
         Some(DialogResult::Ok(value)) => {
             app.color_range = None;
@@ -426,7 +426,7 @@ pub fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
 /// The Selection Preview the canvas shows over the active document, `None` while the dialog is closed or its
 /// Selection Preview mode is None. The canvas proxy's mask is rebuilt only when the params, document or proof setup
 /// change.
-pub fn selection_preview(app: &mut PhotocraftApp, _ctx: &egui::Context) -> Option<SelectionPreview> {
+pub fn selection_preview(app: &mut PhotowaraqApp, _ctx: &egui::Context) -> Option<SelectionPreview> {
     let dialog = app.framework.dialogs.get::<HostedColorRange>()?;
     let mode = dialog.preview_mode();
     if matches!(mode, PreviewMode::None) {

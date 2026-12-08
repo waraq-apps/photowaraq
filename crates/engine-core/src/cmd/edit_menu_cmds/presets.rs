@@ -1,6 +1,6 @@
 use super::{CustomShape, Deserialize, Document, EngineError, LayerContent, LayerId, Path, Result, Serialize, Session, Value, bad, json, str_or};
 use crate::preset_store::PresetStoreExt;
-use photocraft_doc::vector::PathOp;
+use photowaraq_doc::vector::PathOp;
 
 // ------------------------------------------------------------------ Define Brush / Custom Shape
 
@@ -204,12 +204,12 @@ pub(super) fn preset_manager(s: &mut Session, p: &Value) -> Result<Value> {
 pub struct PresetFile {
     pub format: String,
     pub version: u32,
-    pub brushes: Vec<photocraft_paint::BrushPreset>,
+    pub brushes: Vec<photowaraq_paint::BrushPreset>,
     pub custom_shapes: Vec<CustomShape>,
     pub tool_presets: Vec<crate::presets::tools::ToolPreset>,
 }
 
-pub const PRESET_FORMAT: &str = "photocraft-presets";
+pub const PRESET_FORMAT: &str = "photowaraq-presets";
 
 #[cfg(test)]
 #[path = "define_custom_shape_combine_tests.rs"]

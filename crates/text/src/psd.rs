@@ -9,14 +9,14 @@
 //! Writing starts from the layer's original `TySh` (when present) and patches only the text, runs,
 //! paragraphs, fonts, shape and transform, so Photoshop-only settings survive an edit.
 
-use craft_psd::descriptor::{Descriptor, Id, UnicodeString, Value as D};
-use craft_psd::text::envelope;
-use photocraft_color::{Color, ColorMode};
-use photocraft_doc::TextLayer;
-use photocraft_doc::text::{
+use waraq_psd::descriptor::{Descriptor, Id, UnicodeString, Value as D};
+use waraq_psd::text::envelope;
+use photowaraq_color::{Color, ColorMode};
+use photowaraq_doc::TextLayer;
+use photowaraq_doc::text::{
     AntiAlias, Caps, CharStyle, FontBaseline, Kerning, Orientation, ParagraphRun, ParagraphStyle, TextAlign, TextRun, TextShape, TextWarp,
 };
-use photocraft_geom::{Affine, Point};
+use photowaraq_geom::{Affine, Point};
 
 use crate::engine_data::{self as ed, Value as E};
 use crate::fonts::guess_from_postscript;
@@ -57,7 +57,7 @@ pub fn transform_is_safe(t: &Affine) -> bool {
 }
 
 // The `TySh` binary envelope (versions, transform, text and warp descriptors, trailing bounds) is
-// PSD format code: it lives in craft-psd (#778). Only the `Affine` ⇄ `[f64; 6]` mapping is ours.
+// PSD format code: it lives in waraq-psd (#778). Only the `Affine` ⇄ `[f64; 6]` mapping is ours.
 impl From<envelope::TySh> for TySh {
     fn from(t: envelope::TySh) -> Self {
         TySh { transform: Affine { m: t.transform }, text: t.text, warp: t.warp, bounds: t.bounds }
@@ -79,7 +79,7 @@ pub fn translate_tysh(tysh: &[u8], dx: f64, dy: f64) -> Option<Vec<u8>> {
 }
 
 /// Serializes a `TySh` block (a default unwarped warp when `warp` is `None`). `None` when the
-/// transform is unsafe, the bounds are not finite or the block would exceed craft-psd's limit.
+/// transform is unsafe, the bounds are not finite or the block would exceed waraq-psd's limit.
 pub fn write_tysh(t: &TySh) -> Option<Vec<u8>> {
     envelope::write_tysh(&envelope::TySh { transform: t.transform.m, text: t.text.clone(), warp: t.warp.clone(), bounds: t.bounds }).ok()
 }
@@ -208,7 +208,7 @@ mod nonfinite_tests {
     /// #5645: `FontBaseline` (1 superscript, 2 subscript) is read and written back.
     #[test]
     fn font_baseline_round_trips() {
-        use photocraft_doc::text::FontBaseline;
+        use photowaraq_doc::text::FontBaseline;
         let d = parse(b"<< /FontBaseline 2 >>").unwrap();
         assert_eq!(char_style(&[], &d, &[], 1.0).baseline, FontBaseline::Subscript);
         let d = parse(b"<< /FontBaseline 1 >>").unwrap();
@@ -220,7 +220,7 @@ mod nonfinite_tests {
 
     #[test]
     fn area_path_that_is_not_finite_saves_as_point_text() {
-        let path = photocraft_doc::vector::Path::new(vec![photocraft_doc::vector::Subpath::polygon(&[(0.0, 0.0), (f64::NAN, 0.0), (10.0, f64::INFINITY)])]);
+        let path = photowaraq_doc::vector::Path::new(vec![photowaraq_doc::vector::Subpath::polygon(&[(0.0, 0.0), (f64::NAN, 0.0), (10.0, f64::INFINITY)])]);
         let layer = TextLayer {
             text: "x".into(),
             runs: vec![TextRun { len: 1, style: CharStyle { size_pt: 12.0, ..Default::default() } }],

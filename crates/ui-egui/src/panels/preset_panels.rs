@@ -12,7 +12,7 @@ use serde_json::Value;
 #[cfg(test)]
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 pub(crate) mod clone_offsets;
 pub(crate) mod clone_source;
@@ -30,7 +30,7 @@ pub use tool_presets::select as select_tool_preset;
 pub struct PresetUi {
     /// Last clone preview position in its destination document; never restored into another session.
     #[serde(skip)]
-    pub clone_cursor: Option<(photocraft_doc::DocId, [f64; 2])>,
+    pub clone_cursor: Option<(photowaraq_doc::DocId, [f64; 2])>,
     /// Selected preset per panel (by name / pattern id).
     pub selected: BTreeMap<String, String>,
     /// Custom Shape tool: the shape it draws.
@@ -38,7 +38,7 @@ pub struct PresetUi {
     /// Custom Shape tool: the layer its last drag placed, in that document; with that tool active the
     /// canvas box and its eight handles go on that layer alone (#13472). Never restored into another session.
     #[serde(skip)]
-    pub placed_custom_shape: Option<(photocraft_doc::DocId, u64)>,
+    pub placed_custom_shape: Option<(photowaraq_doc::DocId, u64)>,
     /// Folder/group order per panel, by name (#3658), like the dock's `tabOrder` (#2272). A panel
     /// with no entry keeps the library's order; unknown names are ignored and groups missing from
     /// a list follow it in library order. Saved with the UI state.
@@ -47,7 +47,7 @@ pub struct PresetUi {
     /// The view state of the panels on the framework's preset browser, by panel. Read leniently
     /// like `groupOrder`: a panel's entry that no longer parses is dropped, not the whole saved UI state.
     #[serde(deserialize_with = "lenient_browsers", skip_serializing_if = "BTreeMap::is_empty")]
-    pub browsers: BTreeMap<String, craft::ui::patterns::presets::PresetState<super::preset_browser::PresetKey>>,
+    pub browsers: BTreeMap<String, waraq::ui::patterns::presets::PresetState<super::preset_browser::PresetKey>>,
 }
 
 /// Read `groupOrder` keeping what makes sense: non-object values, non-list entries and non-string
@@ -65,7 +65,7 @@ fn lenient_group_order<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeMa
 
 fn lenient_browsers<'de, D: serde::Deserializer<'de>>(
     d: D,
-) -> Result<BTreeMap<String, craft::ui::patterns::presets::PresetState<super::preset_browser::PresetKey>>, D::Error> {
+) -> Result<BTreeMap<String, waraq::ui::patterns::presets::PresetState<super::preset_browser::PresetKey>>, D::Error> {
     let v = Value::deserialize(d)?;
     Ok(v.as_object().into_iter().flatten().filter_map(|(panel, state)| Some((panel.clone(), serde_json::from_value(state.clone()).ok()?))).collect())
 }
@@ -115,15 +115,15 @@ impl PresetUi {
     }
 }
 
-const TOOL_PRESETS_SECTION: &str = "photocraft.tool-presets";
+const TOOL_PRESETS_SECTION: &str = "photowaraq.tool-presets";
 
 /// Tool Presets starts filtered unless the user has explicitly changed it.
-pub(super) fn current_tool_only(app: &PhotocraftApp) -> bool {
+pub(super) fn current_tool_only(app: &PhotowaraqApp) -> bool {
     app.session.prefs().sections.get(TOOL_PRESETS_SECTION).and_then(|section| section.get("currentToolOnly")).and_then(Value::as_bool).unwrap_or(true)
 }
 
 /// Save a changed filter and invalidate the dock body that reads it.
-pub(super) fn remember_current_tool_only(app: &mut PhotocraftApp, on: bool) {
+pub(super) fn remember_current_tool_only(app: &mut PhotowaraqApp, on: bool) {
     if current_tool_only(app) != on {
         app.session.prefs.edit(|prefs| {
             prefs.sections.insert(TOOL_PRESETS_SECTION.into(), serde_json::json!({"currentToolOnly": on}));
@@ -132,7 +132,7 @@ pub(super) fn remember_current_tool_only(app: &mut PhotocraftApp, on: bool) {
 }
 
 /// Runs the engine command `id`; a failure goes to the status line.
-pub(crate) fn run(app: &mut PhotocraftApp, id: &str, p: Value) -> Option<Value> {
+pub(crate) fn run(app: &mut PhotowaraqApp, id: &str, p: Value) -> Option<Value> {
     match app.run(id, p) {
         Ok(v) => Some(v),
         Err(e) => {

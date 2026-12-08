@@ -1,7 +1,7 @@
 //! Long timed strokes and stationary catch-up measured for #17732.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use super::{Smoother, StrokePoint, smooth_points, smoothing_pull};
 use crate::brush::{BrushSettings, Smoothing};

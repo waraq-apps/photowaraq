@@ -18,7 +18,7 @@ fn session() -> Session {
             .flat_map(|_| {
                 (b.x0..b.x1).flat_map(|x| {
                     let v = x as f32 / 63.0;
-                    photocraft_raster::from_rgba(&fmt, [v, v, v, 1.0])
+                    photowaraq_raster::from_rgba(&fmt, [v, v, v, 1.0])
                 })
             })
             .collect();
@@ -144,7 +144,7 @@ fn low_gamma_on_bright_pixels_stays_finite_on_both_paths() {
         let mut direct = input.clone();
         tone::hdr_toning(&mut direct, 8, 8, &p);
         let mut checked = input.clone();
-        tone::checked_hdr::process_with(&mut checked, 8, 8, &p, &photocraft_raster::Interrupt::NONE).unwrap();
+        tone::checked_hdr::process_with(&mut checked, 8, 8, &p, &photowaraq_raster::Interrupt::NONE).unwrap();
         for (a, b) in direct.iter().zip(&checked) {
             assert!(a[..3].iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v)), "gamma {gamma}, exposure {exposure}: {a:?}");
             assert!(a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6), "gamma {gamma}, exposure {exposure}: {a:?} vs {b:?}");

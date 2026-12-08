@@ -1,29 +1,29 @@
-use photocraft_doc::Effect;
+use photowaraq_doc::Effect;
 use serde_json::json;
 
 use super::tests::{
     ColorStop, DialogId, EffectId, EffectKind, GradientStops, LayerStyleDraft, Srgba, StyleValue, app_with_layer, draft, edit, first_of, ok, param,
 };
 use super::*;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<PhotowaraqApp> {
     app_with_layer(32)
 }
 
-fn effect(app: &PhotocraftApp) -> &Effect {
+fn effect(app: &PhotowaraqApp) -> &Effect {
     let state = app.session.active().unwrap();
     &state.doc.layer(state.active_layer.unwrap()).unwrap().effects.items[0]
 }
 
 /// Opens the dialog on Gradient Overlay and returns it with the overlay's id.
-fn open_gradient(app: &mut PhotocraftApp) -> (DialogId, EffectId) {
+fn open_gradient(app: &mut PhotowaraqApp) -> (DialogId, EffectId) {
     let id = open(app, Some(EffectKind::GradientOverlay.key())).unwrap();
     let overlay = first_of(app, id, EffectKind::GradientOverlay);
     (id, overlay)
 }
 
-fn method(app: &PhotocraftApp, id: DialogId, overlay: EffectId) -> Option<String> {
+fn method(app: &PhotowaraqApp, id: DialogId, overlay: EffectId) -> Option<String> {
     match param(&draft(app, id).style, overlay, "method") {
         Some(StyleValue::Text(t)) => Some(t),
         _ => None,
@@ -57,8 +57,8 @@ fn method_picker_is_pending_until_confirm_and_survives_reopening() {
 
 #[test]
 fn baked_overlay_is_unchanged_until_method_selection_then_edits_the_whole_curve() {
-    use photocraft_color::Color;
-    use photocraft_io::{GradientMethod, bake_gradient};
+    use photowaraq_color::Color;
+    use photowaraq_io::{GradientMethod, bake_gradient};
 
     let mut app = app();
     app.run("layer.layerStyle.gradientOverlay", json!({})).unwrap();
@@ -106,8 +106,8 @@ fn baked_overlay_is_unchanged_until_method_selection_then_edits_the_whole_curve(
 /// three stops and own opacity stops (not the baked ones) with its method and Smoothness.
 #[test]
 fn imported_overlay_shows_photoshops_stops() {
-    use photocraft_color::Color;
-    use photocraft_doc::effects::GradientInterpolation;
+    use photowaraq_color::Color;
+    use photowaraq_doc::effects::GradientInterpolation;
     let mut src = GradientInterpolation::new(
         "perceptual",
         100.0,
@@ -115,14 +115,14 @@ fn imported_overlay_shows_photoshops_stops() {
     );
     src.midpoints = vec![0.3, 0.5];
     src.opacity_stops = vec![(0.0, 1.0), (1.0, 0.25)];
-    let gradient = photocraft_doc::Gradient {
-        stops: photocraft_io::gradient_bake::bake_interpolation(&src),
-        opacity_stops: photocraft_io::gradient_bake::bake_interpolation_opacity(&src).unwrap(),
+    let gradient = photowaraq_doc::Gradient {
+        stops: photowaraq_io::gradient_bake::bake_interpolation(&src),
+        opacity_stops: photowaraq_io::gradient_bake::bake_interpolation_opacity(&src).unwrap(),
         ..Default::default()
     };
     assert!(gradient.stops.len() > 90 && gradient.opacity_stops.len() > 2);
     let fx = Effect::GradientOverlay {
-        common: photocraft_doc::FxCommon::new(photocraft_color::BlendMode::Normal, 1.0),
+        common: photowaraq_doc::FxCommon::new(photowaraq_color::BlendMode::Normal, 1.0),
         gradient,
         dither: false,
         interpolation: Some(src),

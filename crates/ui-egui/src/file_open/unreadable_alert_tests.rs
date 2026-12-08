@@ -4,43 +4,43 @@
 use super::*;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::{Services, menus};
-use craft::host::{Picked, ScriptedFiles};
-use craft::ui::dialog::{DialogId, OpenDialog};
-use craft::ui::runtime::drag::OsFile;
+use waraq::host::{Picked, ScriptedFiles};
+use waraq::ui::dialog::{DialogId, OpenDialog};
+use waraq::ui::runtime::drag::OsFile;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 use std::sync::Arc;
 
-fn app_with(answer: Option<Picked>) -> Box<PhotocraftApp> {
+fn app_with(answer: Option<Picked>) -> Box<PhotowaraqApp> {
     let services = Services {
         files: Some(Arc::new(ScriptedFiles::answering(vec![answer.unwrap_or(Picked::Cancelled)]))),
         import: Some(Box::new(|name, bytes, opts| {
-            photocraft_io::import_with_options(name, bytes, opts).map(|r| (r.document, r.warnings)).map_err(|e| format!("{name}: {e}"))
+            photowaraq_io::import_with_options(name, bytes, opts).map(|r| (r.document, r.warnings)).map_err(|e| format!("{name}: {e}"))
         })),
         ..Default::default()
     };
-    PhotocraftApp::new(photocraft_engine::Session::new(), services)
+    PhotowaraqApp::new(photowaraq_engine::Session::new(), services)
 }
 
-fn pick(app: &mut PhotocraftApp) {
+fn pick(app: &mut PhotowaraqApp) {
     let ctx = app.ctx().clone();
     menus::invoke(app, &ctx, "file.open", json!({})).unwrap();
     app.poll_file_dialog();
 }
 
-fn error_dialogs(app: &PhotocraftApp) -> Vec<OpenDialog> {
+fn error_dialogs(app: &PhotowaraqApp) -> Vec<OpenDialog> {
     app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert")).collect()
 }
 
-fn messages(app: &PhotocraftApp) -> Vec<String> {
+fn messages(app: &PhotowaraqApp) -> Vec<String> {
     error_dialogs(app).into_iter().map(|d| d.fields.unwrap()["message"].as_str().unwrap().to_owned()).collect()
 }
 
-fn no_dialogs(app: &PhotocraftApp) -> bool {
+fn no_dialogs(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.open_dialogs().is_empty()
 }
 
-fn memory_id(app: &PhotocraftApp) -> DialogId {
+fn memory_id(app: &PhotowaraqApp) -> DialogId {
     crate::dialogs::alerts::prompt_tagged::<crate::open_prompt::MemoryTag>(app).unwrap()
 }
 
@@ -49,9 +49,9 @@ fn expected(name: &str) -> String {
 }
 
 fn png() -> Vec<u8> {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 2, "height": 2, "background": "white"})).unwrap();
-    photocraft_io::export(&s.active().unwrap().doc, "valid.png", &Default::default()).unwrap().bytes
+    photowaraq_io::export(&s.active().unwrap().doc, "valid.png", &Default::default()).unwrap().bytes
 }
 
 #[test]
@@ -140,7 +140,7 @@ fn several_failed_files_each_get_one_alert_and_valid_files_still_open() {
     pick(&mut app);
     assert_eq!(messages(&app), [expected("a.txt"), expected("c.png")]);
     assert_eq!(app.session.documents().iter().map(|d| d.doc.name.as_str()).collect::<Vec<_>>(), ["b.png", "d.png"]);
-    assert!(app.ui.notices.iter().all(|n| n.tone != craft::theme::variant::Tone::Bad));
+    assert!(app.ui.notices.iter().all(|n| n.tone != waraq::theme::variant::Tone::Bad));
     let app_ctx = app.ctx().clone();
     let first = error_dialogs(&app)[0].id;
     crate::dialogs::confirm(&mut app, &app_ctx, first).unwrap();
@@ -185,7 +185,7 @@ fn background_open_failures_are_reported_once_when_the_jobs_finish() {
     assert_eq!(app.session.documents().iter().map(|d| d.doc.name.as_str()).collect::<Vec<_>>(), ["valid.png"]);
     crate::jobs_ui::tick(&mut app, &ctx);
     assert_eq!(messages(&app).len(), 2, "a consumed failure event cannot show twice");
-    assert!(app.ui.notices.iter().all(|n| n.tone != craft::theme::variant::Tone::Bad));
+    assert!(app.ui.notices.iter().all(|n| n.tone != waraq::theme::variant::Tone::Bad));
 }
 
 #[test]
@@ -226,9 +226,9 @@ fn automation_and_control_open_still_return_the_original_error() {
 /// This path must remain absent: both the foreground and worker open really fail to read it.
 #[cfg(not(target_arch = "wasm32"))]
 fn missing_source(tag: &str, name: &str) -> (std::path::PathBuf, String, String) {
-    let path = std::env::temp_dir().join(format!("photocraft-unreadable-{tag}-{}", std::process::id())).join(name);
+    let path = std::env::temp_dir().join(format!("photowaraq-unreadable-{tag}-{}", std::process::id())).join(name);
     assert!(!path.exists());
-    let reason = photocraft_format::read_file(&path).unwrap_err().to_string();
+    let reason = photowaraq_format::read_file(&path).unwrap_err().to_string();
     let source = path.to_string_lossy().into_owned();
     (path, source, reason)
 }
@@ -246,11 +246,11 @@ fn unreadable_native_drop(path: std::path::PathBuf) -> OsFile {
 
 /// Apply actual worker events and check the unmodified error sent to a waiting control client.
 #[cfg(not(target_arch = "wasm32"))]
-fn finish_read_failure(app: &mut PhotocraftApp, source: &str, reason: &str, worker_error: &str) {
+fn finish_read_failure(app: &mut PhotowaraqApp, source: &str, reason: &str, worker_error: &str) {
     let job = app.jobs.opens.first().map(|tab| tab.job);
     let reply = job.map(|job| {
         let (request, reply) = ControlRequest::new("engine.execute", json!({}));
-        let channel = app.control.get_or_insert_with(|| craft::automation::ControlChannel::new(std::sync::mpsc::channel().1));
+        let channel = app.control.get_or_insert_with(|| waraq::automation::ControlChannel::new(std::sync::mpsc::channel().1));
         channel.settle(request, Reply::AfterJob(job.0), None, 0.0);
         reply
     });
@@ -316,10 +316,10 @@ fn recent_grid_and_list_read_failures_keep_the_reason_without_repeating_the_path
     for grid in [false, true] {
         let mut app = app_with(None);
         app.background_jobs = false;
-        app.ui.chrome.home_recent_view = if grid { craft::ui::shell::RecentView::Grid } else { craft::ui::shell::RecentView::List };
+        app.ui.chrome.home_recent_view = if grid { waraq::ui::shell::RecentView::Grid } else { waraq::ui::shell::RecentView::List };
         app.push_recent(&source);
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 760.0)).with_context(app.ctx().clone()).build_ui_state(
-            |ui, app: &mut Box<PhotocraftApp>| {
+            |ui, app: &mut Box<PhotowaraqApp>| {
                 egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| crate::canvas::document_area(app, ui));
             },
             app,
@@ -401,13 +401,13 @@ fn recognized_psd_header_failures_keep_their_diagnostic_and_raw_error() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn template_psd_for_memory_prompt() -> Vec<u8> {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 4, "height": 3, "background": "white"})).unwrap();
-    photocraft_io::export(&s.active().unwrap().doc, "small.psd", &Default::default()).unwrap().bytes
+    photowaraq_io::export(&s.active().unwrap().doc, "small.psd", &Default::default()).unwrap().bytes
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn memory_dialog_reply(app: &mut PhotocraftApp, dialog: DialogId, accept: bool) -> serde_json::Value {
+fn memory_dialog_reply(app: &mut PhotowaraqApp, dialog: DialogId, accept: bool) -> serde_json::Value {
     let method = if accept { "ui.dialog.confirm" } else { "ui.dialog.cancel" };
     let (request, _rx) = ControlRequest::new(method, json!({"dialog": dialog.value()}));
     let ctx = app.ctx().clone();
@@ -417,7 +417,7 @@ fn memory_dialog_reply(app: &mut PhotocraftApp, dialog: DialogId, accept: bool) 
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn finish_successful_template_jobs(app: &mut PhotocraftApp) {
+fn finish_successful_template_jobs(app: &mut PhotowaraqApp) {
     let jobs: Vec<_> = app.jobs.opens.iter().map(|tab| tab.job).collect();
     for job in jobs {
         app.session.wait_job(job).unwrap();
@@ -435,13 +435,13 @@ fn byte_template_memory_prompt_keeps_the_source_through_real_open_approve_and_ca
     }
     let gb = 1u64 << 30;
     let psd = template_psd_for_memory_prompt();
-    let memory = photocraft_io::memory::MemorySnapshot { available_ram: Some(5 * gb), swap_free: None, commit_headroom: None };
+    let memory = photowaraq_io::memory::MemorySnapshot { available_ram: Some(5 * gb), swap_free: None, commit_headroom: None };
     for background in [false, true] {
         for accept in [false, true] {
             let mut app = app_with(Some(Picked::Contents(vec![("card.psdt".into(), psd.clone())])));
             app.background_jobs = background;
-            photocraft_io::psd_budget::with_test_estimate_charge(3 * gb, || {
-                photocraft_io::memory::with_mock_memory(memory, || {
+            photowaraq_io::psd_budget::with_test_estimate_charge(3 * gb, || {
+                photowaraq_io::memory::with_mock_memory(memory, || {
                     pick(&mut app);
                     assert_eq!(app.jobs.opens.len(), usize::from(background));
                     if background {
@@ -506,11 +506,11 @@ fn byte_template_memory_approval_decode_failures_name_the_source_and_keep_raw_re
     {
         let mut direct = app_with(None);
         direct.background_jobs = false;
-        let source = photocraft_engine::jobs::OpenSource::Bytes(std::sync::Arc::new(header.clone()));
-        let fingerprint = photocraft_engine::jobs::SourceFingerprint::of(&source).unwrap();
+        let source = photowaraq_engine::jobs::OpenSource::Bytes(std::sync::Arc::new(header.clone()));
+        let fingerprint = photowaraq_engine::jobs::SourceFingerprint::of(&source).unwrap();
         let id = direct
             .session
-            .store_pending_preflight(photocraft_engine::jobs::PendingPsdPreflight {
+            .store_pending_preflight(photowaraq_engine::jobs::PendingPsdPreflight {
                 id: 0,
                 name: "Untitled-1".into(),
                 source,
@@ -529,11 +529,11 @@ fn byte_template_memory_approval_decode_failures_name_the_source_and_keep_raw_re
     for background in [false, true] {
         let mut app = app_with(None);
         app.background_jobs = background;
-        let source = photocraft_engine::jobs::OpenSource::Bytes(std::sync::Arc::new(header.clone()));
-        let fingerprint = photocraft_engine::jobs::SourceFingerprint::of(&source).unwrap();
+        let source = photowaraq_engine::jobs::OpenSource::Bytes(std::sync::Arc::new(header.clone()));
+        let fingerprint = photowaraq_engine::jobs::SourceFingerprint::of(&source).unwrap();
         let preflight = app
             .session
-            .store_pending_preflight(photocraft_engine::jobs::PendingPsdPreflight {
+            .store_pending_preflight(photowaraq_engine::jobs::PendingPsdPreflight {
                 id: 0,
                 name: "Untitled-1".into(),
                 source,

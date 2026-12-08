@@ -4,12 +4,12 @@ use super::{
     EngineError, LiveCommit, MixerSettings, Rect, Result, Session, Stroke, StrokePoint, Surface, Value, bad, check_coords, color, damage_json, doc_cmyk_space,
     flag, has_paintable, json, layer_id, num, parse_points, pct, resolve_brush,
 };
-use photocraft_color::{PixelFormat, SampleType};
-use photocraft_doc::{Document, LayerContent, LayerId};
-use photocraft_paint::dynamics::{DabGenerator, resolve_no_pen};
-use photocraft_paint::mixer::{MixerState, apply_mixer_dab_region};
-use photocraft_paint::retouch::{Region, mix_back};
-use photocraft_paint::{BrushContext, Dab};
+use photowaraq_color::{PixelFormat, SampleType};
+use photowaraq_doc::{Document, LayerContent, LayerId};
+use photowaraq_paint::dynamics::{DabGenerator, resolve_no_pen};
+use photowaraq_paint::mixer::{MixerState, apply_mixer_dab_region};
+use photowaraq_paint::retouch::{Region, mix_back};
+use photowaraq_paint::{BrushContext, Dab};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -97,11 +97,11 @@ impl Core {
             // Render the visible document including the active layer exactly once, before
             // deposition. Masks, transforms, blend modes and adjustments use the compositor.
             let sample = (self.settings.sample_all_layers && self.settings.samples_canvas(dab)).then(|| {
-                let buf = photocraft_compose::render(&self.doc, r);
+                let buf = photowaraq_compose::render(&self.doc, r);
                 let fmt = self.pre.format();
                 let mut sample = Region::new(r, fmt.channels());
                 for (src, dst) in buf.px.iter().zip(sample.data.chunks_exact_mut(sample.ch)) {
-                    photocraft_raster::from_rgba_into(&fmt, *src, dst);
+                    photowaraq_raster::from_rgba_into(&fmt, *src, dst);
                 }
                 sample
             });
@@ -129,7 +129,7 @@ pub struct LiveMixer {
     core: Core,
     state: MixerState,
     tail: Rect,
-    cmyk: Option<Arc<photocraft_color::convert::CmykSpace>>,
+    cmyk: Option<Arc<photowaraq_color::convert::CmykSpace>>,
     original: Arc<Document>,
     points: Vec<StrokePoint>,
     original_state: MixerState,
@@ -267,7 +267,7 @@ impl LiveMixer {
             return Err(bad(CMD, "stroke exceeds 65536 recorded input samples"));
         }
         let cmyk = self.cmyk.clone();
-        photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+        photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || {
             let old_tail = self.tail;
             let mut damage = Rect::EMPTY;
             for point in points {
@@ -361,8 +361,8 @@ pub const BITMAP_REFUSAL: &str = "Could not use the Mixer Brush tool because it 
 /// reference's alert text; other modes (Duotone and Multichannel were not measured) paint as before.
 fn mode_refusal(s: &Session) -> Result<()> {
     match s.active().map(|st| st.doc.mode) {
-        Some(photocraft_color::ColorMode::Indexed) => Err(EngineError::Other(INDEXED_REFUSAL.into())),
-        Some(photocraft_color::ColorMode::Bitmap) => Err(EngineError::Other(BITMAP_REFUSAL.into())),
+        Some(photowaraq_color::ColorMode::Indexed) => Err(EngineError::Other(INDEXED_REFUSAL.into())),
+        Some(photowaraq_color::ColorMode::Bitmap) => Err(EngineError::Other(BITMAP_REFUSAL.into())),
         _ => Ok(()),
     }
 }
@@ -414,7 +414,7 @@ pub(super) fn sample(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad("brush.mixer.sample", "sampling size is limited to 1024 pixels"));
     }
     brush.flow = 1.0;
-    let dabs = photocraft_paint::dabs(&Stroke { brush: brush.clone(), points });
+    let dabs = photowaraq_paint::dabs(&Stroke { brush: brush.clone(), points });
     let dab = dabs.first().ok_or_else(|| bad("brush.mixer.sample", "brush has no contact"))?;
     let ctx = BrushContext::new(&brush);
     let rect = ctx.dab_rect(dab, false);
@@ -426,9 +426,9 @@ pub(super) fn sample(s: &mut Session, p: &Value) -> Result<Value> {
     let mut doc = crate::float_cmds::displayed(st, (0, 0)).unwrap_or_else(|| (*st.doc).clone());
     let id = if crate::channel_cmds::is_channel_target(p) { None } else { Some(layer_id(s, p)?) };
     let cmyk = doc_cmyk_space(s);
-    let load = photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || -> Result<Vec<[f32; 4]>> {
+    let load = photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || -> Result<Vec<[f32; 4]>> {
         let surface = if flag(p, "sampleAllLayers", brush.mixer.sample_all_layers) && crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels {
-            let buf = photocraft_compose::render(&doc, rect);
+            let buf = photowaraq_compose::render(&doc, rect);
             let mut surface = Surface::new(PixelFormat::RGBA32F);
             surface.write_region(rect, &buf.px.iter().flatten().copied().collect::<Vec<_>>());
             surface

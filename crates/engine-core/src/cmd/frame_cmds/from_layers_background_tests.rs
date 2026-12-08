@@ -1,6 +1,6 @@
-use photocraft_color::BlendMode;
-use photocraft_doc::{LabelColor, Layer, LayerContent, LayerId, LayerMask, Locks, SmartSource};
-use photocraft_geom::Rect;
+use photowaraq_color::BlendMode;
+use photowaraq_doc::{LabelColor, Layer, LayerContent, LayerId, LayerMask, Locks, SmartSource};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session};

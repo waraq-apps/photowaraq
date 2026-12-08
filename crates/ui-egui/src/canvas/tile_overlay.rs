@@ -1,6 +1,6 @@
 //! The developer tile grid: the active layer's storage tiles over the canvas, turned on with the
 //! control channel's `ui.set {"tileGrid": true}` ([`crate::view_cmds::ViewOptions::tile_grid`]).
-//! It shows how sparse a layer is, which tiles copy-on-write shares, and which ones `.pcraft`
+//! It shows how sparse a layer is, which tiles copy-on-write shares, and which ones `.pwaraq`
 //! saves once.
 //!
 //! A layer's pixels live in a sparse [`Surface`] of [`TILE_SIZE`] tiles; cells with no stored
@@ -18,20 +18,20 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use craft::behavior::kurbo::{Point, Rect as Rect64};
-use craft::behavior::{CanvasView, Input, Metrics};
-use craft::ui::canvas::canvas_space;
-use craft::ui::contract::{Common, Component, Cx, MeasureCx, PaintUi, Props, Role, Show as _};
-use craft::ui::primitives::{HAlign, PaintShape, StrokeWidth, TextRun};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx, TypeRole};
+use waraq::behavior::kurbo::{Point, Rect as Rect64};
+use waraq::behavior::{CanvasView, Input, Metrics};
+use waraq::ui::canvas::canvas_space;
+use waraq::ui::contract::{Common, Component, Cx, MeasureCx, PaintUi, Props, Role, Show as _};
+use waraq::ui::primitives::{HAlign, PaintShape, StrokeWidth, TextRun};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx, TypeRole};
 use egui::{Color32, Rect, Response, Vec2};
-use photocraft_geom::{Rect as DRect, TILE_SIZE, TileCoord};
-use photocraft_raster::{Surface, Tile};
+use photowaraq_geom::{Rect as DRect, TILE_SIZE, TileCoord};
+use photowaraq_raster::{Surface, Tile};
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// Outline and fill of a tile whose pixels appear nowhere else in the layer.
 const UNIQUE: Color32 = Color32::from_rgb(0x2d, 0x8c, 0xeb);
@@ -266,7 +266,7 @@ impl Component for TileGrid<'_> {
 
 /// Shows the active layer's tiles of document `idx` over the canvas body `ui` fills; nothing when the document or
 /// its active layer has no pixels.
-pub(crate) fn show(ui: &mut egui::Ui, app: &PhotocraftApp, idx: usize) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &PhotowaraqApp, idx: usize) {
     let Some(st) = app.session.documents().get(idx) else { return };
     let Some(surface) = st.active_layer.and_then(|id| st.doc.layer(id)).and_then(|l| l.surface()) else { return };
     let revision = st.revision;
@@ -288,7 +288,7 @@ pub(crate) fn show(ui: &mut egui::Ui, app: &PhotocraftApp, idx: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::PixelFormat;
+    use photowaraq_color::PixelFormat;
 
     /// The document rect of tile cell (tx, ty).
     fn cell(tx: i32, ty: i32) -> DRect {
@@ -304,7 +304,7 @@ mod tests {
 
     fn identical_pixels_share_a_group_in(fmt: PixelFormat) {
         let mut s = Surface::new(fmt);
-        // Two separately allocated tiles with the same red pixels, as after loading a .pcraft.
+        // Two separately allocated tiles with the same red pixels, as after loading a .pwaraq.
         s.fill_rect(cell(0, 0), &[1.0, 0.0, 0.0, 1.0]);
         s.fill_rect(cell(2, 0), &[1.0, 0.0, 0.0, 1.0]);
         // One shared allocation in two cells (copy-on-write), and a lone green tile.

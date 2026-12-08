@@ -1,14 +1,14 @@
-use craft::behavior::PointerButton;
-use craft::keymap::Mods;
-use craft::ui::runtime::windows::{Released, WindowHost};
+use waraq::behavior::PointerButton;
+use waraq::keymap::Mods;
+use waraq::ui::runtime::windows::{Released, WindowHost};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-fn art_history_brush() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn art_history_brush() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.ui.tool = Tool::ArtHistoryBrush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -21,7 +21,7 @@ fn art_history_brush() -> Box<PhotocraftApp> {
     app
 }
 
-fn readout(app: &mut PhotocraftApp, host: &WindowHost) -> Vec<(String, String)> {
+fn readout(app: &mut PhotowaraqApp, host: &WindowHost) -> Vec<(String, String)> {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {

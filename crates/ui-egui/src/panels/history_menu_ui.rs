@@ -3,11 +3,11 @@
 //! Options…. Every item is an engine command; the dock adds its own rows (Close, Close Tab Group …)
 //! after them.
 
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::{CommandRef, CommandState};
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::{CommandRef, CommandState};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The menu's items: a command id, or `None` for a separator.
 pub const ITEMS: &[Option<&str>] = &[
@@ -34,7 +34,7 @@ fn resolve(cmd: &str, snapshot: Option<u64>) -> (&str, Value) {
     }
 }
 
-fn command_state(app: &PhotocraftApp, cmd: &str) -> bool {
+fn command_state(app: &PhotowaraqApp, cmd: &str) -> bool {
     // An open Free Transform owns the history (see `panels::history`), and a drawn crop frame
     // holds its jumps back (`crop_ui::holds_history`). A Pen path being drawn steps back anchor
     // by anchor (`vector_ui::pen_history_enabled`).
@@ -46,27 +46,27 @@ fn command_state(app: &PhotocraftApp, cmd: &str) -> bool {
 
 /// The History items of the panel menu, as command rows: their labels and chords come from the menu
 /// catalogue, their state from [`command_states`].
-pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(_app: &PhotowaraqApp) -> Vec<PanelRow> {
     ITEMS.iter().map(|item| item.map_or(PanelRow::Separator, |id| PanelRow::Command(CommandRef::new(id)))).collect()
 }
 
 /// Whether each item can run now.
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &PhotowaraqApp) -> Vec<(CommandRef, CommandState)> {
     let snapshot = crate::panels::selected_snapshot(app);
     ITEMS.iter().flatten().map(|&id| (CommandRef::new(id), CommandState::new().enabled(command_state(app, resolve(id, snapshot).0)))).collect()
 }
 
 /// What [`command_states`] reads: the rules (the Pen and Crop histories and an open Free Transform among them) and the
 /// snapshot selected in the panel.
-#[derive(craft::ui::contract::MemoProps)]
+#[derive(waraq::ui::contract::MemoProps)]
 struct StatesFacts<'a> {
     rules: crate::menus::facts::RuleFacts<'a>,
     #[memo_props(hash = "a plain model id, a snapshot id and the history spot: plain values")]
-    snapshot: &'a Option<(photocraft_doc::DocId, u64, crate::panels::history::HistorySpot)>,
+    snapshot: &'a Option<(photowaraq_doc::DocId, u64, crate::panels::history::HistorySpot)>,
 }
 
 /// [`command_states`], derived from [`StatesFacts`].
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &PhotowaraqApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let facts = StatesFacts { rules: crate::menus::facts::RuleFacts::of(app), snapshot: &app.ui.history_snapshot };
     crate::app::framework::derived_states(app, name, &facts, || command_states(app))
 }
@@ -76,7 +76,7 @@ pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::syn
 /// Undo/Redo do (`vector_ui::pen_history_step`).
 // PLAN: the sheet's `run_fired(app, cmd)` has no context, but the registry's `PanelEntry::run` and
 // `CommandSource::run` (pn.PC1, cx.P1) take one, so this follows pn.PC12 and ignores it.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut PhotowaraqApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
     if !ITEMS.iter().flatten().any(|&id| id == command.id) {
         return false;
     }
@@ -96,8 +96,8 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: 
 mod tests {
     use super::*;
 
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -105,18 +105,18 @@ mod tests {
         app
     }
 
-    fn on(app: &PhotocraftApp, id: &str) -> bool {
+    fn on(app: &PhotowaraqApp, id: &str) -> bool {
         let states = command_states(app);
         let (_, state) = states.iter().find(|(command, _)| command.id == id).unwrap_or_else(|| panic!("{id} has a state"));
         *state == CommandState::new().enabled(true)
     }
 
-    fn fire(app: &mut PhotocraftApp, id: &str) {
+    fn fire(app: &mut PhotowaraqApp, id: &str) {
         let app_ctx = app.ctx().clone();
         assert!(run_fired(app, &app_ctx, &CommandRef::new(id)), "{id} is an item of the menu");
     }
 
-    fn states(app: &PhotocraftApp) -> (usize, usize) {
+    fn states(app: &PhotowaraqApp) -> (usize, usize) {
         let st = app.session.active().unwrap();
         (st.history.entries().len(), st.history.redo_labels().count())
     }
@@ -146,7 +146,7 @@ mod tests {
             click(&mut app, at, egui::Modifiers::NONE);
         }
         assert!(app.ui.pen.is_none(), "the path is closed");
-        let work = |app: &crate::PhotocraftApp| {
+        let work = |app: &crate::PhotowaraqApp| {
             let sub = app.session.active().unwrap().doc.work_path.as_ref().unwrap().subpaths[0].clone();
             (sub.closed, sub.knots.len())
         };
@@ -168,7 +168,7 @@ mod tests {
         assert!(on(&app, "history.stepBackward"), "no frame is drawn");
         // A pass first: the tool makes its default frame for the document, then the frame is set.
         crate::canvas::testing::frame(&mut app);
-        let frame = craft::behavior::geometry::CropBox::new(craft::behavior::kurbo::Rect::new(4.0, 4.0, 40.0, 30.0), 0.0);
+        let frame = waraq::behavior::geometry::CropBox::new(waraq::behavior::kurbo::Rect::new(4.0, 4.0, 40.0, 30.0), 0.0);
         app.canvas_tools.crop.tool.crop_to(frame);
         assert!(crate::crop_ui::pending(&app), "the Crop tool holds a drawn frame");
         for id in ["history.stepBackward", "history.stepForward", "history.deleteState"] {
@@ -183,7 +183,7 @@ mod tests {
     fn delete_removes_the_selected_snapshot() {
         let mut app = app();
         app.run("history.newSnapshot", json!({})).unwrap();
-        let snaps = |app: &PhotocraftApp| app.session.active().unwrap().snapshots().len();
+        let snaps = |app: &PhotowaraqApp| app.session.active().unwrap().snapshots().len();
         let before = snaps(&app);
         let id = app.session.active().unwrap().snapshots().last().unwrap().id;
         crate::panels::select_snapshot(&mut app, id);
@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn without_a_document_only_history_options_are_enabled() {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         for id in ITEMS.iter().flatten() {
             // History Options are preferences, not part of a document.
             assert_eq!(on(&app, id), *id == "history.options", "{id}");

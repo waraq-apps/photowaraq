@@ -3,7 +3,7 @@
 //! edge shifts the document by that growth. Moving or resizing a board keeps the exact growth.
 
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// The issue's document: 800 x 600, white Background, and "Group 1" holding one layer with
 /// pixels at `r` (it may reach past the canvas).
@@ -14,7 +14,7 @@ fn session(r: Rect) -> (Session, LayerId) {
         .edit("group", |doc, active| {
             let fmt = doc.pixel_format();
             let mut l = Layer::raster("Layer 1", fmt);
-            l.surface_mut().unwrap().fill_rect(r, &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            l.surface_mut().unwrap().fill_rect(r, &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
             let id = doc.insert_above(None, Layer::group("Group 1", vec![l]));
             *active = Some(id);
             Ok(id)
@@ -57,7 +57,7 @@ fn a_board_past_the_bottom_edge_grows_the_canvas_by_its_height() {
 #[test]
 fn a_board_past_the_left_and_top_edges_shifts_everything_by_the_growth() {
     let (mut s, group) = session(Rect::new(-100, -50, 600, 450));
-    // Placed directly, since the Color Sampler commands live in photocraft-engine-paint.
+    // Placed directly, since the Color Sampler commands live in photowaraq-engine-paint.
     s.active_mut().unwrap().color_samplers.push([10.5, 20.5]);
     from_group(&mut s, group);
     assert_eq!(size(&s), (1600, 1200));

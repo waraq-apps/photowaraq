@@ -4,16 +4,16 @@
 //! its contents along and no layer it does not cover. The presses keep their "Nudge" state, and
 //! Undo restores place and parent.
 
-use photocraft_doc::{Layer, LayerId};
-use photocraft_geom::Rect;
+use photowaraq_doc::{Layer, LayerId};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use super::arrow_key;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 struct Doc {
-    app: Box<PhotocraftApp>,
+    app: Box<PhotowaraqApp>,
     b1: LayerId,
     a: LayerId,
     b: LayerId,
@@ -21,7 +21,7 @@ struct Doc {
     d: LayerId,
 }
 
-fn add_rect(app: &mut PhotocraftApp, r: Rect, name: &str) -> LayerId {
+fn add_rect(app: &mut PhotowaraqApp, r: Rect, name: &str) -> LayerId {
     app.session
         .edit("rect", |doc, active| {
             let mut l = Layer::raster(name.to_string(), doc.pixel_format());
@@ -33,15 +33,15 @@ fn add_rect(app: &mut PhotocraftApp, r: Rect, name: &str) -> LayerId {
         .unwrap()
 }
 
-fn board(app: &mut PhotocraftApp, rect: [i32; 4], name: &str) -> LayerId {
+fn board(app: &mut PhotowaraqApp, rect: [i32; 4], name: &str) -> LayerId {
     LayerId(app.session.execute("layer.new.artboard", json!({"rect": rect, "name": name})).unwrap()["layer"].as_u64().unwrap())
 }
 
-fn into(app: &mut PhotocraftApp, id: LayerId, parent: LayerId) {
+fn into(app: &mut PhotowaraqApp, id: LayerId, parent: LayerId) {
     app.session.execute("layer.moveTo", json!({"layer": id.0, "target": parent.0, "position": "into"})).unwrap();
 }
 
-fn select(app: &mut PhotocraftApp, id: LayerId) {
+fn select(app: &mut PhotowaraqApp, id: LayerId) {
     app.session.execute("layer.select", json!({"layer": id.0, "mode": "replace"})).unwrap();
 }
 
@@ -49,7 +49,7 @@ fn select(app: &mut PhotocraftApp, id: LayerId) {
 /// group G with G1; Board2 (550,50-950,450) holds C; D (100,550-200,630) is a loose top-level
 /// layer. The Move tool, auto-select off.
 fn setup() -> Doc {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 1000, "height": 700})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -77,8 +77,8 @@ fn setup() -> Doc {
 }
 
 /// Presses the arrow `(x, y)` `n` times, 0.1 s apart from `*t` on (one run of nudges), ⇧ with `shift`.
-fn press(app: &mut PhotocraftApp, t: &mut f64, (x, y): (f32, f32), shift: bool, n: usize) {
-    let mods = craft::keymap::Mods { shift, ..Default::default() };
+fn press(app: &mut PhotowaraqApp, t: &mut f64, (x, y): (f32, f32), shift: bool, n: usize) {
+    let mods = waraq::keymap::Mods { shift, ..Default::default() };
     for _ in 0..n {
         *t += 0.1;
         assert!(arrow_key(app, egui::vec2(x, y), mods, *t, false));
@@ -90,23 +90,23 @@ const LEFT: (f32, f32) = (-1.0, 0.0);
 const UP: (f32, f32) = (0.0, -1.0);
 const DOWN: (f32, f32) = (0.0, 1.0);
 
-fn left(app: &PhotocraftApp, id: LayerId) -> i32 {
+fn left(app: &PhotowaraqApp, id: LayerId) -> i32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds().x0
 }
 
-fn top(app: &PhotocraftApp, id: LayerId) -> i32 {
+fn top(app: &PhotowaraqApp, id: LayerId) -> i32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds().y0
 }
 
-fn board_of(app: &PhotocraftApp, id: LayerId) -> Option<LayerId> {
+fn board_of(app: &PhotowaraqApp, id: LayerId) -> Option<LayerId> {
     app.session.active().unwrap().doc.artboard_of(id)
 }
 
-fn board_rect(app: &PhotocraftApp, id: LayerId) -> Rect {
+fn board_rect(app: &PhotowaraqApp, id: LayerId) -> Rect {
     app.session.active().unwrap().doc.layer(id).unwrap().artboard().unwrap().rect
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -187,7 +187,7 @@ fn an_alt_nudged_copy_off_the_board_leaves_it() {
     press(&mut app, &mut t, RIGHT, true, 34);
     press(&mut app, &mut t, RIGHT, false, 9);
     assert_eq!((left(&app, a), board_of(&app, a)), (449, Some(b1)));
-    let alt = craft::keymap::Mods { alt: true, ..Default::default() };
+    let alt = waraq::keymap::Mods { alt: true, ..Default::default() };
     assert!(arrow_key(&mut app, egui::vec2(1.0, 0.0), alt, t + 0.1, false));
     let copy = app.session.active().unwrap().active_layer.unwrap();
     assert_ne!(copy, a);

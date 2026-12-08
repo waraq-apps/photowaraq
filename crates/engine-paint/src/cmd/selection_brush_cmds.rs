@@ -5,10 +5,10 @@
 //! `old · (1 − o·c)`). In Add mode a stroke that ends near its start also selects what it encloses.
 //! The result never depends on the image, as measured in the reference application.
 
-use photocraft_color::{ColorMode, PixelFormat};
-use photocraft_geom::Rect;
-use photocraft_paint::{BrushSettings, StrokePoint, StrokeRenderer};
-use photocraft_raster::Surface;
+use photowaraq_color::{ColorMode, PixelFormat};
+use photowaraq_geom::Rect;
+use photowaraq_paint::{BrushSettings, StrokePoint, StrokeRenderer};
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -128,7 +128,7 @@ impl StrokeCoverage {
             && poly_bounds(poly).intersect(&r).width() > 0
         {
             // `r` lies inside the canvas (callers read within `bounds`), so both cover the same pixels.
-            let inside = photocraft_algo::selection::polygon_window(poly, self.canvas, r, true);
+            let inside = photowaraq_algo::selection::polygon_window(poly, self.canvas, r, true);
             if inside.len() == v.len() {
                 for (c, f) in v.iter_mut().zip(inside) {
                     *c = c.max(f);
@@ -149,7 +149,7 @@ fn tip(size: f32, hardness: f32, canvas: Rect) -> StrokeRenderer {
         spacing_enabled: true,
         opacity: 1.0,
         flow: 1.0,
-        smoothing: photocraft_paint::Smoothing { enabled: false, amount: 0.0, ..Default::default() },
+        smoothing: photowaraq_paint::Smoothing { enabled: false, amount: 0.0, ..Default::default() },
         ..BrushSettings::default()
     };
     StrokeRenderer::new(&brush, None, 1.0).with_clip(canvas)

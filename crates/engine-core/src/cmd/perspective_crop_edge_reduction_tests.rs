@@ -10,10 +10,10 @@
 //! inside the canvas, the same quad at its own size or enlarged, a quad that genuinely lies past
 //! the canvas (backdrop colour on the Background, transparent on a layer), and the interior pixels.
 
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{Color, Document, Layer, LayerContent, Size};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::{Color, Document, Layer, LayerContent, Size};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use serde_json::json;
 
 use crate::Session;
@@ -193,7 +193,7 @@ fn grey_layer_with_full_mask(mut s: Session) -> Session {
     let fmt = doc.pixel_format();
     let mut paint = Layer::new("Paint", LayerContent::Raster(Surface::new(fmt)));
     paint.surface_mut().unwrap().fill_rect(Rect::from_xywh(0, 0, SIDE, SIDE), &[GREY, GREY, GREY, 1.0]);
-    let mut mask = photocraft_doc::LayerMask::reveal_all();
+    let mut mask = photowaraq_doc::LayerMask::reveal_all();
     mask.surface.fill_rect(Rect::from_xywh(0, 0, SIDE, SIDE), &[1.0]);
     paint.mask = Some(mask);
     doc.layers.push(paint);

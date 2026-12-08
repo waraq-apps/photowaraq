@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::{BrushSettings, StrokePoint};
-use photocraft_color::PixelFormat;
+use photowaraq_color::PixelFormat;
 
 /// Stripes, 5 px tall, stripe i = (128, 5 i, 128): each 5 green levels further from stripe 0.
 const STRIPES: i32 = 35;
@@ -21,7 +21,7 @@ fn ladder(width: i32, size: f32, pressure_size: bool, tolerance: f32, control: T
     let fmt = PixelFormat::RGBA8;
     let mut s = Surface::new(fmt);
     for i in 0..STRIPES {
-        s.fill_rect(Rect::new(0, i * STRIPE_H, width, (i + 1) * STRIPE_H), &photocraft_raster::from_rgba(&fmt, stripe(i)));
+        s.fill_rect(Rect::new(0, i * STRIPE_H, width, (i + 1) * STRIPE_H), &photowaraq_raster::from_rgba(&fmt, stripe(i)));
     }
     let stroke = Stroke { brush: BrushSettings { size, hardness: 1.0, spacing: 0.25, pressure_size, ..Default::default() }, points };
     let rs = ReplaceSettings {

@@ -2,20 +2,20 @@
 //! that runs to a canvas edge ends there in an open arrowhead in the Smart Guides colour, its tip on the edge, the
 //! same size on screen at every zoom. Distances to another layer and an ⌥-drag's distance keep their end caps.
 
-use craft::behavior::kurbo::Point;
+use waraq::behavior::kurbo::Point;
 use egui::{Color32, Modifiers, PointerButton, Pos2, Shape, Vec2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use super::{PhotocraftApp, Tool};
+use super::{PhotowaraqApp, Tool};
 use crate::app::framework::BuildApp as _;
 
 const COLOR: Color32 = Color32::from_rgb(0x0b, 0xd4, 0x31);
 
 /// The issue's test document: A, C and B (selected, top) on a white 1000 × 800 Background, the Move tool, Smart Guides
 /// on in the colour `COLOR`, shown at `zoom` around the canvas's centre.
-fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(zoom: f32) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800, "background": "white"})).unwrap();
     for (name, x, y, width, height) in [("A", 100, 50, 200, 100), ("C", 120, 250, 100, 60), ("B", 600, 400, 150, 120)] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
@@ -28,7 +28,7 @@ fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
     app.ui.view.extras = true;
     app.ui.view.show.smart_guides = true;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(900.0, 700.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut PhotowaraqApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -44,7 +44,7 @@ fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The screen point of document point (x, y), which the canvas shows.
-fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Pos2 {
+fn screen(h: &Harness<'static, Box<PhotowaraqApp>>, x: f64, y: f64) -> Pos2 {
     let view = crate::canvas::testing::view(h.state()).unwrap();
     let at = view.to_screen(Point::new(x, y));
     assert!(view.rect.expand(1.0).contains(at), "({x}, {y}) shows: {view:?}");
@@ -61,7 +61,7 @@ fn collect(shape: &Shape, legs: &mut Vec<[Pos2; 2]>) {
     }
 }
 
-fn legs(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<[Pos2; 2]> {
+fn legs(h: &Harness<'static, Box<PhotowaraqApp>>) -> Vec<[Pos2; 2]> {
     let mut legs = Vec::new();
     for shape in &h.output().shapes {
         collect(&shape.shape, &mut legs);
@@ -70,7 +70,7 @@ fn legs(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<[Pos2; 2]> {
 }
 
 /// Rests the pointer on document point (x, y) with ⌘ held and no button down; the arrowhead legs painted then.
-fn command_hover(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Vec<[Pos2; 2]> {
+fn command_hover(h: &mut Harness<'static, Box<PhotowaraqApp>>, x: f64, y: f64) -> Vec<[Pos2; 2]> {
     let at = screen(h, x, y);
     h.event(egui::Event::ModifiersChanged(Modifiers::COMMAND));
     h.event(egui::Event::PointerMoved(at));

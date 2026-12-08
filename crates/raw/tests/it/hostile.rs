@@ -1,10 +1,10 @@
 //! Truncated and corrupted raw files must fail cleanly, never panic, and
 //! never allocate beyond the limits.
 
-use photocraft_raw::testgen::{
+use photowaraq_raw::testgen::{
     Cr2Spec, DngSpec, DngStorage, RafPacking, RafSpec, Val, XTRANS, mosaic, mosaic_cfa, nef_compressed, orf, rw2, scene, sony_craw, tiff_ep,
 };
-use photocraft_raw::*;
+use photowaraq_raw::*;
 
 /// 12-bit samples packed little-endian, `w` per row, rows byte-aligned (Nikon's packed NEF layout).
 fn pack12(values: &[u16], w: usize) -> Vec<u8> {
@@ -157,10 +157,10 @@ fn a_seed_states_a_maker_note_colour_space() {
     assert!(samples().iter().any(|b| embedded_preview_color_space(b) == Some(PreviewColorSpace::AdobeRgb)));
 }
 
-/// Whether the fuzz tests below run every case instead of their fixed sample: `PHOTOCRAFT_FULL_SWEEP=1`,
-/// the switch `photocraft_testkit::Sweep` reads (this standalone crate cannot depend on the testkit).
+/// Whether the fuzz tests below run every case instead of their fixed sample: `PHOTOWARAQ_FULL_SWEEP=1`,
+/// the switch `photowaraq_testkit::Sweep` reads (this standalone crate cannot depend on the testkit).
 fn full_sweep() -> bool {
-    std::env::var_os("PHOTOCRAFT_FULL_SWEEP").is_some_and(|v| v == "1")
+    std::env::var_os("PHOTOWARAQ_FULL_SWEEP").is_some_and(|v| v == "1")
 }
 
 #[test]

@@ -29,7 +29,7 @@ fn setup() -> Doc {
         .edit("group", |doc, _| {
             let fmt = doc.pixel_format();
             let mut g1 = Layer::raster("G1".to_string(), fmt);
-            g1.surface_mut().unwrap().fill_rect(Rect::new(300, 100, 400, 150), &photocraft_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
+            g1.surface_mut().unwrap().fill_rect(Rect::new(300, 100, 400, 150), &photowaraq_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
             Ok(doc.insert_above(None, Layer::group("G", vec![g1])))
         })
         .unwrap();

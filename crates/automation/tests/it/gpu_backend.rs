@@ -4,16 +4,16 @@
 mod gpu_tests {
     use std::fs;
 
-    use photocraft_codecs::decode;
-    use photocraft_color::{BlendMode, Color, ColorMode, SampleType};
-    use photocraft_doc::{Document, Layer, LayerContent};
-    use photocraft_geom::{Rect, Size};
-    use photocraft_io::BandRenderer;
-    use photocraft_raster::Surface;
+    use photowaraq_codecs::decode;
+    use photowaraq_color::{BlendMode, Color, ColorMode, SampleType};
+    use photowaraq_doc::{Document, Layer, LayerContent};
+    use photowaraq_geom::{Rect, Size};
+    use photowaraq_io::BandRenderer;
+    use photowaraq_raster::Surface;
 
-    use photocraft_automation::workspace::AuthorizedWorkspace;
-    use photocraft_automation::{GpuRenderer, Headless};
-    use photocraft_engine::color_cmds::ColorExt;
+    use photowaraq_automation::workspace::AuthorizedWorkspace;
+    use photowaraq_automation::{GpuRenderer, Headless};
+    use photowaraq_engine::color_cmds::ColorExt;
 
     fn make_test_doc(w: u32, h: u32, depth: SampleType) -> Document {
         let mut doc = Document::with_background("test_doc", Size::new(w, h), ColorMode::Rgb, depth, Color::WHITE);
@@ -54,7 +54,7 @@ mod gpu_tests {
 
     #[test]
     fn capability_scoped_writes_preserved_with_gpu() {
-        let dir = std::env::temp_dir().join(format!("photocraft-cap-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("photowaraq-cap-test-{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
         let workspace = AuthorizedWorkspace::new(Some(&dir), Some(&dir)).expect("authorized workspace");
 
@@ -150,7 +150,7 @@ mod gpu_tests {
 
             // Independent reference CPU compositor oracle
             let mut cpu_pixels = Vec::new();
-            photocraft_compose::render_bands(&doc, doc.bounds(), 16, |buf| {
+            photowaraq_compose::render_bands(&doc, doc.bounds(), 16, |buf| {
                 cpu_pixels.extend_from_slice(&buf.px);
                 Ok::<(), std::convert::Infallible>(())
             })
@@ -159,9 +159,9 @@ mod gpu_tests {
             // Direct GPU renderer invocation (MUST NOT fall back to CPU)
             let mut gpu_pixels = Vec::new();
             gpu_renderer
-                .render_bands(&doc, doc.bounds(), 16, &photocraft_raster::Interrupt::NONE, &mut |band| {
+                .render_bands(&doc, doc.bounds(), 16, &photowaraq_raster::Interrupt::NONE, &mut |band| {
                     gpu_pixels.extend_from_slice(&band.pixels);
-                    Ok::<(), photocraft_io::IoError>(())
+                    Ok::<(), photowaraq_io::IoError>(())
                 })
                 .expect("direct GPU render_bands failed");
 
@@ -177,9 +177,9 @@ mod gpu_tests {
         // U16 and F32 need the CPU compositor: band readback would quantise them to half.
         for depth in [SampleType::U16, SampleType::F32] {
             let doc = make_test_doc(64, 64, depth);
-            let res = gpu_renderer.render_bands(&doc, doc.bounds(), 16, &photocraft_raster::Interrupt::NONE, &mut |_| Ok::<(), photocraft_io::IoError>(()));
+            let res = gpu_renderer.render_bands(&doc, doc.bounds(), 16, &photowaraq_raster::Interrupt::NONE, &mut |_| Ok::<(), photowaraq_io::IoError>(()));
             assert!(
-                matches!(res, Err(photocraft_io::RenderError::Unsupported(_))),
+                matches!(res, Err(photowaraq_io::RenderError::Unsupported(_))),
                 "{depth:?} documents must be rejected so the export falls back to CPU: {res:?}"
             );
         }
@@ -195,15 +195,15 @@ mod gpu_tests {
             }
         };
 
-        let opts = photocraft_io::ExportOptions::default();
+        let opts = photowaraq_io::ExportOptions::default();
         for depth in [SampleType::U16, SampleType::F32] {
             let doc = make_test_doc(64, 64, depth);
-            let expected = photocraft_io::export_flat(&doc, photocraft_codecs::Format::Png, &opts).expect("CPU export");
-            let res = photocraft_io::export_flat_with_renderer(
+            let expected = photowaraq_io::export_flat(&doc, photowaraq_codecs::Format::Png, &opts).expect("CPU export");
+            let res = photowaraq_io::export_flat_with_renderer(
                 &doc,
-                photocraft_codecs::Format::Png,
+                photowaraq_codecs::Format::Png,
                 &opts,
-                &photocraft_raster::Interrupt::NONE,
+                &photowaraq_raster::Interrupt::NONE,
                 Some(&mut gpu_renderer),
             )
             .expect("the export must retry on the CPU");
@@ -251,14 +251,14 @@ mod gpu_tests {
 
         // 1. Cancellation preservation
         let cancel_res =
-            gpu_renderer.render_bands(&doc, doc.bounds(), 16, &photocraft_raster::Interrupt::NONE, &mut |_| Err(photocraft_io::IoError::Cancelled));
-        assert!(matches!(cancel_res, Err(photocraft_io::RenderError::Cancelled)), "cancellation must be preserved: {cancel_res:?}");
+            gpu_renderer.render_bands(&doc, doc.bounds(), 16, &photowaraq_raster::Interrupt::NONE, &mut |_| Err(photowaraq_io::IoError::Cancelled));
+        assert!(matches!(cancel_res, Err(photowaraq_io::RenderError::Cancelled)), "cancellation must be preserved: {cancel_res:?}");
 
         // 2. Sink I/O error preservation
-        let sink_res = gpu_renderer.render_bands(&doc, doc.bounds(), 16, &photocraft_raster::Interrupt::NONE, &mut |_| {
-            Err(photocraft_io::IoError::Read("simulated sink error".into()))
+        let sink_res = gpu_renderer.render_bands(&doc, doc.bounds(), 16, &photowaraq_raster::Interrupt::NONE, &mut |_| {
+            Err(photowaraq_io::IoError::Read("simulated sink error".into()))
         });
-        assert!(matches!(sink_res, Err(photocraft_io::RenderError::Sink(_))), "sink error must be preserved as RenderError::Sink: {sink_res:?}");
+        assert!(matches!(sink_res, Err(photowaraq_io::RenderError::Sink(_))), "sink error must be preserved as RenderError::Sink: {sink_res:?}");
     }
 
     #[test]
@@ -275,7 +275,7 @@ mod gpu_tests {
         gpu_renderer.set_max_staging_bytes(32 * 1024);
 
         let mut received_rows = 0;
-        let res = gpu_renderer.render_bands(&doc, doc.bounds(), 0, &photocraft_raster::Interrupt::NONE, &mut |band| {
+        let res = gpu_renderer.render_bands(&doc, doc.bounds(), 0, &photowaraq_raster::Interrupt::NONE, &mut |band| {
             received_rows += band.rect.height();
             Ok(())
         });

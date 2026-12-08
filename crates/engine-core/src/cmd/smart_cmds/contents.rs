@@ -96,7 +96,7 @@ pub(super) fn convert_to_embedded(s: &mut Session, p: &Value) -> Result<Value> {
 
 pub(super) fn replace_contents(s: &mut Session, p: &Value) -> Result<Value> {
     let path = path_param("layer.smartObjects.replaceContents", p)?.to_string();
-    let bytes = photocraft_format::read_file(std::path::Path::new(&path)).map_err(|e| other(format!("can't read {path}: {e}")))?;
+    let bytes = photowaraq_format::read_file(std::path::Path::new(&path)).map_err(|e| other(format!("can't read {path}: {e}")))?;
     let id = layer_param(s, p)?;
     replace_contents_bytes(s, id, &base_name(&path), bytes)
 }
@@ -120,7 +120,7 @@ pub fn contents_of(doc: &Document, id: LayerId) -> Result<(String, Arc<Vec<u8>>)
 }
 
 /// Writes the smart object's file as it is. To a path with another extension (a `.png` for
-/// `.psb` or `.pcraft` contents) the contents are opened and exported in that format instead.
+/// `.psb` or `.pwaraq` contents) the contents are opened and exported in that format instead.
 pub(super) fn export_contents(s: &mut Session, p: &Value) -> Result<Value> {
     let path = path_param("layer.smartObjects.exportContents", p)?;
     let id = layer_param(s, p)?;
@@ -138,14 +138,14 @@ pub(super) fn export_contents(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(json!({"path": path, "fileName": name, "bytes": bytes.len(), "converted": false}));
     }
     let contents = decode_source(&name, &bytes)?;
-    let r = photocraft_io::export(&contents, path, &photocraft_io::ExportOptions { read_linked_files: s.authorize.is_none(), ..Default::default() })
+    let r = photowaraq_io::export(&contents, path, &photowaraq_io::ExportOptions { read_linked_files: s.authorize.is_none(), ..Default::default() })
         .map_err(|e| other(format!("can't export the contents as {}: {e}", base_name(path))))?;
     crate::file_cmds::write_file(path, &r.bytes)?;
     Ok(json!({"path": path, "fileName": name, "bytes": r.bytes.len(), "converted": true, "warnings": r.warnings}))
 }
 
 pub(super) fn edit_contents(s: &mut Session, p: &Value) -> Result<Value> {
-    fn holds_smart(l: &photocraft_doc::Layer) -> bool {
+    fn holds_smart(l: &photowaraq_doc::Layer) -> bool {
         l.children().is_some_and(|c| c.iter().any(|l| matches!(l.content, LayerContent::Smart(_)) || holds_smart(l)))
     }
     // Without `layer`, the top-most selected smart object is the one opened, whichever layer is active (#18464). A
@@ -210,7 +210,7 @@ pub fn commit_child(s: &mut Session, index: usize) -> Result<bool> {
                 SmartSource::Linked { .. } => child.name.as_str(),
             };
             let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
-            sm.source = SmartSource::Embedded { file_name: format!("{stem}.pcraft"), bytes: bytes.clone() };
+            sm.source = SmartSource::Embedded { file_name: format!("{stem}.pwaraq"), bytes: bytes.clone() };
             detach_psd(doc.layer_mut(id).ok_or(EngineError::NoLayer(id))?);
             refresh_or_fail(doc, id)?;
         }

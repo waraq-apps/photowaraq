@@ -5,25 +5,25 @@
 //! Interpolation or Registration rows, Alt keeps Cancel a Cancel, and the last run's projection (also a scripted
 //! one) is what the dialog reopens with.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui::accesskit::{Role, Toggled};
 use egui::{Event, Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "edit.autoAlignLayers";
 /// The radios in reading order: the first row, then the second.
 const RADIOS: [&str; 6] = ["Auto", "Perspective", "Collage", "Cylindrical", "Spherical", "Reposition"];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The deterministic texture of the engine's Auto-Align tests, written into layer `id` at offset (dx, dy).
-fn paint_texture(app: &mut PhotocraftApp, id: LayerId, dx: i32, dy: i32) {
+fn paint_texture(app: &mut PhotowaraqApp, id: LayerId, dx: i32, dy: i32) {
     app.session
         .edit("tex", |doc, _| {
             let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
@@ -32,12 +32,12 @@ fn paint_texture(app: &mut PhotocraftApp, id: LayerId, dx: i32, dy: i32) {
                 seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
                 (seed >> 33) as f64 / (1u64 << 31) as f64
             };
-            surf.fill_rect(photocraft_geom::Rect::new(dx, dy, dx + 240, dy + 180), &[0.4, 0.4, 0.4, 1.0]);
+            surf.fill_rect(photowaraq_geom::Rect::new(dx, dy, dx + 240, dy + 180), &[0.4, 0.4, 0.4, 1.0]);
             for _ in 0..120 {
                 let (x, y) = ((rnd() * 220.0) as i32, (rnd() * 160.0) as i32);
                 let (sw, sh) = (4 + (rnd() * 14.0) as i32, 4 + (rnd() * 10.0) as i32);
                 let v = rnd() as f32;
-                surf.fill_rect(photocraft_geom::Rect::new(dx + x, dy + y, dx + x + sw, dy + y + sh), &[v, 1.0 - v, v * 0.5, 1.0]);
+                surf.fill_rect(photowaraq_geom::Rect::new(dx + x, dy + y, dx + x + sw, dy + y + sh), &[v, 1.0 - v, v * 0.5, 1.0]);
             }
             Ok(())
         })
@@ -45,7 +45,7 @@ fn paint_texture(app: &mut PhotocraftApp, id: LayerId, dx: i32, dy: i32) {
 }
 
 /// A 300x240 document with two textured layers, the second offset, both selected: Auto-Align can run on it.
-fn two_layers(app: &mut PhotocraftApp) {
+fn two_layers(app: &mut PhotowaraqApp) {
     app.run("file.new", json!({"width": 300, "height": 240, "background": "transparent"})).unwrap();
     let mut ids = Vec::new();
     for (name, dx, dy) in [("A", 20, 20), ("B", 31, 13)] {
@@ -61,8 +61,8 @@ fn two_layers(app: &mut PhotocraftApp) {
 /// The whole app with the two-layer document, before the dialog opens.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1600.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         two_layers(&mut app);
         app
@@ -176,8 +176,8 @@ fn no_interpolation_or_registration_rows_and_the_command_keeps_them() {
     assert!(h.query_by_label("Registration").is_none(), "no Registration row");
     let params = sent(&h, id);
     assert!(params.get("interpolation").is_none() && params.get("registration").is_none(), "the command's defaults apply: {params}");
-    let spec = photocraft_engine::commands::find(COMMAND).unwrap();
-    let keys: Vec<String> = craft::ui::patterns::form_dialogs::Param::parse_list(spec.params).into_iter().map(|p| p.key).collect();
+    let spec = photowaraq_engine::commands::find(COMMAND).unwrap();
+    let keys: Vec<String> = waraq::ui::patterns::form_dialogs::Param::parse_list(spec.params).into_iter().map(|p| p.key).collect();
     assert!(keys.iter().any(|k| k == "interpolation") && keys.iter().any(|k| k == "registration"), "{keys:?}");
 }
 

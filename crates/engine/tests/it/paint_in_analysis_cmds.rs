@@ -1,7 +1,7 @@
 //! Tests that run paint commands, moved from the engine-core `analysis_cmds` tests: 1 test(s).
 
-use photocraft_doc::Document;
-use photocraft_engine::Session;
+use photowaraq_doc::Document;
+use photowaraq_engine::Session;
 use serde_json::json;
 use std::sync::Arc;
 

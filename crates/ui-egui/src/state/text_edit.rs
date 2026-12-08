@@ -16,7 +16,7 @@ pub struct TypeInsertionStyle {
     /// The caret the choice holds at, in characters.
     pub caret: usize,
     /// The style at the caret with pending choices applied.
-    pub style: photocraft_doc::text::CharStyle,
+    pub style: photowaraq_doc::text::CharStyle,
     /// Whether typing should set the size instead of inheriting it from the text.
     #[serde(default)]
     pub size_explicit: bool,
@@ -26,11 +26,11 @@ pub struct TypeInsertionStyle {
 }
 
 /// In-progress inline type editing (Type tool). Offsets are character indices.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft::ui::contract::MemoProps)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq::ui::contract::MemoProps)]
 pub struct TextEdit {
     /// The edited layer.
     pub layer: u64,
-    /// Id of the document being edited (layer ids can repeat across documents, e.g. one .pcraft
+    /// Id of the document being edited (layer ids can repeat across documents, e.g. one .pwaraq
     /// opened twice). `None`: the active document.
     #[serde(default)]
     pub document: Option<u64>,
@@ -55,9 +55,9 @@ pub struct TypeTransform {
     /// The document revision it was started at.
     pub revision: u64,
     /// The layer's transform when the session began.
-    pub original: photocraft_geom::Affine,
+    pub original: photowaraq_geom::Affine,
     /// The framework's transform session over the layer's text frame.
-    pub session: craft::draw::ui::transform::TransformSession<()>,
+    pub session: waraq::draw::ui::transform::TransformSession<()>,
     /// The capture began on the move reach of the hidden box, which keeps it to the release.
     pub from_reach: bool,
 }

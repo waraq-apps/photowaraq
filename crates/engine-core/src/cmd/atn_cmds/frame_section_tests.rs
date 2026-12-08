@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::actions_cmds::ActionsExt;
-use photocraft_doc::{Layer, LayerId};
-use photocraft_geom::Rect;
+use photowaraq_doc::{Layer, LayerId};
+use photowaraq_geom::Rect;
 
 const FRAME: &str = "layer.new.frameFromLayers";
 const SOURCE: &str = "_atnFrameSectionDescriptor";
@@ -50,7 +50,7 @@ fn load(ds: Vec<Descriptor>) -> (Session, Value) {
         ..Default::default()
     };
     let mut s = crate::session();
-    let r = s.execute("actions.load", json!({"data": photocraft_paint::tile::b64_encode(&atn::write(&file).unwrap())})).unwrap();
+    let r = s.execute("actions.load", json!({"data": photowaraq_paint::tile::b64_encode(&atn::write(&file).unwrap())})).unwrap();
     (s, r)
 }
 
@@ -58,7 +58,7 @@ fn load(ds: Vec<Descriptor>) -> (Session, Value) {
 fn saved(s: &mut Session) -> Option<Vec<u8>> {
     let r = s.execute("actions.save", json!({"action": "A"})).unwrap();
     assert_eq!(r["skipped"], json!([]), "{r}");
-    let mut items = atn::parse(&photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap().actions.remove(0).items;
+    let mut items = atn::parse(&photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap().actions.remove(0).items;
     assert_eq!(items[0].event, AtnEvent::Code(*b"Mk  "));
     items.remove(0).descriptor.as_ref().map(Descriptor::to_bytes)
 }
@@ -76,7 +76,7 @@ fn two_layers(s: &mut Session) -> (LayerId, LayerId) {
         s.edit(name, |doc, active| {
             let fmt = doc.pixel_format();
             let mut l = Layer::raster(name, fmt);
-            l.surface_mut().unwrap().fill_rect(r, &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            l.surface_mut().unwrap().fill_rect(r, &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
             let id = doc.insert_above(None, l);
             *active = Some(id);
             Ok(id)
@@ -186,7 +186,7 @@ fn native_steps_save_the_measured_keys() {
     ] {
         assert_eq!(exported(&p), Some(d.clone()), "{p}");
         let (s, _) = load(vec![d]);
-        assert_eq!(s.actions().list.actions()[0].steps[0], craft::automation::actions::ActionStep::new(FRAME, back), "{p}");
+        assert_eq!(s.actions().list.actions()[0].steps[0], waraq::automation::actions::ActionStep::new(FRAME, back), "{p}");
     }
 }
 

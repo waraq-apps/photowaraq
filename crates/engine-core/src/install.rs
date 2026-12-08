@@ -1,6 +1,6 @@
 //! This crate's command tables, slots and hooks, and the install that puts them in place for a
 //! process that uses core alone (core's own tests). Until the engine crates are all cut out of
-//! this one it holds the commands of the crates still inside it; `photocraft_engine::install()`
+//! this one it holds the commands of the crates still inside it; `photowaraq_engine::install()`
 //! installs these with every other engine crate's.
 
 use std::sync::OnceLock;
@@ -151,7 +151,7 @@ pub fn register(install: &mut Install) {
     install.slot::<Option<crate::print_cmds::Spooler>>();
     install.slot::<Option<crate::print_cmds::PrinterSource>>();
     // store
-    install.slot::<craft_tracked::Tracked<crate::presets::PresetState>>();
+    install.slot::<waraq_tracked::Tracked<crate::presets::PresetState>>();
     install.slot::<Option<crate::preset_store::PresetStore>>();
 
     let hooks = &mut install.hooks;

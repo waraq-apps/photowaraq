@@ -8,8 +8,8 @@
 
 use crate::presets::PresetsExt;
 use crate::presets::presets_changed;
-use photocraft_doc::vector::{Knot, Path, PathOp, Subpath};
-use photocraft_geom::{Affine, Point, Rect};
+use photowaraq_doc::vector::{Knot, Path, PathOp, Subpath};
+use photowaraq_geom::{Affine, Point, Rect};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -27,7 +27,7 @@ mod custom_shape_layer_name_tests;
 /// Group listing Edit › Define Custom Shape results (`EditState::custom_shapes`).
 pub const CUSTOM_GROUP: &str = "Custom Shapes";
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct ShapePreset {
     pub name: String,
     pub path: Path,
@@ -324,7 +324,7 @@ pub fn thumbnail(path: &Path, size: u32) -> Vec<f32> {
     let size = size.clamp(4, 512);
     let m = (size as f64 * 0.08).max(1.0);
     let fitted = fit(path, [m, m, size as f64 - 2.0 * m, size as f64 - 2.0 * m], true);
-    photocraft_vector::path_coverage(&fitted, Rect::new(0, 0, size as i32, size as i32))
+    photowaraq_vector::path_coverage(&fitted, Rect::new(0, 0, size as i32, size as i32))
 }
 
 /// Map `path` (its control bounds) onto `rect` = [x, y, w, h]; `keep` preserves the aspect ratio

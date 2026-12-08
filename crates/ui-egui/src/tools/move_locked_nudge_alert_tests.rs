@@ -2,36 +2,36 @@
 //! Background) opens one alert of its own that says the nudge could not be done, instead of only a status-bar line.
 //! Layers with only a pixel lock still nudge; several layers and a selection keep today's behaviour.
 
-use craft::ui::dialog::StackDialog;
+use waraq::ui::dialog::StackDialog;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::{LayerId, Locks};
+use photowaraq_doc::{LayerId, Locks};
 use serde_json::json;
 
 use super::{MESSAGE, NUDGE_MESSAGE};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A name and the locks it sets.
 type LockCase = (&'static str, fn(&mut Locks));
 
 /// A document of a Background and one red-filled layer, the Move tool picked with Auto-Select off and the layer
 /// selected.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = crate::nudge_bundle_tests::harness();
     h.state_mut().ui.tool_options.move_auto_select = false;
     h
 }
 
-fn layer(h: &Harness<'_, Box<PhotocraftApp>>) -> LayerId {
+fn layer(h: &Harness<'_, Box<PhotowaraqApp>>) -> LayerId {
     h.state().session.active().unwrap().active_layer.unwrap()
 }
 
-fn background(h: &Harness<'_, Box<PhotocraftApp>>) -> LayerId {
+fn background(h: &Harness<'_, Box<PhotowaraqApp>>) -> LayerId {
     h.state().session.active().unwrap().doc.background().unwrap().id
 }
 
-fn set_locks(h: &mut Harness<'_, Box<PhotocraftApp>>, id: LayerId, f: impl Fn(&mut Locks)) {
+fn set_locks(h: &mut Harness<'_, Box<PhotowaraqApp>>, id: LayerId, f: impl Fn(&mut Locks)) {
     h.state_mut()
         .session
         .edit("lock", |doc, _| {
@@ -41,29 +41,29 @@ fn set_locks(h: &mut Harness<'_, Box<PhotocraftApp>>, id: LayerId, f: impl Fn(&m
         .unwrap();
 }
 
-fn select(h: &mut Harness<'_, Box<PhotocraftApp>>, id: LayerId) {
+fn select(h: &mut Harness<'_, Box<PhotowaraqApp>>, id: LayerId) {
     h.state_mut().run("layer.select", json!({"layer": id})).unwrap();
     h.run_steps(1);
 }
 
 /// The messages of the open alerts.
-fn alerts(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn alerts(h: &Harness<'_, Box<PhotowaraqApp>>) -> Vec<String> {
     let dialogs = &h.state().framework.dialogs;
-    let message = |id| dialogs.get_by_id::<craft::ui::dialog::HostedAlert>(id)?.json_fields()?.get("message")?.as_str().map(String::from);
+    let message = |id| dialogs.get_by_id::<waraq::ui::dialog::HostedAlert>(id)?.json_fields()?.get("message")?.as_str().map(String::from);
     dialogs.stack().ids().filter_map(message).collect()
 }
 
-fn history(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn history(h: &Harness<'_, Box<PhotowaraqApp>>) -> Vec<String> {
     h.state().session.active().unwrap().history.entries().to_vec()
 }
 
-fn offset(h: &Harness<'_, Box<PhotocraftApp>>, id: LayerId) -> (i32, i32) {
+fn offset(h: &Harness<'_, Box<PhotowaraqApp>>, id: LayerId) -> (i32, i32) {
     let st = h.state().session.active().unwrap();
     let b = st.doc.layer(id).unwrap().surface().unwrap().content_bounds();
     (b.x0, b.y0)
 }
 
-fn press(h: &mut Harness<'_, Box<PhotocraftApp>>, mods: Modifiers, key: Key) {
+fn press(h: &mut Harness<'_, Box<PhotowaraqApp>>, mods: Modifiers, key: Key) {
     h.key_press_modifiers(mods, key);
     h.run_steps(2);
 }

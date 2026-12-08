@@ -1,13 +1,13 @@
 use egui::{Event, Modifiers, PointerButton};
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-pub(super) fn paint(app: &mut PhotocraftApp, bounds: Rect) -> LayerId {
+pub(super) fn paint(app: &mut PhotowaraqApp, bounds: Rect) -> LayerId {
     let layer = LayerId(app.run("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap());
     app.session
         .edit("Paint fixture", |doc, _| {

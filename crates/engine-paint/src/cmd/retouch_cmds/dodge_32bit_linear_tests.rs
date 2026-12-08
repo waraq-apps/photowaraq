@@ -2,8 +2,8 @@
 //! (#12687); 8- and 16-bit documents keep their results.
 
 use crate::Session;
-use photocraft_algo::retouch::{ToneRange, dodge_burn};
-use photocraft_color::convert::linear_to_srgb;
+use photowaraq_algo::retouch::{ToneRange, dodge_burn};
+use photowaraq_color::convert::linear_to_srgb;
 use serde_json::{Value, json};
 
 /// The reference's test colours (8-bit RGB): grey 32, 128 and 224, red, skin and pastel.
@@ -22,7 +22,7 @@ fn patches(depth: u32) -> Session {
         for _ in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let c = PATCHES[(x / SIDE) as usize].map(|v| f32::from(v) / 255.0);
-                data.extend(photocraft_raster::from_rgba(&fmt, [c[0], c[1], c[2], 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [c[0], c[1], c[2], 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -88,8 +88,8 @@ fn dodge_keeps_8_and_16_bit_results() {
 fn above_white(s: &mut Session) {
     s.edit("bright", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let r = photocraft_geom::Rect::new(0, 0, SIDE, SIDE);
-        let px = photocraft_raster::from_rgba(&surf.format(), [4.0, 1.5, 0.2, 1.0]);
+        let r = photowaraq_geom::Rect::new(0, 0, SIDE, SIDE);
+        let px = photowaraq_raster::from_rgba(&surf.format(), [4.0, 1.5, 0.2, 1.0]);
         surf.write_region(r, &px.repeat((SIDE * SIDE) as usize));
         Ok(())
     })
@@ -133,8 +133,8 @@ fn dodge_keeps_light_above_white_with_unmeasured_settings_in_32_bit() {
     s.execute("file.new", json!({"width": SIDE, "height": SIDE, "depth": 32, "mode": "gray"})).unwrap();
     s.edit("bright", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [2.0, 2.0, 2.0, 1.0]);
-        surf.write_region(photocraft_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
+        let px = photowaraq_raster::from_rgba(&surf.format(), [2.0, 2.0, 2.0, 1.0]);
+        surf.write_region(photowaraq_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
         Ok(())
     })
     .unwrap();
@@ -154,8 +154,8 @@ fn dodge_keeps_light_above_white_when_luma_is_not_positive_in_32_bit() {
             let mut s = patches(32);
             s.edit("bright", |doc, active| {
                 let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-                let px = photocraft_raster::from_rgba(&surf.format(), [o[0], o[1], o[2], 1.0]);
-                surf.write_region(photocraft_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
+                let px = photowaraq_raster::from_rgba(&surf.format(), [o[0], o[1], o[2], 1.0]);
+                surf.write_region(photowaraq_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
                 Ok(())
             })
             .unwrap();
@@ -175,8 +175,8 @@ fn dodge_keeps_tones_in_order_in_32_bit() {
     s.edit("ramp", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
         let fmt = surf.format();
-        let data: Vec<f32> = (0..8).flat_map(|_| (0..256).flat_map(|x| photocraft_raster::from_rgba(&fmt, [x as f32 / 255.0; 4]))).collect();
-        surf.write_region(photocraft_geom::Rect::new(0, 0, 256, 8), &data);
+        let data: Vec<f32> = (0..8).flat_map(|_| (0..256).flat_map(|x| photowaraq_raster::from_rgba(&fmt, [x as f32 / 255.0; 4]))).collect();
+        surf.write_region(photowaraq_geom::Rect::new(0, 0, 256, 8), &data);
         Ok(())
     })
     .unwrap();

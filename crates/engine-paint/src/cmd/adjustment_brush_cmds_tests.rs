@@ -2,7 +2,7 @@
 //! values measured in the reference application: a 100 px soft dab centred at (600, 450) on an
 //! 1200 x 900 document.
 
-use photocraft_doc::{Adjustment, ColorMode, LayerContent, SampleType};
+use photowaraq_doc::{Adjustment, ColorMode, LayerContent, SampleType};
 use serde_json::{Value, json};
 
 use super::adjustment_brush_cmds::{ENTRIES, INDEXED_ALERT, NEW_LAYER_LABEL, STROKE_LABEL, enabled_in, starting_adjustment};
@@ -20,7 +20,7 @@ fn dab(kind: &str) -> Value {
     json!({"kind": kind, "points": [[600, 450, 1.0]], "size": 100, "hardness": 0.0, "opacity": 1.0, "flow": 1.0})
 }
 
-fn active(s: &Session) -> &photocraft_doc::Layer {
+fn active(s: &Session) -> &photowaraq_doc::Layer {
     let st = s.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
@@ -51,7 +51,7 @@ fn first_stroke_makes_a_masked_adjustment_layer_in_one_history_state() {
     let l = active(&s);
     assert_eq!(l.name, "Levels 1");
     assert!(matches!(l.content, LayerContent::Adjustment(Adjustment::Levels { .. })));
-    assert_eq!((l.blend, l.opacity, l.clipped), (photocraft_doc::BlendMode::Normal, 1.0, false));
+    assert_eq!((l.blend, l.opacity, l.clipped), (photowaraq_doc::BlendMode::Normal, 1.0, false));
     // Directly above the Background.
     let order: Vec<_> = st.doc.layers.iter().map(|l| l.id).collect();
     assert_eq!(order, vec![bg, l.id]);

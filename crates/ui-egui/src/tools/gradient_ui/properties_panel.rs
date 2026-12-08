@@ -1,22 +1,22 @@
 //! The Gradient section of Properties and of the Gradient Editor panel for a gradient fill layer: the framework's
 //! `GradientFillEditor` over the layer's fill.
 
-use craft::behavior::EditEvent;
-use craft::draw::ui::gradient::{GradientFill, GradientFillEditor, GradientRef};
-use craft::ui::contract::{Bind, ShowContainer as _};
-use craft::ui::patterns::presets::PresetState;
-use craft::ui::runtime::env::with_env;
-use craft::ui::sections::Section;
-use photocraft_doc::Layer;
+use waraq::behavior::EditEvent;
+use waraq::draw::ui::gradient::{GradientFill, GradientFillEditor, GradientRef};
+use waraq::ui::contract::{Bind, ShowContainer as _};
+use waraq::ui::patterns::presets::PresetState;
+use waraq::ui::runtime::env::with_env;
+use waraq::ui::sections::Section;
+use photowaraq_doc::Layer;
 use serde_json::json;
 
 use super::{cmds, edit_stop_color, edited_fill, fill_of, stops};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The Gradient section for `layer`. An edit is one `gradient.fill.set` on commit, and only for the fields it changed. A
 /// drag in progress previews through `LiveGradient::panel` and is dropped on cancel. The editor reads no input in a second
 /// pass of a frame, so the events kept from the pass that did are applied once.
-pub(super) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer) {
+pub(super) fn show(app: &mut PhotowaraqApp, ui: &mut egui::Ui, layer: &Layer) {
     let Some(fill) = fill_of(layer) else { return };
     let committed = stops::fill_value(fill);
     let preview = app.gradient.panel.clone().filter(|(id, _)| *id == layer.id);

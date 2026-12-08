@@ -3,7 +3,7 @@
 //! gets the composite alert, before the lock check; an alpha channel and the Quick Mask the alpha one.
 //! A layer with only a vector mask and the full composite erase as before.
 
-use photocraft_raster::Surface;
+use photowaraq_raster::Surface;
 
 use super::transparency_lock_tests::{session, target};
 use super::*;

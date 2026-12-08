@@ -52,13 +52,13 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use photocraft_paint::tile::PREVIEW_SIDE;
-use photocraft_paint::{BrushPreset, BrushSettings, GrayTile, Pattern, PresetCaptures, StoredTile, TipShape};
+use photowaraq_paint::tile::PREVIEW_SIDE;
+use photowaraq_paint::{BrushPreset, BrushSettings, GrayTile, Pattern, PresetCaptures, StoredTile, TipShape};
 use serde::{Deserialize, Serialize};
 
 use crate::Session;
 use crate::actions_cmds::{ActionList, ActionsFile, name_id_shortcuts};
-use craft::automation::actions::ActionsFileError;
+use waraq::automation::actions::ActionsFileError;
 
 mod patterns;
 pub use patterns::{Loaded as LoadedPattern, MAX_PATTERN_BYTES, PATTERNS_FILE, PREVIEW_SIDE as PATTERN_PREVIEW_SIDE};
@@ -88,15 +88,15 @@ pub const MAX_PATTERNS_BYTES: u64 = 256 << 20;
 /// The whole store never grows beyond this; further groups are skipped with a warning.
 pub const MAX_STORE_BYTES: u64 = 2 << 30;
 /// Largest tip side accepted from disk.
-pub const MAX_TIP_SIDE: u32 = craft_pcraft_tip::tip::MAX_SIDE;
+pub const MAX_TIP_SIDE: u32 = waraq_pwaraq_tip::tip::MAX_SIDE;
 /// Largest tip sample count accepted from disk (64 Mi samples).
-pub const MAX_TIP_SAMPLES: u64 = craft_pcraft_tip::tip::MAX_SAMPLES;
+pub const MAX_TIP_SAMPLES: u64 = waraq_pwaraq_tip::tip::MAX_SAMPLES;
 /// Most group files loaded.
 pub const MAX_GROUPS: usize = 4096;
 /// Most presets loaded from one group file.
 pub const MAX_PRESETS_PER_GROUP: usize = 50_000;
 
-const GROUP_FORMAT: &str = "photocraft-brush-group";
+const GROUP_FORMAT: &str = "photowaraq-brush-group";
 
 /// Where the store's files live. File names are relative (`name.pcbrushes`, `tips/x.pctip`).
 pub trait PresetBackend: Send {
@@ -230,7 +230,7 @@ impl PresetBackend for DirBackend {
             return Err(format!("{name}: a symbolic link is not a preset file"));
         }
         // No-follow: a link swapped in after the check above is replaced, never written through.
-        photocraft_format::atomic_write_no_follow(&path, bytes).map_err(|e| format!("{name}: {e}"))
+        photowaraq_format::atomic_write_no_follow(&path, bytes).map_err(|e| format!("{name}: {e}"))
     }
     fn remove(&self, name: &str) -> Result<(), String> {
         match std::fs::remove_file(self.path(name)?) {
@@ -261,7 +261,7 @@ fn tip_hash(t: &GrayTile) -> String {
 
 /// Encode the shared PCTIP1 envelope, preserving lossless 8/16-bit samples.
 pub fn encode_tip(t: &GrayTile) -> Vec<u8> {
-    craft_pcraft_tip::tip::encode(t.width, t.height, &t.data)
+    waraq_pwaraq_tip::tip::encode(t.width, t.height, &t.data)
 }
 
 /// Inverse of [`encode_tip`]; any malformed, truncated or oversized input is an error.
@@ -271,7 +271,7 @@ pub fn decode_tip(bytes: &[u8]) -> Result<GrayTile, String> {
 
 /// [`decode_tip`] refusing (before inflating anything) a bitmap with a side over `max_side`.
 fn decode_tip_max(bytes: &[u8], max_side: u32) -> Result<GrayTile, String> {
-    let tip = craft_pcraft_tip::tip::decode_with_max_side(bytes, max_side)?;
+    let tip = waraq_pwaraq_tip::tip::decode_with_max_side(bytes, max_side)?;
     Ok(GrayTile { width: tip.width, height: tip.height, data: tip.data.into() })
 }
 
@@ -299,7 +299,7 @@ impl TipRefs {
 #[serde(rename_all = "camelCase")]
 struct StoredPreset {
     name: String,
-    #[serde(deserialize_with = "photocraft_paint::brush::deserialize_preset_brush")]
+    #[serde(deserialize_with = "photowaraq_paint::brush::deserialize_preset_brush")]
     brush: BrushSettings,
     #[serde(default)]
     tips: TipRefs,
@@ -568,7 +568,7 @@ pub struct PresetStore {
     cache: Mutex<TipCache>,
     /// The stored pattern last read in full, so painting with it again doesn't re-read its file
     /// (a texture can be tens of megabytes). One: the pattern in use.
-    pattern_cache: Mutex<Option<photocraft_doc::Pattern>>,
+    pattern_cache: Mutex<Option<photowaraq_doc::Pattern>>,
 }
 
 /// A loaded store: the presets on disk plus what the session should hide.
@@ -585,7 +585,7 @@ pub struct Opened {
     /// Recorded actions (`actions.json`). Empty when the file is missing or unreadable.
     pub actions: ActionList,
     /// The stored action ids of a PhotoWaraq file and the names loading gave them, for the
-    /// shortcut keys attaching moves to names ([`MergedFile::ids`](craft::automation::actions::MergedFile::ids)).
+    /// shortcut keys attaching moves to names ([`MergedFile::ids`](waraq::automation::actions::MergedFile::ids)).
     action_ids: Vec<(String, String)>,
     /// Imported and defined patterns (`patterns.json`), in library order; large ones as previews.
     pub patterns: Vec<patterns::Loaded>,
@@ -684,7 +684,7 @@ pub fn open(backend: Box<dyn PresetBackend>) -> Opened {
     for (file, size, g) in parsed {
         // A built-in group's old name in an older file loads into the renamed group (#17654); the
         // next sync writes it under the new name and removes the old file once that is saved.
-        let group = if g.current_names { g.group.clone() } else { photocraft_paint::presets::current_group(&g.group).to_string() };
+        let group = if g.current_names { g.group.clone() } else { photowaraq_paint::presets::current_group(&g.group).to_string() };
         let mut items = Vec::with_capacity(g.presets.len());
         let mut hashes = Vec::new();
         let mut missing = 0;
@@ -1109,7 +1109,7 @@ impl PresetStore {
 
     /// The full pixels of a stored pattern the library holds as a preview: the last one read is
     /// kept, so only switching patterns reads a file.
-    pub fn load_pattern(&self, id: &str) -> Result<photocraft_doc::Pattern, String> {
+    pub fn load_pattern(&self, id: &str) -> Result<photowaraq_doc::Pattern, String> {
         let mut cache = self.pattern_cache.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(p) = cache.as_ref().filter(|p| p.id == id) {
             return Ok(p.clone());
@@ -1155,7 +1155,7 @@ impl PresetStore {
 
 fn builtin_names() -> &'static [String] {
     static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-    NAMES.get_or_init(|| photocraft_paint::presets::builtin_shared().iter().map(|p| p.name.clone()).collect())
+    NAMES.get_or_init(|| photowaraq_paint::presets::builtin_shared().iter().map(|p| p.name.clone()).collect())
 }
 
 impl PresetStoreExt for Session {

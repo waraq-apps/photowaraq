@@ -28,7 +28,7 @@ fn a_segment_heads_it_with_add_anchor_point() {
 #[test]
 fn shape_mode_keeps_opening_no_menu() {
     let mut app = setup(Tool::CurvaturePen);
-    app.ui.tool_options.vector_mode = craft::draw::ui::VectorMode::Shape;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::VectorMode::Shape;
     let mut h = harness(app);
     let center = h.state().last_canvas_rect.center();
     right_click(&mut h, center, egui::Modifiers::NONE);

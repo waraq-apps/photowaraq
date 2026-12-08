@@ -5,12 +5,12 @@
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app(w: u32, h: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(w: u32, h: u32) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": w, "height": h})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Triangle;
@@ -18,19 +18,19 @@ fn app(w: u32, h: u32) -> Box<PhotocraftApp> {
 }
 
 /// A canvas drag from `from` to `to` with `mods` held from the first move, as the canvas sends it.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, mods);
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// `shape.info` of the active layer.
-fn info(app: &mut PhotocraftApp) -> Value {
+fn info(app: &mut PhotowaraqApp) -> Value {
     let id = app.session.active().unwrap().active_layer.unwrap().0;
     app.session.execute("shape.info", json!({"layer": id})).unwrap()
 }
@@ -64,7 +64,7 @@ fn alt_after_the_start_draws_from_the_centre() {
 fn the_dialog_and_the_drag_send_the_same_triangle() {
     let mut dialog = app(800, 600);
     let id =
-        crate::dialogs::shape_dialog::open(&mut dialog, craft::draw::ui::shape_drag::ShapeKind::Triangle, craft::behavior::kurbo::Point::new(400.0, 300.0))
+        crate::dialogs::shape_dialog::open(&mut dialog, waraq::draw::ui::shape_drag::ShapeKind::Triangle, waraq::behavior::kurbo::Point::new(400.0, 300.0))
             .unwrap();
     crate::dialogs::testing::confirm(&mut dialog, id).unwrap();
     let mut dragged = app(800, 600);
@@ -76,11 +76,11 @@ fn the_dialog_and_the_drag_send_the_same_triangle() {
 
 #[test]
 fn a_rounded_triangle_keeps_its_corner_radius() {
-    use craft::draw::geometry::ShapeGeometry;
-    use photocraft_doc::{LayerContent, vector::LiveShape};
+    use waraq::draw::geometry::ShapeGeometry;
+    use photowaraq_doc::{LayerContent, vector::LiveShape};
     for radius in [0.0, 12.0] {
         let mut app = app(800, 600);
-        let geometry = ShapeGeometry::Triangle { rect: craft::behavior::kurbo::Rect::new(400.0, 300.0, 600.0, 400.0), corner_radius: radius };
+        let geometry = ShapeGeometry::Triangle { rect: waraq::behavior::kurbo::Rect::new(400.0, 300.0, 600.0, 400.0), corner_radius: radius };
         super::shapes::create_geometry(&mut app, &geometry, super::shapes::kind_of(Tool::Triangle), None).unwrap();
         let st = app.session.active().unwrap();
         let LayerContent::Shape(shape) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("expected a shape layer") };

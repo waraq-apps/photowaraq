@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-compose"
+name = "photowaraq-compose"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,12 +8,12 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-vector = { workspace = true }
-craft-cms = { workspace = true }
+photowaraq-geom = { workspace = true }
+photowaraq-color = { workspace = true }
+photowaraq-raster = { workspace = true }
+photowaraq-doc = { workspace = true }
+photowaraq-vector = { workspace = true }
+waraq-cms = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon = { workspace = true }
@@ -21,7 +21,7 @@ rayon = { workspace = true }
 [dev-dependencies]
 proptest = { workspace = true }
 criterion = { workspace = true }
-photocraft-paint = { workspace = true }
+photowaraq-paint = { workspace = true }
 
 [[bench]]
 name = "compose"

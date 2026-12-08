@@ -48,7 +48,7 @@ fn names(dir: &str) -> Vec<String> {
 
 /// Width and height of the image at `path`.
 fn size(path: &str) -> (u32, u32) {
-    let d = photocraft_io::import(path, &std::fs::read(path).unwrap()).unwrap().document;
+    let d = photowaraq_io::import(path, &std::fs::read(path).unwrap()).unwrap().document;
     (d.size.width, d.size.height)
 }
 
@@ -168,15 +168,15 @@ fn the_subfolder_walk_leaves_out_the_droplet_output() {
 /// Warnings is on too.
 #[test]
 fn the_suppress_options_open_the_dropped_files_as_batch_does() {
-    use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+    use photowaraq_raw::testgen::{DngSpec, mosaic, scene};
     let root = tempfile::tempdir().unwrap();
     let root = root.path().to_string_lossy().into_owned();
     let raw = join(&root, "raw.dng");
     let (w, h) = (24, 16);
     std::fs::write(&raw, DngSpec::cfa(w, h, mosaic(&scene(w, h), w, [0, 1, 1, 2], 0, 65535)).build()).unwrap();
-    let mut settings = photocraft_algo::camera_raw::CameraRaw::default();
+    let mut settings = photowaraq_algo::camera_raw::CameraRaw::default();
     settings.exposure = 1.0;
-    let xmp = photocraft_io::camera_raw_xmp::save(&settings);
+    let xmp = photowaraq_io::camera_raw_xmp::save(&settings);
     std::fs::write(join(&root, "raw.xmp"), xmp).unwrap();
     let steps = json!([["image.adjustments.invert", {}]]);
     let mut results = Vec::new();

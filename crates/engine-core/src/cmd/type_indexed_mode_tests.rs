@@ -21,7 +21,7 @@
 
 use super::type_cmds::{commits_as_selection, new_text_layer};
 use super::*;
-use photocraft_doc::text::{Orientation, TextShape};
+use photowaraq_doc::text::{Orientation, TextShape};
 
 /// The typing session's coalesce key, as `ui-egui`'s `session_key` gives one.
 const SESSION: &str = "type-session-12041";

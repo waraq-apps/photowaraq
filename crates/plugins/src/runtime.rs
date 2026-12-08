@@ -145,7 +145,7 @@ fn leb_u32(bytes: &[u8]) -> Option<(u32, usize)> {
 
 /// Refuses a code section that declares no functions but more bytes than that count. The spec
 /// makes the count the whole section then; wasmi 2.0's strict limits divide the section size by
-/// the function count before validating it, so such a module (crafted or truncated) panicked.
+/// the function count before validating it, so such a module (made or truncated) panicked.
 /// Every code section is checked, since a duplicate one also reaches that division before
 /// validation refuses it. Anything else, malformed or not, is left to wasmi.
 fn check_code_section(bytes: &[u8]) -> Result<()> {

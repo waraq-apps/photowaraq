@@ -1,42 +1,42 @@
 //! Shape toolbar edits share the engine commands used by the Properties panel.
 
-use craft::behavior::{EditEvent, Mixed};
-use craft::color_ui::ui::{Paint, PaintChip};
-use craft::draw::stroke::StrokeStyle;
-use craft::draw::ui::RADIUS_RANGE;
-use craft::draw::ui::shape::{LINE_WEIGHT_RANGE, ShapeAppearance, ShapeBar, ShapeChange, ShapePaint, ShapeToolSettings, ShapeWords};
-use craft::draw::ui::shape_drag::ShapeKind;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, bind_tracked};
-use craft::ui::dialog::{Alert, HostedAlert};
-use craft::ui::display::Divider;
-use craft::ui::form::Field;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::text::RangeAlert;
-use photocraft_doc::{Fill, LayerContent};
-use photocraft_engine::presets::PresetsExt;
+use waraq::behavior::{EditEvent, Mixed};
+use waraq::color_ui::ui::{Paint, PaintChip};
+use waraq::draw::stroke::StrokeStyle;
+use waraq::draw::ui::RADIUS_RANGE;
+use waraq::draw::ui::shape::{LINE_WEIGHT_RANGE, ShapeAppearance, ShapeBar, ShapeChange, ShapePaint, ShapeToolSettings, ShapeWords};
+use waraq::draw::ui::shape_drag::ShapeKind;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, bind_tracked};
+use waraq::ui::dialog::{Alert, HostedAlert};
+use waraq::ui::display::Divider;
+use waraq::ui::form::Field;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::text::RangeAlert;
+use photowaraq_doc::{Fill, LayerContent};
+use photowaraq_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::shape_gradient_ui::{self as shape_gradient, ShapeGradients};
 use crate::shape_paint_ui::{ChipLibrary, PaintChange, decorate_chip, gradient_fill, paint_of, paint_param, rgba, srgba};
 use crate::shape_stroke_ui::StrokeOptions;
 use crate::state::Tool;
 use crate::vector_ui::enabled_stroke_width;
 
-fn solid(color: [f32; 4]) -> photocraft_doc::Fill {
-    photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(color[0], color[1], color[2], color[3]))
+fn solid(color: [f32; 4]) -> photowaraq_doc::Fill {
+    photowaraq_doc::Fill::Solid(photowaraq_doc::Color::rgba(color[0], color[1], color[2], color[3]))
 }
 
 /// The shape layer the options bar edits.
 struct SelectedShape {
-    doc: photocraft_doc::DocId,
-    layer: photocraft_doc::LayerId,
-    fill: Option<photocraft_doc::Fill>,
-    stroke: Option<photocraft_doc::ShapeStroke>,
-    live: Option<photocraft_doc::LiveShape>,
+    doc: photowaraq_doc::DocId,
+    layer: photowaraq_doc::LayerId,
+    fill: Option<photowaraq_doc::Fill>,
+    stroke: Option<photowaraq_doc::ShapeStroke>,
+    live: Option<photowaraq_doc::LiveShape>,
 }
 
-fn selected_shape(session: &photocraft_engine::Session) -> Option<SelectedShape> {
+fn selected_shape(session: &photowaraq_engine::Session) -> Option<SelectedShape> {
     let st = session.active()?;
     let layer = st.active_layer?;
     match &st.doc.layer(layer)?.content {
@@ -57,8 +57,8 @@ fn kind_of(tool: Tool, target: Option<&SelectedShape>) -> Option<ShapeKind> {
         Tool::Line => ShapeKind::Line,
         Tool::CustomShape => ShapeKind::Custom,
         Tool::PathSelection | Tool::DirectSelection => match target.and_then(|s| s.live.as_ref()) {
-            Some(photocraft_doc::LiveShape::Rect { .. }) => ShapeKind::Rectangle,
-            Some(photocraft_doc::LiveShape::Ellipse { .. }) => ShapeKind::Ellipse,
+            Some(photowaraq_doc::LiveShape::Rect { .. }) => ShapeKind::Rectangle,
+            Some(photowaraq_doc::LiveShape::Ellipse { .. }) => ShapeKind::Ellipse,
             _ => ShapeKind::Custom,
         },
         _ => return None,
@@ -108,17 +108,17 @@ fn already_shown(change: &ShapeChange, kind: ShapeKind, appearance: &ShapeAppear
 
 /// The paint change a chip's paint stands for; a gradient is [`gradient_fill`] over `gradient`, the chip's
 /// [`ChipLibrary::gradient`].
-fn paint_change(paint: &craft::color_ui::ui::Paint, gradient: &Fill) -> Option<PaintChange> {
+fn paint_change(paint: &waraq::color_ui::ui::Paint, gradient: &Fill) -> Option<PaintChange> {
     match paint {
-        craft::color_ui::ui::Paint::None => Some(PaintChange::None),
-        craft::color_ui::ui::Paint::Solid(c) => Some(PaintChange::Color(rgba(*c))),
-        craft::color_ui::ui::Paint::Gradient(preview) => Some(PaintChange::Gradient(gradient_fill(preview, gradient))),
+        waraq::color_ui::ui::Paint::None => Some(PaintChange::None),
+        waraq::color_ui::ui::Paint::Solid(c) => Some(PaintChange::Color(rgba(*c))),
+        waraq::color_ui::ui::Paint::Gradient(preview) => Some(PaintChange::Gradient(gradient_fill(preview, gradient))),
         _ => None,
     }
 }
 
 /// Applies a paint change to the tool defaults; false when the engine refused it.
-fn apply_tool_paint(app: &mut PhotocraftApp, stroke: bool, change: &PaintChange) -> bool {
+fn apply_tool_paint(app: &mut PhotowaraqApp, stroke: bool, change: &PaintChange) -> bool {
     match set_tool_paint(app, stroke, change.clone()) {
         Ok(()) => true,
         Err(e) => {
@@ -148,11 +148,11 @@ fn paint_edit(stroke: bool, change: &PaintChange, width: f32) -> Value {
 /// and `ShapeBar` reports an edit only in the pass that read the input, so a second pass in the
 /// same frame sees the stored result and writes nothing.
 /// The bar's number fields: the next shape's, or the selected rectangle's own radius when the bar edits it.
-fn tool_settings(o: &crate::state::ToolOptions, kind: ShapeKind, live: Option<&photocraft_doc::LiveShape>, rect_target: bool) -> ShapeToolSettings {
+fn tool_settings(o: &crate::state::ToolOptions, kind: ShapeKind, live: Option<&photowaraq_doc::LiveShape>, rect_target: bool) -> ShapeToolSettings {
     let mut settings = ShapeToolSettings::default();
     settings.fill_on = o.shape_fill;
     settings.corner_radius = match live {
-        Some(photocraft_doc::LiveShape::Rect { radii, .. }) if rect_target => radii[0],
+        Some(photowaraq_doc::LiveShape::Rect { radii, .. }) if rect_target => radii[0],
         _ => f64::from(o.corner_radius),
     };
     // The Triangle tool's own radius (#13355).
@@ -166,7 +166,7 @@ fn tool_settings(o: &crate::state::ToolOptions, kind: ShapeKind, live: Option<&p
 
 /// What the bar shows after the framework's cells for one tool: the Polygon's own corner radius.
 /// (Align Edges, every shape tool's, sits at the bar's right end: `vector_ui::alignment`.)
-fn tool_extras(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) {
+fn tool_extras(app: &mut PhotowaraqApp, ui: &mut egui::Ui, tool: Tool) {
     if tool == Tool::Polygon {
         // The tool's own corner radius for the next polygon, after Sides (#13302); the active shape is not touched.
         // A value typed past the Rectangle Radius's range takes the closest one and says so.
@@ -202,7 +202,7 @@ fn star_points(n: u32, shown: u32, committed: bool) -> (Option<u32>, bool) {
 
 /// Stores the Star tool's points from a Sides change of `n` ([`star_points`]); true when it was a value past 20 the
 /// user is told about.
-fn set_star_points(app: &mut PhotocraftApp, n: u32, shown: u32, committed: bool) -> bool {
+fn set_star_points(app: &mut PhotowaraqApp, n: u32, shown: u32, committed: bool) -> bool {
     let (points, alert) = star_points(n, shown, committed);
     if let Some(points) = points {
         app.ui.tool_options.star_points = points;
@@ -211,7 +211,7 @@ fn set_star_points(app: &mut PhotocraftApp, n: u32, shown: u32, committed: bool)
 }
 
 /// The range alert of the bar's cell, with a star's count past the shared Sides range (3 to 100) naming the star's own.
-fn star_range(kind: ShapeKind, mut range: craft::ui::text::RangeAlert) -> craft::ui::text::RangeAlert {
+fn star_range(kind: ShapeKind, mut range: waraq::ui::text::RangeAlert) -> waraq::ui::text::RangeAlert {
     if kind == ShapeKind::Star {
         range.range = STAR_POINTS;
         range.kept = range.kept.clamp(*STAR_POINTS.start(), *STAR_POINTS.end());
@@ -221,7 +221,7 @@ fn star_range(kind: ShapeKind, mut range: craft::ui::text::RangeAlert) -> craft:
 
 /// The alert of a star points value typed past 20: the text fields' whole-number range sentence over 3 to 20.
 fn star_points_range_alert(title: String, env: &Env) -> Alert<'static> {
-    let words = env.words::<craft::ui::text::TextWords>();
+    let words = env.words::<waraq::ui::text::TextWords>();
     let units = env.units();
     let (low, high) = (units.number(*STAR_POINTS.start(), 0..=0), units.number(*STAR_POINTS.end(), 0..=0));
     Alert::new(title, words.range_integer.fill(&[("low", low.as_str()), ("high", high.as_str())]))
@@ -290,17 +290,17 @@ fn number_proposal(event: &EditEvent<Option<f64>>) -> Option<f64> {
 /// arrowhead settings for the next line stay as they are. What the link does was not measured: it
 /// shows off and changes nothing. Each takes 1 to 300000 px, decimals kept (#19759); a typed value past that
 /// becomes the closest end, and its range alert comes back for the bar to show.
-fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, target: Option<&SelectedShape>) -> Option<RangeAlert> {
-    use craft::ui::contract::{ShowContainer as _, SideLabel};
-    use craft::ui::form::Field;
-    use craft::ui::runtime::env::{Label, UnitKind};
-    use craft::ui::text::NumberField;
+fn line_size_fields(app: &mut PhotowaraqApp, ui: &mut egui::Ui, tool: Tool, target: Option<&SelectedShape>) -> Option<RangeAlert> {
+    use waraq::ui::contract::{ShowContainer as _, SideLabel};
+    use waraq::ui::form::Field;
+    use waraq::ui::runtime::env::{Label, UnitKind};
+    use waraq::ui::text::NumberField;
 
     if tool != Tool::Line {
         return None;
     }
     let live = target.and_then(|s| s.live.as_ref().map(|l| (s.doc, s.layer, l.clone())));
-    let size = live.as_ref().and_then(|(_, _, l)| photocraft_engine::vector_cmds::line_frame_size(l));
+    let size = live.as_ref().and_then(|(_, _, l)| photowaraq_engine::vector_cmds::line_frame_size(l));
     let (w, h) = size.unwrap_or((0.0, 0.0));
     let field = |ui: &mut egui::Ui, key: &str, caption: &str, value: f64| {
         let caption = Label::from(caption.to_owned());
@@ -309,7 +309,7 @@ fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, targ
             .side(SideLabel::new().scrub(true))
             .show(ui, |ui, _| {
                 // Two decimals, as the reference shows a line's length (223.61 px); a whole number shows none.
-                let codec = craft::behavior::NumberCodec::new(Env::of(ui).units().reader(Some(UnitKind::Pixels)), 2);
+                let codec = waraq::behavior::NumberCodec::new(Env::of(ui).units().reader(Some(UnitKind::Pixels)), 2);
                 let shown = NumberField::new(caption.clone(), Bind::given(Some(value)))
                     .range(LINE_SIZE_RANGE)
                     .unit_kind(UnitKind::Pixels)
@@ -323,7 +323,7 @@ fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, targ
     };
     Divider::vertical().show(ui);
     let (w_events, w_alert) = field(ui, "line-w", tl!("W:"), w);
-    let _ = craft::ui::text::link_toggle(Label::from(tl!("Maintain aspect ratio").to_owned()), Bind::given(false)).show(ui);
+    let _ = waraq::ui::text::link_toggle(Label::from(tl!("Maintain aspect ratio").to_owned()), Bind::given(false)).show(ui);
     let (h_events, h_alert) = field(ui, "line-h", tl!("H:"), h);
     let alert = w_alert.or(h_alert);
     let (Some((doc, layer, live)), Some((w, h))) = (live, size) else { return alert };
@@ -332,8 +332,8 @@ fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, targ
             let Some(value) = number_proposal(event) else { continue };
             let (length, thickness) = if axis == "w" { (value, h) } else { (w, value) };
             // A cleared, zero, negative or non-finite value is not a size: no edit.
-            let Some(m) = photocraft_engine::vector_cmds::line_frame_scale(&live, length, thickness) else { continue };
-            if m == photocraft_geom::Affine::IDENTITY {
+            let Some(m) = photowaraq_engine::vector_cmds::line_frame_scale(&live, length, thickness) else { continue };
+            if m == photowaraq_geom::Affine::IDENTITY {
                 continue;
             }
             let key = crate::history_keys::coalesce(&format!("line-size-{doc:?}-{}-{axis}", layer.0), event);
@@ -348,7 +348,7 @@ fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, targ
     alert
 }
 
-pub(crate) fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, paint: bool) {
+pub(crate) fn options_bar(app: &mut PhotowaraqApp, ui: &mut egui::Ui, tool: Tool, paint: bool) {
     // Path mode edits only the next outline: an active shape layer is not the target.
     let target = if paint { selected_shape(&app.session) } else { None };
     let Some(kind) = kind_of(tool, target.as_ref()) else { return };
@@ -368,7 +368,7 @@ pub(crate) fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool
     // The Rectangle tool's Radius is the next rectangle's (#13338); the active shape is edited only from the
     // selection tools, whose Radius is its own.
     let rect_target = matches!(tool, Tool::PathSelection | Tool::DirectSelection)
-        && matches!(target.as_ref().and_then(|s| s.live.as_ref()), Some(photocraft_doc::LiveShape::Rect { .. }));
+        && matches!(target.as_ref().and_then(|s| s.live.as_ref()), Some(photowaraq_doc::LiveShape::Rect { .. }));
     let settings = tool_settings(o, kind, target.as_ref().and_then(|s| s.live.as_ref()), rect_target);
     let style = stroke.as_ref().map_or_else(|| o.shape_stroke.clone(), StrokeOptions::from);
     let locked = target.as_ref().is_some_and(|s| {
@@ -377,12 +377,12 @@ pub(crate) fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool
             locks.all || locks.pixels
         })
     });
-    let appearance = craft::draw::ui::shape::ShapeAppearance::new(paint_of(fill.as_ref()), paint_of(stroke.as_ref().map(|s| &s.paint)), f64::from(width))
+    let appearance = waraq::draw::ui::shape::ShapeAppearance::new(paint_of(fill.as_ref()), paint_of(stroke.as_ref().map(|s| &s.paint)), f64::from(width))
         .stroke_style(StrokeStyle::from(&style))
         .locked(locked);
     let ppi = app.session.active().map_or(72.0, |st| f64::from(st.doc.resolution_dpi));
     let sampled = [ShapePaint::Fill, ShapePaint::Stroke].into_iter().find_map(|p| crate::screen_picker::take(app, ("shape-bar", p)).map(|c| (p, c)));
-    let recent_colors: Vec<craft::theme::Srgba> =
+    let recent_colors: Vec<waraq::theme::Srgba> =
         crate::paint_picker::recent_colors(&app.session).into_iter().map(|c| srgba([c[0], c[1], c[2], 1.0])).collect();
     let groups = ShapeGradients::groups_of(&app.session.presets().gradients, fg, bg);
     let gradients = ShapeGradients { groups, current: &app.session.presets().gradient, recent: &mut app.ui.recent_gradients, fg, bg };
@@ -531,7 +531,7 @@ fn paint_proposal(event: &EditEvent<Paint>) -> Option<&Paint> {
 /// stroke defaults — the paints `vector_ui::shapes` gives the next Pen shape — and runs no
 /// document command: as in the Shape tools' bar with no shape layer selected, only the tool
 /// changes.
-pub(crate) fn pen_paint_swatches(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn pen_paint_swatches(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     let o = &app.ui.tool_options;
     // The same tool-default paints the Shape tools' bar shows when no shape layer is selected.
@@ -541,7 +541,7 @@ pub(crate) fn pen_paint_swatches(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     let width = stroke.as_ref().map_or(0.0, |s| f64::from(s.width));
     let appearance = ShapeAppearance::new(paint_of(fill.as_ref()), paint_of(stroke.as_ref().map(|s| &s.paint)), width).stroke_style((&o.shape_stroke).into());
     let sampled = [ShapePaint::Fill, ShapePaint::Stroke].into_iter().find_map(|p| crate::screen_picker::take(app, ("pen-bar", p)).map(|c| (p, c)));
-    let recent_colors: Vec<craft::theme::Srgba> =
+    let recent_colors: Vec<waraq::theme::Srgba> =
         crate::paint_picker::recent_colors(&app.session).into_iter().map(|c| srgba([c[0], c[1], c[2], 1.0])).collect();
     let groups = ShapeGradients::groups_of(&app.session.presets().gradients, fg, bg);
     let gradients = ShapeGradients { groups, current: &app.session.presets().gradient, recent: &mut app.ui.recent_gradients, fg, bg };
@@ -607,11 +607,11 @@ pub(crate) fn pen_paint_swatches(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 }
 
 /// Tool-bar paint changes affect the next shape; Properties edits the selected shape instead.
-pub(crate) fn set_tool_paint(app: &mut PhotocraftApp, stroke: bool, change: PaintChange) -> Result<(), String> {
+pub(crate) fn set_tool_paint(app: &mut PhotowaraqApp, stroke: bool, change: PaintChange) -> Result<(), String> {
     set_tool_paint_with_inks(app, stroke, change, None)
 }
 
-pub(crate) fn set_tool_paint_with_inks(app: &mut PhotocraftApp, stroke: bool, change: PaintChange, inks: Option<[f32; 4]>) -> Result<(), String> {
+pub(crate) fn set_tool_paint_with_inks(app: &mut PhotowaraqApp, stroke: bool, change: PaintChange, inks: Option<[f32; 4]>) -> Result<(), String> {
     // A colour takes the place of a gradient; No Color keeps it for when the paint comes back.
     let o = &mut app.ui.tool_options;
     let gradient = if stroke { &mut o.shape_stroke_gradient } else { &mut o.shape_fill_gradient };

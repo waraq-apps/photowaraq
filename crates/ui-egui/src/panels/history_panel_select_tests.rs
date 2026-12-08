@@ -3,17 +3,17 @@
 //! changed pixels. The framework's `HistoryPanel` reports `HistoryEvent`s; these tests run them through
 //! `history::apply` and read the rows, the deletable rule and the reveal rule it is built from.
 
-use craft::keymap::Mods;
-use craft::ui::patterns::panels::{HistoryEvent, HistoryKey};
-use craft::ui::primitives::textures::{ThumbRequest, ThumbSource};
+use waraq::keymap::Mods;
+use waraq::ui::patterns::panels::{HistoryEvent, HistoryKey};
+use waraq::ui::primitives::textures::{ThumbRequest, ThumbSource};
 use serde_json::json;
 
 use super::history::{self, apply, can_delete, rows};
 use super::*;
 
 /// New (the opening state of File › New), then New Layer, Fill, New Layer, Fill.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     for (cmd, p) in
         [("layer.new.layer", json!({})), ("edit.fill", json!({"color": "#ff0000"})), ("layer.new.layer", json!({})), ("edit.fill", json!({"color": "#00ff00"}))]
@@ -24,8 +24,8 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// New, New Layer, Fill red, a snapshot, Fill blue.
-fn with_snapshot() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn with_snapshot() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -35,39 +35,39 @@ fn with_snapshot() -> Box<PhotocraftApp> {
 }
 
 /// (past states, redo states, revision) of the active document.
-fn state(app: &PhotocraftApp) -> (usize, usize, u64) {
+fn state(app: &PhotowaraqApp) -> (usize, usize, u64) {
     let st = app.session.active().unwrap();
     (st.history.past_len(), st.history.redo_labels().count(), st.revision)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// The key of history row `row`: 0 is the oldest state, then the current one, then the redo states.
-fn state_key(app: &PhotocraftApp, row: usize) -> HistoryKey {
+fn state_key(app: &PhotowaraqApp, row: usize) -> HistoryKey {
     HistoryKey::State(app.session.active().unwrap().history.row_id(row).expect("a row"))
 }
 
 /// The key of the current state's row.
-fn current_key(app: &PhotocraftApp) -> HistoryKey {
+fn current_key(app: &PhotowaraqApp) -> HistoryKey {
     state_key(app, app.session.active().unwrap().history.past_len())
 }
 
-fn snapshots(app: &PhotocraftApp) -> usize {
+fn snapshots(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().snapshots().len()
 }
 
-fn last_snapshot(app: &PhotocraftApp) -> u64 {
+fn last_snapshot(app: &PhotowaraqApp) -> u64 {
     app.session.active().unwrap().snapshots().last().unwrap().id
 }
 
-fn top_pixel(app: &PhotocraftApp) -> [f32; 4] {
+fn top_pixel(app: &PhotowaraqApp) -> [f32; 4] {
     app.session.active().unwrap().doc.layers.last().unwrap().surface().unwrap().rgba(1, 1)
 }
 
 /// Whether the newest open dialog is New Snapshot.
-fn snapshot_dialog_open(app: &PhotocraftApp) -> bool {
+fn snapshot_dialog_open(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.open_dialogs().last().is_some_and(|d| d.key.as_deref().is_some_and(crate::snapshot_dialog::owns))
 }
 
@@ -123,7 +123,7 @@ fn rows_list_snapshots_then_states_then_redo_states() {
 #[test]
 fn history_rows_wait_for_an_open_transform() {
     for transforming in [true, false] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("select.rect", json!({"x": 20, "y": 20, "width": 60, "height": 40})).unwrap();
@@ -235,13 +235,13 @@ fn rows_dragged_onto_the_trash_are_deleted() {
 #[test]
 fn non_linear_trash_click_never_targets_the_oldest_state() {
     let mut app = with_snapshot();
-    let last = |app: &PhotocraftApp| state_key(app, steps(app) + app.session.active().unwrap().history.redo_labels().count() - 1);
+    let last = |app: &PhotowaraqApp| state_key(app, steps(app) + app.session.active().unwrap().history.redo_labels().count() - 1);
     assert!(!can_delete(&app, &HistoryKey::State(u64::MAX)), "a state that is not held is not deletable");
     app.run("history.options", json!({"allowNonLinearHistory": true})).unwrap();
     for _ in 0..3 {
         app.run("edit.undo", json!({})).unwrap();
     }
-    let counts = |app: &PhotocraftApp| {
+    let counts = |app: &PhotowaraqApp| {
         let st = app.session.active().unwrap();
         (st.history.past_len(), st.history.redo_labels().count())
     };
@@ -278,7 +278,7 @@ fn a_later_state_is_not_deletable_without_the_option() {
 }
 
 /// Runs a command the way the command dispatch does: a history mark before it, the reveal filed after.
-fn run_filed(app: &mut PhotocraftApp, cmd: &str, params: serde_json::Value) {
+fn run_filed(app: &mut PhotowaraqApp, cmd: &str, params: serde_json::Value) {
     let before = history::mark(app);
     app.run(cmd, params).unwrap();
     history::file(app, before);
@@ -287,7 +287,7 @@ fn run_filed(app: &mut PhotocraftApp, cmd: &str, params: serde_json::Value) {
 /// Reveal asks for the current row when the history moved, never for a change that adds no state (#5909).
 #[test]
 fn scrolling_away_survives_a_change_that_adds_no_state() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     run_filed(&mut app, "file.new", json!({"width": 64, "height": 48}));
     assert_eq!(history::take(&mut app), Some(current_key(&app)), "a document that came up shows its current state");
     assert_eq!(history::take(&mut app), None, "the draw took it");
@@ -356,7 +356,7 @@ fn a_new_state_at_the_history_limit_deselects_the_snapshot() {
 /// taken before.
 #[test]
 fn alt_click_on_the_camera_opens_new_snapshot() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -371,7 +371,7 @@ fn alt_click_on_the_camera_opens_new_snapshot() {
 #[test]
 fn show_new_snapshot_dialog_by_default_makes_a_click_open_the_dialog() {
     for (dialog_by_default, mods) in [(true, Mods::NONE), (true, Mods::ALT), (false, Mods::NONE)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
         app.run("history.options", json!({"showNewSnapshotDialogByDefault": dialog_by_default})).unwrap();
         apply(&mut app, HistoryEvent::new_snapshot(mods));
@@ -390,7 +390,7 @@ fn show_new_snapshot_dialog_by_default_makes_a_click_open_the_dialog() {
 /// on #2966: "History original file click does not work").
 #[test]
 fn the_top_row_returns_to_the_document_as_opened() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     let opened = app.session.active().unwrap().doc.layers[0].surface().unwrap().rgba(1, 1);
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -408,7 +408,7 @@ fn the_top_row_returns_to_the_document_as_opened() {
 #[test]
 fn the_first_snapshot_row_follows_the_option() {
     for first in [true, false] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("history.options", json!({"automaticallyCreateFirstSnapshot": first})).unwrap();
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
         let name = app.session.active().unwrap().doc.name.clone();
@@ -455,17 +455,17 @@ fn a_click_on_a_snapshot_source_box_makes_it_the_source() {
 }
 
 /// Snapshot thumbnails belong to the snapshot's document (#6087): a document reopened with the same id (a
-/// `.pcraft` keeps it) gets fresh ones rather than the closed document's, even before the views are synced.
+/// `.pwaraq` keeps it) gets fresh ones rather than the closed document's, even before the views are synced.
 #[test]
 fn snapshot_thumbnails_follow_their_document() {
     use crate::app::thumbs::SnapshotThumbs;
 
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     let doc = (*app.session.active().unwrap().doc).clone();
     let doc_id = doc.id;
     let request = ThumbRequest::for_cell(32.0, 1.0);
-    let revision = |app: &PhotocraftApp| SnapshotThumbs::new(app, doc_id).revision(&0, &request);
+    let revision = |app: &PhotowaraqApp| SnapshotThumbs::new(app, doc_id).revision(&0, &request);
     let first = revision(&app);
     assert_eq!(first, revision(&app), "the same picture keeps its revision");
     // The revision follows the snapshot document's `Arc` address, so each closed document stays alive for the
@@ -489,7 +489,7 @@ fn snapshot_thumbnails_follow_their_document() {
 /// names (and so the icons) stay English, and a snapshot the user named the same way stays literal (§16).
 #[test]
 fn content_aware_move_step_names_are_translated_in_the_rows_only() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 128, "height": 64})).unwrap();
     app.run("select.lasso", json!({"points": [[16, 22], [36, 22], [16, 42]], "historyName": "Content-Aware Move Tool"})).unwrap();
     app.run("paint.contentAwareMove", json!({"offset": [60, 0], "mode": "move"})).unwrap();
@@ -508,27 +508,27 @@ fn content_aware_move_step_names_are_translated_in_the_rows_only() {
     let english = labels(crate::i18n::Lang::EN);
     let french = labels(crate::i18n::fixture_lang("fr", catalog));
     assert_eq!(english.len(), french.len());
-    let state_text = |rows: &[(bool, String, Option<craft::behavior::IconId>)]| rows.iter().filter(|r| !r.0).map(|r| r.1.clone()).collect::<Vec<_>>();
+    let state_text = |rows: &[(bool, String, Option<waraq::behavior::IconId>)]| rows.iter().filter(|r| !r.0).map(|r| r.1.clone()).collect::<Vec<_>>();
     assert!(
         state_text(&english).contains(&"Content-Aware Move Tool".to_string()) && state_text(&english).contains(&"Content-Aware Move Selection".to_string())
     );
     assert!(state_text(&french).contains(&"Outil Déplacement basé sur le contenu".to_string()), "{french:?}");
     assert!(state_text(&french).contains(&"Sélection déplacée selon le contenu".to_string()), "{french:?}");
     assert!(!state_text(&french).iter().any(|t| t.starts_with("Content-Aware")), "no English left in the state rows: {french:?}");
-    let icons = |rows: &[(bool, String, Option<craft::behavior::IconId>)]| rows.iter().map(|r| r.2.clone()).collect::<Vec<_>>();
+    let icons = |rows: &[(bool, String, Option<waraq::behavior::IconId>)]| rows.iter().map(|r| r.2.clone()).collect::<Vec<_>>();
     assert_eq!(icons(&english), icons(&french), "icons follow the engine name, not the shown text");
-    let snapshot_names = |rows: &[(bool, String, Option<craft::behavior::IconId>)]| rows.iter().filter(|r| r.0).map(|r| r.1.clone()).collect::<Vec<_>>();
+    let snapshot_names = |rows: &[(bool, String, Option<waraq::behavior::IconId>)]| rows.iter().filter(|r| r.0).map(|r| r.1.clone()).collect::<Vec<_>>();
     assert!(snapshot_names(&french).contains(&"Content-Aware Move Tool".to_string()), "a user-named snapshot stays literal: {french:?}");
 }
 
 /// The cached rows are rebuilt when the language changes, so a switch does not leave the old language's text up.
 #[test]
 fn cached_history_rows_follow_the_language() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 128, "height": 64})).unwrap();
     app.run("select.lasso", json!({"points": [[16, 22], [36, 22], [16, 42]], "historyName": "Content-Aware Move Tool"})).unwrap();
     let french = crate::i18n::fixture_lang("fr", "\tContent-Aware Move Tool\tOutil Déplacement basé sur le contenu\n");
-    let cached = |app: &PhotocraftApp, lang: crate::i18n::Lang| {
+    let cached = |app: &PhotowaraqApp, lang: crate::i18n::Lang| {
         let st = app.session.active().unwrap();
         let shown = crate::i18n::with_language(lang, || app.doc_queries.history_rows(&app.session, st, || rows(st)));
         shown.iter().map(|r| r.label.as_str().to_string()).collect::<Vec<_>>()

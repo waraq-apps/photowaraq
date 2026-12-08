@@ -1,5 +1,5 @@
 //! Per-pixel and per-dab kernels for the toning and focus retouching tools: Dodge, Burn, Sponge,
-//! Blur, Sharpen. The brush engine (`photocraft-paint`) decides *where* and *how strongly* each dab
+//! Blur, Sharpen. The brush engine (`photowaraq-paint`) decides *where* and *how strongly* each dab
 //! applies; these functions decide *what* happens to the pixels.
 //!
 //! Tone curves are our own design, chosen to match the observed behaviour of Photoshop's tools:
@@ -152,7 +152,7 @@ const SPONGE_SATURATE_GREY: [(f32, f32); 12] = [
 /// The result stays inside 0..1 and tones keep their order.
 ///
 /// ```
-/// use photocraft_algo::retouch::sponge_single_channel;
+/// use photowaraq_algo::retouch::sponge_single_channel;
 /// // Mid-grey stays, darker greys rise and lighter ones fall when desaturating.
 /// assert_eq!(sponge_single_channel(128.0 / 255.0, 0.5, false), 128.0 / 255.0);
 /// assert!(sponge_single_channel(0.2, 0.5, false) > 0.2);
@@ -190,7 +190,7 @@ pub fn sponge_chroma_gain(coverage: f32) -> f32 {
 /// clipped; a grey is returned as it is.
 ///
 /// ```
-/// use photocraft_algo::retouch::sponge_oklab_chroma;
+/// use photowaraq_algo::retouch::sponge_oklab_chroma;
 /// assert_eq!(sponge_oklab_chroma([0.5; 3], 0.5), [0.5; 3]);
 /// let out = sponge_oklab_chroma([0.6, 0.02, 0.02], 0.5);
 /// assert!(out[0] < 0.6 && out[1] > 0.02);

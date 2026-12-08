@@ -33,7 +33,7 @@ Not measured, and chosen here: a shape thinner than half a pixel keeps its size 
 make it vanish); an inverted path (it paints everywhere) is not moved; a 1 px Line paints its band
 19.5..20.5 on row 20 (the reference's Line tool could not be driven by script).
 
-The rule lives in `photocraft_vector::align_edges` and is applied in `CompiledShape`, which every
+The rule lives in `photowaraq_vector::align_edges` and is applied in `CompiledShape`, which every
 renderer uses: layer caches, the compositor (also its fill/stroke split under layer effects, which
 starts from `align_edges::aligned_shape` so both parts move together), previews and extents.
 
@@ -51,7 +51,7 @@ presets store it as `useAlignedRendering` (older settings and presets as `align_
 - PSD: `sn2P` is a four-byte value, nonzero for on. It is separate from the stroke's Stroke Adjust.
   The reference application writes it as 1 when on and leaves it out when off (checked by saving
   both), so a PSD shape layer without it renders without Align Edges.
-- `.pcraft`: `use_aligned_rendering`, written only when on. Files from before it existed have no
+- `.pwaraq`: `use_aligned_rendering`, written only when on. Files from before it existed have no
   such field and keep rendering as they did (off).
 - Scripting: `shape.create`, `shape.edit`, `path.toShape` and `shape.presets.place` take
   `useAlignedRendering`; `shape.info` reports it. Without the param a new layer is off (scripts

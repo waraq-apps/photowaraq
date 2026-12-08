@@ -1,4 +1,4 @@
-use photocraft_doc::{Layer, LayerId, Locks};
+use photowaraq_doc::{Layer, LayerId, Locks};
 use serde_json::json;
 
 use crate::Session;

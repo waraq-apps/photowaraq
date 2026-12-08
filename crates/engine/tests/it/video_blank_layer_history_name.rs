@@ -1,5 +1,5 @@
-use photocraft_doc::LayerId;
-use photocraft_engine::{Session, commands};
+use photowaraq_doc::LayerId;
+use photowaraq_engine::{Session, commands};
 use serde_json::json;
 
 #[test]

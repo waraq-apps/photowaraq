@@ -1,9 +1,9 @@
 //! Tests that run paint commands, moved from the engine-core `fx_visibility_cmds` tests: 6 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 
 /// A red layer with a drop shadow and a blue colour overlay, and the background (no effects).
 fn session() -> (Session, u64, u64) {
@@ -45,8 +45,8 @@ fn steps(s: &Session) -> usize {
     s.active().unwrap().history.past_len()
 }
 
-fn flat(s: &Session) -> photocraft_compose::Buffer {
-    photocraft_compose::flatten(&s.active().unwrap().doc)
+fn flat(s: &Session) -> photowaraq_compose::Buffer {
+    photowaraq_compose::flatten(&s.active().unwrap().doc)
 }
 
 #[test]

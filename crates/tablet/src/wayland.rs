@@ -150,7 +150,7 @@ impl Reader {
         queue.roundtrip(&mut state).map_err(|e| Error::Platform(format!("Wayland roundtrip: {e}")))?;
         let thread_shared = shared.clone();
         let thread = std::thread::Builder::new()
-            .name("photocraft-tablet-wayland".into())
+            .name("photowaraq-tablet-wayland".into())
             .spawn(move || {
                 let run = std::panic::AssertUnwindSafe(|| run(&conn, &mut queue, &mut state));
                 if std::panic::catch_unwind(run).is_err() {

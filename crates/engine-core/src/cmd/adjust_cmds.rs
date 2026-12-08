@@ -3,16 +3,16 @@
 //! * parameter parsing for Selective Color and Color Lookup (both also adjustment layers; their
 //!   commands are generated with the other kinds in `commands.rs`),
 //! * the destructive-only adjustments: Shadows/Highlights, Replace Color, Match Color and HDR
-//!   Toning (maths in `photocraft_algo::tone`).
+//!   Toning (maths in `photowaraq_algo::tone`).
 //!
 //! Destructive adjustments convert the target (layer pixels, or a targeted alpha channel /
 //! Quick Mask) to straight RGBA, so every colour model and bit depth is handled, and blend the
 //! result through the selection like the other Image › Adjustments commands.
 
-use photocraft_algo::tone::{self, HdrToning, MatchColor, ShadowsHighlights};
-use photocraft_doc::adjust::{LutFormat, LutSource};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, Rect};
-use photocraft_raster::{Surface, to_rgba};
+use photowaraq_algo::tone::{self, HdrToning, MatchColor, ShadowsHighlights};
+use photowaraq_doc::adjust::{LutFormat, LutSource};
+use photowaraq_doc::{Adjustment, Document, Layer, LayerContent, Rect};
+use photowaraq_raster::{Surface, to_rgba};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -21,7 +21,7 @@ use crate::{EngineError, Result, Session};
 mod replace_color_range;
 
 /// Built-in Color Lookup looks `(id, label)`.
-pub use craft_cms::lutfile::BUILTIN as LOOKS;
+pub use waraq_cms::lutfile::BUILTIN as LOOKS;
 
 /// Selective Color range keys in storage order.
 pub const RANGES: [&str; 9] = ["reds", "yellows", "greens", "cyans", "blues", "magentas", "whites", "neutrals", "blacks"];
@@ -132,13 +132,13 @@ pub fn lookup_from_params(p: &Value, base: Option<&Adjustment>) -> Result<Adjust
     let swap_in = !table_order.unwrap_or(true);
     let format = match opt_str(CMD, p, "lutFormat")? {
         None | Some("auto") => None,
-        Some("cube") => Some(craft_cms::lutfile::Format::Cube),
-        Some("3dl") => Some(craft_cms::lutfile::Format::ThreeDl),
-        Some("look") => Some(craft_cms::lutfile::Format::Look),
+        Some("cube") => Some(waraq_cms::lutfile::Format::Cube),
+        Some("3dl") => Some(waraq_cms::lutfile::Format::ThreeDl),
+        Some("look") => Some(waraq_cms::lutfile::Format::Look),
         Some(_) => return Err(bad(CMD, "`lutFormat` must be \"auto\", \"cube\", \"3dl\" or \"look\"")),
     };
     // The parsed table, its label and (for a file) the file as loaded, which a PSD save embeds.
-    let mut loaded: Option<(craft_cms::lutfile::LutFile, String, Option<LutSource>)> = None;
+    let mut loaded: Option<(waraq_cms::lutfile::LutFile, String, Option<LutSource>)> = None;
     if let Some(id) = opt_str(CMD, p, "lut")? {
         if id == "none" || id.is_empty() {
             name.clear();
@@ -146,7 +146,7 @@ pub fn lookup_from_params(p: &Value, base: Option<&Adjustment>) -> Result<Adjust
             size = 0;
             source = None;
         } else {
-            let f = craft_cms::lutfile::builtin(id).ok_or_else(|| bad(CMD, format!("unknown look `{id}` (built-ins: {})", builtin_ids())))?;
+            let f = waraq_cms::lutfile::builtin(id).ok_or_else(|| bad(CMD, format!("unknown look `{id}` (built-ins: {})", builtin_ids())))?;
             let label = f.title.clone();
             loaded = Some((f, label, None));
         }
@@ -155,18 +155,18 @@ pub fn lookup_from_params(p: &Value, base: Option<&Adjustment>) -> Result<Adjust
     if let Some(text) = opt_str(CMD, p, "data")?.filter(|s| !s.is_empty()) {
         let file_name = file_name.unwrap_or("lut.cube");
         let bytes = if encoding == "base64" {
-            photocraft_paint::tile::b64_decode(text).ok_or_else(|| bad(CMD, "`data` is not valid base64"))?
+            photowaraq_paint::tile::b64_decode(text).ok_or_else(|| bad(CMD, "`data` is not valid base64"))?
         } else {
             text.as_bytes().to_vec()
         };
-        let format = format.unwrap_or_else(|| craft_cms::lutfile::Format::detect(file_name, &bytes));
-        let f = craft_cms::lutfile::parse_as(format, &bytes).map_err(|e| bad(CMD, e.0))?;
+        let format = format.unwrap_or_else(|| waraq_cms::lutfile::Format::detect(file_name, &bytes));
+        let f = waraq_cms::lutfile::parse_as(format, &bytes).map_err(|e| bad(CMD, e.0))?;
         loaded = Some((f, base_name(file_name), Some(lut_source(format, bytes))));
     }
     if let Some(path) = opt_str(CMD, p, "file")?.filter(|s| !s.is_empty()) {
         let bytes = read_file(path).ok_or_else(|| bad(CMD, format!("can't read {path}")))?;
-        let format = format.unwrap_or_else(|| craft_cms::lutfile::Format::detect(path, &bytes));
-        let f = craft_cms::lutfile::parse_as(format, &bytes).map_err(|e| bad(CMD, format!("{path}: {}", e.0)))?;
+        let format = format.unwrap_or_else(|| waraq_cms::lutfile::Format::detect(path, &bytes));
+        let f = waraq_cms::lutfile::parse_as(format, &bytes).map_err(|e| bad(CMD, format!("{path}: {}", e.0)))?;
         loaded = Some((f, base_name(path), Some(lut_source(format, bytes))));
     }
     let fresh = loaded.is_some();
@@ -195,7 +195,7 @@ pub fn lookup_from_params(p: &Value, base: Option<&Adjustment>) -> Result<Adjust
         && (data_order.is_some() || table_order.is_some())
         && let Some(src) = source.as_mut().filter(|s| s.format == LutFormat::Cube && is_3d_cube(&s.bytes))
     {
-        let f = craft_cms::lutfile::parse_as(craft_cms::lutfile::Format::Cube, &src.bytes).map_err(|e| bad(CMD, e.0))?;
+        let f = waraq_cms::lutfile::parse_as(waraq_cms::lutfile::Format::Cube, &src.bytes).map_err(|e| bad(CMD, e.0))?;
         let swap_out = data_order.unwrap_or(src.data_order_bgr);
         let swap_in = table_order.map_or(src.table_order_rgb, |bgr| !bgr);
         lut = Some(std::sync::Arc::new(if swap_in || swap_out { cube_in_order(&f.data, f.size, swap_in, swap_out) } else { f.data }));
@@ -296,19 +296,19 @@ pub fn lookup_filter_params(recorded: &serde_json::Map<String, Value>) -> serde_
     out
 }
 
-/// A loaded LUT file, tagged with the format [`craft_cms::lutfile::parse`] read it as.
-fn lut_source(format: craft_cms::lutfile::Format, bytes: Vec<u8>) -> LutSource {
+/// A loaded LUT file, tagged with the format [`waraq_cms::lutfile::parse`] read it as.
+fn lut_source(format: waraq_cms::lutfile::Format, bytes: Vec<u8>) -> LutSource {
     let format = match format {
-        craft_cms::lutfile::Format::Cube => LutFormat::Cube,
-        craft_cms::lutfile::Format::ThreeDl => LutFormat::ThreeDl,
-        craft_cms::lutfile::Format::Look => LutFormat::Look,
+        waraq_cms::lutfile::Format::Cube => LutFormat::Cube,
+        waraq_cms::lutfile::Format::ThreeDl => LutFormat::ThreeDl,
+        waraq_cms::lutfile::Format::Look => LutFormat::Look,
     };
     // Read in the default orders; a `.cube` read in others says so where it is loaded.
     LutSource { format, bytes: std::sync::Arc::new(bytes), data_order_bgr: false, table_order_rgb: false }
 }
 
 fn builtin_ids() -> String {
-    craft_cms::lutfile::BUILTIN.iter().map(|b| b.0).collect::<Vec<_>>().join(", ")
+    waraq_cms::lutfile::BUILTIN.iter().map(|b| b.0).collect::<Vec<_>>().join(", ")
 }
 
 fn base_name(path: &str) -> String {
@@ -508,7 +508,7 @@ pub(crate) fn channel_mixer_target_enabled(s: &Session) -> std::result::Result<(
 /// smart object keep today's behaviour (not measured).
 pub(crate) fn channel_mixer_enabled_with(s: &Session, p: &Value) -> Option<std::result::Result<(), String>> {
     use crate::channel_cmds::Target;
-    use photocraft_color::ColorMode;
+    use photowaraq_color::ColorMode;
     let d = s.active()?;
     if matches!(d.doc.mode, ColorMode::Grayscale | ColorMode::Lab | ColorMode::Indexed | ColorMode::Multichannel) {
         return Some(Err(CHANNEL_MIXER_UNAVAILABLE.into()));
@@ -574,15 +574,15 @@ fn has_visible_pixels(s: &Surface, canvas: Rect) -> Result<bool> {
     // An opaque default shows wherever the canvas holds no tile; a stored tile shows only its
     // pixels with alpha above 0, which an erased one has none of.
     if s.default_pixel().last().is_some_and(|a| *a > 0.0) {
-        let side = photocraft_geom::TILE_SIZE;
+        let side = photowaraq_geom::TILE_SIZE;
         for tc in canvas.tiles() {
             let Some(tile) = s.tile(tc) else { return Ok(true) };
-            let bytes = tile.try_bytes().map_err(photocraft_raster::AllocationError::ScratchRead)?;
+            let bytes = tile.try_bytes().map_err(photowaraq_raster::AllocationError::ScratchRead)?;
             let (at, inside) = (tc.rect(), tc.rect().intersect(&canvas));
             for y in inside.y0..inside.y1 {
                 for x in inside.x0..inside.x1 {
                     let i = ((y - at.y0) * side + (x - at.x0)) as usize * bpp;
-                    if bytes.get(i..i + bpp).is_some_and(|px| photocraft_color::read_sample(px, fmt.sample, alpha) > 0.0) {
+                    if bytes.get(i..i + bpp).is_some_and(|px| photowaraq_color::read_sample(px, fmt.sample, alpha) > 0.0) {
                         return Ok(true);
                     }
                 }
@@ -591,8 +591,8 @@ fn has_visible_pixels(s: &Surface, canvas: Rect) -> Result<bool> {
         return Ok(false);
     }
     for (_, tile) in s.tiles() {
-        let bytes = tile.try_bytes().map_err(photocraft_raster::AllocationError::ScratchRead)?;
-        if bytes.chunks_exact(bpp).any(|px| photocraft_color::read_sample(px, fmt.sample, alpha) > 0.0) {
+        let bytes = tile.try_bytes().map_err(photowaraq_raster::AllocationError::ScratchRead)?;
+        if bytes.chunks_exact(bpp).any(|px| photowaraq_color::read_sample(px, fmt.sample, alpha) > 0.0) {
             return Ok(true);
         }
     }
@@ -602,7 +602,7 @@ fn has_visible_pixels(s: &Surface, canvas: Rect) -> Result<bool> {
 /// The smart object an adjustment's pixels would go to: the layer the params resolve to (the
 /// active one by default), when the command edits its pixels and that layer is a smart object.
 /// `None` for a mask or channel target, or a layer that is not a smart object.
-pub(crate) fn smart_pixel_target(s: &Session, p: &Value) -> Result<Option<photocraft_doc::LayerId>> {
+pub(crate) fn smart_pixel_target(s: &Session, p: &Value) -> Result<Option<photowaraq_doc::LayerId>> {
     if crate::commands::is_mask_target(p) || crate::channel_cmds::is_channel_target(p) || crate::color_channels::target(s, p)?.is_some() {
         return Ok(None);
     }
@@ -625,10 +625,10 @@ pub(crate) fn adjust_as_smart_filter(s: &mut Session, kind: &str, label: &str, p
     if let Value::Object(m) = &mut params {
         m.remove("__kind");
     }
-    let sf = photocraft_doc::SmartFilter {
+    let sf = photowaraq_doc::SmartFilter {
         command: format!("image.adjustments.{kind}"),
         params,
-        blend: photocraft_color::BlendMode::Normal,
+        blend: photowaraq_color::BlendMode::Normal,
         opacity: 1.0,
         visible: true,
     };
@@ -657,8 +657,8 @@ fn hdr_toning_enabled(s: &Session) -> std::result::Result<(), String> {
 }
 
 /// A document mode that excludes HDR Toning even when the composite channel is targeted.
-pub(crate) fn hdr_toning_mode_refusal(mode: photocraft_color::ColorMode) -> Option<String> {
-    use photocraft_color::ColorMode;
+pub(crate) fn hdr_toning_mode_refusal(mode: photowaraq_color::ColorMode) -> Option<String> {
+    use photowaraq_color::ColorMode;
     let label = match mode {
         ColorMode::Cmyk => "CMYK Color",
         ColorMode::Lab => "Lab Color",
@@ -672,7 +672,7 @@ pub(crate) fn hdr_toning_mode_refusal(mode: photocraft_color::ColorMode) -> Opti
 
 /// Image › Adjustments run as a smart filter (`image.adjustments.<kind>` recorded on a smart
 /// object): the adjustment applied to a copy of `surf`. `None` for kinds or params it can't run.
-pub(crate) fn adjust_as_filter(kind: &str, p: &Value, surf: &Surface, histogram_mask: Option<&photocraft_doc::LayerMask>) -> Result<Option<Surface>> {
+pub(crate) fn adjust_as_filter(kind: &str, p: &Value, surf: &Surface, histogram_mask: Option<&photowaraq_doc::LayerMask>) -> Result<Option<Surface>> {
     // A Color Lookup filter re-reads its LUT `file`, a path stored in the document: followed only
     // as `doc_path` allows, else the filter can't run (like a missing file).
     let resolved;
@@ -835,9 +835,9 @@ fn replace_color(s: &mut Session, p: &Value) -> Result<Value> {
         Some(radius) => {
             let samples: Vec<_> = points
                 .iter()
-                .map(|&(x, y)| photocraft_algo::selection::RangeSample { color: [c[0], c[1], c[2]], at: Some((x - r.x0 as f32, y - r.y0 as f32)) })
+                .map(|&(x, y)| photowaraq_algo::selection::RangeSample { color: [c[0], c[1], c[2]], at: Some((x - r.x0 as f32, y - r.y0 as f32)) })
                 .collect();
-            let mask = photocraft_algo::selection::color_range_samples(px, r.width() as usize, &samples, fuzz, Some(radius));
+            let mask = photowaraq_algo::selection::color_range_samples(px, r.width() as usize, &samples, fuzz, Some(radius));
             tone::replace_color_masked(px, &mask, h, sat, l);
         }
         None => {
@@ -871,12 +871,12 @@ fn stats_pixels(doc: &Document, layer: Option<u64>, use_selection: bool) -> Resu
     let area = doc.bounds();
     let px: Vec<[f32; 4]> = match layer {
         Some(id) => {
-            let l = doc.layer(photocraft_doc::LayerId(id)).ok_or(EngineError::NoLayer(photocraft_doc::LayerId(id)))?;
-            photocraft_compose::render_layer(l, area).into_px()
+            let l = doc.layer(photowaraq_doc::LayerId(id)).ok_or(EngineError::NoLayer(photowaraq_doc::LayerId(id)))?;
+            photowaraq_compose::render_layer(l, area).into_px()
         }
-        None => photocraft_compose::flatten(doc).into_px(),
+        None => photowaraq_compose::flatten(doc).into_px(),
     };
-    let mask = doc.selection.as_ref().filter(|_| use_selection).map(|sel| photocraft_algo::selection::mask_from_surface(Some(sel), area));
+    let mask = doc.selection.as_ref().filter(|_| use_selection).map(|sel| photowaraq_algo::selection::mask_from_surface(Some(sel), area));
     Ok((px, mask))
 }
 
@@ -903,7 +903,7 @@ fn match_color(s: &mut Session, p: &Value) -> Result<Value> {
     let target_sel = p.get("useSelectionInTarget").and_then(Value::as_bool).unwrap_or(false);
     let sel = s.active().and_then(|d| d.doc.selection.clone());
     rgba_edit(s, "Match Color", p, |px, r| {
-        let mask: Option<Vec<f32>> = sel.as_ref().filter(|_| target_sel).map(|sel| photocraft_algo::selection::mask_from_surface(Some(sel), r));
+        let mask: Option<Vec<f32>> = sel.as_ref().filter(|_| target_sel).map(|sel| photowaraq_algo::selection::mask_from_surface(Some(sel), r));
         let Some(target) = tone::lab_stats(px, mask.as_deref()) else {
             return;
         };
@@ -932,12 +932,12 @@ fn hdr_toning(s: &mut Session, p: &Value) -> Result<Value> {
     };
     // Like Photoshop, HDR Toning flattens the image first (one history step).
     s.edit("HDR Toning", |doc, active| {
-        let buf = photocraft_compose::flatten(doc).over_background([1.0, 1.0, 1.0]);
+        let buf = photowaraq_compose::flatten(doc).over_background([1.0, 1.0, 1.0]);
         let (w, hgt) = (buf.rect.width() as usize, buf.rect.height() as usize);
         let mut px = buf.into_px();
         tone::hdr_toning(&mut px, w, hgt, &h);
         let fmt = doc.pixel_format();
-        let data: Vec<f32> = px.iter().flat_map(|q| photocraft_raster::from_rgba(&fmt, *q)).collect();
+        let data: Vec<f32> = px.iter().flat_map(|q| photowaraq_raster::from_rgba(&fmt, *q)).collect();
         let mut bg = Layer::raster("Background", fmt);
         bg.locks.transparency = true;
         bg.locks.position = true;
@@ -952,7 +952,7 @@ fn hdr_toning(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The Color Lookup built-ins (id, label) for UIs and agents.
 fn list_looks(_: &mut Session, _: &Value) -> Result<Value> {
-    Ok(json!(craft_cms::lutfile::BUILTIN.iter().map(|(id, label)| json!({"id": id, "label": label})).collect::<Vec<_>>()))
+    Ok(json!(waraq_cms::lutfile::BUILTIN.iter().map(|(id, label)| json!({"id": id, "label": label})).collect::<Vec<_>>()))
 }
 
 macro_rules! spec {
@@ -1038,7 +1038,7 @@ pub fn auto_black_white(px: &[[f32; 3]]) -> [f32; 6] {
         }
         let mut bins = [0u32; AUTO_BW_BINS];
         for c in px {
-            let g = photocraft_compose::adjust::black_white_gray(*c, w).clamp(0.0, 1.0);
+            let g = photowaraq_compose::adjust::black_white_gray(*c, w).clamp(0.0, 1.0);
             if let Some(b) = bins.get_mut(((g * AUTO_BW_BINS as f32) as usize).min(AUTO_BW_BINS - 1)) {
                 *b += 1;
             }
@@ -1081,7 +1081,7 @@ fn auto_bw_sample(rgba: &[[f32; 4]]) -> Vec<[f32; 3]> {
 }
 
 /// Hides `id` and everything composited above it. Returns whether `id` is in `layers`.
-fn hide_from(layers: &mut [Layer], id: photocraft_doc::LayerId) -> bool {
+fn hide_from(layers: &mut [Layer], id: photowaraq_doc::LayerId) -> bool {
     let mut found = false;
     for l in layers.iter_mut() {
         if found || l.id == id {
@@ -1104,7 +1104,7 @@ fn black_white_auto(s: &mut Session, p: &Value) -> Result<Value> {
     let st = s.active().ok_or(EngineError::NoDocument)?;
     let id = match p.get("layer") {
         None | Some(Value::Null) => st.active_layer.ok_or_else(|| EngineError::Other("no active layer".into()))?,
-        Some(v) => photocraft_doc::LayerId(v.as_u64().ok_or_else(|| bad(cmd, "`layer` must be a layer id"))?),
+        Some(v) => photowaraq_doc::LayerId(v.as_u64().ok_or_else(|| bad(cmd, "`layer` must be a layer id"))?),
     };
     let filter = match p.get("filter") {
         None | Some(Value::Null) => None,
@@ -1114,7 +1114,7 @@ fn black_white_auto(s: &mut Session, p: &Value) -> Result<Value> {
     let area = st.doc.bounds();
     // Rendering or reading a canvas past the render limit gives nothing to sample: say so rather
     // than answer with the default mix.
-    if u64::from(area.width()) * u64::from(area.height()) > photocraft_compose::MAX_RENDER_PIXELS {
+    if u64::from(area.width()) * u64::from(area.height()) > photowaraq_compose::MAX_RENDER_PIXELS {
         return Err(bad(cmd, "the canvas is too large to analyse"));
     }
     let read = |surf: &Surface| -> Vec<[f32; 4]> {
@@ -1134,7 +1134,7 @@ fn black_white_auto(s: &mut Session, p: &Value) -> Result<Value> {
         (LayerContent::Adjustment(_), None) => {
             let mut below = (*st.doc).clone();
             hide_from(&mut below.layers, id);
-            photocraft_compose::render(&below, area).into_px()
+            photowaraq_compose::render(&below, area).into_px()
         }
         (_, None) => read(layer.surface().ok_or_else(|| EngineError::Other(format!("layer \"{}\" has no pixels", layer.name)))?),
     };

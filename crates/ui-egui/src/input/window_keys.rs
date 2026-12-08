@@ -1,15 +1,15 @@
-//! Escape for PhotoWaraq's own code beside the craft runtime.
+//! Escape for PhotoWaraq's own code beside the waraq runtime.
 //!
 //! The runtime takes a plain Escape (Alt and Shift may be held) out of egui's input. While a
 //! framework stop has focus it goes there; otherwise it reaches the window as `Intent::Cancel`
-//! (craft-framework.md 2.2). While a PhotoWaraq widget holds egui focus, the press stays in
+//! (waraq-framework.md 2.2). While a PhotoWaraq widget holds egui focus, the press stays in
 //! egui's input instead. A pass carries one or the other, never both, so every reader here takes
 //! whichever is there, once.
 //!
 //! The window intent carries no modifiers: they come from `ctx.input`, which still holds the
 //! modifier state of the pass.
 
-use craft::ui::runtime::keys::{Intent, Intents, with_window_intents};
+use waraq::ui::runtime::keys::{Intent, Intents, with_window_intents};
 use egui::{Context, Key, Modifiers};
 
 fn rtl() -> bool {
@@ -36,7 +36,7 @@ fn window_cancel(ctx: &Context, mods: Option<Modifiers>, take: bool) -> bool {
 }
 
 fn seen_id() -> egui::Id {
-    egui::Id::unique("photocraft.window_keys.escape_seen")
+    egui::Id::unique("photowaraq.window_keys.escape_seen")
 }
 
 /// Takes this pass's Escape with no Command or Ctrl held (Shift and Alt may be), as

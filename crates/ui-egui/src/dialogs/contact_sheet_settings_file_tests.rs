@@ -1,12 +1,12 @@
 //! #13698: Contact Sheet II's Load…, Save… and Reset…, and the settings file they read and write.
 
-use craft::host::{Picked, ScriptedFiles};
-use craft::ui::dialog::{DialogId, StackDialog, StandardPrompt};
+use waraq::host::{Picked, ScriptedFiles};
+use waraq::ui::dialog::{DialogId, StackDialog, StandardPrompt};
 use serde_json::{Map, Value, json};
 
 use super::super::contact_sheet_layout_tests::{H, field, harness, set};
 use super::{RES_UNIT, Stamp, defaults, read, spacing_px, write};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The PostScript name of the default caption font's regular face.
 const INTER: &str = "Inter-Regular";
@@ -43,7 +43,7 @@ fn reference_load_values() -> Map<String, Value> {
     map(json!({
         "input": r"C:\some\folder\in", "includeSubfolders": false, "groupByFolder": false, "units": "pixels", "width": 500, "height": 600, "resolution": 100, RES_UNIT: "in",
         "mode": "gray", "depth": 16, "flatten": false, "placeAcrossFirst": false, "columns": 3, "rows": 4,
-        "rotateForBestFit": true, "autoSpacing": false, "caption": true, "font": photocraft_text::fonts::DEFAULT_FAMILY, "fontSize": 20,
+        "rotateForBestFit": true, "autoSpacing": false, "caption": true, "font": photowaraq_text::fonts::DEFAULT_FAMILY, "fontSize": 20,
     }))
 }
 
@@ -88,7 +88,7 @@ fn the_measured_document_and_caption_are_written_as_the_reference_writes_them() 
     let f = map(json!({
         "input": "", "units": "inches", "width": 290.0 / 3.0, "height": 10, "resolution": 1200, RES_UNIT: "cm", "mode": "rgb", "depth": 8,
         "flatten": true, "placeAcrossFirst": true, "columns": 100, "rows": 100, "rotateForBestFit": false, "autoSpacing": false,
-        "caption": true, "font": photocraft_text::fonts::DEFAULT_FAMILY, "fontSize": 72,
+        "caption": true, "font": photowaraq_text::fonts::DEFAULT_FAMILY, "fontSize": 72,
     }));
     let want = format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
@@ -116,7 +116,7 @@ fn what_is_written_reads_back_as_the_same_values() {
         map(json!({
             "input": "/tmp/a & b/\"sheets\" <1>\nline\r2\tend", "includeSubfolders": true, "groupByFolder": true, "units": "cm", "width": 20.32, "height": 25.4, "resolution": 300, RES_UNIT: "cm",
             "mode": "lab", "depth": 8, "flatten": true, "placeAcrossFirst": true, "columns": 100, "rows": 1,
-            "rotateForBestFit": false, "autoSpacing": true, "caption": false, "font": photocraft_text::fonts::DEFAULT_FAMILY, "fontSize": 12.5,
+            "rotateForBestFit": false, "autoSpacing": true, "caption": false, "font": photowaraq_text::fonts::DEFAULT_FAMILY, "fontSize": 12.5,
         })),
     ];
     for f in edited {
@@ -270,11 +270,11 @@ fn a_file_that_is_not_a_settings_file_is_an_error() {
 
 /// The dialog open from the menu, on a fresh app.
 fn opened() -> (H, DialogId) {
-    opened_over(PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()))
+    opened_over(PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default()))
 }
 
 /// The dialog open from the menu over `app`.
-fn opened_over(mut app: Box<PhotocraftApp>) -> (H, DialogId) {
+fn opened_over(mut app: Box<PhotowaraqApp>) -> (H, DialogId) {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(&mut app, &ctx, super::super::COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().map(str::to_owned).or_else(|| reply["dialog"].as_u64().map(|v| v.to_string())).expect("the reply names a dialog");
@@ -295,7 +295,7 @@ fn alerts(h: &H) -> Vec<String> {
     dialogs
         .open_dialogs()
         .into_iter()
-        .filter_map(|d| dialogs.get_by_id::<craft::ui::dialog::HostedAlert>(d.id)?.json_fields()?.get("message")?.as_str().map(str::to_owned))
+        .filter_map(|d| dialogs.get_by_id::<waraq::ui::dialog::HostedAlert>(d.id)?.json_fields()?.get("message")?.as_str().map(str::to_owned))
         .collect()
 }
 
@@ -392,7 +392,7 @@ fn reset_asks_first_and_yes_restores_the_defaults_with_no_folder() {
 fn a_load_answered_after_the_dialog_reopened_changes_nothing() {
     let files = std::sync::Arc::new(ScriptedFiles::held());
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let (mut h, id) = opened_over(PhotocraftApp::new(photocraft_engine::Session::new(), services));
+    let (mut h, id) = opened_over(PhotowaraqApp::new(photowaraq_engine::Session::new(), services));
     let ctx = h.ctx.clone();
     super::super::footer(h.state_mut(), &ctx, id, "load");
     crate::dialogs::testing::cancel(h.state_mut(), id).expect("the dialog closes");

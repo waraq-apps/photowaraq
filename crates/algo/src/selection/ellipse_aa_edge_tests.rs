@@ -3,8 +3,8 @@
 //! of its top-left edge. Grids hold what a black fill of the selection reads there (255 outside,
 //! 0 fully selected), as the issue's tables do.
 
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 use super::ellipse_surface;
 

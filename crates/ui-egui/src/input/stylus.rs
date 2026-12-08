@@ -11,18 +11,18 @@
 //!   pressure level, a stroke's last moves as the pen lifts) as no force, which the runtime reads
 //!   as pressure 0 at a pen's press and as the contact's last force after it (#21432), never as a
 //!   mouse's full pressure. The desktop app's pointer message hook
-//!   (`photocraft-tablet`) reports which end of the pen is in use through `Services::pen_end`.
+//!   (`photowaraq-tablet`) reports which end of the pen is in use through `Services::pen_end`.
 //! - **Web**: eframe forwards touch force but not pen pointer events, so the web runner listens
 //!   to `pointerdown`/`pointermove` itself and writes `pressure`, `tiltX`, `tiltY`, `twist` and
 //!   the eraser button of `pointerType == "pen"` events into the [`StylusFeed`].
 //! - **macOS**: winit 0.30 drops `NSEvent` tablet data, so the desktop app installs an AppKit
-//!   local event monitor (the `photocraft-tablet` crate) that writes pressure, tilt, rotation and
+//!   local event monitor (the `photowaraq-tablet` crate) that writes pressure, tilt, rotation and
 //!   the eraser end into the [`StylusFeed`] before winit handles each event.
 //! - **Linux X11**: the desktop app reads XInput2 raw valuator events on its own X connection
-//!   (`photocraft-tablet`, x11rb) and writes them into the [`StylusFeed`].
+//!   (`photowaraq-tablet`, x11rb) and writes them into the [`StylusFeed`].
 //! - **Linux Wayland**: compositors give a pen only to clients that bind `zwp_tablet_v2`, and
 //!   then as tablet events instead of pointer events. The desktop app binds it on winit's
-//!   connection (`photocraft-tablet`) and, before each frame, adds the pen's moves and presses to
+//!   connection (`photowaraq-tablet`) and, before each frame, adds the pen's moves and presses to
 //!   the window's input and writes each move's pressure, tilt, rotation and eraser end into the
 //!   [`StylusFeed`] (`Services::tablet_poll`).
 //!
@@ -33,8 +33,8 @@
 //! Automation simulates a pen with `ui.pointer` events carrying `pressure`, `tiltX`, `tiltY`
 //! and `rotation`.
 
-use craft::behavior::PointerSample;
-use craft::ui::runtime::pen::PenSource;
+use waraq::behavior::PointerSample;
+use waraq::ui::runtime::pen::PenSource;
 
 /// One stylus reading. Tilt is in degrees (-90..90, W3C Pointer Events convention), rotation in
 /// degrees 0..360.
@@ -125,7 +125,7 @@ impl StylusFeed {
 }
 
 fn feed_id() -> egui::Id {
-    egui::Id::unique("photocraft::stylus::feed")
+    egui::Id::unique("photowaraq::stylus::feed")
 }
 
 /// Per-app stylus state.
@@ -136,7 +136,7 @@ pub struct Stylus {
     /// Preferences › Tools › Use Tablet Pressure: off, a pen paints like a mouse.
     pub use_pressure: bool,
     /// Preferences › Tools › Pressure Curve (`None`: linear), with the points it was built from.
-    pressure_curve: Option<photocraft_engine::prefs::PressureCurve>,
+    pressure_curve: Option<photowaraq_engine::prefs::PressureCurve>,
     curve_points: Vec<[f32; 2]>,
     /// The pen end last seen (`Some(true)` = eraser), for the eraser tool switch.
     end: Option<bool>,
@@ -218,7 +218,7 @@ impl Stylus {
     pub fn set_pressure_curve(&mut self, points: &[[f32; 2]]) {
         if self.curve_points != points {
             self.curve_points = points.to_vec();
-            let c = photocraft_engine::prefs::PressureCurve::new(points);
+            let c = photowaraq_engine::prefs::PressureCurve::new(points);
             self.pressure_curve = (!c.is_linear()).then_some(c);
         }
     }
@@ -235,7 +235,7 @@ impl Stylus {
 
     /// Switch to the Eraser when the pen's eraser end comes in, and back to the previous tool when
     /// the tip does (Photoshop). Not during a drag. Returns whether the tool changed.
-    pub fn sync_eraser_tool(app: &mut crate::PhotocraftApp) -> bool {
+    pub fn sync_eraser_tool(app: &mut crate::PhotowaraqApp) -> bool {
         use crate::state::Tool;
         // PLAN: `in_gesture(app)` is cw.P1's (canvas-widgets-w14, `canvas/tools/mod.rs`); the module path is theirs to make visible.
         if crate::canvas::tools::in_gesture(app) {
@@ -264,7 +264,7 @@ impl Stylus {
     /// A stroke-local tip patch: neither the Eraser nor the source tool's saved brush changes.
     /// The regular tool swap keeps the outgoing painting brush in `tool_brushes`; before that
     /// first swap its brush is still the session owner. Explicit tool choices clear the return tool.
-    pub(crate) fn eraser_tip_params(app: &crate::PhotocraftApp) -> Option<serde_json::Value> {
+    pub(crate) fn eraser_tip_params(app: &crate::PhotowaraqApp) -> Option<serde_json::Value> {
         use crate::state::Tool;
         if !app.session.prefs().tools.erase_with_brush_tip_on_stylus_eraser || app.ui.tool != Tool::Eraser {
             return None;
@@ -336,8 +336,8 @@ impl Stylus {
     }
 
     /// One recorded point for both the live renderer and the command it commits.
-    pub(crate) fn stroke_point(&self, i: usize, p: &[f64; 3]) -> photocraft_paint::StrokePoint {
-        let mut sp = photocraft_paint::StrokePoint::new(p[0], p[1], p[2] as f32);
+    pub(crate) fn stroke_point(&self, i: usize, p: &[f64; 3]) -> photowaraq_paint::StrokePoint {
+        let mut sp = photowaraq_paint::StrokePoint::new(p[0], p[1], p[2] as f32);
         sp.pressure_present = self.pressure_present.get(i).or(self.pressure_present.last()).copied().unwrap_or(true);
         let t = self.stroke.get(i).or(self.stroke.last()).copied().unwrap_or_default();
         (sp.tilt_x, sp.tilt_y, sp.rotation) = (t[0], t[1], t[2]);

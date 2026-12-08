@@ -80,7 +80,7 @@ fn a_saved_value_that_is_not_a_number_keeps_the_default() {
 /// within the range.
 #[test]
 fn a_raw_opens_within_the_range_whatever_the_session_holds() {
-    use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+    use photowaraq_raw::testgen::{DngSpec, mosaic, scene};
     let (w, h) = (24, 16);
     let raw = DngSpec::cfa(w, h, mosaic(&scene(w, h), w, [0, 1, 1, 2], 0, 65535)).build();
     let mut s = crate::session();

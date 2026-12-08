@@ -105,10 +105,10 @@ fn appearance_defaults_and_legacy_theme_migrate() {
     let p = Preferences::default();
     // New users keep Photoshop's default; following the system is opt-in.
     assert_eq!(p.interface.appearance_mode, AppearanceMode::Dark);
-    assert_eq!(p.interface.dark_theme, "craft.artcraft");
-    assert_eq!(p.interface.light_theme, "craft.pro");
+    assert_eq!(p.interface.dark_theme, "waraq.waraq");
+    assert_eq!(p.interface.light_theme, "waraq.pro");
     for (theme, mode, dark, light) in
-        [("pro", AppearanceMode::Dark, "craft.pro", "craft.pro"), ("classic", AppearanceMode::Light, "craft.artcraft", "craft.classic")]
+        [("pro", AppearanceMode::Dark, "waraq.pro", "waraq.pro"), ("classic", AppearanceMode::Light, "waraq.waraq", "waraq.classic")]
     {
         let mut s = crate::session();
         s.load_prefs_json(&json!({"interface": {"theme": theme}}).to_string()).unwrap();
@@ -118,7 +118,7 @@ fn appearance_defaults_and_legacy_theme_migrate() {
     }
 }
 
-/// The Serbian interface language was saved as `sr` before the catalogs moved to craft-i18n,
+/// The Serbian interface language was saved as `sr` before the catalogs moved to waraq-i18n,
 /// where it is `sr-latn`: a saved `sr` (any case) loads as `sr-latn` and is saved as `sr-latn`.
 /// Other codes, and `auto`, load as saved.
 #[test]
@@ -140,7 +140,7 @@ fn a_saved_serbian_language_migrates_to_sr_latn() {
 #[test]
 fn legacy_theme_migration_preserves_saved_theme_slots() {
     for (legacy, slot, saved, id) in
-        [("proMedium", "darkTheme", "solarizedDark", "craft.solarized-dark"), ("studioLight", "lightTheme", "adwaita", "craft.adwaita")]
+        [("proMedium", "darkTheme", "solarizedDark", "waraq.solarized-dark"), ("studioLight", "lightTheme", "adwaita", "waraq.adwaita")]
     {
         let mut interface = json!({"theme": legacy});
         interface[slot] = json!(saved);
@@ -156,22 +156,22 @@ fn appearance_choices_validate_and_legacy_theme_still_selects() {
     s.execute("prefs.set", json!({"values": {"interface.appearanceMode": "auto", "interface.darkTheme": "studio", "interface.lightTheme": "classic"}}))
         .unwrap();
     assert_eq!(s.prefs().interface.appearance_mode, AppearanceMode::Auto);
-    assert_eq!(s.prefs().interface.dark_theme, "craft.studio");
-    assert_eq!(s.prefs().interface.light_theme, "craft.classic");
+    assert_eq!(s.prefs().interface.dark_theme, "waraq.studio");
+    assert_eq!(s.prefs().interface.light_theme, "waraq.classic");
     let mut restarted = crate::session();
     restarted.load_prefs_json(&s.prefs_to_json()).unwrap();
     assert_eq!(restarted.prefs().interface, s.prefs().interface);
     assert!(s.execute("prefs.set", json!({"path": "interface.darkTheme", "value": ""})).is_err());
     s.execute("prefs.set", json!({"path": "interface.theme", "value": "pro"})).unwrap();
     assert_eq!(s.prefs().interface.appearance_mode, AppearanceMode::Dark);
-    assert_eq!(s.prefs().interface.dark_theme, "craft.pro");
-    assert_eq!(s.prefs().interface.light_theme, "craft.classic");
+    assert_eq!(s.prefs().interface.dark_theme, "waraq.pro");
+    assert_eq!(s.prefs().interface.light_theme, "waraq.classic");
     s.execute("prefs.set", json!({"path": "interface", "value": {"theme": "studioLight"}})).unwrap();
     assert_eq!(s.prefs().interface.appearance_mode, AppearanceMode::Light);
-    assert_eq!(s.prefs().interface.light_theme, "craft.studio");
-    assert_eq!(s.prefs().interface.dark_theme, "craft.pro");
+    assert_eq!(s.prefs().interface.light_theme, "waraq.studio");
+    assert_eq!(s.prefs().interface.dark_theme, "waraq.pro");
     // #2661: the light Pro brightness levels are light themes.
-    for (theme, light) in [("proLightGray", "craft.pro-light-gray"), ("proLight", "craft.pro")] {
+    for (theme, light) in [("proLightGray", "waraq.pro-light-gray"), ("proLight", "waraq.pro")] {
         s.execute("prefs.set", json!({"path": "interface.theme", "value": theme})).unwrap();
         assert_eq!(s.prefs().interface.appearance_mode, AppearanceMode::Light);
         assert_eq!(s.prefs().interface.light_theme, light);
@@ -194,11 +194,11 @@ fn pre_id_theme_names_read_as_ids_where_they_were_saved() {
     });
     s.load_prefs_json(&saved.to_string()).unwrap();
     let p = s.prefs();
-    assert_eq!((p.interface.dark_theme.as_str(), p.interface.light_theme.as_str()), ("craft.artcraft", "craft.adwaita"));
-    assert_eq!(p.interface.favorite_themes, ["craft.breeze"]);
-    assert_eq!(s.execute("prefs.get", json!({"path": "interface.theme"})).unwrap(), json!("craft.artcraft"));
+    assert_eq!((p.interface.dark_theme.as_str(), p.interface.light_theme.as_str()), ("waraq.waraq", "waraq.adwaita"));
+    assert_eq!(p.interface.favorite_themes, ["waraq.breeze"]);
+    assert_eq!(s.execute("prefs.get", json!({"path": "interface.theme"})).unwrap(), json!("waraq.waraq"));
     s.execute("prefs.set", json!({"path": "interface.appearanceMode", "value": "light"})).unwrap();
-    assert_eq!(s.execute("prefs.get", json!({"path": "interface.theme"})).unwrap(), json!("craft.adwaita"));
+    assert_eq!(s.execute("prefs.get", json!({"path": "interface.theme"})).unwrap(), json!("waraq.adwaita"));
 }
 
 /// The four Window › Workspace commands that moved to the workspace set keep a binding saved
@@ -226,10 +226,10 @@ fn writing_back_the_got_interface_keeps_a_slot_edit() {
     for root in [false, true] {
         let mut s = crate::session();
         let mut interface = s.execute("prefs.get", json!({"path": "interface"})).unwrap();
-        interface["darkTheme"] = json!("craft.breeze");
+        interface["darkTheme"] = json!("waraq.breeze");
         let set = if root { json!({"path": "", "value": {"interface": interface}}) } else { json!({"path": "interface", "value": interface}) };
         s.execute("prefs.set", set).unwrap();
-        assert_eq!(s.prefs().interface.dark_theme, "craft.breeze", "root object: {root}");
+        assert_eq!(s.prefs().interface.dark_theme, "waraq.breeze", "root object: {root}");
     }
 }
 
@@ -238,14 +238,14 @@ fn favorite_themes_persist_and_reject_invalid_lists() {
     let mut s = crate::session();
     assert!(s.prefs().interface.favorite_themes.is_empty());
     s.execute("prefs.set", json!({"path": "interface.favoriteThemes", "value": ["classic", "studio"]})).unwrap();
-    assert_eq!(s.prefs().interface.favorite_themes, vec!["craft.classic", "craft.studio"]);
+    assert_eq!(s.prefs().interface.favorite_themes, vec!["waraq.classic", "waraq.studio"]);
     s.execute("prefs.set", json!({"path": "interface.theme", "value": "pro"})).unwrap();
     let mut restored = crate::session();
     restored.load_prefs_json(&s.prefs_to_json()).unwrap();
-    assert_eq!(restored.prefs().interface.favorite_themes, vec!["craft.classic", "craft.studio"]);
+    assert_eq!(restored.prefs().interface.favorite_themes, vec!["waraq.classic", "waraq.studio"]);
     for invalid in [json!("classic"), json!(["bad id"]), json!(["classic", "classic"]), json!([23])] {
         assert!(s.execute("prefs.set", json!({"path": "interface.favoriteThemes", "value": invalid})).is_err());
-        assert_eq!(s.prefs().interface.favorite_themes, vec!["craft.classic", "craft.studio"]);
+        assert_eq!(s.prefs().interface.favorite_themes, vec!["waraq.classic", "waraq.studio"]);
     }
 }
 
@@ -309,7 +309,7 @@ fn reset_one_keyed_override() {
     }
     assert_eq!(s.execute("prefs.get", json!({"path": "shortcuts"})).unwrap(), json!({"edit.redo": "Ctrl+Alt+Y"}));
     assert_eq!(s.execute("prefs.get", json!({"path": "menus.colors"})).unwrap(), json!({"edit.fill": "red"}));
-    assert_eq!(s.execute("prefs.get", json!({"path": "interface.lightTheme"})).unwrap(), json!("craft.studio"));
+    assert_eq!(s.execute("prefs.get", json!({"path": "interface.lightTheme"})).unwrap(), json!("waraq.studio"));
     assert_eq!(s.prefs().shortcut("edit.undo", undo), undo);
 }
 
@@ -535,12 +535,12 @@ fn choice_and_range_tables_cover_enum_fields() {
 fn svg_group_rasterization_threshold_is_bounded_by_document_depth() {
     let mut s = session();
     let pref = "fileHandling.rasterizeSvgGroupsDeeperThan";
-    assert_eq!(s.execute("prefs.get", json!({"path": pref})).unwrap(), json!(photocraft_doc::MAX_GROUP_DEPTH));
+    assert_eq!(s.execute("prefs.get", json!({"path": pref})).unwrap(), json!(photowaraq_doc::MAX_GROUP_DEPTH));
     s.execute("prefs.set", json!({"path": pref, "value": 4})).unwrap();
     assert_eq!(s.prefs().file_handling.rasterize_svg_groups_deeper_than, 4);
     s.execute("prefs.set", json!({"path": pref, "value": 0})).unwrap();
     assert_eq!(s.prefs().file_handling.rasterize_svg_groups_deeper_than, 0, "zero disables the preference threshold");
-    assert!(s.execute("prefs.set", json!({"path": pref, "value": photocraft_doc::MAX_GROUP_DEPTH + 1})).is_err());
+    assert!(s.execute("prefs.set", json!({"path": pref, "value": photowaraq_doc::MAX_GROUP_DEPTH + 1})).is_err());
     assert_eq!(s.prefs().file_handling.rasterize_svg_groups_deeper_than, 0, "out-of-range preferences leave the valid value unchanged");
 }
 
@@ -968,7 +968,7 @@ fn old_settings_files_take_the_shift_key_tool_switch_default() {
 #[test]
 fn exports_are_written_all_or_nothing() {
     use super::write_files_atomically;
-    let dir = std::env::temp_dir().join(format!("photocraft-atomic-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-atomic-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (a, b) = (dir.join("a.kys"), dir.join("b.html"));
     std::fs::write(&a, "old A").unwrap();
@@ -976,7 +976,7 @@ fn exports_are_written_all_or_nothing() {
     let (pa, pb) = (a.to_str().unwrap(), b.to_str().unwrap());
     let staged_moves = std::cell::Cell::new(0);
     let failing = |from: &std::path::Path, to: &std::path::Path| {
-        if from.to_string_lossy().ends_with("photocraft-tmp") {
+        if from.to_string_lossy().ends_with("photowaraq-tmp") {
             staged_moves.set(staged_moves.get() + 1);
             if staged_moves.get() == 2 {
                 return Err(std::io::Error::other("disk gone"));
@@ -986,12 +986,12 @@ fn exports_are_written_all_or_nothing() {
     };
     assert!(write_files_atomically(&[(pa, "new A"), (pb, "new B")], &failing).is_err());
     assert_eq!((std::fs::read_to_string(&a).unwrap(), std::fs::read_to_string(&b).unwrap()), ("old A".into(), "old B".into()));
-    let leftovers = || std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().contains(".photocraft-")).count();
+    let leftovers = || std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().contains(".photowaraq-")).count();
     assert_eq!(leftovers(), 0);
     // A backup move that fails leaves no empty placeholder behind.
     let backups = std::cell::Cell::new(0);
     let failing_backup = |from: &std::path::Path, to: &std::path::Path| {
-        if to.to_string_lossy().ends_with("photocraft-bak") {
+        if to.to_string_lossy().ends_with("photowaraq-bak") {
             backups.set(backups.get() + 1);
             if backups.get() == 2 {
                 return Err(std::io::Error::other("locked"));
@@ -1006,11 +1006,11 @@ fn exports_are_written_all_or_nothing() {
     assert!(write_files_atomically(&[(pa, "x"), (pa, "y")], &|f, t| std::fs::rename(f, t)).is_err());
     assert_eq!(std::fs::read_to_string(&a).unwrap(), "old A");
     // A target named like a staging file is just a file.
-    let odd = dir.join("c.kys.photocraft-tmp");
+    let odd = dir.join("c.kys.photowaraq-tmp");
     std::fs::write(&odd, "old C").unwrap();
     write_files_atomically(&[(pa, "new A"), (odd.to_str().unwrap(), "new C")], &|f, t| std::fs::rename(f, t)).unwrap();
     assert_eq!((std::fs::read_to_string(&a).unwrap(), std::fs::read_to_string(&odd).unwrap()), ("new A".into(), "new C".into()));
-    assert_eq!(leftovers(), 1, "only c.kys.photocraft-tmp itself");
+    assert_eq!(leftovers(), 1, "only c.kys.photowaraq-tmp itself");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1019,7 +1019,7 @@ fn exports_are_written_all_or_nothing() {
 #[test]
 fn a_stranded_backup_is_named_in_the_error() {
     use super::write_files_atomically;
-    let dir = std::env::temp_dir().join(format!("photocraft-stranded-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-stranded-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (a, b) = (dir.join("a.kys"), dir.join("b.html"));
     std::fs::write(&a, "old A").unwrap();
@@ -1029,13 +1029,13 @@ fn a_stranded_backup_is_named_in_the_error() {
     // The second staged move fails, and so does putting a.kys's backup back.
     let rename = |from: &std::path::Path, to: &std::path::Path| {
         let f = from.to_string_lossy();
-        if f.ends_with("photocraft-tmp") {
+        if f.ends_with("photowaraq-tmp") {
             staged.set(staged.get() + 1);
             if staged.get() == 2 {
                 return Err(std::io::Error::other("disk gone"));
             }
         }
-        if f.ends_with("photocraft-bak") && to == a.as_path() {
+        if f.ends_with("photowaraq-bak") && to == a.as_path() {
             return Err(std::io::Error::other("locked"));
         }
         std::fs::rename(from, to)
@@ -1043,7 +1043,7 @@ fn a_stranded_backup_is_named_in_the_error() {
     let e = write_files_atomically(&[(pa, "new A"), (pb, "new B")], &rename).unwrap_err();
     assert!(e.contains(&format!("the previous {} is at", a.display())), "{e}");
     let backup: Vec<_> =
-        std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.to_string_lossy().ends_with("photocraft-bak")).collect();
+        std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.to_string_lossy().ends_with("photowaraq-bak")).collect();
     assert_eq!(backup.len(), 1, "{backup:?}");
     assert!(e.contains(&backup[0].display().to_string()), "{e}");
     assert_eq!(std::fs::read_to_string(&backup[0]).unwrap(), "old A");

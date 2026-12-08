@@ -68,7 +68,7 @@ TRAITS = {
     "PrintExt": ("print_cmds", []),
 }
 TRACKED = {"presets"}
-# `craft_tracked::Tracked`'s own methods: (reads, writes).
+# `waraq_tracked::Tracked`'s own methods: (reads, writes).
 TRACKED_METHODS = ({"revision", "source"}, {"edit"})
 # Former inherent methods and helpers, by file under `CORE`: what each is now.
 MOVED = [
@@ -285,7 +285,7 @@ def doc_links(text, path):
             return f"[`{trait}::{name}`]({trait_path(path, trait)}::{name})"
         return f"`{trait}::{name}`"
 
-    return re.sub(r"(\[)?`(?:photocraft_engine::)?Session::(\w+)`(?(1)\])", rep, text)
+    return re.sub(r"(\[)?`(?:photowaraq_engine::)?Session::(\w+)`(?(1)\])", rep, text)
 
 
 def apply(text, edits):
@@ -296,7 +296,7 @@ def apply(text, edits):
 
 def trait_path(path, trait):
     module = TRAITS[trait][0] if trait in TRAITS else "presets"
-    root = "crate" if path.startswith(CORE) or ("/" + CORE) in path else "photocraft_engine"
+    root = "crate" if path.startswith(CORE) or ("/" + CORE) in path else "photowaraq_engine"
     return f"{root}::{module}::{trait}"
 
 

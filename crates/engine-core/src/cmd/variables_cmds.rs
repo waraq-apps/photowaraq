@@ -6,10 +6,10 @@
 
 use std::sync::Arc;
 
-use photocraft_algo::resample::{Resample, resize_surface, translate_surface};
-use photocraft_doc::text::{ParagraphRun, TextRun};
-use photocraft_doc::variables::Value as VarValue;
-use photocraft_doc::{DataSet, DataValue, Document, LayerContent, LayerId, PixelAlign, PixelMethod, VarKind, VariableDef, Variables};
+use photowaraq_algo::resample::{Resample, resize_surface, translate_surface};
+use photowaraq_doc::text::{ParagraphRun, TextRun};
+use photowaraq_doc::variables::Value as VarValue;
+use photowaraq_doc::{DataSet, DataValue, Document, LayerContent, LayerId, PixelAlign, PixelMethod, VarKind, VariableDef, Variables};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -124,7 +124,7 @@ fn set_vars(s: &mut Session, f: impl FnOnce(&mut Variables)) -> Result<()> {
     *st.doc_mut() = Arc::new(doc);
     st.revision += 1;
     st.record_unknown_damage();
-    st.last_damage = Some(photocraft_geom::Rect::EMPTY);
+    st.last_damage = Some(photowaraq_geom::Rect::EMPTY);
     st.record_damage();
     Ok(())
 }
@@ -259,7 +259,7 @@ fn replace_pixels(doc: &mut Document, layer: LayerId, path: &str, method: PixelM
     let dx = (target.x0 as f64 + (tw - sw) * fx).round() as i32;
     let dy = (target.y0 as f64 + (th - sh) * fy).round() as i32;
     let placed = translate_surface(&scaled, dx, dy);
-    let placed = if clip { photocraft_algo::resample::crop_surface(&placed, target) } else { placed };
+    let placed = if clip { photowaraq_algo::resample::crop_surface(&placed, target) } else { placed };
     if let Some(l) = doc.layer_mut(layer)
         && let LayerContent::Raster(sfc) = &mut l.content
     {
@@ -601,13 +601,13 @@ pub fn export_data_sets_report_with(s: &Session, p: &Value, mut write: impl FnMu
     // Every format is written through the shared save path as Save As writes it: the document's
     // own encoding (a JPEG at its quality, a WebP lossy or lossless as it was opened), with the
     // File Handling preferences that apply to PSD/PSB (image previews, Maximize Compatibility)
-    // and .pcraft (full-size composite). Ask When Saving has no dialog here, so it saves them,
+    // and .pwaraq (full-size composite). Ask When Saving has no dialog here, so it saves them,
     // as Save As does. The command takes no other save params.
     let file_handling = &s.prefs().file_handling;
     let save = crate::file_cmds::SaveOpts {
         image_previews: file_handling.image_previews != crate::prefs::Ask::Never,
         psd_maximize_compatibility: file_handling.maximize_psd_compatibility != crate::prefs::Ask::Never,
-        pcraft_full_composite: file_handling.pcraft_full_composite,
+        pwaraq_full_composite: file_handling.pwaraq_full_composite,
         ..Default::default()
     };
     // Callers outside `Session::execute` (headless workspace exports) carry the session's gate

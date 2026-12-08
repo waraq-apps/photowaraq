@@ -1,4 +1,4 @@
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 use super::{BucketAlpha, ColorDistance, WandBound, WandMatch, WandPixels, wand_region, wand_region_bucket, wand_region_by, wand_region_on};
 
@@ -120,8 +120,8 @@ fn the_legacy_bucket_rule_keeps_its_band_and_same_colour_exception() {
 // Surface-backed checks also exercise bucket_fill_inks and the source-format seam.
 #[cfg(test)]
 mod surfaces {
-    use photocraft_color::{ColorMode, PixelFormat, SampleType, blend::BlendMode};
-    use photocraft_raster::Surface;
+    use photowaraq_color::{ColorMode, PixelFormat, SampleType, blend::BlendMode};
+    use photowaraq_raster::Surface;
 
     use super::*;
     use crate::paint::{FillMode, bucket_fill_inks};

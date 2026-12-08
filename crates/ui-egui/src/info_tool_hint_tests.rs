@@ -1,13 +1,13 @@
 //! The Info panel follows the Gradient tool and its temporary Move mode (#17534).
 
-use craft::ui::runtime::frame::take_output;
+use waraq::ui::runtime::frame::take_output;
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -19,8 +19,8 @@ const MOVE_MODIFIERS: &str = "Shift and Alt change the move options.";
 #[cfg(target_os = "macos")]
 const MOVE_MODIFIERS: &str = "Shift and Option change the move options.";
 
-fn info_harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn info_harness() -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160})).unwrap();
     app.ui.tool = Tool::Gradient;
     for panel in ["navigator", "histogram", "info"] {
@@ -31,7 +31,7 @@ fn info_harness() -> Harness<'static, Box<PhotocraftApp>> {
     app_harness(app)
 }
 
-fn count_announcements(h: &mut Harness<'_, Box<PhotocraftApp>>, expected: &str) -> usize {
+fn count_announcements(h: &mut Harness<'_, Box<PhotowaraqApp>>, expected: &str) -> usize {
     let mut count = 0;
     for _ in 0..4 {
         h.run_steps(1);

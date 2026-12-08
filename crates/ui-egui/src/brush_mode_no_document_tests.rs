@@ -1,20 +1,20 @@
 //! Brush and Pencil cannot select the transparency-only modes when the workspace has no document.
-use craft::ui::patterns::blend_keys::BlendStep;
+use waraq::ui::patterns::blend_keys::BlendStep;
 use egui::{accesskit::Role, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use photocraft_doc::BlendMode;
+use photowaraq_doc::BlendMode;
 use serde_json::json;
 
 use super::{Item, current, enabled};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::BuildApp as _;
 use crate::blend_keys::{fired, test_fired};
 use crate::options_bar_mode_wheel_tests::wheel;
 use crate::state::Tool;
 
-fn empty(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn empty(tool: Tool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(&mut app);
     app

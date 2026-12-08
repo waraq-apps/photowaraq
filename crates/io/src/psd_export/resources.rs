@@ -1,24 +1,24 @@
 use super::{Document, ImageResource, TaggedBlock};
 
 pub(crate) fn legacy_name(s: &str) -> Vec<u8> {
-    craft_psd::resources::encode_legacy_name(s)
+    waraq_psd::resources::encode_legacy_name(s)
 }
 
 pub(crate) fn unicode_names_resource(names: &[&str]) -> Vec<u8> {
-    craft_psd::unicode_names::write(names.iter().copied())
+    waraq_psd::unicode_names::write(names.iter().copied())
 }
 
 pub(crate) fn pascal_names_resource(names: &[&str]) -> Vec<u8> {
-    craft_psd::channel_resources::pascal_names(names.iter().copied())
+    waraq_psd::channel_resources::pascal_names(names.iter().copied())
 }
 
 pub(crate) fn guides_resource(doc: &Document) -> Vec<u8> {
     let n = doc.guides.horizontal.len() + doc.guides.vertical.len();
     let mut v = Vec::with_capacity(16 + n * 5);
-    v.extend_from_slice(&craft_psd::guides::header_v1(576, 576, n as u32));
+    v.extend_from_slice(&waraq_psd::guides::header_v1(576, 576, n as u32));
     for (list, direction) in [(&doc.guides.vertical, 0u8), (&doc.guides.horizontal, 1u8)] {
         for p in list {
-            v.extend_from_slice(&craft_psd::guides::GuideV1 { location: (p * 32.0).round() as i32, direction }.to_bytes());
+            v.extend_from_slice(&waraq_psd::guides::GuideV1 { location: (p * 32.0).round() as i32, direction }.to_bytes());
         }
     }
     v
@@ -47,12 +47,12 @@ pub(crate) fn path_resources(doc: &Document, warnings: &mut Vec<String>) -> Vec<
         out.push(ImageResource::new(WORK_PATH, path_to_records(wp, w, h).to_bytes()));
     }
     let raw_clip = doc.metadata.psd_resources.iter().find(|(id, _, _)| *id == CLIPPING_PATH);
-    let raw_name = raw_clip.map(|(_, _, d)| String::from_utf8_lossy(craft_psd::path::clipping_path_name(d).unwrap_or_default()).into_owned());
+    let raw_name = raw_clip.map(|(_, _, d)| String::from_utf8_lossy(waraq_psd::path::clipping_path_name(d).unwrap_or_default()).into_owned());
     if let Some(c) = &doc.clipping_path
         && raw_name.as_deref() != Some(c.name.as_str())
     {
         // Pascal name, then flatness as 16.16 fixed (best effort; see vector_map docs).
-        out.push(ImageResource::new(CLIPPING_PATH, craft_psd::path::clipping_path_resource(&c.name, c.flatness)));
+        out.push(ImageResource::new(CLIPPING_PATH, waraq_psd::path::clipping_path_resource(&c.name, c.flatness)));
     }
     out
 }
@@ -69,7 +69,7 @@ pub(crate) fn keep_imported_resource(doc: &Document, id: u16, data: &[u8]) -> bo
     }
     // A preserved clipping-path resource is only valid while it names the current one.
     if id == crate::vector_map::CLIPPING_PATH {
-        let raw_name = String::from_utf8_lossy(craft_psd::path::clipping_path_name(data).unwrap_or_default());
+        let raw_name = String::from_utf8_lossy(waraq_psd::path::clipping_path_name(data).unwrap_or_default());
         return doc.clipping_path.as_ref().is_some_and(|c| c.name == raw_name);
     }
     true
@@ -81,7 +81,7 @@ pub(crate) fn keep_imported_resource(doc: &Document, id: u16, data: &[u8]) -> bo
 pub(crate) fn imported_clipping_flatness_edit(doc: &Document) -> Option<f32> {
     let c = doc.clipping_path.as_ref()?;
     let (_, _, data) = doc.metadata.psd_resources.iter().rfind(|(id, _, data)| {
-        *id == crate::vector_map::CLIPPING_PATH && craft_psd::path::clipping_path_name(data).is_some_and(|name| c.name == String::from_utf8_lossy(name))
+        *id == crate::vector_map::CLIPPING_PATH && waraq_psd::path::clipping_path_name(data).is_some_and(|name| c.name == String::from_utf8_lossy(name))
     })?;
     (c.flatness != crate::vector_map::clipping_flatness(data)).then_some(c.flatness)
 }
@@ -95,7 +95,7 @@ pub(crate) fn imported_resource_data(id: u16, data: &[u8], clipping_flatness: Op
         && let Some(start) = crate::vector_map::clipping_flatness_offset(data)
     {
         // Use the shared writer's representation. An empty name leaves one Pascal length byte.
-        let encoded = craft_psd::path::clipping_path_resource("", flatness);
+        let encoded = waraq_psd::path::clipping_path_resource("", flatness);
         if let Some(field) = encoded.get(1..5) {
             if let Some(target) = out.get_mut(start..start + 4) {
                 target.copy_from_slice(field);

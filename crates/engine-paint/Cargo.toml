@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-engine-paint"
+name = "photowaraq-engine-paint"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,23 +7,23 @@ license.workspace = true
 [lints]
 workspace = true
 
-# The painting commands of the engine (photocraft#15710): brushes, erasers, retouching, fills,
-# gradients, red eye, samplers, stamps and the Move tool's picking. Built on photocraft-engine-core.
+# The painting commands of the engine (photowaraq#15710): brushes, erasers, retouching, fills,
+# gradients, red eye, samplers, stamps and the Move tool's picking. Built on photowaraq-engine-core.
 [dependencies]
-photocraft-engine-core = { workspace = true }
-craft-cms = { workspace = true }
-photocraft-algo = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-compose = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-geom = { workspace = true }
-photocraft-io = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-raster = { workspace = true }
+photowaraq-engine-core = { workspace = true }
+waraq-cms = { workspace = true }
+photowaraq-algo = { workspace = true }
+photowaraq-color = { workspace = true }
+photowaraq-compose = { workspace = true }
+photowaraq-doc = { workspace = true }
+photowaraq-geom = { workspace = true }
+photowaraq-io = { workspace = true }
+photowaraq-paint = { workspace = true }
+photowaraq-raster = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 # Core's allocation failpoints, which the brush and fill tests arm.
 [dev-dependencies]
-photocraft-engine-core = { workspace = true, features = ["failpoints"] }
+photowaraq-engine-core = { workspace = true, features = ["failpoints"] }

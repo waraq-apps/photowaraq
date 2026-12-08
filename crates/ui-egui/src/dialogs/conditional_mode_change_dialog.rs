@@ -5,14 +5,14 @@
 //! The checkboxes are one custom row of the command's form: `from` is the list of ticked source
 //! ids and `to` the target id, so OK, Reset and `ui.dialog.set` work as for every form.
 
-use craft::behavior::ColumnWidth;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout::GridFit;
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
-use craft::ui::runtime::env::Label;
+use waraq::behavior::ColumnWidth;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::layout::GridFit;
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
 pub(crate) const COMMAND: &str = "file.automate.conditionalModeChange";
@@ -74,7 +74,7 @@ const COLUMNS: &[ColumnWidth] = &[ColumnWidth::Content, ColumnWidth::Content];
 
 /// The eight checkboxes in two columns, All and None under them. Laid out by the framework's grid and row: in an egui
 /// `Grid` the framework's checkboxes took the whole height left in the dialog, one row each.
-fn sources_row(ui: &mut egui::Ui, fields: &mut DialogFields, _: &mut craft::ui::patterns::form_dialogs::CustomContext) -> egui::Response {
+fn sources_row(ui: &mut egui::Ui, fields: &mut DialogFields, _: &mut waraq::ui::patterns::form_dialogs::CustomContext) -> egui::Response {
     let from = from_value(fields);
     let mut on = SOURCES.map(|(id, _)| ticked(&from, id));
     let before = on;

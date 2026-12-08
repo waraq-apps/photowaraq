@@ -1,15 +1,15 @@
 //! #17462: without a selection the Fill dialog's Contents list shows Content-Aware greyed (listed, never chosen); the
 //! other eight entries stay enabled in the same order. With a selection every entry is enabled.
 
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::json;
 
 use super::*;
 use crate::smart_filter_dialog::tests::cancel;
 
 /// A white 40×30 document with a pixel layer "Paint" active, and a selection when `selected`.
-fn app(selected: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(selected: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     if selected {
@@ -19,7 +19,7 @@ fn app(selected: bool) -> Box<PhotocraftApp> {
 }
 
 /// The Contents row of the dialog `app` would open.
-fn contents_row(app: &PhotocraftApp) -> Param {
+fn contents_row(app: &PhotowaraqApp) -> Param {
     rows(app, None, None).into_iter().find(|r| r.key == "contents").expect("a Contents row")
 }
 
@@ -30,12 +30,12 @@ fn keys(row: &Param) -> Vec<String> {
 }
 
 /// Whether the open dialog `id` takes `contents` set to `key`.
-fn choosable(app: &mut PhotocraftApp, id: DialogId, key: &str) -> bool {
+fn choosable(app: &mut PhotowaraqApp, id: DialogId, key: &str) -> bool {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "contents", json!(key)).is_ok()
 }
 
-fn contents(app: &PhotocraftApp, id: DialogId) -> String {
+fn contents(app: &PhotowaraqApp, id: DialogId) -> String {
     let dialog = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog");
     dialog.fields().text("contents").expect("a Contents value").to_string()
 }

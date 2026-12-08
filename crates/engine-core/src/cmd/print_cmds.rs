@@ -4,14 +4,14 @@
 //! scale, colour handling with printer profile / intent / black-point compensation, corner and
 //! centre crop marks, registration marks, description and label) with a small PDF writer
 //! (ISO 32000: one page, a Flate-compressed image XObject, vector marks, Helvetica text), then
-//! hands its bytes to `craft-print` (CUPS on macOS/Linux, Windows PDF printing on Windows).
+//! hands its bytes to `waraq-print` (CUPS on macOS/Linux, Windows PDF printing on Windows).
 //! `"dryRun": true` reports the backend command without spooling; a PDF is kept only at an
 //! explicit output path. Shared spooler transport files are private and automatically removed.
 //!
 //! Where `lp` is not on the path (a Flatpak has none), the job goes to CUPS over IPP in-process
-//! (`photocraft-ipp`, through the sandbox's `--socket=cups`), and when no print server or no
+//! (`photowaraq-ipp`, through the sandbox's `--socket=cups`), and when no print server or no
 //! printer is reachable, to the app's spooler, the XDG Print portal (`PrintExt::print_spooler`;
-//! `PHOTOCRAFT_PRINT_PORTAL=1` prefers it, `=0` removes it). `"printServer"` names a server for
+//! `PHOTOWARAQ_PRINT_PORTAL=1` prefers it, `=0` removes it). `"printServer"` names a server for
 //! one job and always takes the IPP route; `file.printers` lists the queues (#2728).
 //!
 //! Paths to Illustrator writes the document's paths as an Adobe Illustrator 3 compatible
@@ -22,8 +22,8 @@ use std::io::Write as _;
 
 mod windows_marks;
 
-use photocraft_color::ColorMode;
-use photocraft_doc::{Document, LayerContent, SmartSource};
+use photowaraq_color::ColorMode;
+use photowaraq_doc::{Document, LayerContent, SmartSource};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -76,7 +76,7 @@ pub struct Spooler {
 /// `file.print.printers` and the dialog's driver Printer menu list them on Windows only, where the
 /// GDI route is; elsewhere they answer as that route does there. In the browser `file.printers`
 /// lists none of them, as it lists no printers there without a stand-in.
-pub type PrinterSource = std::sync::Arc<dyn Fn() -> Vec<craft_print::Printer> + Send + Sync>;
+pub type PrinterSource = std::sync::Arc<dyn Fn() -> Vec<waraq_print::Printer> + Send + Sync>;
 
 /// File › Print on a session: the app's further route to the printer and the test stand-in for the
 /// system's printers (session slots of this module).
@@ -169,13 +169,13 @@ pub fn try_with_spooler<T>(f: impl FnOnce() -> T) -> Option<T> {
 pub const SPOOLER_BUSY: &str = "the printer driver is busy with another print; try again when it finishes";
 
 /// The GDI route's printers, or why they could not be listed.
-pub type RgbPrinters = std::result::Result<Vec<craft_print::rgb::Printer>, craft_print::rgb::PrintError>;
+pub type RgbPrinters = std::result::Result<Vec<waraq_print::rgb::Printer>, waraq_print::rgb::PrintError>;
 
 /// A list kept with the session's `printer_source` it came from (`None` for the system's printers).
 type Kept<T> = std::sync::Mutex<Option<(Option<PrinterSource>, T)>>;
 
 /// The last answers `system_printer_list` and `rgb_printers` got in this process.
-static LAST_PRINTERS: Kept<Vec<craft_print::Printer>> = std::sync::Mutex::new(None);
+static LAST_PRINTERS: Kept<Vec<waraq_print::Printer>> = std::sync::Mutex::new(None);
 static LAST_RGB_PRINTERS: Kept<RgbPrinters> = std::sync::Mutex::new(None);
 
 /// The kept list when it came from `source`; a list from other printers is not returned.
@@ -195,7 +195,7 @@ fn keep<T>(kept: &Kept<T>, source: Option<&PrinterSource>, value: T) {
 }
 
 /// Lists the printers; called with the spooler lock held.
-fn list_system_printers(s: &Session) -> Vec<craft_print::Printer> {
+fn list_system_printers(s: &Session) -> Vec<waraq_print::Printer> {
     let list = match stand_in_printers(s.printer_source(), cfg!(target_arch = "wasm32")) {
         Some(source) => source(),
         None => {
@@ -207,17 +207,17 @@ fn list_system_printers(s: &Session) -> Vec<craft_print::Printer> {
     list
 }
 
-/// The system's printers. craft-print asks each Windows driver about two-sided printing through
+/// The system's printers. waraq-print asks each Windows driver about two-sided printing through
 /// prntvpt.dll; without it, list the spooler's printers through GDI instead (#8272). Like
-/// `craft_print::printers`, a listing that fails is an empty list.
-fn system_printers_now() -> Vec<craft_print::Printer> {
+/// `waraq_print::printers`, a listing that fails is an empty list.
+fn system_printers_now() -> Vec<waraq_print::Printer> {
     if require_print_tickets().is_ok() {
-        return craft_print::printers();
+        return waraq_print::printers();
     }
-    craft_print::rgb::printers()
+    waraq_print::rgb::printers()
         .unwrap_or_default()
         .into_iter()
-        .map(|p| craft_print::Printer { name: p.name, description: String::new(), default: p.default, two_sided: None })
+        .map(|p| waraq_print::Printer { name: p.name, description: String::new(), default: p.default, two_sided: None })
         .collect()
 }
 
@@ -233,7 +233,7 @@ fn list_rgb_printers(s: &Session) -> RgbPrinters {
         Some(source) => stand_in_rgb_printers(source, cfg!(windows)),
         None => {
             SYSTEM_LISTINGS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            craft_print::rgb::printers()
+            waraq_print::rgb::printers()
         }
     };
     keep(&LAST_RGB_PRINTERS, s.printer_source(), list.clone());
@@ -241,20 +241,20 @@ fn list_rgb_printers(s: &Session) -> RgbPrinters {
 }
 
 /// The GDI route's answer from a stand-in: its printers on Windows, and `Unsupported` elsewhere,
-/// as `craft_print::rgb::printers` answers there.
+/// as `waraq_print::rgb::printers` answers there.
 fn stand_in_rgb_printers(source: &PrinterSource, windows: bool) -> RgbPrinters {
     if !windows {
-        return Err(craft_print::rgb::PrintError::Unsupported);
+        return Err(waraq_print::rgb::PrintError::Unsupported);
     }
-    Ok(source().into_iter().map(|p| craft_print::rgb::Printer { name: p.name, default: p.default }).collect())
+    Ok(source().into_iter().map(|p| waraq_print::rgb::Printer { name: p.name, default: p.default }).collect())
 }
 
-/// The printers `craft-print` spools to, or the session's stand-in for them.
-fn system_printer_list(s: &Session) -> Vec<craft_print::Printer> {
+/// The printers `waraq-print` spools to, or the session's stand-in for them.
+fn system_printer_list(s: &Session) -> Vec<waraq_print::Printer> {
     with_spooler(|| list_system_printers(s))
 }
 
-/// The printers the GDI route prints to (`craft_print::rgb`), or on Windows the session's stand-in
+/// The printers the GDI route prints to (`waraq_print::rgb`), or on Windows the session's stand-in
 /// for them.
 pub fn rgb_printers(s: &Session) -> RgbPrinters {
     with_spooler(|| list_rgb_printers(s))
@@ -263,7 +263,7 @@ pub fn rgb_printers(s: &Session) -> RgbPrinters {
 /// Lists printers when the spooler is available. While it is busy, returns the cached list for
 /// the same source, or `Unsupported` if that source has no cached list.
 pub fn rgb_printers_without_waiting(s: &Session) -> RgbPrinters {
-    try_with_spooler(|| list_rgb_printers(s)).or_else(|| last(&LAST_RGB_PRINTERS, s.printer_source())).unwrap_or(Err(craft_print::rgb::PrintError::Unsupported))
+    try_with_spooler(|| list_rgb_printers(s)).or_else(|| last(&LAST_RGB_PRINTERS, s.printer_source())).unwrap_or(Err(waraq_print::rgb::PrintError::Unsupported))
 }
 
 /// Lists printers for the Print dialog. While the system spooler is busy, returns the cached
@@ -276,8 +276,8 @@ pub fn printers_without_waiting(s: &mut Session) -> Value {
     printers_answer(list)
 }
 
-/// `file.printers`' answer for a list from `craft-print`.
-fn printers_answer(list: Vec<craft_print::Printer>) -> Value {
+/// `file.printers`' answer for a list from `waraq-print`.
+fn printers_answer(list: Vec<waraq_print::Printer>) -> Value {
     let default = list.iter().find(|p| p.default).map(|p| p.name.clone());
     let printers: Vec<Value> = list.into_iter().map(|p| json!({"name": p.name, "default": p.default})).collect();
     json!({"server": Value::Null, "default": default, "printers": printers})
@@ -291,11 +291,11 @@ enum SpoolError {
 }
 
 /// Sends the job and says where it went and through what. A named print server takes the IPP
-/// route. Otherwise: the app's spooler when it is preferred; else `craft-print` (`lp`, or the
+/// route. Otherwise: the app's spooler when it is preferred; else `waraq-print` (`lp`, or the
 /// Windows spooler) when it is there, or the app's spooler when CUPS lists no printer for `lp`;
 /// else CUPS over IPP; and the app's spooler when that had no route either. A route that exists but fails (an unknown printer, a refused job) is an
 /// error, never a fall-through.
-fn spool_job(spooler: Option<&Spooler>, job: &PrintJob, lp: &craft_print::Job) -> Result<(String, String)> {
+fn spool_job(spooler: Option<&Spooler>, job: &PrintJob, lp: &waraq_print::Job) -> Result<(String, String)> {
     let app = |sp: &Spooler| (sp.run)(job).map(|m| (m, sp.name.to_string())).map_err(other);
     if job.server.is_none() {
         if let Some(sp) = spooler.filter(|sp| sp.preferred) {
@@ -310,7 +310,7 @@ fn spool_job(spooler: Option<&Spooler>, job: &PrintJob, lp: &craft_print::Job) -
                 _ => Some(lp.clone()),
             };
             return match (route, spooler) {
-                (Some(lp), _) => with_spooler(|| craft_print::submit(&job.pdf, &lp)).map(|m| (m, name.to_string())).map_err(other),
+                (Some(lp), _) => with_spooler(|| waraq_print::submit(&job.pdf, &lp)).map(|m| (m, name.to_string())).map_err(other),
                 // CUPS lists no printer. IPP would ask the same CUPS, or (it ignores client.conf)
                 // another server whose printer the user never chose, so only the portal is left.
                 (None, Some(sp)) => app(sp),
@@ -334,20 +334,20 @@ const LP_LISTING_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1
 /// The most a printer listing may print; a longer one counts as no answer.
 const LP_LISTING_CAP: u64 = 1 << 20;
 
-/// CUPS' printers as `craft_print::printers` lists them, or `None` when that can't be told: an
+/// CUPS' printers as `waraq_print::printers` lists them, or `None` when that can't be told: an
 /// `lpstat` can't start, outlasts `timeout`, prints more than `LP_LISTING_CAP`, or `lpstat -e`
 /// fails (CUPS unreachable, or listing forbidden by policy). `lpstat -p -d`'s own status is not
 /// a failure: it exits 1 whenever there are no queues, as on a host with only driverless
 /// printers. Each `lpstat` is killed and reaped at the deadline, so a hung one never outlives
 /// the job.
-fn lp_printers(timeout: std::time::Duration) -> Option<Vec<craft_print::Printer>> {
+fn lp_printers(timeout: std::time::Duration) -> Option<Vec<waraq_print::Printer>> {
     let deadline = std::time::Instant::now() + timeout;
-    let (_, queues) = output_by(craft_print::lpstat_command(), deadline)?;
-    // `lpstat -e`, as craft-print runs it (its builder is private): the driverless printers.
+    let (_, queues) = output_by(waraq_print::lpstat_command(), deadline)?;
+    // `lpstat -e`, as waraq-print runs it (its builder is private): the driverless printers.
     let mut driverless = std::process::Command::new("lpstat");
-    driverless.arg("-e").env("LC_ALL", "C").env("LANG", "C").env("SOFTWARE", "Craft");
+    driverless.arg("-e").env("LC_ALL", "C").env("LANG", "C").env("SOFTWARE", "Waraq");
     let (listed, available) = output_by(driverless, deadline)?;
-    listed.then(|| craft_print::printers_parsed(&queues, Some(&available)))
+    listed.then(|| waraq_print::printers_parsed(&queues, Some(&available)))
 }
 
 /// Whether `command` succeeded, and its standard output; `None` when it can't start, prints more
@@ -389,7 +389,7 @@ fn output_by(mut command: std::process::Command, deadline: std::time::Instant) -
 /// name always goes to `lp`, which knows it even where CUPS won't list it, and the portal could
 /// not honour the name. With no printer asked for, no default and one printer, that printer, as
 /// `resolve_printer` picks for IPP.
-fn lp_route(lp: &craft_print::Job, printers: &[craft_print::Printer]) -> Option<craft_print::Job> {
+fn lp_route(lp: &waraq_print::Job, printers: &[waraq_print::Printer]) -> Option<waraq_print::Job> {
     let mut lp = lp.clone();
     if lp.printer.is_none()
         && !printers.iter().any(|p| p.default)
@@ -400,13 +400,13 @@ fn lp_route(lp: &craft_print::Job, printers: &[craft_print::Printer]) -> Option<
     (lp.printer.is_some() || !printers.is_empty()).then_some(lp)
 }
 
-/// The spooler `craft-print` can talk to, as the job's `backend` name: `lp` when CUPS' command
+/// The spooler `waraq-print` can talk to, as the job's `backend` name: `lp` when CUPS' command
 /// is on the path, the Windows spooler on Windows. `None` in a sandbox without `lp` and in the
 /// browser.
 fn system_spooler() -> Option<&'static str> {
-    match craft_print::backend()? {
-        craft_print::Backend::WindowsPdf => Some("windows"),
-        craft_print::Backend::Cups => {
+    match waraq_print::backend()? {
+        waraq_print::Backend::WindowsPdf => Some("windows"),
+        waraq_print::Backend::Cups => {
             let path = std::env::var_os("PATH")?;
             std::env::split_paths(&path).any(|dir| dir.join("lp").is_file()).then_some("lp")
         }
@@ -416,7 +416,7 @@ fn system_spooler() -> Option<&'static str> {
 /// The printer a job goes to: the one asked for when the server knows it, else the default,
 /// else the only one; otherwise an error that names what there is.
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))]
-fn resolve_printer(requested: Option<&str>, default: Option<&str>, printers: &[photocraft_ipp::Printer]) -> std::result::Result<String, SpoolError> {
+fn resolve_printer(requested: Option<&str>, default: Option<&str>, printers: &[photowaraq_ipp::Printer]) -> std::result::Result<String, SpoolError> {
     let names: Vec<&str> = printers.iter().map(|p| p.name.as_str()).collect();
     let known = |n: &str| names.iter().find(|k| k.eq_ignore_ascii_case(n)).map(|k| (*k).to_string());
     if let Some(r) = requested {
@@ -436,16 +436,16 @@ fn resolve_printer(requested: Option<&str>, default: Option<&str>, printers: &[p
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))]
-fn cups_server(named: Option<&str>) -> std::result::Result<photocraft_ipp::Endpoint, SpoolError> {
+fn cups_server(named: Option<&str>) -> std::result::Result<photowaraq_ipp::Endpoint, SpoolError> {
     match named {
         Some(server) => {
-            let ep = photocraft_ipp::Endpoint::parse(server);
+            let ep = photowaraq_ipp::Endpoint::parse(server);
             if !ep.reachable() {
                 return Err(SpoolError::Failed(format!("no print server at {ep}")));
             }
             Ok(ep)
         }
-        None => photocraft_ipp::Endpoint::detect()
+        None => photowaraq_ipp::Endpoint::detect()
             .ok_or_else(|| SpoolError::NoRoute("no print server: CUPS is not running, or not reachable from this sandbox; print to PDF instead".into())),
     }
 }
@@ -453,16 +453,16 @@ fn cups_server(named: Option<&str>) -> std::result::Result<photocraft_ipp::Endpo
 /// The IPP route: the job to the system's (or the named) CUPS server.
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))]
 fn cups_spool(job: &PrintJob) -> std::result::Result<String, SpoolError> {
-    let failed = |e: photocraft_ipp::Error| SpoolError::Failed(e.to_string());
+    let failed = |e: photowaraq_ipp::Error| SpoolError::Failed(e.to_string());
     let ep = cups_server(job.server.as_deref())?;
-    let printers = photocraft_ipp::printers(&ep).map_err(failed)?;
+    let printers = photowaraq_ipp::printers(&ep).map_err(failed)?;
     let default = printers.iter().find(|p| p.is_default).map(|p| p.name.clone());
     let printer = resolve_printer(job.printer.as_deref(), default.as_deref(), &printers)?;
     let is_class = printers.iter().any(|p| p.name == printer && p.is_class);
-    let user = std::env::var("USER").or_else(|_| std::env::var("USERNAME")).unwrap_or_else(|_| "photocraft".into());
-    let id = photocraft_ipp::print_job(
+    let user = std::env::var("USER").or_else(|_| std::env::var("USERNAME")).unwrap_or_else(|_| "photowaraq".into());
+    let id = photowaraq_ipp::print_job(
         &ep,
-        &photocraft_ipp::Job { printer: &printer, is_class, title: &job.title, user: &user, copies: job.copies, document: &job.pdf, format: "application/pdf" },
+        &photowaraq_ipp::Job { printer: &printer, is_class, title: &job.title, user: &user, copies: job.copies, document: &job.pdf, format: "application/pdf" },
     )
     .map_err(failed)?;
     Ok(format!("job {id} on {printer}"))
@@ -484,7 +484,7 @@ fn cups_spool(job: &PrintJob) -> std::result::Result<String, SpoolError> {
 }
 
 /// `file.printers`: the printers the system's (or `printServer`'s) print server knows, with the default. From
-/// `craft-print` (`lpstat`, the Windows spooler) where that is the route; over IPP for a named
+/// `waraq-print` (`lpstat`, the Windows spooler) where that is the route; over IPP for a named
 /// server and where there is no `lp` (a sandbox).
 fn system_printers(s: &mut Session, p: &Value) -> Result<Value> {
     let named = p.get("printServer").and_then(Value::as_str).filter(|v| !v.is_empty());
@@ -499,7 +499,7 @@ fn system_printers(s: &mut Session, p: &Value) -> Result<Value> {
                 return Ok(json!({"server": Value::Null, "default": Value::Null, "printers": [], "note": why}));
             }
         };
-        let list = photocraft_ipp::printers(&ep).map_err(other)?;
+        let list = photowaraq_ipp::printers(&ep).map_err(other)?;
         let default = list.iter().find(|p| p.is_default).map(|p| p.name.clone());
         let printers: Vec<Value> = list
             .iter()
@@ -838,8 +838,8 @@ fn print_image(doc: &Document, p: &Value, cmd: &str) -> Result<(PrintImage, Valu
         t.execute("image.mode.rgb", json!({}))?;
     }
     match handling {
-        "photocraftManages" | "photoshopManages" => {
-            let profile = p.get("printerProfile").and_then(Value::as_str).ok_or_else(|| bad(cmd, "\"photocraftManages\" needs a \"printerProfile\""))?;
+        "photowaraqManages" | "photoshopManages" => {
+            let profile = p.get("printerProfile").and_then(Value::as_str).ok_or_else(|| bad(cmd, "\"photowaraqManages\" needs a \"printerProfile\""))?;
             let intent = p.get("intent").and_then(Value::as_str).unwrap_or("relative");
             let bpc = p.get("bpc").and_then(Value::as_bool).unwrap_or(true);
             t.execute("edit.convertToProfile", json!({"profile": profile, "intent": intent, "bpc": bpc}))?;
@@ -848,15 +848,15 @@ fn print_image(doc: &Document, p: &Value, cmd: &str) -> Result<(PrintImage, Valu
             info["bpc"] = json!(bpc);
         }
         "printerManages" | "noColorManagement" => {}
-        "separations" => return Err(bad(cmd, "Separations printing is not supported; use photocraftManages with a CMYK printer profile")),
-        h => return Err(bad(cmd, format!("unknown colorHandling `{h}` (printerManages|photocraftManages|noColorManagement)"))),
+        "separations" => return Err(bad(cmd, "Separations printing is not supported; use photowaraqManages with a CMYK printer profile")),
+        h => return Err(bad(cmd, format!("unknown colorHandling `{h}` (printerManages|photowaraqManages|noColorManagement)"))),
     }
     let d = &t.active().ok_or(EngineError::NoDocument)?.doc;
     let icc = if handling == "noColorManagement" { None } else { d.icc_profile.as_ref().map(|v| v.to_vec()) };
     // RGB and Grayscale: the composite over white is the print image (no layer flatten).
     if matches!(d.mode, ColorMode::Rgb | ColorMode::Grayscale) {
         let gray = d.mode == ColorMode::Grayscale;
-        let buf = photocraft_compose::flatten(d).over_background([1.0, 1.0, 1.0]);
+        let buf = photowaraq_compose::flatten(d).over_background([1.0, 1.0, 1.0]);
         let to8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
         let data: Vec<u8> =
             if gray { buf.px.iter().map(|p| to8(p[0])).collect() } else { buf.px.iter().flat_map(|p| [to8(p[0]), to8(p[1]), to8(p[2])]).collect() };
@@ -1113,7 +1113,7 @@ fn driver_printable(p: &Value) -> Option<Value> {
 /// The document's tab title without a view (#14142): "name (Layer 1, RGB/8)", the name, the active layer unless it
 /// is the Background, and the mode and depth, as the tab shows them for a document at the given zoom.
 fn headless_title(d: &crate::DocState) -> String {
-    use photocraft_doc::ColorMode;
+    use photowaraq_doc::ColorMode;
     let doc = &d.doc;
     let layer = d.active_layer.and_then(|id| doc.layer(id)).filter(|l| !doc.is_background(l.id)).map(|l| format!("{}, ", l.name)).unwrap_or_default();
     let bits = doc.depth.bits();
@@ -1178,12 +1178,12 @@ fn render_and_spool(doc: &Document, p: &Value, cmd: &str, spooler: Option<&Spool
     let pdf_len = pdf.len();
     let duplex = match p.get("duplex").and_then(Value::as_str) {
         None => None,
-        Some("off") => Some(craft_print::Duplex::Off),
-        Some("longEdge") => Some(craft_print::Duplex::LongEdge),
-        Some("shortEdge") => Some(craft_print::Duplex::ShortEdge),
+        Some("off") => Some(waraq_print::Duplex::Off),
+        Some("longEdge") => Some(waraq_print::Duplex::LongEdge),
+        Some("shortEdge") => Some(waraq_print::Duplex::ShortEdge),
         Some(v) => return Err(bad(cmd, format!("duplex is off, longEdge or shortEdge, not {v}"))),
     };
-    let job = craft_print::Job {
+    let job = waraq_print::Job {
         duplex,
         grayscale: p.get("grayscale").and_then(Value::as_bool).unwrap_or(false),
         printer: p.get("printer").and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string),
@@ -1191,10 +1191,10 @@ fn render_and_spool(doc: &Document, p: &Value, cmd: &str, spooler: Option<&Spool
         title: doc.name.clone(),
         // PhotoWaraq already placed and scaled the image on its physical sheet. Scaling again
         // in the driver would change the preview, print resolution and crop-mark positions.
-        scaling: craft_print::Scaling::Exact,
+        scaling: waraq_print::Scaling::Exact,
         ..Default::default()
     };
-    let command = if send { json!(craft_print::command_preview(&job).map_err(other)?) } else { Value::Null };
+    let command = if send { json!(waraq_print::command_preview(&job).map_err(other)?) } else { Value::Null };
     let pdf_path = match output {
         Some(path) => {
             write_file(&path, &pdf)?;
@@ -1236,7 +1236,7 @@ fn require_windows_pdf() -> Result<()> {
     Ok(())
 }
 
-/// `craft-print` reads and sets Windows printer options through prntvpt.dll (the Print Ticket
+/// `waraq-print` reads and sets Windows printer options through prntvpt.dll (the Print Ticket
 /// API), which stripped Windows images can lack; the apps delay-load it (#8272).
 fn require_print_tickets() -> Result<()> {
     #[cfg(target_os = "windows")]
@@ -1294,7 +1294,7 @@ fn dll_loads(dll: &std::path::Path) -> bool {
 /// draws RGB/gray and vector marks only; it must never silently omit requested page content.
 fn native_rgb_compatible(page: &PrintPage, handling: &str) -> bool {
     matches!(page.image.channels, 1 | 3)
-        && (page.image.icc.is_none() || matches!(handling, "photocraftManages" | "photoshopManages" | "noColorManagement"))
+        && (page.image.icc.is_none() || matches!(handling, "photowaraqManages" | "photoshopManages" | "noColorManagement"))
         && page.description.as_deref().is_none_or(str::is_empty)
         && page.label.as_deref().is_none_or(str::is_empty)
 }
@@ -1358,13 +1358,13 @@ fn printer_name(p: &Value) -> Result<String> {
     if let Some(name) = p.get("printer").and_then(Value::as_str).filter(|v| !v.trim().is_empty()) {
         return Ok(name.to_string());
     }
-    with_spooler(craft_print::rgb::default_printer).map_err(other)?.ok_or_else(|| other("no printer chosen and no default printer is set"))
+    with_spooler(waraq_print::rgb::default_printer).map_err(other)?.ok_or_else(|| other("no printer chosen and no default printer is set"))
 }
 
 /// The driver settings chosen with Print Settings… (`printerSettings`, hex), when any.
-fn printer_settings(p: &Value) -> Result<Option<craft_print::rgb::DevMode>> {
+fn printer_settings(p: &Value) -> Result<Option<waraq_print::rgb::DevMode>> {
     match p.get("printerSettings").and_then(Value::as_str).filter(|v| !v.is_empty()) {
-        Some(hex) => craft_print::rgb::DevMode::from_hex(hex).map(Some).map_err(|e| bad("file.print", e.to_string())),
+        Some(hex) => waraq_print::rgb::DevMode::from_hex(hex).map(Some).map_err(|e| bad("file.print", e.to_string())),
         None => Ok(None),
     }
 }
@@ -1382,7 +1382,7 @@ const DMORIENT_LANDSCAPE: i16 = 2;
 /// `dmOrientation` set and flagged in `dmFields`, every other byte (the driver's private settings
 /// included) kept. The driver validates the result when it lays out the page, as it does for
 /// settings from Print Settings….
-pub fn turned_settings(settings: &craft_print::rgb::DevMode, landscape: bool) -> Result<craft_print::rgb::DevMode> {
+pub fn turned_settings(settings: &waraq_print::rgb::DevMode, landscape: bool) -> Result<waraq_print::rgb::DevMode> {
     let mut b = settings.as_bytes().to_vec();
     let short = || other("printer settings are too short to hold an orientation");
     let fields: [u8; 4] = b.get(DM_FIELDS_AT..DM_FIELDS_AT + 4).and_then(|s| s.try_into().ok()).ok_or_else(short)?;
@@ -1390,7 +1390,7 @@ pub fn turned_settings(settings: &craft_print::rgb::DevMode, landscape: bool) ->
     b.get_mut(DM_FIELDS_AT..DM_FIELDS_AT + 4).ok_or_else(short)?.copy_from_slice(&fields.to_le_bytes());
     let orientation = if landscape { DMORIENT_LANDSCAPE } else { DMORIENT_PORTRAIT };
     b.get_mut(DM_ORIENTATION_AT..DM_ORIENTATION_AT + 2).ok_or_else(short)?.copy_from_slice(&orientation.to_le_bytes());
-    craft_print::rgb::DevMode::from_bytes(b).map_err(other)
+    waraq_print::rgb::DevMode::from_bytes(b).map_err(other)
 }
 
 /// Whether a driver page of `driver` points is the layout's `paper` turned the other way round
@@ -1408,19 +1408,19 @@ fn turned_paper(driver: (f64, f64), paper: (f64, f64)) -> bool {
 /// Print Settings, as a script or another app asking for landscape expects.
 fn settings_for_layout(
     printer: &str,
-    settings: Option<craft_print::rgb::DevMode>,
+    settings: Option<waraq_print::rgb::DevMode>,
     paper: (f64, f64),
-) -> Result<(Option<craft_print::rgb::DevMode>, craft_print::rgb::Page)> {
-    let page = with_spooler(|| craft_print::rgb::page(printer, settings.as_ref())).map_err(other)?;
+) -> Result<(Option<waraq_print::rgb::DevMode>, waraq_print::rgb::Page)> {
+    let page = with_spooler(|| waraq_print::rgb::page(printer, settings.as_ref())).map_err(other)?;
     if !turned_paper(page.paper, paper) {
         return Ok((settings, page));
     }
     let base = match settings {
         Some(s) => s,
-        None => with_spooler(|| craft_print::rgb::default_settings(printer)).map_err(other)?,
+        None => with_spooler(|| waraq_print::rgb::default_settings(printer)).map_err(other)?,
     };
     let turned = turned_settings(&base, paper.0 > paper.1)?;
-    let page = with_spooler(|| craft_print::rgb::page(printer, Some(&turned))).map_err(other)?;
+    let page = with_spooler(|| waraq_print::rgb::page(printer, Some(&turned))).map_err(other)?;
     Ok((Some(turned), page))
 }
 
@@ -1463,15 +1463,15 @@ fn print_windows(page: &PrintPage, p: &Value, title: &str, copies: u32) -> Resul
         return Err(other("the driver paper or orientation differs from the print layout; choose the matching paper in Print Settings before printing"));
     }
     let rgb = page_rgb(page)?;
-    let image = craft_print::rgb::RgbImage { width: page.image.width, height: page.image.height, data: &rgb };
+    let image = waraq_print::rgb::RgbImage { width: page.image.width, height: page.image.height, data: &rgb };
     let rect = page_rect_top_left(page);
     let primitives = windows_marks::primitives(page.marks, rect);
     let color_policy = match p.get("colorHandling").and_then(Value::as_str) {
-        Some("photocraftManages" | "photoshopManages") => craft_print::rgb::ColorPolicy::ApplicationManaged,
-        Some("noColorManagement") => craft_print::rgb::ColorPolicy::Unmanaged,
-        _ => craft_print::rgb::ColorPolicy::DriverManaged,
+        Some("photowaraqManages" | "photoshopManages") => waraq_print::rgb::ColorPolicy::ApplicationManaged,
+        Some("noColorManagement") => waraq_print::rgb::ColorPolicy::Unmanaged,
+        _ => waraq_print::rgb::ColorPolicy::DriverManaged,
     };
-    let job = craft_print::rgb::Job {
+    let job = waraq_print::rgb::Job {
         printer: &printer,
         settings: settings.as_ref(),
         title,
@@ -1480,7 +1480,7 @@ fn print_windows(page: &PrintPage, p: &Value, title: &str, copies: u32) -> Resul
         color_policy,
         primitives: &primitives,
     };
-    let done = with_spooler(|| craft_print::rgb::print(&job, &image, rect)).map_err(other)?;
+    let done = with_spooler(|| waraq_print::rgb::print(&job, &image, rect)).map_err(other)?;
     Ok(
         json!({"printer": printer, "dpi": [done.dpi.0, done.dpi.1], "deviceRect": [done.device_rect.0, done.device_rect.1, done.device_rect.2, done.device_rect.3]}),
     )
@@ -1489,7 +1489,7 @@ fn print_windows(page: &PrintPage, p: &Value, title: &str, copies: u32) -> Resul
 fn printers(s: &mut Session, _: &Value) -> Result<Value> {
     match rgb_printers(s) {
         Ok(list) => Ok(json!({"supported": true, "printers": list.iter().map(|p| json!({"name": p.name, "default": p.default})).collect::<Vec<_>>()})),
-        Err(craft_print::rgb::PrintError::Unsupported) => Ok(json!({"supported": false, "printers": []})),
+        Err(waraq_print::rgb::PrintError::Unsupported) => Ok(json!({"supported": false, "printers": []})),
         Err(e) => Err(other(e)),
     }
 }
@@ -1499,7 +1499,7 @@ fn printer_page(_: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// `file.print.page` with printing turned off or not (`disabled`). A test passes `false` to reach the printer route,
-/// which `printing_disabled` never is once a test of the process or CI's `PHOTOCRAFT_NO_PRINT` turned it off.
+/// which `printing_disabled` never is once a test of the process or CI's `PHOTOWARAQ_NO_PRINT` turned it off.
 fn page_of_printer(p: &Value, disabled: bool) -> Result<Value> {
     // Checked before the printer, so a bad value is the error whether or not a printer answers.
     let landscape = match p.get("orientation").filter(|v| !v.is_null()) {
@@ -1514,17 +1514,17 @@ fn page_of_printer(p: &Value, disabled: bool) -> Result<Value> {
     // A driver query is still a call into a printer driver, which can hang (and holds SPOOLER
     // while it does), so a process that turned printing off asks no driver here either.
     if disabled {
-        return Err(other("printing is disabled in this process (disable_printing or PHOTOCRAFT_NO_PRINT); file.print.page asks no printer driver"));
+        return Err(other("printing is disabled in this process (disable_printing or PHOTOWARAQ_NO_PRINT); file.print.page asks no printer driver"));
     }
     let printer = printer_name(p)?;
     if let Some(landscape) = landscape {
         let base = match settings {
             Some(s) => s,
-            None => with_spooler(|| craft_print::rgb::default_settings(&printer)).map_err(other)?,
+            None => with_spooler(|| waraq_print::rgb::default_settings(&printer)).map_err(other)?,
         };
         settings = Some(turned_settings(&base, landscape)?);
     }
-    let pg = with_spooler(|| craft_print::rgb::page(&printer, settings.as_ref())).map_err(other)?;
+    let pg = with_spooler(|| waraq_print::rgb::page(&printer, settings.as_ref())).map_err(other)?;
     let mut out = json!({"printer": printer, "paper": [pg.paper.0, pg.paper.1], "printable": [pg.printable.0, pg.printable.1, pg.printable.2, pg.printable.3], "dpi": [pg.dpi.0, pg.dpi.1]});
     // The turned settings, to pass on as `printerSettings` (the Print dialog's Orientation does).
     if let (Some(_), Some(s), Some(o)) = (landscape, settings, out.as_object_mut()) {
@@ -1539,20 +1539,20 @@ fn page_of_printer(p: &Value, disabled: bool) -> Result<Value> {
 static PRINTING_DISABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Refuse to spool anything, or ask a printer driver for its page, from this process from now on
-/// (tests, fuzzing). The `PHOTOCRAFT_NO_PRINT` environment variable does the same for a whole
+/// (tests, fuzzing). The `PHOTOWARAQ_NO_PRINT` environment variable does the same for a whole
 /// shell (CI).
 pub fn disable_printing() {
     PRINTING_DISABLED.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Whether spooling is blocked by [`disable_printing`] or `PHOTOCRAFT_NO_PRINT`.
+/// Whether spooling is blocked by [`disable_printing`] or `PHOTOWARAQ_NO_PRINT`.
 pub fn printing_disabled() -> bool {
-    PRINTING_DISABLED.load(std::sync::atomic::Ordering::Relaxed) || std::env::var_os("PHOTOCRAFT_NO_PRINT").is_some_and(|v| !v.is_empty() && v != "0")
+    PRINTING_DISABLED.load(std::sync::atomic::Ordering::Relaxed) || std::env::var_os("PHOTOWARAQ_NO_PRINT").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
 fn require_printing_enabled() -> Result<()> {
     if printing_disabled() {
-        Err(other("printing is disabled in this process (photocraft_engine::print_cmds::disable_printing or PHOTOCRAFT_NO_PRINT); use dryRun: true"))
+        Err(other("printing is disabled in this process (photowaraq_engine::print_cmds::disable_printing or PHOTOWARAQ_NO_PRINT); use dryRun: true"))
     } else {
         Ok(())
     }
@@ -1597,24 +1597,24 @@ fn package(s: &mut Session, p: &Value) -> Result<Value> {
     // The native format keeps external links; our PSD writer has no `lnkE` (external linked
     // file) support yet, so a PSD package would embed or flatten them.
     let ext = match p.get("format").and_then(Value::as_str) {
-        Some(f @ ("psd" | "psb" | "pcraft")) => f.to_string(),
-        Some(f) => return Err(bad(cmd, format!("unknown package format `{f}` (pcraft|psd|psb)"))),
-        None => "pcraft".into(),
+        Some(f @ ("psd" | "psb" | "pwaraq")) => f.to_string(),
+        Some(f) => return Err(bad(cmd, format!("unknown package format `{f}` (pwaraq|psd|psb)"))),
+        None => "pwaraq".into(),
     };
     let folder = join(&dir, &crate::file_cmds::sanitize(&name));
     let links_dir = join(&folder, "Links");
     // Copy every linked file once; relink the copy of the document to the copies.
     let mut copied: Vec<(String, String)> = Vec::new();
-    let mut relinks: Vec<(photocraft_doc::LayerId, String)> = Vec::new();
+    let mut relinks: Vec<(photowaraq_doc::LayerId, String)> = Vec::new();
     // (layer, the link's old base name, the base name its copy got), for copies renamed by a clash.
-    let mut renames: Vec<(photocraft_doc::LayerId, String, String)> = Vec::new();
+    let mut renames: Vec<(photowaraq_doc::LayerId, String, String)> = Vec::new();
     let mut missing = Vec::new();
     for (_, _, l) in doc.walk() {
         let LayerContent::Smart(so) = &l.content else { continue };
         let SmartSource::Linked { path } = &so.source else { continue };
         // PSD stores embedded placed files as Linked sources keyed by their UUID. Their payload
         // remains in the document's global blocks, so they are not filesystem links to collect.
-        if photocraft_io::linked::embedded_payload(&doc.metadata, path).is_some() {
+        if photowaraq_io::linked::embedded_payload(&doc.metadata, path).is_some() {
             continue;
         }
         if missing.contains(path) {
@@ -1703,7 +1703,7 @@ fn ps_comment_text(s: &str) -> String {
 
 /// The active layer's path as the Paths panel lists it, last: a shape layer's "<name> Shape
 /// Path", else a layer's "<name> Vector Mask" (#13774). `None` for a layer without either.
-pub fn active_layer_path(doc: &Document, active: Option<photocraft_doc::LayerId>) -> Option<(String, &photocraft_doc::Path)> {
+pub fn active_layer_path(doc: &Document, active: Option<photowaraq_doc::LayerId>) -> Option<(String, &photowaraq_doc::Path)> {
     let l = doc.layer(active?)?;
     match &l.content {
         LayerContent::Shape(sh) => Some((format!("{} Shape Path", l.name), &sh.path)),
@@ -1725,19 +1725,19 @@ pub fn paths_to_ai(doc: &Document, which: &str) -> Result<(String, usize)> {
 /// `active` is the active layer, whose shape path or vector mask is listed after the Work Path,
 /// by its Paths panel name, and in All Paths (#13774). Coordinates are points (pixels at the
 /// document resolution), y up.
-pub fn paths_to_ai_for(doc: &Document, which: &str, active: Option<photocraft_doc::LayerId>) -> Result<(String, usize)> {
+pub fn paths_to_ai_for(doc: &Document, which: &str, active: Option<photowaraq_doc::LayerId>) -> Result<(String, usize)> {
     paths_to_ai_with(doc, which, None, active)
 }
 
 /// [`paths_to_ai_for`] with `saved`, when given, naming one saved path exactly: no reserved word, `path:`
 /// prefix or layer name is read, and `which` is ignored. The Export Paths dialog's choices use it, so
 /// they cannot be taken for another path; the plain `which` calls keep their older reading.
-pub fn paths_to_ai_with(doc: &Document, which: &str, saved: Option<&str>, active: Option<photocraft_doc::LayerId>) -> Result<(String, usize)> {
+pub fn paths_to_ai_with(doc: &Document, which: &str, saved: Option<&str>, active: Option<photowaraq_doc::LayerId>) -> Result<(String, usize)> {
     let dpi = f64::from(doc.resolution_dpi.max(1.0));
     let k = 72.0 / dpi;
     let (w, h) = (f64::from(doc.size.width) * k, f64::from(doc.size.height) * k);
     let layer = active_layer_path(doc, active);
-    let mut chosen: Vec<&photocraft_doc::Path> = Vec::new();
+    let mut chosen: Vec<&photowaraq_doc::Path> = Vec::new();
     match which {
         _ if saved.is_some() => chosen.extend(doc.paths.iter().filter(|p| Some(p.name.as_str()) == saved).map(|p| &p.path)),
         "all" => {
@@ -1786,17 +1786,17 @@ pub fn paths_to_ai_with(doc: &Document, which: &str, saved: Option<&str>, active
         // One marked block per path, one group per subpath. A `Join` subpath belongs to the
         // component before it, so it writes that component's note (union when none precedes).
         s.push_str("%Adobe_Photoshop_Path_Begin:<< /defaultFill false >>\n");
-        let mut component_op = photocraft_doc::PathOp::Combine;
+        let mut component_op = photowaraq_doc::PathOp::Combine;
         for sp in subs {
-            if sp.op != photocraft_doc::PathOp::Join {
+            if sp.op != photowaraq_doc::PathOp::Join {
                 component_op = sp.op;
             }
             s.push_str("*u\n");
             s.push_str(match component_op {
-                photocraft_doc::PathOp::Exclude => "%AI3_Note:<< /operation /xor /defaultFill false >>\n",
-                photocraft_doc::PathOp::Subtract => "%AI3_Note:<< /operation /subtract >>\n",
-                photocraft_doc::PathOp::Intersect => "%AI3_Note:<< /operation /intersect >>\n",
-                photocraft_doc::PathOp::Combine | photocraft_doc::PathOp::Join => "%AI3_Note:<< /operation /union >>\n",
+                photowaraq_doc::PathOp::Exclude => "%AI3_Note:<< /operation /xor /defaultFill false >>\n",
+                photowaraq_doc::PathOp::Subtract => "%AI3_Note:<< /operation /subtract >>\n",
+                photowaraq_doc::PathOp::Intersect => "%AI3_Note:<< /operation /intersect >>\n",
+                photowaraq_doc::PathOp::Combine | photowaraq_doc::PathOp::Join => "%AI3_Note:<< /operation /union >>\n",
             });
             s.push_str("1 XR\n");
             let (x, y) = pt(sp.knots[0].anchor.x, sp.knots[0].anchor.y);
@@ -1859,7 +1859,7 @@ pub fn specs() -> Vec<CommandSpec> {
             CommandSpec { id: $id, label: $label, menu: $menu, shortcut: $sc, params: $params, enabled: $enabled, journal: true, run: $run }
         };
     }
-    const PRINT_PARAMS: &str = r##"{"printerSettings":hex? (Windows driver settings),"printer":name? (default printer),"copies":1..999=1,"duplex":"off|longEdge|shortEdge"? (absent keeps the printer's default),"grayscale":bool=false,"paper":"letter|legal|tabloid|a3|a4|a5|4x6|5x7"|[w,h] pt="letter","orientation":"portrait|landscape"="portrait","center":bool=true,"top":in?,"left":in?,"scale":%=100,"scaleToFit":bool=false,"printable":[x,y,w,h] pt? (the driver's printable area from the paper's top-left, as file.print.page reports it; Scale to Fit Media fits it, else the paper minus 18 pt; a native Windows print reads the driver's own instead),"colorHandling":"printerManages|photocraftManages|noColorManagement"="printerManages","printerProfile":profile? (photocraftManages),"intent":"perceptual|relative|saturation|absolute"="relative","bpc":bool=true,"cornerCropMarks":bool,"centerCropMarks":bool,"registrationMarks":bool,"bleed":in=0 (Functions › Bleed: corner crop marks this far inside the image edge, on the trim line),"description":bool,"labels":bool,"labelText":string? (the label's text, the document's tab title; without it name, active layer and mode/depth; " *" is added when unsaved),"emulsionDown":bool=false (mirror the page left to right, for sublimation and other transfer printing),"output":pdf path? (print to PDF; then "send" defaults to false),"send":bool?,"printServer":"host[:port]|socket path"? (default: the system's CUPS; a named server is always printed to over IPP),"dryRun":bool=false (render the PDF, report the backend command, don't spool; write a PDF only at an explicit output path)} → {pdf:path|null (null without explicit output), imageRect, command:diagnostic array|null, sent, spooler:where the job went|null, backend:"lp|windows|ipp|portal"|null}"##;
+    const PRINT_PARAMS: &str = r##"{"printerSettings":hex? (Windows driver settings),"printer":name? (default printer),"copies":1..999=1,"duplex":"off|longEdge|shortEdge"? (absent keeps the printer's default),"grayscale":bool=false,"paper":"letter|legal|tabloid|a3|a4|a5|4x6|5x7"|[w,h] pt="letter","orientation":"portrait|landscape"="portrait","center":bool=true,"top":in?,"left":in?,"scale":%=100,"scaleToFit":bool=false,"printable":[x,y,w,h] pt? (the driver's printable area from the paper's top-left, as file.print.page reports it; Scale to Fit Media fits it, else the paper minus 18 pt; a native Windows print reads the driver's own instead),"colorHandling":"printerManages|photowaraqManages|noColorManagement"="printerManages","printerProfile":profile? (photowaraqManages),"intent":"perceptual|relative|saturation|absolute"="relative","bpc":bool=true,"cornerCropMarks":bool,"centerCropMarks":bool,"registrationMarks":bool,"bleed":in=0 (Functions › Bleed: corner crop marks this far inside the image edge, on the trim line),"description":bool,"labels":bool,"labelText":string? (the label's text, the document's tab title; without it name, active layer and mode/depth; " *" is added when unsaved),"emulsionDown":bool=false (mirror the page left to right, for sublimation and other transfer printing),"output":pdf path? (print to PDF; then "send" defaults to false),"send":bool?,"printServer":"host[:port]|socket path"? (default: the system's CUPS; a named server is always printed to over IPP),"dryRun":bool=false (render the PDF, report the backend command, don't spool; write a PDF only at an explicit output path)} → {pdf:path|null (null without explicit output), imageRect, command:diagnostic array|null, sent, spooler:where the job went|null, backend:"lp|windows|ipp|portal"|null}"##;
 
     vec![
         spec!("file.print", "Print…", &["File"], Some("Cmd+P"), PRINT_PARAMS, native_doc, print),
@@ -1907,7 +1907,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Package…",
             &["File"],
             None,
-            r##"{"dir":folder,"format":"pcraft|psd|psb"="pcraft"} → {folder, document, links, missing} (copies the document and its linked files into <dir>/<name>/, relinked to Links/)"##,
+            r##"{"dir":folder,"format":"pwaraq|psd|psb"="pwaraq"} → {folder, document, links, missing} (copies the document and its linked files into <dir>/<name>/, relinked to Links/)"##,
             native_doc,
             package
         ),

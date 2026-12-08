@@ -2,16 +2,16 @@
 //! mid-drag; the Ctrl pixel drag keeps its arrow, and Object Selection's outline drag (not measured) keeps the move
 //! cursor.
 
-use craft::behavior::{Cursor, CursorIcon, PaintedCursor};
+use waraq::behavior::{Cursor, CursorIcon, PaintedCursor};
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, screen};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const MARQUEES: [Tool; 4] = [Tool::RectMarquee, Tool::EllipseMarquee, Tool::SingleRowMarquee, Tool::SingleColumnMarquee];
 const ARROW: Option<Cursor> = Some(Cursor::System(CursorIcon::Default));

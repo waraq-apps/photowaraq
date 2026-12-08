@@ -1,6 +1,6 @@
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{Document, LayerContent, LayerId};
-use photocraft_geom::Rect;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::{Document, LayerContent, LayerId};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -76,7 +76,7 @@ fn copied_link_groups_are_distinct_from_each_other_and_destination() {
 }
 
 /// The type layer `id` of document `i`.
-fn text(s: &Session, i: usize, id: LayerId) -> &photocraft_doc::TextLayer {
+fn text(s: &Session, i: usize, id: LayerId) -> &photowaraq_doc::TextLayer {
     match &doc(s, i).layer(id).unwrap().content {
         LayerContent::Text(t) => t,
         other => panic!("not type: {other:?}"),
@@ -182,8 +182,8 @@ fn copied_paragraph_type_keeps_its_box() {
 /// is treated as 72 rather than producing an infinite or zero size.
 #[test]
 fn retargeting_type_survives_bad_resolutions() {
-    let mut d = Document::new("", photocraft_geom::Size::new(10, 10), ColorMode::Rgb, SampleType::U8);
-    d.layers.push(photocraft_doc::Layer::new("t", LayerContent::Text(photocraft_doc::TextLayer { text: "H".into(), size_pt: 24.0, ..Default::default() })));
+    let mut d = Document::new("", photowaraq_geom::Size::new(10, 10), ColorMode::Rgb, SampleType::U8);
+    d.layers.push(photowaraq_doc::Layer::new("t", LayerContent::Text(photowaraq_doc::TextLayer { text: "H".into(), size_pt: 24.0, ..Default::default() })));
     let size = |d: &Document| match &d.layers[0].content {
         LayerContent::Text(t) => t.size_pt,
         _ => panic!("not type"),

@@ -5,8 +5,8 @@
 //! fails. The shader itself is validated without a GPU ([`the_shader_validates_without_a_gpu`]),
 //! so a WGSL error fails on every runner.
 
-use photocraft_algo::camera_raw::{self as raw, CameraRaw, DevelopInputs, StoredVignetteStyle, Wheel};
-use photocraft_gpu::{CameraRawDevelop, DeviceHealth, Fault};
+use photowaraq_algo::camera_raw::{self as raw, CameraRaw, DevelopInputs, StoredVignetteStyle, Wheel};
+use photowaraq_gpu::{CameraRawDevelop, DeviceHealth, Fault};
 
 /// The settings and the job inputs (scale, grain seed, encoding) of one develop; `CameraRaw` is `#[non_exhaustive]`, so
 /// cases are built by [`cr!`].
@@ -80,9 +80,9 @@ struct Gpu {
 fn gpu() -> Option<Gpu> {
     let lock = crate::GPU_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let required = std::env::var_os("WGPU_BACKEND").is_some();
-    // `WGPU_BACKEND` picks the backend; `PHOTOCRAFT_TEST_FALLBACK_ADAPTER=1` the software one (WARP).
+    // `WGPU_BACKEND` picks the backend; `PHOTOWARAQ_TEST_FALLBACK_ADAPTER=1` the software one (WARP).
     let instance = crate::instance();
-    let fallback = std::env::var_os("PHOTOCRAFT_TEST_FALLBACK_ADAPTER").is_some();
+    let fallback = std::env::var_os("PHOTOWARAQ_TEST_FALLBACK_ADAPTER").is_some();
     let options = wgpu::RequestAdapterOptions { force_fallback_adapter: fallback, ..Default::default() };
     let adapter = match pollster::block_on(instance.request_adapter(&options)) {
         Ok(a) => a,
@@ -117,8 +117,8 @@ fn gpu() -> Option<Gpu> {
 /// appended to the tone shader, as the pass builds them.
 #[test]
 fn the_shaders_validate_without_a_gpu() {
-    let tone = format!("{}\n{}", photocraft_gpu::CAMERA_RAW_TONE_SHADER, photocraft_gpu::CAMERA_RAW_FILTERS_SHADER);
-    for src in [photocraft_gpu::CAMERA_RAW_SHADER, tone.as_str()] {
+    let tone = format!("{}\n{}", photowaraq_gpu::CAMERA_RAW_TONE_SHADER, photowaraq_gpu::CAMERA_RAW_FILTERS_SHADER);
+    for src in [photowaraq_gpu::CAMERA_RAW_SHADER, tone.as_str()] {
         let module = wgpu::naga::front::wgsl::parse_str(src).unwrap_or_else(|e| panic!("{}", e.emit_to_string(src)));
         wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::empty())
             .validate(&module)
@@ -373,8 +373,8 @@ fn identity_leaves_pixels_alone_and_detail_has_stages() {
     let stages = per_pixel(&p, 64, 32, false, None).unwrap();
     let out = g.dev.develop(&g.device, &g.queue, None, &src, Some(1), [64, 32], &stages).unwrap();
     assert_eq!(out, src, "the CPU develop returns early, unclipped");
-    // The stages hand Detail over (craft-libs#3101), but the pass has no Detail stage yet, so the
-    // dialog keeps these on the CPU (`camera_raw_gpu::gpu_stages` in photocraft-ui-egui).
+    // The stages hand Detail over (waraq-libs#3101), but the pass has no Detail stage yet, so the
+    // dialog keeps these on the CPU (`camera_raw_gpu::gpu_stages` in photowaraq-ui-egui).
     for set in [cr! { sharpen_amount: 10.0}, cr! { noise_luminance: 10.0, clarity: 20.0}, cr! { noise_color: 10.0, dehaze: 20.0}] {
         assert!(spatial(&set) && per_pixel(&set, 64, 32, false, Some((0.0, 1.0))).is_some_and(|s| s.detail.is_some()), "{set:?}");
     }

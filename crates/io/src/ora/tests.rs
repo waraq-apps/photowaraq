@@ -1,11 +1,11 @@
 use super::*;
-use photocraft_doc::{Adjustment, BlendRange, Color, Fill, LayerMask};
+use photowaraq_doc::{Adjustment, BlendRange, Color, Fill, LayerMask};
 
 const CANVAS: Size = Size { width: 70, height: 50 };
 
 fn px(fmt: PixelFormat, rgba: [f32; 4]) -> Vec<u8> {
     let mut out = vec![0; fmt.bytes_per_pixel()];
-    photocraft_raster::encode_pixel(&fmt, &rgba, &mut out);
+    photowaraq_raster::encode_pixel(&fmt, &rgba, &mut out);
     out
 }
 
@@ -84,7 +84,7 @@ fn layers_groups_and_properties_round_trip_at_8_and_16_bit() {
         assert_eq!(back.size, d.size);
         assert_eq!(back.depth, depth);
         assert_same(&d.layers, &back.layers);
-        assert_eq!(photocraft_compose::flatten(&d).px, photocraft_compose::flatten(&back).px);
+        assert_eq!(photowaraq_compose::flatten(&d).px, photowaraq_compose::flatten(&back).px);
     }
 }
 
@@ -97,7 +97,7 @@ fn float_documents_save_as_16_bit() {
     let (back, warnings, _) = round_trip(&d);
     assert!(warnings.iter().any(|w| w.contains("16-bit")), "{warnings:?}");
     assert_eq!(back.depth, SampleType::U16);
-    let (a, b) = (photocraft_compose::flatten(&d), photocraft_compose::flatten(&back));
+    let (a, b) = (photowaraq_compose::flatten(&d), photowaraq_compose::flatten(&back));
     let err = a.px.iter().zip(&b.px).flat_map(|(p, q)| (0..4).map(move |c| (p[c] - q[c]).abs())).fold(0.0f32, f32::max);
     assert!(err < 1.0 / 65535.0 + 1e-6, "{err}");
 }
@@ -135,7 +135,7 @@ fn masks_are_applied_to_pixels_and_reported() {
     assert!(warnings.iter().any(|w| w.contains("layer masks were applied")), "{warnings:?}");
     let s = back.layers.first().and_then(Layer::surface).unwrap();
     assert_eq!(s.content_bounds(), Rect::from_xywh(0, 0, 10, 20));
-    assert_eq!(photocraft_compose::flatten(&d).px, photocraft_compose::flatten(&back).px);
+    assert_eq!(photowaraq_compose::flatten(&d).px, photowaraq_compose::flatten(&back).px);
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn archive_layout_follows_the_specification() {
     assert_eq!(out.bytes.get(30..38), Some(&b"mimetype"[..]));
     assert_eq!(out.bytes.get(38..54), Some(MIMETYPE));
     assert!(is_ora(&out.bytes));
-    let mut archive = craft_ora::Archive::open(&out.bytes).unwrap();
+    let mut archive = waraq_ora::Archive::open(&out.bytes).unwrap();
     for entry in ["stack.xml", "mergedimage.png", "Thumbnails/thumbnail.png"] {
         assert!(archive.entry(entry, 1 << 20).unwrap().is_some(), "{entry}");
     }
@@ -245,7 +245,7 @@ fn omitted_group_isolation_defaults_to_isolated_since_version_0_0_6() {
         for version in ["0.0.6", " 0.0.6 ", "0.0.6+app.1", "0.0.6-rc.1", "0.0.10", "0.1.0", "1.0.0"] {
             let d = group_isolation_document(Some(version), "", depth);
             assert_eq!(d.layers[1].blend, BlendMode::Normal, "{version}, {depth:?}");
-            assert_eq!(photocraft_compose::flatten(&d).px, [[0.0, 1.0, 0.0, 1.0]], "{version}, {depth:?}");
+            assert_eq!(photowaraq_compose::flatten(&d).px, [[0.0, 1.0, 0.0, 1.0]], "{version}, {depth:?}");
         }
     }
 }
@@ -261,7 +261,7 @@ fn explicit_group_isolation_preserves_isolate_and_auto() {
             ] {
                 let d = group_isolation_document(Some(version), attributes, depth);
                 assert_eq!(d.layers[1].blend, blend, "{version}, {attributes}, {depth:?}");
-                assert_eq!(photocraft_compose::flatten(&d).px, [expected], "{version}, {attributes}, {depth:?}");
+                assert_eq!(photowaraq_compose::flatten(&d).px, [expected], "{version}, {attributes}, {depth:?}");
             }
         }
     }
@@ -272,7 +272,7 @@ fn auto_group_ignores_its_composite_op_since_version_0_0_6() {
     for depth in [SampleType::U8, SampleType::U16] {
         let d = group_isolation_document(Some("0.0.6"), "isolation='auto' composite-op='svg:screen'", depth);
         assert_eq!(d.layers[1].blend, BlendMode::PassThrough);
-        assert_eq!(photocraft_compose::flatten(&d).px, [[0.0, 0.0, 0.0, 1.0]], "{depth:?}");
+        assert_eq!(photowaraq_compose::flatten(&d).px, [[0.0, 0.0, 0.0, 1.0]], "{depth:?}");
     }
 }
 
@@ -287,7 +287,7 @@ fn legacy_group_isolation_keeps_inference_from_blend_mode() {
             ] {
                 let d = group_isolation_document(version, attributes, depth);
                 assert_eq!(d.layers[1].blend, blend, "{version:?}, {attributes}, {depth:?}");
-                assert_eq!(photocraft_compose::flatten(&d).px, [expected], "{version:?}, {attributes}, {depth:?}");
+                assert_eq!(photowaraq_compose::flatten(&d).px, [expected], "{version:?}, {attributes}, {depth:?}");
             }
         }
     }
@@ -370,7 +370,7 @@ fn soft_light_exports_as_svg_soft_light() {
     soft.blend = BlendMode::SoftLight;
     d.layers.push(soft);
     let out = export(&d).unwrap();
-    let mut archive = craft_ora::Archive::open(&out.bytes).unwrap();
+    let mut archive = waraq_ora::Archive::open(&out.bytes).unwrap();
     let xml = String::from_utf8(archive.entry("stack.xml", 1 << 20).unwrap().unwrap()).unwrap();
     assert!(xml.contains("name=\"Soft\"") && xml.contains("composite-op=\"svg:soft-light\""), "{xml}");
     assert!(!xml.contains("soft_light"), "{xml}");
@@ -469,13 +469,13 @@ fn truncated_and_corrupted_files_never_panic() {
 
 #[test]
 fn zip_mimetype_reads_only_a_leading_stored_entry() {
-    assert_eq!(craft_ora::zip_mimetype(&archive("<image/>", &[])), Some(MIMETYPE));
-    assert_eq!(craft_ora::zip_mimetype(b"PK\x03\x04"), None);
-    assert_eq!(craft_ora::zip_mimetype(&[]), None);
+    assert_eq!(waraq_ora::zip_mimetype(&archive("<image/>", &[])), Some(MIMETYPE));
+    assert_eq!(waraq_ora::zip_mimetype(b"PK\x03\x04"), None);
+    assert_eq!(waraq_ora::zip_mimetype(&[]), None);
     let mut z = ZipWriter::new();
     z.add("stack.xml", b"x").unwrap();
     z.add("mimetype", MIMETYPE).unwrap();
-    assert_eq!(craft_ora::zip_mimetype(&z.finish().unwrap()), None);
+    assert_eq!(waraq_ora::zip_mimetype(&z.finish().unwrap()), None);
 }
 
 #[test]
@@ -503,8 +503,8 @@ fn normal_group_fill_opacity_survives_openraster_export() {
     let imported_group = back.layers.first().unwrap();
     assert!((imported_group.opacity - 0.5).abs() < 1e-6);
     assert_eq!(imported_group.fill_opacity, 1.0);
-    let before = photocraft_compose::flatten(&d);
-    let after = photocraft_compose::flatten(&back);
+    let before = photowaraq_compose::flatten(&d);
+    let after = photowaraq_compose::flatten(&back);
     for (a, b) in before.px.iter().zip(&after.px) {
         assert!((a[3] - b[3]).abs() < 1.0 / 255.0 + 1e-6, "alpha: {a:?} vs {b:?}");
     }
@@ -547,7 +547,7 @@ fn lossy_documents() -> Vec<(&'static str, Document)> {
         // Not the bottom layer: with its transparency lock, `Base` would become the Background.
         ("position lock", with(&|d| d.layers[1].locks.position = true)),
         ("float", doc(SampleType::F32)),
-        ("profile", with(&|d| d.icc_profile = Some(craft_cms::Builtin::DisplayP3.profile().to_bytes()))),
+        ("profile", with(&|d| d.icc_profile = Some(waraq_cms::Builtin::DisplayP3.profile().to_bytes()))),
         ("metadata", with(&|d| d.metadata.xmp = Some("<x/>".into()))),
     ]
 }
@@ -571,7 +571,7 @@ fn plain_documents_lose_nothing() {
         assert_eq!(losses(&d), Vec::<String>::new(), "{depth:?}");
         d.layers[0].blend_if.ranges = vec![[BlendRange::FULL; 2]; 4];
         assert_eq!(losses(&d), Vec::<String>::new(), "{depth:?} full Blend If ranges");
-        d.icc_profile = Some(craft_cms::Builtin::Srgb.profile().to_bytes());
+        d.icc_profile = Some(waraq_cms::Builtin::Srgb.profile().to_bytes());
         assert_eq!(losses(&d), Vec::<String>::new(), "{depth:?} tagged sRGB");
         assert_eq!(export(&d).unwrap().warnings, Vec::<String>::new());
         // OpenRaster's edit-locked and alpha-preserve hold Lock All and Lock Transparent Pixels.
@@ -651,7 +651,7 @@ fn imported_images_keep_their_samples_and_independent_layers() {
 /// Distinct rows and columns exercise source strides across positive and negative tile boundaries.
 #[test]
 fn imported_images_preserve_distinct_samples_across_tile_boundaries() {
-    let side = photocraft_geom::TILE_SIZE as u32 + 8;
+    let side = photowaraq_geom::TILE_SIZE as u32 + 8;
     for layout in [ChannelLayout::Rgba, ChannelLayout::Rgb] {
         let mut source = Vec::new();
         let mut expected = Vec::new();
@@ -678,7 +678,7 @@ fn imported_images_preserve_distinct_samples_across_tile_boundaries() {
         }
         let fmt = result.document.pixel_format();
         let first = result.document.layers.iter_mut().find(|layer| layer.name == "First").unwrap().surface_mut().unwrap();
-        first.write_interleaved(Rect::from_xywh(photocraft_geom::TILE_SIZE, photocraft_geom::TILE_SIZE, 1, 1), &px(fmt, [1.0, 0.0, 0.0, 1.0]));
+        first.write_interleaved(Rect::from_xywh(photowaraq_geom::TILE_SIZE, photowaraq_geom::TILE_SIZE, 1, 1), &px(fmt, [1.0, 0.0, 0.0, 1.0]));
         let second = result.document.layers.iter().find(|layer| layer.name == "Second").unwrap().surface().unwrap();
         assert_eq!(second.to_interleaved(rect), expected, "{layout:?}: independent tiles");
     }

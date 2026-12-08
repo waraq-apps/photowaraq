@@ -2,17 +2,17 @@ use super::content::empty_in;
 use super::fx_cache::{effect_maps_with, fx_over_budget, layer_identity};
 use super::{Buffer, BufferAlloc, Document, InfallibleBufferAlloc, Layer, LayerContent, Rect, adjust, advanced, effects, pattern};
 
-type VectorMaskSlot = std::sync::Arc<std::sync::OnceLock<photocraft_vector::CompiledVectorMask>>;
+type VectorMaskSlot = std::sync::Arc<std::sync::OnceLock<photowaraq_vector::CompiledVectorMask>>;
 
 #[derive(Default)]
 pub(crate) struct RenderVectorMasks {
     /// Compiled masks by content. Callers pass temporary clones (see `advanced.rs`), so an
     /// address cannot identify a mask: a dropped clone's address is reused by the next one.
-    masks: std::sync::Mutex<Vec<(photocraft_doc::VectorMask, VectorMaskSlot)>>,
+    masks: std::sync::Mutex<Vec<(photowaraq_doc::VectorMask, VectorMaskSlot)>>,
 }
 
 impl RenderVectorMasks {
-    pub(crate) fn values(&self, mask: &photocraft_doc::VectorMask, rect: Rect) -> Vec<f32> {
+    pub(crate) fn values(&self, mask: &photowaraq_doc::VectorMask, rect: Rect) -> Vec<f32> {
         let slot = {
             let mut masks = self.masks.lock().unwrap_or_else(|e| e.into_inner());
             match masks.iter().find(|(m, _)| m == mask) {
@@ -26,7 +26,7 @@ impl RenderVectorMasks {
         };
         // Compilation is sequential. Rendering can enter Rayon and must happen after
         // initialization, so waiting tiles cannot re-enter a slot still being built.
-        let compiled = slot.get_or_init(|| photocraft_vector::CompiledVectorMask::new(mask));
+        let compiled = slot.get_or_init(|| photowaraq_vector::CompiledVectorMask::new(mask));
         compiled.render(rect)
     }
 }
@@ -38,14 +38,14 @@ pub(crate) struct Ctx<'a> {
     /// Tone transfer used by adjustments that work in linear light.
     pub(crate) transfer: adjust::Transfer,
     /// Global light for layer effects.
-    pub(crate) light: photocraft_doc::GlobalLight,
+    pub(crate) light: photowaraq_doc::GlobalLight,
     /// Prepared document patterns, shared across all tiles and bands of this render call.
     pub(crate) patterns: &'a pattern::PreparedPatterns<'a>,
     /// The document's colour mode (channel restrictions name its channels).
-    pub(crate) mode: photocraft_color::ColorMode,
-    pub(crate) depth: photocraft_color::SampleType,
+    pub(crate) mode: photowaraq_color::ColorMode,
+    pub(crate) depth: photowaraq_color::SampleType,
     /// At most 1 MiB of tone tables, initialized once and shared by this render's tiles and bands.
-    pub(crate) tone_luts: Vec<(&'a photocraft_doc::Adjustment, std::sync::OnceLock<[Vec<f32>; 4]>)>,
+    pub(crate) tone_luts: Vec<(&'a photowaraq_doc::Adjustment, std::sync::OnceLock<[Vec<f32>; 4]>)>,
     pub(crate) vector_masks: RenderVectorMasks,
     /// Effect maps used by this render, by cache key: built before the parallel tiles (see
     /// [`prepare_effects`]) and held for the whole render (or band, for maps clipped to it: the
@@ -146,12 +146,12 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    pub(crate) fn apply_adjustment(&self, adj: &photocraft_doc::Adjustment, buf: &mut Buffer) {
+    pub(crate) fn apply_adjustment(&self, adj: &photowaraq_doc::Adjustment, buf: &mut Buffer) {
         let cached = self.tone_luts.iter().find(|(a, _)| std::ptr::eq(*a, adj));
         // Without a cached table, only a stand-in's tables (unrounded Curves) are built here;
         // other documents take `apply_in`, which builds the same tables as `for_doc` would.
-        if let photocraft_doc::Adjustment::Levels { space, .. } | photocraft_doc::Adjustment::Curves { space, .. } = adj
-            && !matches!(adj, photocraft_doc::Adjustment::Levels { space: photocraft_doc::adjust::ToneSpace::Rgb, .. } if self.depth == photocraft_color::SampleType::F32)
+        if let photowaraq_doc::Adjustment::Levels { space, .. } | photowaraq_doc::Adjustment::Curves { space, .. } = adj
+            && !matches!(adj, photowaraq_doc::Adjustment::Levels { space: photowaraq_doc::adjust::ToneSpace::Rgb, .. } if self.depth == photowaraq_color::SampleType::F32)
             && (cached.is_some() || !self.curve_levels)
         {
             let identity = adjust::float_tone_identity(adj, Some(self.depth));
@@ -175,14 +175,14 @@ impl<'a> Ctx<'a> {
     }
 }
 
-pub(crate) fn prepare_tones(layers: &[Layer], depth: u32) -> Vec<(&photocraft_doc::Adjustment, std::sync::OnceLock<[Vec<f32>; 4]>)> {
+pub(crate) fn prepare_tones(layers: &[Layer], depth: u32) -> Vec<(&photowaraq_doc::Adjustment, std::sync::OnceLock<[Vec<f32>; 4]>)> {
     let mut out = Vec::new();
     for layer in layers.iter().filter(|l| l.visible) {
         if out.len() == 16 {
             break;
         }
         match &layer.content {
-            LayerContent::Adjustment(a @ (photocraft_doc::Adjustment::Levels { .. } | photocraft_doc::Adjustment::Curves { .. })) => {
+            LayerContent::Adjustment(a @ (photowaraq_doc::Adjustment::Levels { .. } | photowaraq_doc::Adjustment::Curves { .. })) => {
                 out.push((a, Default::default()))
             }
             LayerContent::Group(g) if depth < PREPARE_DEPTH => out.extend(prepare_tones(&g.children, depth + 1).into_iter().take(16 - out.len())),

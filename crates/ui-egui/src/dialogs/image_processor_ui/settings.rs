@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 use std::fmt::Write;
 
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
-use craft_xml::{Doctype, Event, Limits, Node, Options};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq_xml::{Doctype, Event, Limits, Node, Options};
 
 pub(super) const MAX_BYTES: usize = 256 * 1024;
 
@@ -98,11 +98,11 @@ pub(super) fn encode(fields: &DialogFields) -> Result<Vec<u8>, String> {
                 if text.len() > MAX_BYTES {
                     return Err(too_large());
                 }
-                if !text.chars().all(craft_xml::is_xml_char) {
+                if !text.chars().all(waraq_xml::is_xml_char) {
                     return Err(invalid(tag));
                 }
                 // Keep the preset's one element per line even for paths containing line breaks.
-                xml.push_str(&craft_xml::esc(text).replace('\n', "&#10;"));
+                xml.push_str(&waraq_xml::esc(text).replace('\n', "&#10;"));
             }
         }
         let _ = writeln!(xml, "</{tag}>");
@@ -154,7 +154,7 @@ pub(super) fn decode(bytes: &[u8]) -> Result<DialogFields, String> {
     Ok(updates)
 }
 
-fn xml_error(error: craft_xml::Error) -> String {
+fn xml_error(error: waraq_xml::Error) -> String {
     crate::i18n::fmt(tl!("Could not read Image Processor settings: {error}"), &[("error", &error.to_string())])
 }
 
@@ -169,7 +169,7 @@ fn validate_references(text: &str, options: &Options<'_>) -> Result<(), String> 
             continue;
         }
         let raw = text.get(events.span()).ok_or_else(|| invalid(ROOT))?;
-        if raw.split('&').skip(1).any(|tail| tail.split_once(';').and_then(|(name, _)| craft_xml::entity(name)).is_none()) {
+        if raw.split('&').skip(1).any(|tail| tail.split_once(';').and_then(|(name, _)| waraq_xml::entity(name)).is_none()) {
             return Err(unescaped_ampersand());
         }
     }
@@ -182,9 +182,9 @@ fn unescaped_ampersand() -> String {
 
 /// A lenient read takes `& B;` for a reference to an entity named ` B`; that is an unescaped ampersand, while a
 /// well-formed name the reader does not know (`&bad;`) keeps the reader's error.
-fn reference_error(error: craft_xml::Error) -> String {
+fn reference_error(error: waraq_xml::Error) -> String {
     match &error {
-        craft_xml::Error::UnknownEntity { name, .. } if !reference_token(name) => unescaped_ampersand(),
+        waraq_xml::Error::UnknownEntity { name, .. } if !reference_token(name) => unescaped_ampersand(),
         _ => xml_error(error),
     }
 }

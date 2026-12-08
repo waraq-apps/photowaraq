@@ -17,7 +17,7 @@ fn session(comps: &[(&str, &str)]) -> Session {
 fn export(s: &mut Session, format: &str) -> (std::path::PathBuf, Vec<String>) {
     static RUN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let run = RUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("photocraft-comp-names-{format}-{}-{run}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-comp-names-{format}-{}-{run}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let params = json!({"dir": dir.to_string_lossy(), "prefix": "lcomps-test", "format": format});
@@ -53,7 +53,7 @@ fn other_formats_keep_spaces_and_write_tif_and_jpg() {
         assert_eq!(names, [format!("lcomps-test_0000_Comp A.{ext}"), format!("lcomps-test_0001_Comp B_second comp.{ext}")], "{format}");
         // The file is what its extension says.
         let path = dir.join(&names[1]);
-        assert!(photocraft_io::import(&names[1], &std::fs::read(&path).unwrap()).is_ok(), "{format}: {}", path.display());
+        assert!(photowaraq_io::import(&names[1], &std::fs::read(&path).unwrap()).is_ok(), "{format}: {}", path.display());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

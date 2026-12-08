@@ -1,6 +1,6 @@
 //! Colour conversions between the document colour models.
 //!
-//! CMYK ↔ RGB goes through the ICC colour management module (`craft-cms`) with the
+//! CMYK ↔ RGB goes through the ICC colour management module (`waraq-cms`) with the
 //! built-in coated CMYK profile and sRGB (relative colorimetric with black point
 //! compensation, Photoshop's default), so CMYK pixels display and accept painted colours the
 //! way a colour-managed editor does. A document's embedded CMYK profile replaces the built-in
@@ -11,7 +11,7 @@
 use std::cell::RefCell;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use craft_cms::{Builtin, ColorSpace, Intent, Profile, Transform};
+use waraq_cms::{Builtin, ColorSpace, Intent, Profile, Transform};
 
 /// A document's own CMYK profile, linked to sRGB both ways (relative colorimetric + BPC, like
 /// the built-in defaults). While a space is active on a thread ([`with_cmyk_space`]),
@@ -300,8 +300,8 @@ mod tests {
     fn document_cmyk_space_scope() {
         // A synthetic uncoated-like profile (heavier dot gain than the built-in coated one).
         let params =
-            craft_cms::synth::CmykParams { description: "Test Uncoated".into(), tvi: [0.26, 0.26, 0.26, 0.3], grid_a2b: 5, grid_b2a: 9, ..Default::default() };
-        let p = craft_cms::synth::cmyk_profile(&params).unwrap();
+            waraq_cms::synth::CmykParams { description: "Test Uncoated".into(), tvi: [0.26, 0.26, 0.26, 0.3], grid_a2b: 5, grid_b2a: 9, ..Default::default() };
+        let p = waraq_cms::synth::cmyk_profile(&params).unwrap();
         let bytes = p.to_bytes();
         let space = CmykSpace::for_profile(Some(&bytes)).expect("a CMYK profile other than the default");
         // Cached by allocation.
@@ -337,14 +337,14 @@ mod tests {
     #[test]
     fn concurrent_profile_requests_share_the_cached_space() {
         const CALLERS: usize = 4;
-        let params = craft_cms::synth::CmykParams {
+        let params = waraq_cms::synth::CmykParams {
             description: "Concurrent CMYK cache".into(),
             tvi: [0.26, 0.26, 0.26, 0.3],
             grid_a2b: 5,
             grid_b2a: 9,
             ..Default::default()
         };
-        let bytes = craft_cms::synth::cmyk_profile(&params).unwrap().to_bytes();
+        let bytes = waraq_cms::synth::cmyk_profile(&params).unwrap().to_bytes();
         let start = std::sync::Barrier::new(CALLERS);
         let spaces = std::thread::scope(|scope| {
             let handles: Vec<_> = (0..CALLERS)

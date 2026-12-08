@@ -147,8 +147,8 @@ fn a_selection_past_the_canvas_edge_keeps_its_own_centre() {
     let mut s = session();
     // A selection from x -100 to 200 (left of the canvas too): its centre is x 50, not the 100 of its visible part.
     s.edit("selection", |doc, _| {
-        let mut sel = photocraft_raster::Surface::new(photocraft_color::PixelFormat::GRAY8);
-        sel.fill_rect(photocraft_geom::Rect::new(-100, 0, 200, 150), &[1.0]);
+        let mut sel = photowaraq_raster::Surface::new(photowaraq_color::PixelFormat::GRAY8);
+        sel.fill_rect(photowaraq_geom::Rect::new(-100, 0, 200, 150), &[1.0]);
         doc.selection = Some(sel);
         Ok(())
     })

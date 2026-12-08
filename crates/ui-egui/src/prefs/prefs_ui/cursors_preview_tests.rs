@@ -1,25 +1,25 @@
 //! #16825: draft-only cursor previews reuse the application's shared PaintedCursor artwork.
-use craft::behavior::{IconId, PaintedCursor};
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::preferences::SettingsDraft;
-use craft::ui::primitives::painted_image;
-use craft::ui::runtime::env::Env;
+use waraq::behavior::{IconId, PaintedCursor};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::preferences::SettingsDraft;
+use waraq::ui::primitives::painted_image;
+use waraq::ui::runtime::env::Env;
 use egui::accesskit::Role;
 use egui::{Color32, Shape, TextureId, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
 use super::{CURSOR_CROSSHAIR, CURSOR_OTHER, CURSOR_PAINTING, cursor_preview_image, other_preview, painting_preview};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 const PAINTING: &str = "Painting Cursors";
 const OTHER: &str = "Other Cursors";
 
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Default::default());
         app.background_jobs = false;
         crate::prefs_ui::open_preferences(&mut app, "cursors");
         app

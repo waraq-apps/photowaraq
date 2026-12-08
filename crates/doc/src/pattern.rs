@@ -1,10 +1,10 @@
 //! Patterns: tiles used by Pattern Overlay, pattern fill layers, pattern strokes, Edit › Fill
-//! and brush textures. Pure data; rendering lives in `photocraft-compose`, the PSD mapping
-//! (`Patt`/`Pat2`/`Pat3` global blocks) in `photocraft-io`.
+//! and brush textures. Pure data; rendering lives in `photowaraq-compose`, the PSD mapping
+//! (`Patt`/`Pat2`/`Pat3` global blocks) in `photowaraq-io`.
 
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_geom::Rect;
-use photocraft_raster::{AllocationError, Interrupt, Surface};
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_geom::Rect;
+use photowaraq_raster::{AllocationError, Interrupt, Surface};
 
 use crate::ColorTable;
 
@@ -16,7 +16,7 @@ pub const MAX_EDGE: u32 = 30_000;
 pub const MAX_PAINT_PIXELS: u64 = 1 << 26;
 
 /// A bounded, cancellable pattern hash could not be completed.
-#[derive(Clone, Debug, PartialEq, Eq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Eq, waraq_ui_macros::PlainData)]
 pub enum PatternBuildError {
     InvalidDimensions,
     ScratchLimit { required: usize, available: usize },
@@ -45,7 +45,7 @@ impl std::error::Error for PatternBuildError {
         }
     }
 }
-/// Most bytes of working copy the CPU compositor holds for one pattern (`photocraft-compose`
+/// Most bytes of working copy the CPU compositor holds for one pattern (`photowaraq-compose`
 /// checks the two agree at build time). See [`Pattern::working_bytes`]. A browser tab has far less
 /// memory than a desktop process, and a failed allocation there aborts the tab, so the web build
 /// holds half as much: an 8-bit pattern paints up to 33,554,432 px (about 5792²) there.
@@ -60,7 +60,7 @@ pub const BAND_ROWS: u32 = 256;
 
 /// One pattern tile. Pixels cover `0..width × 0..height` of `surface`, in any pixel format
 /// (depth and colour model are the pattern's own, as in Photoshop).
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct Pattern {
     /// Unique id (a UUID string, as Photoshop's `Idnt`).
     pub id: String,
@@ -282,7 +282,7 @@ pub fn find<'a>(patterns: &'a [Pattern], id: &str, name: &str) -> Option<&'a Pat
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::PixelFormat;
+    use photowaraq_color::PixelFormat;
 
     #[test]
     fn ids_are_deterministic_and_lookup_falls_back_to_names() {
@@ -304,7 +304,7 @@ mod tests {
     /// Compare streamed pattern creation with the existing content IDs across modes/depths, alpha layouts and sparse
     /// row/tile boundaries.
     fn bounded_row_hash_matches_existing_ids_for_native_depths_models_and_alpha() {
-        use photocraft_color::{ColorMode, SampleType};
+        use photowaraq_color::{ColorMode, SampleType};
         for mode in [ColorMode::Rgb, ColorMode::Grayscale, ColorMode::Cmyk] {
             for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
                 for alpha in [false, true] {
@@ -387,7 +387,7 @@ mod tests {
             source_table: None,
             surface: Surface::new(format),
         };
-        let float = PixelFormat::new(photocraft_color::ColorMode::Rgb, SampleType::F32, true);
+        let float = PixelFormat::new(photowaraq_color::ColorMode::Rgb, SampleType::F32, true);
         // What fits is expanded as before.
         assert_eq!(sparse(PixelFormat::RGBA8, 10, 10).working_bytes(), 1600);
         assert_eq!(sparse(float, 4096, 4096).working_bytes(), MAX_WORKING_BYTES);
@@ -413,7 +413,7 @@ mod tests {
             source_table: None,
             surface: Surface::new(format),
         };
-        let float = PixelFormat::new(photocraft_color::ColorMode::Rgb, SampleType::F32, true);
+        let float = PixelFormat::new(photowaraq_color::ColorMode::Rgb, SampleType::F32, true);
         assert_eq!(sparse(PixelFormat::RGBA8, 8000, 8000).paint_problem(), None);
         assert_eq!(sparse(PixelFormat::RGBA8, 0, 4).paint_problem().as_deref(), Some("it is empty"));
         let reason = sparse(float, 5000, 5000).paint_problem().expect("float 5000 x 5000 paints nothing");

@@ -3,13 +3,13 @@
 //! or OK; automation does the same with `prefs.set` on `rawDefaults.workflowPresets`, `rawDefaults.workflowPreset` and
 //! the settings.
 
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::Field;
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::patterns::preferences::SettingsDraft;
-use craft::ui::pickers::Select;
-use craft::ui::text::TextField;
-use photocraft_engine::prefs::{RawDefaults, RawWorkflowPreset};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::Field;
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::patterns::preferences::SettingsDraft;
+use waraq::ui::pickers::Select;
+use waraq::ui::text::TextField;
+use photowaraq_engine::prefs::{RawDefaults, RawWorkflowPreset};
 
 /// The row's key: the chosen preset's name, empty for Custom.
 pub(in super::super) const WORKFLOW_PRESET: &str = "rawDefaults.workflowPreset";
@@ -38,7 +38,7 @@ pub(in super::super) fn forget_prompt(ctx: &egui::Context) {
 }
 
 fn prompt_id() -> egui::Id {
-    egui::Id::unique("photocraft.preferences.raw-workflow-preset-prompt")
+    egui::Id::unique("photowaraq.preferences.raw-workflow-preset-prompt")
 }
 
 /// The workflow settings of `raw` under `name`.

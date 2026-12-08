@@ -4,11 +4,11 @@
 //! only makes the selection. Shape layers, Content-Aware mode and a targeted mask are *not
 //! measured* in the issue and keep today's behaviour, pinned here.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui::Modifiers;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::dialogs::alerts;
 use crate::rasterize_prompt::Rasterize;
@@ -17,8 +17,8 @@ use crate::state::Tool;
 /// A 200 x 120 document whose active layer holds `kind` content (a Type, Shape, Smart Object or
 /// fill layer, or plain pixels), the Patch tool active, and a hard 40 x 30 rectangle selected at
 /// 40,40.
-fn app(kind: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(kind: &str) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     // The rasterize step and the patch settle in the pass that asks for them.
     app.background_jobs = false;
     app.run("file.new", json!({"width": 200, "height": 120, "background": "white"})).unwrap();
@@ -44,7 +44,7 @@ fn app(kind: &str) -> Box<PhotocraftApp> {
 }
 
 /// Drags the patch from inside the selection at 55,50 to 115,50: the offset 60,0.
-fn drag_patch(app: &mut PhotocraftApp) {
+fn drag_patch(app: &mut PhotowaraqApp) {
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: 55.0, y: 50.0, pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Move { x: 80.0, y: 50.0, pressure: 1.0 }, m);
@@ -53,33 +53,33 @@ fn drag_patch(app: &mut PhotocraftApp) {
 }
 
 /// The open rasterize prompt, whichever family opened it.
-fn prompt(app: &PhotocraftApp) -> Option<DialogId> {
+fn prompt(app: &PhotowaraqApp) -> Option<DialogId> {
     alerts::prompt_tagged::<Rasterize>(app)
 }
 
 /// OK on the open prompt, as `ui.dialog.confirm` does: the answer acts inside the call.
-fn answer(app: &mut PhotocraftApp, id: DialogId) {
+fn answer(app: &mut PhotowaraqApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
 /// The params of every `paint.patch` in the History.
-fn patch_params(app: &PhotocraftApp) -> Vec<Value> {
+fn patch_params(app: &PhotowaraqApp) -> Vec<Value> {
     app.session.journal.iter().filter(|(id, _)| id == "paint.patch").map(|(_, p)| p.clone()).collect()
 }
 
-fn past(app: &PhotocraftApp) -> usize {
+fn past(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The active layer's content, as "Type", "Shape", "Pixel" ...
-fn active_content(app: &PhotocraftApp) -> &'static str {
+fn active_content(app: &PhotowaraqApp) -> &'static str {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().content.kind_name()
 }
 
 /// The selected area as [x, y, width, height], for the Destination mode's moved selection.
-fn selection_bounds(app: &PhotocraftApp) -> [i32; 4] {
+fn selection_bounds(app: &PhotowaraqApp) -> [i32; 4] {
     let sel = app.session.active().unwrap().doc.selection.clone().unwrap();
     let b = sel.content_bounds();
     [b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0]
@@ -255,7 +255,7 @@ fn ok_after_the_active_layer_changed_refuses_the_patch() {
     let elsewhere = app.run("layer.new.layer", json!({"name": "Elsewhere"})).unwrap()["layer"].as_u64().unwrap();
     let before = past(&app);
     answer(&mut app, id);
-    assert_eq!(app.session.active().unwrap().active_layer, Some(photocraft_doc::LayerId(elsewhere)), "the new layer is the active one");
+    assert_eq!(app.session.active().unwrap().active_layer, Some(photowaraq_doc::LayerId(elsewhere)), "the new layer is the active one");
     assert!(app.ui.status_error, "OK says why the patch did not run: {}", app.ui.status);
     assert!(patch_params(&app).is_empty(), "the patch did not run on the layer that is active now");
     assert_eq!(past(&app), before + 1, "the layer the question was about is still rasterized");
@@ -275,8 +275,8 @@ fn ok_after_another_document_became_active_refuses_the_patch() {
     let id = prompt(&app).expect("the prompt");
     // A second document made from this one's bytes: its layers keep the ids stored in the file, so
     // the same number names a Type layer there too, and that layer is the active one there.
-    let bytes = photocraft_format::save_to_bytes(&app.session.active().unwrap().doc, &Default::default()).unwrap();
-    let twin = photocraft_format::load_from_bytes(&bytes).unwrap();
+    let bytes = photowaraq_format::save_to_bytes(&app.session.active().unwrap().doc, &Default::default()).unwrap();
+    let twin = photowaraq_format::load_from_bytes(&bytes).unwrap();
     assert_eq!(twin.layer(text).map(|l| l.content.kind_name()), Some("Type"), "both documents hold a Type layer {}", text.0);
     app.session.add_document(twin, None);
     let other = app.session.active_index().unwrap();

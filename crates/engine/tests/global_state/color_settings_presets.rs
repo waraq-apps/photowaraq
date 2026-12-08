@@ -5,10 +5,10 @@
 //! other tests' Multichannel and type renders read. The setups themselves are checked value by
 //! value in `crates/engine/src/color_settings_presets_tests.rs`.
 
-use photocraft_compose::multichannel::{SPOT_DOT_GAIN, spot_dot_gain};
-use photocraft_compose::psblend::TEXT_GAMMA;
-use photocraft_engine::Session;
-use photocraft_engine::color_cmds::{COLOR_SETTINGS_PRESETS, CUSTOM_SETTINGS};
+use photowaraq_compose::multichannel::{SPOT_DOT_GAIN, spot_dot_gain};
+use photowaraq_compose::psblend::TEXT_GAMMA;
+use photowaraq_engine::Session;
+use photowaraq_engine::color_cmds::{COLOR_SETTINGS_PRESETS, CUSTOM_SETTINGS};
 use serde_json::json;
 
 #[test]
@@ -22,7 +22,7 @@ fn every_setup_runs_and_sets_the_compositor() {
         assert_eq!(r["preset"], name);
         assert_eq!(r["settings"]["blendTextGamma"], json!(TEXT_GAMMA), "{name}");
         assert_eq!(r["settings"]["blendTextGammaOn"], json!(true), "{name}");
-        assert_eq!(photocraft_compose::psblend::text_gamma(), TEXT_GAMMA, "{name}");
+        assert_eq!(photowaraq_compose::psblend::text_gamma(), TEXT_GAMMA, "{name}");
         // The compositor follows the setup's Spot dot gain.
         let spot = r["settings"]["spotDotGain"].as_f64().unwrap() as f32;
         assert_eq!(spot_dot_gain(), spot, "{name}");

@@ -4,8 +4,8 @@
 //! so far. A missing image in the last set keeps today's error (not measured). Agents get the same
 //! choice without a prompt through the command's `missingImage` and `start` parameters, and the
 //! result lists the sets left out (`skipped`) or stopped at (`stopped`).
-use crate::PhotocraftApp;
-use craft::ui::dialog::{DialogId, StandardPrompt};
+use crate::PhotowaraqApp;
+use waraq::ui::dialog::{DialogId, StandardPrompt};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -16,17 +16,17 @@ fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pc-13767-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 4, "height": 4})).unwrap();
-    let png = photocraft_io::export(&s.active().unwrap().doc, "png", &Default::default()).unwrap().bytes;
+    let png = photowaraq_io::export(&s.active().unwrap().doc, "png", &Default::default()).unwrap().bytes;
     std::fs::write(dir.join("ok.png"), png).unwrap();
     dir
 }
 
 /// A document whose raster layer `photo` is bound to a Pixel Replacement variable, with one data
 /// set per entry of `images` ("Data Set 1", …): `true` names `ok.png`, `false` a file that is not there.
-fn app(dir: &Path, images: &[bool]) -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(dir: &Path, images: &[bool]) -> (Box<PhotowaraqApp>, egui::Context) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("layer.new.layer", json!({"name": "photo"})).unwrap();
     let layer = app.session.active().unwrap().active_layer.unwrap().0;
@@ -53,7 +53,7 @@ fn files(dir: &Path) -> Vec<String> {
 }
 
 /// Opens the form through the menu and confirms it with `out` as the destination.
-fn export_from_form(app: &mut PhotocraftApp, ctx: &egui::Context, out: &Path) {
+fn export_from_form(app: &mut PhotowaraqApp, ctx: &egui::Context, out: &Path) {
     let reply = crate::menus::invoke(app, ctx, EXPORT, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
     let dialog = app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).unwrap();
@@ -62,7 +62,7 @@ fn export_from_form(app: &mut PhotocraftApp, ctx: &egui::Context, out: &Path) {
 }
 
 /// The open missing-image question and its message.
-fn question(app: &PhotocraftApp) -> Option<(DialogId, String)> {
+fn question(app: &PhotowaraqApp) -> Option<(DialogId, String)> {
     let id = crate::dialogs::alerts::prompt_tagged::<crate::view_cmds::dialogs::DataSetsMissingImage>(app)?;
     let prompt = app.framework.dialogs.get::<StandardPrompt>()?;
     let host = app.framework.host();
@@ -70,7 +70,7 @@ fn question(app: &PhotocraftApp) -> Option<(DialogId, String)> {
     Some((id, format!("{} | {} | {}", prompt.shown_title(host), prompt.shown_message(host), buttons.join(" / "))))
 }
 
-fn answer(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, yes: bool) {
+fn answer(app: &mut PhotowaraqApp, ctx: &egui::Context, id: DialogId, yes: bool) {
     if !yes {
         app.framework.dialogs.set_json_field(ctx, id, "choice", json!("cancel")).unwrap();
     }
@@ -153,7 +153,7 @@ fn the_command_reports_skipped_and_stopped_sets_without_a_prompt() {
 
     // Default: today's error, after Data Set 1.
     let e = app.run(EXPORT, json!({"dir": out("error")})).unwrap_err();
-    assert!(e.starts_with(photocraft_engine::DATA_SET_FILE_MISSING), "{e}");
+    assert!(e.starts_with(photowaraq_engine::DATA_SET_FILE_MISSING), "{e}");
     assert_eq!(files(&dir.join("error")), ["Data_Set_1.psd"]);
 
     let r = app.run(EXPORT, json!({"dir": out("skip"), "missingImage": "skip"})).unwrap();
@@ -166,7 +166,7 @@ fn the_command_reports_skipped_and_stopped_sets_without_a_prompt() {
     assert_eq!(r["stopped"]["name"], json!("Data Set 2"));
     assert_eq!(r["stopped"]["index"], json!(1));
     assert_eq!(r["stopped"]["remaining"], json!(1));
-    assert!(r["stopped"]["error"].as_str().unwrap().starts_with(photocraft_engine::DATA_SET_FILE_MISSING));
+    assert!(r["stopped"]["error"].as_str().unwrap().starts_with(photowaraq_engine::DATA_SET_FILE_MISSING));
     assert!(r.get("skipped").is_none(), "nothing was skipped: {r}");
     assert_eq!(files(&dir.join("stop")), ["001.psd"]);
 
@@ -298,7 +298,7 @@ fn a_missing_last_set_after_a_yes_still_lists_the_set_left_out() {
     assert!(question(&app).is_none(), "the last set keeps today's error, no question");
     assert_eq!(files(&out), ["Data_Set_1.psd"]);
     let status = &app.ui.status;
-    assert!(app.ui.status_error && status.starts_with(photocraft_engine::DATA_SET_FILE_MISSING), "{status}");
+    assert!(app.ui.status_error && status.starts_with(photowaraq_engine::DATA_SET_FILE_MISSING), "{status}");
     assert!(status.contains("Data Set 2"), "the set an earlier Yes left out stays listed: {status}");
     let _ = std::fs::remove_dir_all(dir);
 }

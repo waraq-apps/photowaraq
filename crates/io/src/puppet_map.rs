@@ -18,8 +18,8 @@
 //! alone feed PhotoWaraq's own solver once they are edited; the mode, density and rotation
 //! settings aren't mapped (their stored values aren't identified), so those stay at defaults.
 
-use craft_psd::descriptor::{Descriptor, Value};
-use photocraft_doc::SmartFilter;
+use waraq_psd::descriptor::{Descriptor, Value};
+use photowaraq_doc::SmartFilter;
 use serde_json::{Value as J, json};
 
 use super::{blend_options, from_hex, get_desc, set, to_hex};
@@ -123,7 +123,7 @@ pub(super) fn import_params(item: &Descriptor) -> Option<J> {
     let mut params = settings(f)?;
     // Neutral blending in the template: the model's own fields replace it on export.
     let mut template = item.clone();
-    let neutral = SmartFilter { command: String::new(), params: J::Null, blend: photocraft_color::BlendMode::Normal, opacity: 1.0, visible: true };
+    let neutral = SmartFilter { command: String::new(), params: J::Null, blend: photowaraq_color::BlendMode::Normal, opacity: 1.0, visible: true };
     set(&mut template, "blendOptions", blend_options(&neutral));
     set(&mut template, "enab", Value::Boolean(true));
     params.as_object_mut()?.insert(TEMPLATE_KEY.into(), json!(to_hex(&template.to_bytes())));
@@ -159,7 +159,7 @@ pub(super) fn export_item(params: &J) -> Result<Descriptor, String> {
 mod tests {
     use super::*;
     use crate::smart_map::{UNSUPPORTED_FILTER, filter_from_item, item_for_filter, parse_sold};
-    use craft_psd::descriptor::{UnicodeString, VersionedDescriptor};
+    use waraq_psd::descriptor::{UnicodeString, VersionedDescriptor};
 
     const QUAD: [f64; 8] = [10.0, 20.0, 110.0, 22.0, 108.0, 220.0, 12.0, 218.0];
 
@@ -198,7 +198,7 @@ mod tests {
         for i in 0..4 {
             f = f.with(&format!("PuX{i}"), Value::Double(QUAD[2 * i])).with(&format!("PuY{i}"), Value::Double(QUAD[2 * i + 1]));
         }
-        let neutral = SmartFilter { command: String::new(), params: J::Null, blend: photocraft_color::BlendMode::Normal, opacity: 1.0, visible: true };
+        let neutral = SmartFilter { command: String::new(), params: J::Null, blend: photowaraq_color::BlendMode::Normal, opacity: 1.0, visible: true };
         Descriptor::new("filterFX")
             .with("Nm  ", Value::Text(UnicodeString::new_nul("Puppet Warp")))
             .with("blendOptions", blend_options(&neutral))
@@ -239,9 +239,9 @@ mod tests {
         }
         // The import records the placement the mesh was solved for; the item written back is
         // unchanged by it.
-        let mut sm = photocraft_doc::SmartObject::new(
-            photocraft_doc::SmartSource::Linked { path: String::new() },
-            photocraft_geom::Affine { m: [1.0, 0.0, 0.0, 1.0, 3.0, 4.0] },
+        let mut sm = photowaraq_doc::SmartObject::new(
+            photowaraq_doc::SmartSource::Linked { path: String::new() },
+            photowaraq_geom::Affine { m: [1.0, 0.0, 0.0, 1.0, 3.0, 4.0] },
             None,
         );
         sm.smart_filters.push(f.clone());

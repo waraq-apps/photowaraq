@@ -1,8 +1,8 @@
 //! Synthetic DNG files: every storage layout decodes to the exact sensor
 //! samples, and development reproduces known colours.
 
-use photocraft_raw::testgen::{self, DngSpec, DngStorage, Val, baseline_jpeg, mosaic, scene};
-use photocraft_raw::*;
+use photowaraq_raw::testgen::{self, DngSpec, DngStorage, Val, baseline_jpeg, mosaic, scene};
+use photowaraq_raw::*;
 
 fn sensor(bytes: &[u8]) -> Sensor {
     decode(bytes, &Limits::default()).unwrap()
@@ -286,7 +286,7 @@ fn enormous_double_crop_origin_keeps_the_whole_active_area_with_warning() {
     }
 }
 
-/// craft-raw clips a crop that reaches past the active area and reports the adjustment.
+/// waraq-raw clips a crop that reaches past the active area and reports the adjustment.
 #[test]
 fn out_of_range_default_crop_uses_checked_intersection_with_warning() {
     let (w, h) = (16, 12);
@@ -453,7 +453,7 @@ fn highlights_clip_to_white_and_exposure_applies() {
     assert!((lin(up) / lin(base) - 2.0).abs() < 0.02, "{} vs {}", lin(up), lin(base));
 }
 
-/// storytold/photocraft#4348 (as storytold/lightcraft#548): a 12-bit DNG that states WhiteLevel 4095
+/// storytold/photowaraq#4348 (as storytold/lightwaraq#548): a 12-bit DNG that states WhiteLevel 4095
 /// but whose sensor saturates at 3567 in every colour. Under the camera's white balance (red x2.46,
 /// blue x1.59) the stuck red and blue samples clip at 1 while green stays at 0.85, so a blown wall
 /// rendered magenta. The wall must come out neutral, and the unclipped ramp beside it unchanged.
@@ -486,7 +486,7 @@ fn gain_map_opcode_is_applied() {
     spec.as_shot_neutral = Some([1.0; 3]);
     let lin = |v: u16| (f64::from(v) / 65535.0).powf(1.8);
     let base = develop(&spec.build(), &DevelopOptions::default()).unwrap().rgb[(6 * w + 8) * 3 + 1];
-    spec.opcode_list2 = Some(photocraft_raw::testgen::gain_map_opcode_list([0, 0, h as u32, w as u32], 1, [[2.0, 2.0], [2.0, 2.0]]));
+    spec.opcode_list2 = Some(photowaraq_raw::testgen::gain_map_opcode_list([0, 0, h as u32, w as u32], 1, [[2.0, 2.0], [2.0, 2.0]]));
     let d = develop(&spec.build(), &DevelopOptions::default()).unwrap();
     assert!(!d.warnings.iter().any(|w| w.contains("Opcode")), "{:?}", d.warnings);
     let gained = d.rgb[(6 * w + 8) * 3 + 1];
@@ -764,7 +764,7 @@ fn floating_point_jpeg_xl_linear_raw_decodes() {
     assert_eq!(float.rgb, develop(&ints.build(), &DevelopOptions::default()).unwrap().rgb);
 }
 
-/// Uncompressed floating-point strips (16-bit half floats here) decode too: craft-raw reads them as floats.
+/// Uncompressed floating-point strips (16-bit half floats here) decode too: waraq-raw reads them as floats.
 #[test]
 fn uncompressed_float_raw_preserves_known_half_values_including_signed_hdr() {
     let (w, h) = (8, 4);
@@ -817,7 +817,7 @@ fn assert_polynomial_development(actual: &Sensor, normalized: Vec<f32>) {
 }
 
 /// #8125: a lossy DNG's OpcodeList2 carries a MapPolynomial per plane, and its colours depend on
-/// it. craft-raw leaves the samples as stored and hands the polynomials on; development maps each
+/// it. waraq-raw leaves the samples as stored and hands the polynomials on; development maps each
 /// plane through its own, on the linear reference values.
 #[test]
 fn map_polynomial_maps_each_plane_of_floating_point_data() {
@@ -1032,7 +1032,7 @@ fn floating_point_jpeg_xl_is_charged_four_bytes_a_sample() {
 /// When the largest JPEG XL preview doesn't decode, the next largest is used.
 #[test]
 fn a_jpeg_xl_preview_that_does_not_decode_gives_way_to_a_smaller_one() {
-    use photocraft_raw::testgen::TiffBuilder;
+    use photowaraq_raw::testgen::TiffBuilder;
     let mut t = TiffBuilder::default();
     let preview = |t: &mut TiffBuilder, w: usize, h: usize, stream: Vec<u8>| {
         let len = stream.len() as u32;
@@ -1064,7 +1064,7 @@ fn a_jpeg_xl_preview_that_does_not_decode_gives_way_to_a_smaller_one() {
 /// three samples, JPEG XL) holds undeveloped sensor data, so the RGB one is used even when smaller.
 #[test]
 fn a_reduced_resolution_linear_raw_is_not_a_jpeg_xl_preview() {
-    use photocraft_raw::testgen::TiffBuilder;
+    use photowaraq_raw::testgen::TiffBuilder;
     let mut t = TiffBuilder::default();
     let mut ifd = |w: usize, h: usize, photometric: u16, data: &[u16]| {
         let stream = jxl(data, w, h, 3, 8);
@@ -1135,7 +1135,7 @@ fn profile_gain_table_map_is_reported() {
     let gain_table = |s: &Sensor| s.warnings.iter().any(|w| w.contains("ProfileGainTableMap") || w.contains("gain table map"));
     let mut spec = DngSpec::cfa(8, 8, vec![500; 64]);
     assert!(!gain_table(&sensor(&spec.build())));
-    // A well-formed ProfileGainTableMap (version 1, little-endian): one table of one gain. craft-raw
+    // A well-formed ProfileGainTableMap (version 1, little-endian): one table of one gain. waraq-raw
     // reads the tag; a malformed optional map is omitted with a separate notice.
     let mut map = Vec::new();
     map.extend_from_slice(&[1, 0, 0, 0, 1, 0, 0, 0]); // points V, H
@@ -1375,7 +1375,7 @@ fn lossy_jpeg_oversized_frame_header_errors() {
 }
 
 /// DNG 1.4 stores lossy JPEG at 8 bits per sample; other depths are reported as unsupported, not
-/// decoded as something else. (craft-raw takes a JPEG's components as they come: a mismatch with the
+/// decoded as something else. (waraq-raw takes a JPEG's components as they come: a mismatch with the
 /// IFD's sample count is no longer an error.)
 #[test]
 fn lossy_jpeg_rejects_other_depths_and_sample_counts() {
@@ -1420,10 +1420,10 @@ fn adjusted_crop_and_omitted_gain_table_notices_survive_development() {
 }
 
 /// Compare PhotoWaraq's `develop_sensor` output converted from encoded ProPhoto RGB (D50, gamma 1.8)
-/// into unclipped linear Rec.709/D65 against `craft_develop::sensor` at the same stage.
+/// into unclipped linear Rec.709/D65 against `waraq_develop::sensor` at the same stage.
 #[test]
-fn raw_open_matches_craft_develop_in_unclipped_linear_rec709_d65() {
-    use craft_develop::sensor::{Cfa as SharedCfa, Method as SharedMethod, Normalized as SharedNormalized, demosaic as shared_demosaic};
+fn raw_open_matches_waraq_develop_in_unclipped_linear_rec709_d65() {
+    use waraq_develop::sensor::{Cfa as SharedCfa, Method as SharedMethod, Normalized as SharedNormalized, demosaic as shared_demosaic};
 
     // ProPhoto RGB (ROMM, D50) -> Bradford D50->D65 -> linear Rec.709/D65.
     const PROPHOTO_TO_REC709_D65: [[f64; 3]; 3] =
@@ -1440,7 +1440,7 @@ fn raw_open_matches_craft_develop_in_unclipped_linear_rec709_d65() {
     let dev = develop_sensor(&s, &DevelopOptions { orient: false, ..Default::default() }).unwrap();
     assert_eq!((dev.width as usize, dev.height as usize), (w, h));
 
-    // Shared `craft_develop::sensor` path in linear Rec.709/D65 on the same normalized sensor.
+    // Shared `waraq_develop::sensor` path in linear Rec.709/D65 on the same normalized sensor.
     let norm = SharedNormalized {
         width: w,
         height: h,
@@ -1467,7 +1467,7 @@ fn raw_open_matches_craft_develop_in_unclipped_linear_rec709_d65() {
             for c in 0..3 {
                 assert!(
                     (pc_rec709[c] - shared_rec709[c]).abs() < 5e-3,
-                    "linear Rec.709/D65 mismatch at ({x},{y}) ch {c}: photocraft={} shared={}",
+                    "linear Rec.709/D65 mismatch at ({x},{y}) ch {c}: photowaraq={} shared={}",
                     pc_rec709[c],
                     shared_rec709[c]
                 );

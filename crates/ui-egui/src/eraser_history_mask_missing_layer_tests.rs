@@ -4,18 +4,18 @@ use egui::accesskit::Role;
 use egui::{Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::retouch_cmds::{HISTORY_BRUSH_MISSING_LAYER, LiveRetouch};
+use photowaraq_engine::retouch_cmds::{HISTORY_BRUSH_MISSING_LAYER, LiveRetouch};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply, handle};
 use crate::state::Tool;
 
 const MESSAGE: &str = "Cannot erase to history because the source history state has no matching layer.";
 const GENERIC: &str = "the target did not exist (as pixels, a mask or a channel) in that history state";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 #[derive(Clone, Copy)]
 enum Source {
@@ -24,14 +24,14 @@ enum Source {
     MatchingMask,
 }
 
-fn snapshot(app: &mut PhotocraftApp) -> u64 {
+fn snapshot(app: &mut PhotowaraqApp) -> u64 {
     app.run("history.newSnapshot", json!({"name": "Source"})).unwrap()["snapshot"].as_u64().unwrap()
 }
 
 fn window(source: Source) -> H {
     let mut h = Harness::builder().with_size(vec2(1000.0, 760.0)).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 64, "background": "white"})).unwrap();
         let mut origin = matches!(source, Source::MissingLayer).then(|| snapshot(&mut app));
         app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
@@ -46,7 +46,7 @@ fn window(source: Source) -> H {
             app.run("edit.fill", json!({"contents": "white", "target": "mask"})).unwrap();
         }
         app.run("history.setSource", json!({"snapshot": origin.unwrap()})).unwrap();
-        app.session.active_mut().unwrap().channel_view.target = photocraft_engine::channel_cmds::ChannelTarget::LayerMask;
+        app.session.active_mut().unwrap().channel_view.target = photowaraq_engine::channel_cmds::ChannelTarget::LayerMask;
         app.ui.tool = Tool::Eraser;
         app.ui.tool_options.erase_to_history = true;
         app.run("tools.setBrush", json!({"brush": {"size": 8, "hardness": 1.0, "opacity": 1.0, "flow": 1.0}})).unwrap();
@@ -57,17 +57,17 @@ fn window(source: Source) -> H {
     h
 }
 
-fn layer(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn layer(app: &PhotowaraqApp) -> &photowaraq_doc::Layer {
     let state = app.session.active().unwrap();
     state.doc.layer(state.active_layer.unwrap()).unwrap()
 }
 
-fn mask(app: &PhotocraftApp) -> Vec<f32> {
+fn mask(app: &PhotowaraqApp) -> Vec<f32> {
     let surface = &layer(app).mask.as_ref().unwrap().surface;
     (0..64).flat_map(|y| (0..64).map(move |x| surface.sample_channel(x, y, 0))).collect()
 }
 
-fn pixels(app: &PhotocraftApp) -> Vec<[f32; 4]> {
+fn pixels(app: &PhotowaraqApp) -> Vec<[f32; 4]> {
     let surface = layer(app).surface().unwrap();
     (0..64).flat_map(|y| (0..64).map(move |x| surface.rgba(x, y))).collect()
 }

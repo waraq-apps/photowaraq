@@ -4,39 +4,39 @@
 
 use std::sync::Arc;
 
-use craft::host::ScriptedFiles;
+use waraq::host::ScriptedFiles;
 use serde_json::json;
 
 use super::*;
 use crate::{Services, menus};
 
-fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app() -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     // Any bytes open as a small document named after the file: the test counts documents.
-    let import = |name: &str, _: &[u8], _: &photocraft_io::ImportOptions| {
-        use photocraft_doc::{ColorMode, Document, SampleType, Size};
+    let import = |name: &str, _: &[u8], _: &photowaraq_io::ImportOptions| {
+        use photowaraq_doc::{ColorMode, Document, SampleType, Size};
         Ok((Document::new(name, Size::new(4, 4), ColorMode::Rgb, SampleType::U8), Vec::new()))
     };
     let services = Services { files: Some(files.clone()), import: Some(Box::new(import)), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     (app, files)
 }
 
 /// PNG bytes of a small red document.
 fn png() -> Vec<u8> {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 6, "height": 5, "background": "white"})).unwrap();
-    photocraft_io::export(&s.active().unwrap().doc, "shot.png", &Default::default()).unwrap().bytes
+    photowaraq_io::export(&s.active().unwrap().doc, "shot.png", &Default::default()).unwrap().bytes
 }
 
-fn documents(app: &PhotocraftApp) -> usize {
+fn documents(app: &PhotowaraqApp) -> usize {
     app.session.documents().len()
 }
 
 /// Invokes `command` from the menu, answers its dialog with `picked` and lets the opens finish (they
 /// run as jobs): ticks until `want` documents are open, then a while longer for any more.
-fn pick(app: &mut PhotocraftApp, files: &ScriptedFiles, command: &str, picked: Picked, want: usize) -> PickKind {
+fn pick(app: &mut PhotowaraqApp, files: &ScriptedFiles, command: &str, picked: Picked, want: usize) -> PickKind {
     let ctx = egui::Context::default();
     menus::invoke(app, &ctx, command, json!({})).unwrap();
     let kind = files.requests().pop().expect("a request").kind;

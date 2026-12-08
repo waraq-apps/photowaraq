@@ -1,21 +1,21 @@
 //! #16827: the stroke cursor is hidden only while painting. The Cursors page enforces the two
 //! options' exclusivity and can recover from a preferences file with both set.
 
-use craft::behavior::{Cursor, OutlineWeight, PaintedCursor};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, OutlineWeight, PaintedCursor};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::accesskit::{Role, Toggled};
 use egui::{Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use photocraft_engine::prefs::Cursors;
+use photowaraq_engine::prefs::Cursors;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::paint_tool::stroking;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 const NO_CURSOR: &str = "cursors.noCursorWhilePainting";
 const ONLY_CROSSHAIR: &str = "cursors.showOnlyCrosshairWhilePainting";

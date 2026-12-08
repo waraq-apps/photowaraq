@@ -8,10 +8,10 @@
 
 use std::path::PathBuf;
 
-use photocraft_io::{ExportOptions, export, import};
+use photowaraq_io::{ExportOptions, export, import};
 
 /// (file, ceiling, in the gate's sample). Measured differences when the importer landed are in the
-/// comments. Every run checks the sampled rows; `PHOTOCRAFT_FULL_SWEEP=1` (the nightly CI run)
+/// comments. Every run checks the sampled rows; `PHOTOWARAQ_FULL_SWEEP=1` (the nightly CI run)
 /// checks them all.
 const FILES: &[(&str, f64, bool)] = &[
     ("vector-art/mexican-guy.af", 3e+00, false),                  // 1.92: brush strokes as plain strokes
@@ -101,9 +101,9 @@ fn shrink(src: &[f64], sw: usize, sh: usize, dw: usize, dh: usize) -> Vec<f64> {
 
 #[test]
 fn public_affinity_documents_match_their_render_reference() {
-    let full = photocraft_testkit::full_sweep();
+    let full = photowaraq_testkit::full_sweep();
     let rows: Vec<_> = FILES.iter().filter(|(_, _, sampled)| full || *sampled).collect();
-    eprintln!("affinity corpus: {} of {} files; PHOTOCRAFT_FULL_SWEEP=1 runs every file", rows.len(), FILES.len());
+    eprintln!("affinity corpus: {} of {} files; PHOTOWARAQ_FULL_SWEEP=1 runs every file", rows.len(), FILES.len());
     let mut failures = Vec::new();
     for (name, ceiling, _) in rows {
         let bytes = corpus(name);
@@ -123,13 +123,13 @@ fn public_affinity_documents_match_their_render_reference() {
             } else {
                 format!("{}.png", &name[..name.len() - 3])
             };
-            photocraft_codecs::decode(&corpus(&path)).unwrap()
+            photowaraq_codecs::decode(&corpus(&path)).unwrap()
         } else {
-            photocraft_codecs::decode(craft_affinity::preview(&bytes).unwrap().png).unwrap()
+            photowaraq_codecs::decode(waraq_affinity::preview(&bytes).unwrap().png).unwrap()
         };
         let (tw, th) = reference.dimensions();
         let png = export(&r.document, "x.png", &ExportOptions::default()).unwrap().bytes;
-        let flat = photocraft_codecs::decode(&png).unwrap();
+        let flat = photowaraq_codecs::decode(&png).unwrap();
         let (fw, fh) = flat.dimensions();
         // Several pages sit side by side; the thumbnail shows the first.
         let fw_first = ((f64::from(fh) * f64::from(tw) / f64::from(th)).round() as u32).min(fw);

@@ -1,6 +1,6 @@
 """Render the Arabic interface and Arabic type offscreen with the `snapshot` example.
 
-Run from the repository root after `cargo build -p photocraft-ui-egui --example snapshot`.
+Run from the repository root after `cargo build -p photowaraq-ui-egui --example snapshot`.
 """
 import json
 import pathlib
@@ -51,7 +51,7 @@ failed = []
 for name, (script, extra) in SHOTS.items():
     out = OUT / f"{name}.png"
     cmd = [
-        "cargo", "run", "--locked", "-q", "-p", "photocraft-ui-egui", "--example", "snapshot", "--",
+        "cargo", "run", "--locked", "-q", "-p", "photowaraq-ui-egui", "--example", "snapshot", "--",
         "--out", str(out), "--size", "1440x900", "--scale", "1.25", "--safe-gpu",
         "--script", json.dumps(script, ensure_ascii=True),
     ] + extra

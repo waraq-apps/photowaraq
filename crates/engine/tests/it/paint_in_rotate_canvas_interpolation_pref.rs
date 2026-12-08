@@ -1,9 +1,9 @@
 //! Tests that run paint commands, moved from the engine-core `rotate_canvas_interpolation_pref` tests: 6 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use photocraft_engine::prefs::Interpolation;
+use photowaraq_engine::prefs::Interpolation;
 
 fn green_edge_doc() -> Session {
     let mut s = Session::new();

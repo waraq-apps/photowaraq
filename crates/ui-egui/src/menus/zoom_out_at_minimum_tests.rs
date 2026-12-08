@@ -1,15 +1,15 @@
-use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::control::{ControlRequest, Reply};
 use crate::shortcut_dispatch::{Outcome, take_log, tests::app_harness};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn control(h: &mut AppHarness, method: &str, params: Value) -> Result<Value, String> {
     let (request, _) = ControlRequest::new(method, params);
@@ -21,14 +21,14 @@ fn control(h: &mut AppHarness, method: &str, params: Value) -> Result<Value, Str
 }
 
 fn at_minimum(width: u32, height: u32, zoom: f32) -> Result<AppHarness, String> {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.execute("file.new", json!({"width": width, "height": height, "background": "transparent"})).map_err(|error| error.to_string())?;
     // Use the drawn title bar on every host so the View menu appears in the harness's tree.
     let ctx = egui::Context::default();
-    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
-    let mut h = app_harness(PhotocraftApp::with_context(ctx, session, crate::Services::default()));
+    PhotowaraqApp::setup_window(&ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+    let mut h = app_harness(PhotowaraqApp::with_context(ctx, session, crate::Services::default()));
     assert_eq!(control(&mut h, "ui.set", json!({"zoom": zoom}))?["ok"], true);
     h.run_steps(4);
     assert_eq!(h.state().current_zoom(), zoom);
@@ -103,7 +103,7 @@ fn zoom_tool_context_menu_still_offers_zoom_out_at_the_document_minimum() -> Res
     assert_eq!(control(&mut h, "ui.set", json!({"tool": "zoom"}))?["ok"], true);
     let view = crate::canvas::document_display::active_view(h.state()).ok_or("missing canvas view")?;
     let at = view.rect.center();
-    assert!(crate::canvas_tool_menu::open_at(h.state_mut(), crate::state::Tool::Zoom, craft::keymap::Mods::default(), at, [5.0, 5.0], None));
+    assert!(crate::canvas_tool_menu::open_at(h.state_mut(), crate::state::Tool::Zoom, waraq::keymap::Mods::default(), at, [5.0, 5.0], None));
     assert_eq!(control(&mut h, "ui.context.choose", json!({"id": "view.zoomOut"}))?["ok"], true);
     h.run_steps(4);
     assert_eq!(h.state().current_zoom(), 0.2);

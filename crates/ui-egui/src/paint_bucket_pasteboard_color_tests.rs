@@ -5,21 +5,21 @@
 //! measure (other modifiers held, a selection active) keep today's behaviour.
 
 use egui::Modifiers;
-use photocraft_engine::prefs::CanvasColor;
+use photowaraq_engine::prefs::CanvasColor;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::canvas_tool_menu::{mode_checked, open_at};
 use crate::state::Tool;
-use craft::keymap::Mods;
+use waraq::keymap::Mods;
 
 /// The foreground the tests pick: not the default black, so a fill and the pasteboard colour show it.
 const FOREGROUND: &str = "#3366cc";
 
 /// A 200 x 150 white document with the Paint Bucket and a blue foreground.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.sync_views();
     app.run("tools.setColors", json!({"foreground": FOREGROUND})).unwrap();
@@ -27,25 +27,25 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, p: [f64; 2], mods: Modifiers) {
+fn click(app: &mut PhotowaraqApp, p: [f64; 2], mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: p[0], y: p[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x: p[0], y: p[1] }, mods);
 }
 
-fn pasteboard(app: &PhotocraftApp) -> (CanvasColor, String) {
+fn pasteboard(app: &PhotowaraqApp) -> (CanvasColor, String) {
     let i = &app.session.prefs().interface;
     (i.canvas_color, i.canvas_custom_color.clone())
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn revision(app: &PhotocraftApp) -> u64 {
+fn revision(app: &PhotowaraqApp) -> u64 {
     app.session.active().unwrap().revision
 }
 
-fn pixel(app: &PhotocraftApp, x: i32, y: i32) -> [u8; 3] {
+fn pixel(app: &PhotowaraqApp, x: i32, y: i32) -> [u8; 3] {
     let st = app.session.active().unwrap();
     let c = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y);
     [0, 1, 2].map(|i| (c[i] * 255.0).round() as u8)

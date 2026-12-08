@@ -1,6 +1,6 @@
 //! The documented dialog API answers the import question: the default, Replace and Cancel.
-use craft::ui::dialog::DialogId;
-use photocraft_engine::presets::PresetsExt;
+use waraq::ui::dialog::DialogId;
+use photowaraq_engine::presets::PresetsExt;
 
 use super::*;
 use crate::control::{ControlRequest, Reply, handle};
@@ -12,7 +12,7 @@ enum Kind {
 }
 
 struct Fixture {
-    app: Box<PhotocraftApp>,
+    app: Box<PhotowaraqApp>,
     ctx: egui::Context,
     kind: Kind,
     name: &'static str,
@@ -23,7 +23,7 @@ struct Fixture {
     unrelated: Value,
 }
 
-fn call(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
+fn call(app: &mut PhotowaraqApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
     let (request, _reply) = ControlRequest::new(method, params);
     match handle(app, ctx, &request) {
         Reply::Done(value) => value,
@@ -31,14 +31,14 @@ fn call(app: &mut PhotocraftApp, ctx: &egui::Context, method: &str, params: Valu
     }
 }
 
-fn group(app: &PhotocraftApp, kind: Kind, name: &str) -> Value {
+fn group(app: &PhotowaraqApp, kind: Kind, name: &str) -> Value {
     match kind {
         Kind::Brushes => json!(app.session.tools.presets.iter().filter(|p| p.group == name).collect::<Vec<_>>()),
         Kind::Gradients => json!(app.session.presets().gradients.iter().filter(|g| g.name == name).collect::<Vec<_>>()),
     }
 }
 
-fn library(app: &PhotocraftApp) -> Value {
+fn library(app: &PhotowaraqApp) -> Value {
     json!({"brushes": app.session.tools.presets.as_ref(), "gradients": app.session.presets().gradients, "selectedBrush": *app.session.tools.brush})
 }
 
@@ -47,7 +47,7 @@ impl Fixture {
     fn new(kind: Kind) -> Self {
         let (name, stem, bytes) = match kind {
             Kind::Brushes => {
-                use craft_psd::abr::{LegacyBrush, LegacyTip, write_v12};
+                use waraq_psd::abr::{LegacyBrush, LegacyTip, write_v12};
                 let brush = |diameter| LegacyBrush {
                     name: String::new(),
                     spacing: 25,
@@ -57,7 +57,7 @@ impl Fixture {
                 ("Kit.abr", "Kit", write_v12(2, &[brush(9), brush(17)], true).unwrap())
             }
             Kind::Gradients => {
-                use craft_psd::grd::{GrdColor, GrdGradient, GrdStop, write};
+                use waraq_psd::grd::{GrdColor, GrdGradient, GrdStop, write};
                 let gradient = |name: &str, rgb| GrdGradient {
                     name: name.into(),
                     stops: vec![
@@ -69,7 +69,7 @@ impl Fixture {
                 ("Fire.grd", "Fire", write(&[gradient("Ember", [1.0, 0.0, 0.0]), gradient("Tide", [0.0, 0.0, 1.0])]))
             }
         };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.open_bytes(name, &bytes).unwrap();
         let original = group(&app, kind, stem);
         match kind {

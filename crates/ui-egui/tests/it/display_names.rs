@@ -189,13 +189,13 @@ fn guard_distinguishes_labels_from_identifiers_and_comments() {
 
 #[test]
 fn catalogs_do_not_restore_retired_display_names() {
-    // The catalogs live in craft-i18n (`CRAFT_I18N_DIR`, at `craft-i18n.rev`); without it there is nothing to scan.
-    let Some(root) = std::env::var_os("CRAFT_I18N_DIR").filter(|d| !d.is_empty()) else {
+    // The catalogs live in waraq-i18n (`WARAQ_I18N_DIR`, at `waraq-i18n.rev`); without it there is nothing to scan.
+    let Some(root) = std::env::var_os("WARAQ_I18N_DIR").filter(|d| !d.is_empty()) else {
         return;
     };
     let mut scanned = 0;
-    for entry in std::fs::read_dir(PathBuf::from(root).join("locales")).expect("craft-i18n locales directory") {
-        let path = entry.expect("locale entry").path().join("photocraft.tsv");
+    for entry in std::fs::read_dir(PathBuf::from(root).join("locales")).expect("waraq-i18n locales directory") {
+        let path = entry.expect("locale entry").path().join("photowaraq.tsv");
         if !path.is_file() {
             continue;
         }
@@ -212,7 +212,7 @@ fn catalogs_do_not_restore_retired_display_names() {
             }
         }
     }
-    assert!(scanned > 30, "only {scanned} photocraft.tsv catalogs under CRAFT_I18N_DIR");
+    assert!(scanned > 30, "only {scanned} photowaraq.tsv catalogs under WARAQ_I18N_DIR");
 }
 
 #[test]

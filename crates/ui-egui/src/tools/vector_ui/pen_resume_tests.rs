@@ -5,47 +5,47 @@
 
 use super::*;
 use crate::canvas::testing;
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app
 }
 
 /// Edit › Undo or Redo as the menu, the shortcut and the control channel run it.
-fn menu(app: &mut PhotocraftApp, id: &str) {
+fn menu(app: &mut PhotowaraqApp, id: &str) {
     let app_ctx = app.ctx().clone();
     crate::menus::invoke(app, &app_ctx, id, json!({})).unwrap();
 }
 
 /// A click of the current tool at the document point `(x, y)`.
-fn click(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn click(app: &mut PhotowaraqApp, x: f64, y: f64) {
     testing::click(app, [x, y], egui::Modifiers::NONE);
 }
 
 /// A key press through the canvas pass, as the app handles it.
-fn press(app: &mut PhotocraftApp, key: egui::Key, modifiers: egui::Modifiers) {
+fn press(app: &mut PhotowaraqApp, key: egui::Key, modifiers: egui::Modifiers) {
     testing::key(app, key, modifiers);
 }
 
 /// Three anchors clicked with the current tool.
-fn three_anchors(app: &mut PhotocraftApp) {
+fn three_anchors(app: &mut PhotowaraqApp) {
     for (x, y) in [(20.0, 20.0), (120.0, 20.0), (120.0, 120.0)] {
         click(app, x, y);
     }
 }
 
 /// Switches to `tool` and runs the pass that ends the Pen's path.
-fn switch_tool(app: &mut PhotocraftApp, tool: Tool) {
+fn switch_tool(app: &mut PhotowaraqApp, tool: Tool) {
     crate::tool_memory::select(app, tool);
     testing::frame(app);
 }
 
 /// A triangle drawn with the Pen and closed by clicking its first anchor; the knots it had
 /// before the close.
-fn close_triangle(app: &mut PhotocraftApp) -> Vec<[[f64; 2]; 3]> {
+fn close_triangle(app: &mut PhotowaraqApp) -> Vec<[[f64; 2]; 3]> {
     app.ui.tool = Tool::Pen;
     three_anchors(app);
     let knots = app.ui.pen.as_ref().unwrap().triples();
@@ -55,14 +55,14 @@ fn close_triangle(app: &mut PhotocraftApp) -> Vec<[[f64; 2]; 3]> {
 }
 
 /// [`close_triangle`] in Path mode: the closed triangle is the work path.
-fn closed_triangle(app: &mut PhotocraftApp) -> Vec<[[f64; 2]; 3]> {
+fn closed_triangle(app: &mut PhotowaraqApp) -> Vec<[[f64; 2]; 3]> {
     let knots = close_triangle(app);
     assert!(app.session.active().unwrap().doc.work_path.as_ref().unwrap().subpaths[0].closed);
     knots
 }
 
 /// The Work Path's subpaths, each as its closing and its knot count; empty when there is no Work Path.
-fn shape_of_work(app: &PhotocraftApp) -> Vec<(bool, usize)> {
+fn shape_of_work(app: &PhotowaraqApp) -> Vec<(bool, usize)> {
     app.session.active().unwrap().doc.work_path.as_ref().map_or_else(Vec::new, |p| p.subpaths.iter().map(|s| (s.closed, s.knots.len())).collect())
 }
 
@@ -230,7 +230,7 @@ fn undo_steps_back_from_make_selection_to_the_path_clicks() {
     // The canvas menu's Make Selection ends the path, then makes the selection from it.
     pen_commit(&mut app, false);
     app.run("path.toSelection", json!({"name": "work"})).unwrap();
-    let doc = |app: &PhotocraftApp| app.session.active().unwrap().doc.clone();
+    let doc = |app: &PhotowaraqApp| app.session.active().unwrap().doc.clone();
     assert!(doc(&app).selection.is_some());
 
     menu(&mut app, "edit.undo");
@@ -376,7 +376,7 @@ fn a_refused_pen_redo_keeps_the_path_claimed_by_its_document() {
 #[test]
 fn pen_undo_after_closing_a_shape_reopens_the_path() {
     let mut app = app();
-    app.ui.tool_options.vector_mode = craft::draw::ui::shape::VectorMode::Shape;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::shape::VectorMode::Shape;
     let layers = app.session.active().unwrap().doc.layers.len();
     let knots = close_triangle(&mut app);
     assert_eq!(app.session.active().unwrap().doc.layers.len(), layers + 1);
@@ -386,7 +386,7 @@ fn pen_undo_after_closing_a_shape_reopens_the_path() {
     assert_eq!(app.ui.pen.as_ref().unwrap().triples(), knots);
 }
 
-fn work_path(app: &PhotocraftApp) -> Option<Path> {
+fn work_path(app: &PhotowaraqApp) -> Option<Path> {
     app.session.active().unwrap().doc.work_path.clone()
 }
 
@@ -395,7 +395,7 @@ type Knots = Vec<[[f64; 2]; 3]>;
 /// An open path of two anchors ended with Esc (which keeps it selected, #12892), then carried on from its last anchor (#6593) by one
 /// more anchor and ended again. The open path and the carried-on draft's knots. The Curvature Pen, which still finishes
 /// in one step (#12890), stands for the carry-on mechanism here.
-fn carry_on_a_path(app: &mut PhotocraftApp) -> (Option<Path>, Knots, Knots) {
+fn carry_on_a_path(app: &mut PhotowaraqApp) -> (Option<Path>, Knots, Knots) {
     app.ui.tool = Tool::CurvaturePen;
     for (x, y) in [(20.0, 20.0), (120.0, 20.0)] {
         click(app, x, y);
@@ -482,7 +482,7 @@ fn a_path_given_back_by_undo_is_owned_by_the_current_document_state() {
     click(&mut app, 20.0, 20.0);
     assert!(work_path(&app).unwrap().subpaths[0].closed, "closed and committed");
     menu(&mut app, "edit.undo");
-    let owner_valid = |app: &PhotocraftApp| app.ui.pen.as_ref().and_then(|p| p.owner.as_ref()).is_some_and(|o| o.valid(app));
+    let owner_valid = |app: &PhotowaraqApp| app.ui.pen.as_ref().and_then(|p| p.owner.as_ref()).is_some_and(|o| o.valid(app));
     assert!(owner_valid(&app));
     assert!(!cancel_stale_pen(&mut app));
     testing::frame(&mut app);
@@ -495,7 +495,7 @@ fn a_path_given_back_by_undo_is_owned_by_the_current_document_state() {
 
 /// Three anchors drawn with the Curvature Pen and ended with ↩; their knots. Its finish is one History step, which the
 /// Pen in Path mode no longer has (#12890).
-fn enter_path(app: &mut PhotocraftApp) -> Knots {
+fn enter_path(app: &mut PhotowaraqApp) -> Knots {
     app.ui.tool = Tool::CurvaturePen;
     three_anchors(app);
     let knots = app.ui.pen.as_ref().unwrap().triples();
@@ -566,14 +566,14 @@ fn redo_leaves_the_same_anchors_redrawn_in_shape_mode_alone() {
     three_anchors(&mut app);
     let knots = app.ui.pen.as_ref().unwrap().triples();
     press(&mut app, egui::Key::Enter, egui::Modifiers::NONE);
-    let saved = |app: &PhotocraftApp| app.session.active().unwrap().doc.paths.iter().find(|p| p.name == "Side").map(|p| p.path.subpaths.len());
+    let saved = |app: &PhotowaraqApp| app.session.active().unwrap().doc.paths.iter().find(|p| p.name == "Side").map(|p| p.path.subpaths.len());
     assert!(app.ui.pen.is_none() && saved(&app) == Some(2), "the finished path went into the selected saved path");
     menu(&mut app, "edit.undo");
     for _ in 0..knots.len() {
         menu(&mut app, "edit.undo");
     }
     assert!(app.ui.pen.is_none());
-    app.ui.tool_options.vector_mode = craft::draw::ui::shape::VectorMode::Shape;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::shape::VectorMode::Shape;
     // Not through clicks: in Shape mode they make the shape layer at once (#12909), a History step that clears Redo.
     // This is a Shape draft that is not in the document yet.
     let corners: Vec<[f64; 2]> = knots.iter().map(|k| k[0]).collect();
@@ -591,7 +591,7 @@ fn redo_leaves_the_same_anchors_redrawn_in_shape_mode_alone() {
 #[test]
 fn undo_gives_back_a_refused_draft_esc_kept_as_the_work_path() {
     let mut app = app();
-    app.ui.tool_options.vector_mode = craft::draw::ui::shape::VectorMode::Shape;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::shape::VectorMode::Shape;
     close_triangle(&mut app);
     app.run("layer.lockLayers", json!({"all": true})).unwrap();
     app.ui.tool_options.pen_path_op = "subtract".into();
@@ -607,20 +607,20 @@ fn undo_gives_back_a_refused_draft_esc_kept_as_the_work_path() {
 }
 
 /// Keep a real refused commit, with an older document edit and a library Undo to route to.
-fn failed_library_draft(tool: Tool, shape: bool) -> Box<PhotocraftApp> {
+fn failed_library_draft(tool: Tool, shape: bool) -> Box<PhotowaraqApp> {
     let mut app = app();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("actions.newSet", json!({"name": "Keep"})).unwrap();
     app.run("actions.clearAll", json!({"confirm": true})).unwrap();
     app.ui.tool = tool;
-    app.ui.tool_options.vector_mode = if shape { craft::draw::ui::shape::VectorMode::Shape } else { craft::draw::ui::shape::VectorMode::Path };
+    app.ui.tool_options.vector_mode = if shape { waraq::draw::ui::shape::VectorMode::Shape } else { waraq::draw::ui::shape::VectorMode::Path };
     // A refused path is refused from the first anchor on: the Pen makes its shape layer (#12909) or its Work Path
     // (#12890) with the first click.
     if shape {
         app.session.authorize =
-            Some(|id, _| if id == "shape.create" { Err(photocraft_engine::EngineError::Other("refused shape fixture".into())) } else { Ok(()) });
+            Some(|id, _| if id == "shape.create" { Err(photowaraq_engine::EngineError::Other("refused shape fixture".into())) } else { Ok(()) });
     } else {
-        app.session.authorize = Some(|id, _| if id == "path.set" { Err(photocraft_engine::EngineError::Other("refused path fixture".into())) } else { Ok(()) });
+        app.session.authorize = Some(|id, _| if id == "path.set" { Err(photowaraq_engine::EngineError::Other("refused path fixture".into())) } else { Ok(()) });
     }
     for (x, y) in [(20.0, 20.0), (80.0, 60.0)] {
         click(&mut app, x, y);
@@ -714,15 +714,15 @@ fn failed_shape_drafts_keep_the_work_path_fallback_on_tool_switch() {
 }
 
 /// A valid Freeform release which the document refuses, not an in-progress lasso gesture.
-fn refused_freeform_library_draft() -> Box<PhotocraftApp> {
+fn refused_freeform_library_draft() -> Box<PhotowaraqApp> {
     let mut app = app();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("actions.newSet", json!({"name": "Keep"})).unwrap();
     app.run("actions.clearAll", json!({"confirm": true})).unwrap();
     app.ui.tool = Tool::FreeformPen;
-    app.ui.tool_options.vector_mode = craft::draw::ui::shape::VectorMode::Path;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::shape::VectorMode::Path;
     let owner = capture_pen_owner(&app).unwrap();
-    app.session.authorize = Some(|id, _| if id == "path.set" { Err(photocraft_engine::EngineError::Other("refused Freeform fixture".into())) } else { Ok(()) });
+    app.session.authorize = Some(|id, _| if id == "path.set" { Err(photowaraq_engine::EngineError::Other("refused Freeform fixture".into())) } else { Ok(()) });
     freeform_finish_owned(&mut app, &[[20.0, 20.0, 1.0], [80.0, 20.0, 1.0], [80.0, 80.0, 1.0]], &[1, 2], owner);
     let draft = app.ui.pen.as_ref().expect("the refused fitted release must be retained");
     assert!(draft.commit_failed && draft.freeform_origin && draft.owner.as_ref().is_some_and(|owner| owner.valid(&app)));
@@ -788,9 +788,9 @@ fn a_kept_pen_draft_takes_delete_only_under_its_own_tool() {
         let mut app = app();
         app.run("layer.new.layer", json!({})).unwrap();
         app.ui.tool = tool;
-        app.ui.tool_options.vector_mode = craft::draw::ui::shape::VectorMode::Path;
+        app.ui.tool_options.vector_mode = waraq::draw::ui::shape::VectorMode::Path;
         // Refused from the first anchor on, as the Pen's Work Path write is (#12890).
-        app.session.authorize = Some(|id, _| if id == "path.set" { Err(photocraft_engine::EngineError::Other("refused path fixture".into())) } else { Ok(()) });
+        app.session.authorize = Some(|id, _| if id == "path.set" { Err(photowaraq_engine::EngineError::Other("refused path fixture".into())) } else { Ok(()) });
         three_anchors(&mut app);
         assert!(!pen_commit(&mut app, false), "the fixture must actually refuse the commit");
         app.session.authorize = None;

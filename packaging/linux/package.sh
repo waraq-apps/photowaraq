@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build and package PhotoCraft for Linux (<arch> is x86_64, aarch64 or riscv64):
+# Build and package PhotoWaraq for Linux (<arch> is x86_64, aarch64 or riscv64):
 #
-#   $DIST/photocraft-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
-#   $DIST/photocraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/photocraft-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/photocraft-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
-#   $DIST/photocraft-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
+#   $DIST/photowaraq-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
+#   $DIST/photowaraq-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
+#   $DIST/photowaraq-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/photowaraq-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
+#   $DIST/photowaraq-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"] [--arch-tar-dir DIRECTORY]
 #
@@ -23,7 +23,7 @@ set -euo pipefail
 HERE="$ROOT/packaging/linux"
 # shellcheck source=verified-download.sh
 . "$HERE/verified-download.sh"
-APP_ID=ai.storyteller.photocraft
+APP_ID=com.waraqapps.photowaraq
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -49,33 +49,33 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export PHOTOCRAFT_MAINTAINER="${PHOTOCRAFT_MAINTAINER:-PhotoCraft maintainers <photocraft@storyteller.ai>}"
+export PHOTOWARAQ_MAINTAINER="${PHOTOWARAQ_MAINTAINER:-PhotoWaraq maintainers <photowaraq@storyteller.ai>}"
 IS_NIGHTLY=0
-if [[ "${PHOTOCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${PHOTOWARAQ_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
-  export PHOTOCRAFT_BUILD_CHANNEL=nightly-v1
-  export PHOTOCRAFT_VERSION="$VERSION"
-  export PHOTOCRAFT_OVERRIDE_VERSION="$VERSION"
+  export PHOTOWARAQ_BUILD_CHANNEL=nightly-v1
+  export PHOTOWARAQ_VERSION="$VERSION"
+  export PHOTOWARAQ_OVERRIDE_VERSION="$VERSION"
 fi
-BASENAME="photocraft-$VERSION-linux-$ARCH"
+BASENAME="photowaraq-$VERSION-linux-$ARCH"
 
 if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   echo "error: --arch-tar-dir is only for Nightly builds" >&2
   exit 2
 fi
 
-echo "==> PhotoCraft $VERSION for Linux $ARCH ($FORMATS, channel=${PHOTOCRAFT_BUILD_CHANNEL:-stable})"
+echo "==> PhotoWaraq $VERSION for Linux $ARCH ($FORMATS, channel=${PHOTOWARAQ_BUILD_CHANNEL:-stable})"
 
-# The man-and-completions example writes photocraft-cli's man pages and shell completions below. It
+# The man-and-completions example writes photowaraq-cli's man pages and shell completions below. It
 # is built in its own cargo run: built with the binaries, its dev-dependencies' features would be
 # unified into them.
 if [[ "$SKIP_BUILD" = 0 ]]; then
   if [[ -n "${CROSS_TARGET:-}" ]]; then
-    (cd "$ROOT" && cargo build --release --locked -p photocraft -p photocraft-cli --features heif --bins --target "$CROSS_TARGET")
-    (cd "$ROOT" && cargo build --release --locked -p photocraft-cli --features heif --example man-and-completions --target "$CROSS_TARGET")
+    (cd "$ROOT" && cargo build --release --locked -p photowaraq -p photowaraq-cli --features heif --bins --target "$CROSS_TARGET")
+    (cd "$ROOT" && cargo build --release --locked -p photowaraq-cli --features heif --example man-and-completions --target "$CROSS_TARGET")
   else
-    (cd "$ROOT" && cargo build --release --locked -p photocraft -p photocraft-cli --features heif --bins)
-    (cd "$ROOT" && cargo build --release --locked -p photocraft-cli --features heif --example man-and-completions)
+    (cd "$ROOT" && cargo build --release --locked -p photowaraq -p photowaraq-cli --features heif --bins)
+    (cd "$ROOT" && cargo build --release --locked -p photowaraq-cli --features heif --example man-and-completions)
   fi
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"
@@ -84,35 +84,35 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-install -Dm755 "$BIN/photocraft" "$STAGE/usr/bin/photocraft"
-install -Dm755 "$BIN/photocraft-cli" "$STAGE/usr/bin/photocraft-cli"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/photocraft" "$STAGE/usr/bin/photocraft-cli" 2>/dev/null || true
+install -Dm755 "$BIN/photowaraq" "$STAGE/usr/bin/photowaraq"
+install -Dm755 "$BIN/photowaraq-cli" "$STAGE/usr/bin/photowaraq-cli"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/photowaraq" "$STAGE/usr/bin/photowaraq-cli" 2>/dev/null || true
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.photocraft.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=com.waraqapps.photowaraq.nightly-v1|' \
       "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
 install -Dm644 "$HERE/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$PHOTOCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$PHOTOWARAQ_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/photocraft"
-copy_docs "$STAGE/usr/share/doc/photocraft"
-install -Dm644 "$ROOT/docs/mcp.md" "$STAGE/usr/share/doc/photocraft/mcp.md"
-install -Dm644 "$ROOT/docs/control-protocol.md" "$STAGE/usr/share/doc/photocraft/control-protocol.md"
-# photocraft-cli's man pages and shell completions, from its clap definition, written by the
+mkdir -p "$STAGE/usr/share/doc/photowaraq"
+copy_docs "$STAGE/usr/share/doc/photowaraq"
+install -Dm644 "$ROOT/docs/mcp.md" "$STAGE/usr/share/doc/photowaraq/mcp.md"
+install -Dm644 "$ROOT/docs/control-protocol.md" "$STAGE/usr/share/doc/photowaraq/control-protocol.md"
+# photowaraq-cli's man pages and shell completions, from its clap definition, written by the
 # example built above. A cross build runs it through $EMULATOR, like the --version check at the
 # end, and leaves them out without one, as a --skip-build run whose prebuilt binaries came without
 # the example does. zsh reads site-functions on Fedora and openSUSE; the deb also links the
 # completion into Debian's vendor-completions (nfpm.yaml).
 CLI_DOCS="$BIN/examples/man-and-completions"
 if [[ -n "${CROSS_TARGET:-}" ]] && [[ -z "${EMULATOR:-}" ]]; then
-  warn "no EMULATOR to run the $CROSS_TARGET build, so photocraft-cli's man pages and completions are left out"
+  warn "no EMULATOR to run the $CROSS_TARGET build, so photowaraq-cli's man pages and completions are left out"
 elif [[ ! -x "$CLI_DOCS" ]]; then
-  warn "$CLI_DOCS is not built, so photocraft-cli's man pages and completions are left out"
+  warn "$CLI_DOCS is not built, so photowaraq-cli's man pages and completions are left out"
 else
   if [[ -n "${CROSS_TARGET:-}" ]]; then
     "$EMULATOR" "$CLI_DOCS" "$WORK/cli-docs"
@@ -120,9 +120,9 @@ else
     "$CLI_DOCS" "$WORK/cli-docs"
   fi
   install -Dm644 -t "$STAGE/usr/share/man/man1" "$WORK"/cli-docs/*.1
-  install -Dm644 "$WORK/cli-docs/photocraft-cli.bash" "$STAGE/usr/share/bash-completion/completions/photocraft-cli"
-  install -Dm644 "$WORK/cli-docs/_photocraft-cli" "$STAGE/usr/share/zsh/site-functions/_photocraft-cli"
-  install -Dm644 "$WORK/cli-docs/photocraft-cli.fish" "$STAGE/usr/share/fish/vendor_completions.d/photocraft-cli.fish"
+  install -Dm644 "$WORK/cli-docs/photowaraq-cli.bash" "$STAGE/usr/share/bash-completion/completions/photowaraq-cli"
+  install -Dm644 "$WORK/cli-docs/_photowaraq-cli" "$STAGE/usr/share/zsh/site-functions/_photowaraq-cli"
+  install -Dm644 "$WORK/cli-docs/photowaraq-cli.fish" "$STAGE/usr/share/fish/vendor_completions.d/photowaraq-cli.fish"
 fi
 
 if command -v desktop-file-validate >/dev/null; then
@@ -159,18 +159,18 @@ if has deb || has rpm; then
   export VERSION
   export NFPM_ARCH="$DEB_ARCH"
   NFPM_STAGE="$STAGE"
-  export NFPM_NAME="photocraft"
-  export NFPM_BIN="photocraft"
-  export NFPM_CLI="photocraft-cli"
+  export NFPM_NAME="photowaraq"
+  export NFPM_BIN="photowaraq"
+  export NFPM_CLI="photowaraq-cli"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
-    export NFPM_NAME="photocraft-nightly"
-    export NFPM_BIN="photocraft-nightly"
-    export NFPM_CLI="photocraft-nightly-cli"
+    export NFPM_NAME="photowaraq-nightly"
+    export NFPM_BIN="photowaraq-nightly"
+    export NFPM_CLI="photowaraq-nightly-cli"
     NFPM_STAGE="$WORK/nfpm-root"
     rm -rf "$NFPM_STAGE"
     cp -R "$STAGE" "$NFPM_STAGE"
-    install -Dm755 "$NFPM_STAGE/usr/bin/photocraft" "$NFPM_STAGE/usr/lib/photocraft-nightly/photocraft"
+    install -Dm755 "$NFPM_STAGE/usr/bin/photowaraq" "$NFPM_STAGE/usr/lib/photowaraq-nightly/photowaraq"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_BIN" <<'WRAPPER'
 #!/bin/sh
 # Start the Nightly GUI the flavor's way: this channel's own launch profile, so an installed
@@ -179,74 +179,74 @@ set -eu
 case "${1-}" in
   # The Launcher already named the profile (its version query does too); never pass it twice. A
   # plain version query answers without touching any profile.
-  --launch-profile | --version | -V) exec /usr/lib/photocraft-nightly/photocraft "$@" ;;
+  --launch-profile | --version | -V) exec /usr/lib/photowaraq-nightly/photowaraq "$@" ;;
 esac
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-exec /usr/lib/photocraft-nightly/photocraft \
-  --launch-profile nightly-v1 --profile-root "$profile_base/photocraft-nightly" -- "$@"
+exec /usr/lib/photowaraq-nightly/photowaraq \
+  --launch-profile nightly-v1 --profile-root "$profile_base/photowaraq-nightly" -- "$@"
 WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_BIN"
-    rm -f "$NFPM_STAGE/usr/bin/photocraft"
-    install -m755 "$NFPM_STAGE/usr/bin/photocraft-cli" "$NFPM_STAGE/usr/lib/photocraft-nightly/photocraft-cli"
+    rm -f "$NFPM_STAGE/usr/bin/photowaraq"
+    install -m755 "$NFPM_STAGE/usr/bin/photowaraq-cli" "$NFPM_STAGE/usr/lib/photowaraq-nightly/photowaraq-cli"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_CLI" <<'CLI_WRAPPER'
 #!/bin/sh
 # The Nightly CLI keeps its settings in the same channel folder as the GUI. An explicitly empty
-# PHOTOCRAFT_CONFIG_DIR still means "no settings folder".
+# PHOTOWARAQ_CONFIG_DIR still means "no settings folder".
 set -eu
-if [ "${PHOTOCRAFT_CONFIG_DIR+x}" != x ]; then
+if [ "${PHOTOWARAQ_CONFIG_DIR+x}" != x ]; then
   profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-  PHOTOCRAFT_CONFIG_DIR="$profile_base/photocraft-nightly"
-  export PHOTOCRAFT_CONFIG_DIR
+  PHOTOWARAQ_CONFIG_DIR="$profile_base/photowaraq-nightly"
+  export PHOTOWARAQ_CONFIG_DIR
 fi
-exec /usr/lib/photocraft-nightly/photocraft-cli "$@"
+exec /usr/lib/photowaraq-nightly/photowaraq-cli "$@"
 CLI_WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_CLI"
-    rm -f "$NFPM_STAGE/usr/bin/photocraft-cli"
-    mv "$NFPM_STAGE/usr/share/doc/photocraft" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
-    sed -e "s#^Exec=photocraft\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
-        -e "s|^TryExec=photocraft$|TryExec=$NFPM_BIN|" \
+    rm -f "$NFPM_STAGE/usr/bin/photowaraq-cli"
+    mv "$NFPM_STAGE/usr/share/doc/photowaraq" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
+    sed -e "s#^Exec=photowaraq\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
+        -e "s|^TryExec=photowaraq$|TryExec=$NFPM_BIN|" \
         -e "s|^Icon=$APP_ID$|Icon=$NIGHTLY_DESK_ID|" \
-        -e "s|^Name=PhotoCraft$|Name=PhotoCraft Nightly|" \
+        -e "s|^Name=PhotoWaraq$|Name=PhotoWaraq Nightly|" \
         -e '/^MimeType=/d' \
         "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop" >"$NFPM_STAGE/usr/share/applications/$NIGHTLY_DESK_ID.desktop"
     rm -f "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop"
     sed -e "s|<id>$APP_ID</id>|<id>$NIGHTLY_DESK_ID</id>|g" \
-        -e "s|<name>PhotoCraft</name>|<name>PhotoCraft Nightly</name>|g" \
+        -e "s|<name>PhotoWaraq</name>|<name>PhotoWaraq Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$NIGHTLY_DESK_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$NIGHTLY_DESK_ID</icon>|g" \
-        -e "s|<binary>photocraft</binary>|<binary>$NFPM_BIN</binary>|g" \
+        -e "s|<binary>photowaraq</binary>|<binary>$NFPM_BIN</binary>|g" \
         "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml" >"$NFPM_STAGE/usr/share/metainfo/$NIGHTLY_DESK_ID.metainfo.xml"
     rm -f "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$NFPM_STAGE/usr/share/mime"
     rm -rf "$NFPM_STAGE/usr/share/icons/hicolor"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/photocraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/photowaraq-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     install -Dm644 "$NIGHTLY_ICON" \
       "$NFPM_STAGE/usr/share/icons/hicolor/256x256/apps/$NIGHTLY_DESK_ID.png"
     if [[ -d "$NFPM_STAGE/usr/share/man/man1" ]]; then
-      for man_file in "$NFPM_STAGE/usr/share/man/man1"/photocraft-cli*.1; do
+      for man_file in "$NFPM_STAGE/usr/share/man/man1"/photowaraq-cli*.1; do
         [[ -f "$man_file" ]] || continue
         man_base="$(basename "$man_file")"
-        sed -e 's/photocraft-cli/photocraft-nightly-cli/g' -e 's/PHOTOCRAFT-CLI/PHOTOCRAFT-NIGHTLY-CLI/g' \
+        sed -e 's/photowaraq-cli/photowaraq-nightly-cli/g' -e 's/PHOTOWARAQ-CLI/PHOTOWARAQ-NIGHTLY-CLI/g' \
           "$man_file" >"$man_file.tmp"
-        mv "$man_file.tmp" "$NFPM_STAGE/usr/share/man/man1/${NFPM_CLI}${man_base#photocraft-cli}"
+        mv "$man_file.tmp" "$NFPM_STAGE/usr/share/man/man1/${NFPM_CLI}${man_base#photowaraq-cli}"
         rm -f "$man_file"
       done
     fi
-    if [[ -f "$NFPM_STAGE/usr/share/bash-completion/completions/photocraft-cli" ]]; then
-      sed -e 's/_photocraft-cli/_photocraft-nightly-cli/g' -e 's/photocraft-cli/photocraft-nightly-cli/g' \
-        "$NFPM_STAGE/usr/share/bash-completion/completions/photocraft-cli" >"$NFPM_STAGE/usr/share/bash-completion/completions/$NFPM_CLI"
-      rm -f "$NFPM_STAGE/usr/share/bash-completion/completions/photocraft-cli"
+    if [[ -f "$NFPM_STAGE/usr/share/bash-completion/completions/photowaraq-cli" ]]; then
+      sed -e 's/_photowaraq-cli/_photowaraq-nightly-cli/g' -e 's/photowaraq-cli/photowaraq-nightly-cli/g' \
+        "$NFPM_STAGE/usr/share/bash-completion/completions/photowaraq-cli" >"$NFPM_STAGE/usr/share/bash-completion/completions/$NFPM_CLI"
+      rm -f "$NFPM_STAGE/usr/share/bash-completion/completions/photowaraq-cli"
     fi
-    if [[ -f "$NFPM_STAGE/usr/share/zsh/site-functions/_photocraft-cli" ]]; then
-      sed -e 's/_photocraft-cli/_photocraft-nightly-cli/g' -e 's/photocraft-cli/photocraft-nightly-cli/g' \
-        "$NFPM_STAGE/usr/share/zsh/site-functions/_photocraft-cli" >"$NFPM_STAGE/usr/share/zsh/site-functions/_$NFPM_CLI"
-      rm -f "$NFPM_STAGE/usr/share/zsh/site-functions/_photocraft-cli"
+    if [[ -f "$NFPM_STAGE/usr/share/zsh/site-functions/_photowaraq-cli" ]]; then
+      sed -e 's/_photowaraq-cli/_photowaraq-nightly-cli/g' -e 's/photowaraq-cli/photowaraq-nightly-cli/g' \
+        "$NFPM_STAGE/usr/share/zsh/site-functions/_photowaraq-cli" >"$NFPM_STAGE/usr/share/zsh/site-functions/_$NFPM_CLI"
+      rm -f "$NFPM_STAGE/usr/share/zsh/site-functions/_photowaraq-cli"
     fi
-    if [[ -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/photocraft-cli.fish" ]]; then
-      sed -e 's/photocraft-cli/photocraft-nightly-cli/g' \
-        "$NFPM_STAGE/usr/share/fish/vendor_completions.d/photocraft-cli.fish" >"$NFPM_STAGE/usr/share/fish/vendor_completions.d/$NFPM_CLI.fish"
-      rm -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/photocraft-cli.fish"
+    if [[ -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/photowaraq-cli.fish" ]]; then
+      sed -e 's/photowaraq-cli/photowaraq-nightly-cli/g' \
+        "$NFPM_STAGE/usr/share/fish/vendor_completions.d/photowaraq-cli.fish" >"$NFPM_STAGE/usr/share/fish/vendor_completions.d/$NFPM_CLI.fish"
+      rm -f "$NFPM_STAGE/usr/share/fish/vendor_completions.d/photowaraq-cli.fish"
     fi
   fi
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
@@ -266,10 +266,10 @@ fi
 
 # ---- AppImage -----------------------------------------------------------------------------------
 if has appimage; then
-  APPDIR="$WORK/PhotoCraft.AppDir"
+  APPDIR="$WORK/PhotoWaraq.AppDir"
   cp -R "$STAGE" "$APPDIR"
   # Preserve the sctk-adwaita MIT notice in the packaged AppImage.
-  install -Dm644 "$ROOT/NOTICE" "$APPDIR/usr/share/doc/photocraft/NOTICE"
+  install -Dm644 "$ROOT/NOTICE" "$APPDIR/usr/share/doc/photowaraq/NOTICE"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     APPIMAGE_ID="$APP_ID.nightly-v1"
     cat >"$APPDIR/AppRun" <<'APPRUN'
@@ -281,27 +281,27 @@ APPDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 case "${1-}" in
   # The Launcher already named the profile (its version query does too); never pass it twice. A
   # plain version query answers without touching any profile.
-  --launch-profile | --version | -V) exec "$APPDIR/usr/bin/photocraft" "$@" ;;
+  --launch-profile | --version | -V) exec "$APPDIR/usr/bin/photowaraq" "$@" ;;
 esac
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-exec "$APPDIR/usr/bin/photocraft" \
-  --launch-profile nightly-v1 --profile-root "$profile_base/photocraft-nightly" -- "$@"
+exec "$APPDIR/usr/bin/photowaraq" \
+  --launch-profile nightly-v1 --profile-root "$profile_base/photowaraq-nightly" -- "$@"
 APPRUN
     chmod 755 "$APPDIR/AppRun"
     sed -e "s|^Icon=$APP_ID$|Icon=$APPIMAGE_ID|" \
-        -e "s|^Name=PhotoCraft$|Name=PhotoCraft Nightly|" \
+        -e "s|^Name=PhotoWaraq$|Name=PhotoWaraq Nightly|" \
         -e '/^MimeType=/d' \
         "$APPDIR/usr/share/applications/$APP_ID.desktop" >"$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop"
     rm -f "$APPDIR/usr/share/applications/$APP_ID.desktop"
     cp "$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop" "$APPDIR/$APPIMAGE_ID.desktop"
     sed -e "s|<id>$APP_ID</id>|<id>$APPIMAGE_ID</id>|g" \
-        -e "s|<name>PhotoCraft</name>|<name>PhotoCraft Nightly</name>|g" \
+        -e "s|<name>PhotoWaraq</name>|<name>PhotoWaraq Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$APPIMAGE_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$APPIMAGE_ID</icon>|g" \
         "$APPDIR/usr/share/metainfo/$APP_ID.metainfo.xml" >"$APPDIR/usr/share/metainfo/$APPIMAGE_ID.metainfo.xml"
     rm -f "$APPDIR/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$APPDIR/usr/share/icons/hicolor"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/photocraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/photowaraq-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     install -Dm644 "$NIGHTLY_ICON" \
       "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APPIMAGE_ID.png"
@@ -360,13 +360,13 @@ APPRUN
   # file and fetch only the blocks that changed in a newer release, through the .zsync published
   # next to each AppImage on GitHub Releases. `latest` is the newest published release that is
   # not a pre-release. A fork's builds point at its own releases through GITHUB_REPOSITORY.
-  REPO="${GITHUB_REPOSITORY:-storytold/photocraft}"
+  REPO="${GITHUB_REPOSITORY:-storytold/photowaraq}"
   if [[ "$IS_NIGHTLY" = 0 ]]; then
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|photocraft-*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|photowaraq-*-linux-$ARCH.AppImage.zsync"
   else
     # Nightly releases are GitHub pre-releases (`latest` only selects stable releases), so point
     # zsync update metadata at pre-release tags rather than stable `latest`.
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|photocraft-*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|photowaraq-*-linux-$ARCH.AppImage.zsync"
   fi
   # Extract-and-run: works without FUSE (containers, CI). The output embeds the static runtime,
   # so users don't need libfuse2 either. With zsyncmake on the host (CI installs the zsync
@@ -382,11 +382,11 @@ APPRUN
 fi
 
 if [[ -z "${CROSS_TARGET:-}" ]]; then
-  "$STAGE/usr/bin/photocraft-cli" --version
+  "$STAGE/usr/bin/photowaraq-cli" --version
 elif [[ -n "${EMULATOR:-}" ]]; then
   # Set, so malloc_tuning::apply doesn't re-execute the CLI (#8743): under qemu-user that exec goes
   # to the host kernel, which can't run a $CROSS_ARCH binary, and glibc then hands it to /bin/sh.
-  MALLOC_TRIM_THRESHOLD_=131072 "$EMULATOR" "$STAGE/usr/bin/photocraft-cli" --version
+  MALLOC_TRIM_THRESHOLD_=131072 "$EMULATOR" "$STAGE/usr/bin/photowaraq-cli" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

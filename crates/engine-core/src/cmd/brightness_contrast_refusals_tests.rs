@@ -5,7 +5,7 @@
 //! A visible pixel layer, a targeted layer mask, an alpha channel or Quick Mask target and a smart
 //! object keep working, and the other adjustments keep their checks.
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -22,7 +22,7 @@ fn session() -> Session {
     s.execute("select.saveSelection", json!({"name": "Alpha 1"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Paint"})).unwrap();
     s.execute("select.deselect", json!({})).unwrap();
-    // Painted directly, since Edit › Fill lives in photocraft-engine-paint.
+    // Painted directly, since Edit › Fill lives in photowaraq-engine-paint.
     s.edit("grey square", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
         surf.fill_rect(Rect::new(4, 4, 12, 12), &[0.5, 0.5, 0.5, 1.0]);
@@ -170,6 +170,6 @@ fn a_visible_pixel_layer_and_a_smart_object_still_work() {
     assert!(s.is_enabled(BC), "{:?}", s.disabled_reason(BC));
     s.execute(BC, json!({"brightness": 50})).expect("recorded as a smart filter");
     let st = s.active().unwrap();
-    let Some(photocraft_doc::LayerContent::Smart(sm)) = st.doc.layer(st.active_layer.unwrap()).map(|l| &l.content) else { panic!("a smart object") };
+    let Some(photowaraq_doc::LayerContent::Smart(sm)) = st.doc.layer(st.active_layer.unwrap()).map(|l| &l.content) else { panic!("a smart object") };
     assert_eq!(sm.smart_filters.len(), 1);
 }

@@ -1,5 +1,5 @@
 //! #17415: the top Measurement Scale form keeps keyboard focus while a real Ruler drag edits its pixel length.
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use egui::accesskit::Role;
 use egui::{Key, Modifiers, PointerButton, Pos2, Rect};
 use egui_kittest::Harness;
@@ -7,15 +7,15 @@ use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
 use super::{CanvasHost, scale_ruler_on};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 const COMMAND: &str = "image.analysis.setMeasurementScale";
 const NOTE: &str = "The Ruler tool has been activated while this dialog is open. You may use it to measure the pixel length for use in your scale.";
 
 fn fixture(tool: Tool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 640, "height": 560})).unwrap();
     app.run(COMMAND, json!({"preset": "custom", "pixelLength": 42, "logicalLength": 3.5, "units": "cm"})).unwrap();
     app.sync_views();
@@ -38,7 +38,7 @@ fn open(h: &mut H) {
 }
 
 fn fields(h: &H) -> &DialogFields {
-    h.state().framework.dialogs.get_by_id::<HostedParamDialog>(craft::ui::dialog::dialog_id(COMMAND)).expect("Measurement Scale is open").fields()
+    h.state().framework.dialogs.get_by_id::<HostedParamDialog>(waraq::ui::dialog::dialog_id(COMMAND)).expect("Measurement Scale is open").fields()
 }
 
 fn length_has_focus(h: &H) -> bool {

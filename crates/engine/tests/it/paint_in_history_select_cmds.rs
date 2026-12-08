@@ -1,6 +1,6 @@
 //! Tests that run paint commands, moved from the engine-core `history_select_cmds` tests: 6 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 use std::sync::Arc;
@@ -16,7 +16,7 @@ fn session() -> Session {
     s
 }
 
-type Look = (Arc<photocraft_doc::Document>, Option<photocraft_doc::LayerId>, Vec<photocraft_doc::LayerId>, Vec<String>, Vec<String>);
+type Look = (Arc<photowaraq_doc::Document>, Option<photowaraq_doc::LayerId>, Vec<photowaraq_doc::LayerId>, Vec<String>, Vec<String>);
 
 /// What the panel can see of a session: the document, the targeted layers, the entries and
 /// the redo states.

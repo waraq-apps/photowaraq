@@ -11,7 +11,7 @@ use crate::menus::is_live;
 /// `headless` is `no` or `partial`; `reach` is `window` (needs a desktop window, dialog or pointer),
 /// `os` (needs an OS service the engine doesn't wrap) or `engine-gap` (could be an engine command,
 /// isn't one yet). `yes` is never written here: an item is `yes` only when
-/// `photocraft_engine::commands::find` has its id, the registry `photocraft-cli` and the MCP server
+/// `photowaraq_engine::commands::find` has its id, the registry `photowaraq-cli` and the MCP server
 /// load. [`is_live`] also counts a dozen desktop-only sources; those make an item live in the menu,
 /// not headless. Without a mark, an id the desktop serves as a panel, workspace or pointer tool is
 /// `no` with `reach: window` ([`desktop_window`]); any other is `unknown`.
@@ -134,7 +134,7 @@ impl Parity {
         }
         let h = &self.headless;
         s.push_str(&format!(
-            "\n**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): {} yes, {} no (window {}, os {}, engine-gap {}), {} partial, {} unknown.**\n\n",
+            "\n**Headless ([RFC-0052](https://github.com/storytold/waraq-contrib/blob/main/rfcs/0052-headless-reach.md)): {} yes, {} no (window {}, os {}, engine-gap {}), {} partial, {} unknown.**\n\n",
             h.yes,
             h.no_window + h.no_os + h.no_engine_gap,
             h.no_window,
@@ -143,7 +143,7 @@ impl Parity {
             h.partial,
             h.unknown
         ));
-        s.push_str("Live counts the desktop app's own panels, workspaces, tools and view handlers. Headless counts only the engine registry that `photocraft-cli` and the MCP server load: an item is `yes` when its id is an engine command. The rest are listed under [Not headless](#not-headless), with the hand mark from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, `no` (`window`) for a desktop panel, workspace or tool, or `unknown`.\n");
+        s.push_str("Live counts the desktop app's own panels, workspaces, tools and view handlers. Headless counts only the engine registry that `photowaraq-cli` and the MCP server load: an item is `yes` when its id is an engine command. The rest are listed under [Not headless](#not-headless), with the hand mark from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, `no` (`window`) for a desktop panel, workspace or tool, or `unknown`.\n");
         s.push_str("\n## Not yet implemented\n");
         for m in self.menus.iter().filter(|m| !m.missing.is_empty()) {
             s.push_str(&format!("\n### {} ({})\n\n", m.menu, m.missing.len()));
@@ -184,7 +184,7 @@ pub fn compute() -> Parity {
         let mut full: Vec<&str> = path[1..].to_vec();
         full.push(label);
         let name = format!("{} (`{id}`)", full.join(" › "));
-        let (value, reach, why) = headless_of(id, photocraft_engine::commands::find(id).is_some(), HEADLESS);
+        let (value, reach, why) = headless_of(id, photowaraq_engine::commands::find(id).is_some(), HEADLESS);
         headless.add(value, reach);
         if value != "yes" {
             let reach = reach.map(|r| format!(", reach: {r} ({why})")).unwrap_or_default();
@@ -212,7 +212,7 @@ mod tests {
 
     #[test]
     fn headless_marks_are_current() {
-        let ids: Vec<(&str, bool)> = CATALOG.iter().filter(|c| c.3 != "---").map(|c| (c.3, photocraft_engine::commands::find(c.3).is_some())).collect();
+        let ids: Vec<(&str, bool)> = CATALOG.iter().filter(|c| c.3 != "---").map(|c| (c.3, photowaraq_engine::commands::find(c.3).is_some())).collect();
         let errs = headless_errors(HEADLESS, &ids);
         assert!(errs.is_empty(), "{errs:?}");
     }

@@ -1,9 +1,9 @@
 use super::{ChanRef, gray_plane};
 use crate::Session;
-use craft_cms::Builtin;
-use photocraft_doc::{Document, Layer, LayerMask};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use waraq_cms::Builtin;
+use photowaraq_doc::{Document, Layer, LayerMask};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 const POINTS: [(i32, i32); 4] = [(50, 50), (300, 50), (50, 200), (225, 150)];

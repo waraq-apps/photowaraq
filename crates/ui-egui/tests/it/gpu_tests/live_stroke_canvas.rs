@@ -8,17 +8,17 @@
 //! at several zooms, with smoothing, pressure, and 8- and 16-bit documents. Skips when no GPU
 //! adapter exists (like `color_managed_canvas.rs`).
 
-use photocraft_ui_egui::PhotocraftApp;
-use photocraft_ui_egui::control::{ControlRequest, handle};
+use photowaraq_ui_egui::PhotowaraqApp;
+use photowaraq_ui_egui::control::{ControlRequest, handle};
 use serde_json::{Value, json};
 
-type Harness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Harness = egui_kittest::Harness<'static, Box<PhotowaraqApp>>;
 type Pixels = Vec<[u8; 4]>;
 
 #[test]
 fn raw_pointer_brush_and_mixer_pixels_appear_in_the_input_frame() {
-    use photocraft_ui_egui::state::Tool;
-    let _gpu = photocraft_testkit::gpu_lock();
+    use photowaraq_ui_egui::state::Tool;
+    let _gpu = photowaraq_testkit::gpu_lock();
     // One harness for every case: each case closes what the last one left open and sets its own tool, view flip,
     // brush and colours, so a fresh harness per case only repeated the wgpu setup.
     let Some(mut h) = harness() else { return };
@@ -55,7 +55,7 @@ fn raw_pointer_brush_and_mixer_pixels_appear_in_the_input_frame() {
             assert_ne!(image.get_pixel(next.x as u32, next.y as u32).0, before, "{tool:?} flip={flip}: move visible in its own frame");
             if tool == Tool::MixerBrush
                 && !flip
-                && let Ok(path) = std::env::var("PHOTOCRAFT_TEST_SNAPSHOT")
+                && let Ok(path) = std::env::var("PHOTOWARAQ_TEST_SNAPSHOT")
             {
                 image.save(path).unwrap();
             }
@@ -75,10 +75,10 @@ fn raw_pointer_brush_and_mixer_pixels_appear_in_the_input_frame() {
 fn harness() -> Option<Harness> {
     let built = std::panic::catch_unwind(|| {
         egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 640.0)).with_pixels_per_point(1.0).with_max_steps(64).wgpu().build_eframe(|cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
+            PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
             #[cfg(not(target_arch = "wasm32"))]
-            photocraft_raster::spill::use_test_volume_space();
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            photowaraq_raster::spill::use_test_volume_space();
+            let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Default::default());
             if let Some(rs) = cc.wgpu_render_state.as_ref() {
                 DEVICE.set(Some(rs.device.clone()));
                 app.set_wgpu(rs.clone());
@@ -213,7 +213,7 @@ fn frames(h: &mut Harness, c: Case) -> (Pixels, Pixels, Pixels, bool) {
     control(h, "ui.pointer", json!({"events": [{"kind": "down", "x": 100, "y": 100, "pressure": pressure(0.0)}]}));
     // Keep the whole curved path and both ends of the pressure ramp. The full
     // sweep also exercises the original denser sequence of pointer events.
-    let n = if photocraft_testkit::full_sweep() { 14 } else { 8 };
+    let n = if photowaraq_testkit::full_sweep() { 14 } else { 8 };
     let mut last = (100.0, 100.0);
     for i in 1..=n {
         let t = f64::from(i) / f64::from(n);
@@ -271,7 +271,7 @@ fn max_diff(a: &[[u8; 4]], b: &[[u8; 4]]) -> u8 {
 }
 
 fn the_canvas_shows_the_committed_stroke_part(part: usize) {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return };
     h.run_steps(4);
     // Every zoom once, with every smoothing amount among them, rather than zoom x smoothing: the canvas branches on
@@ -322,8 +322,8 @@ fn the_canvas_shows_the_committed_stroke_part_2() {
 /// Deferred live-tool painting uses the camera changed by this frame's navigation input.
 #[test]
 fn live_tool_camera_navigation_is_visible_in_the_input_frame() {
-    use photocraft_ui_egui::state::Tool;
-    let _gpu = photocraft_testkit::gpu_lock();
+    use photowaraq_ui_egui::state::Tool;
+    let _gpu = photowaraq_testkit::gpu_lock();
     // Brush only: no stroke is drawn, and the canvas has no branch on the live tool before a press. Since the canvas
     // moved onto the framework it always runs the tools, then shows the picture with the camera of this pass
     // (`canvas/document_display.rs` `show`: "The tools run after the controls … and before the picture"); the Mixer
@@ -370,7 +370,7 @@ fn live_tool_camera_navigation_is_visible_in_the_input_frame() {
             let settled = rendered(&mut h, Harness::render);
             if flip
                 && zoom
-                && let Ok(path) = std::env::var("PHOTOCRAFT_NAV_SNAPSHOT")
+                && let Ok(path) = std::env::var("PHOTOWARAQ_NAV_SNAPSHOT")
             {
                 settled.save(path).unwrap();
             }

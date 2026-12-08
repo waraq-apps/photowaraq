@@ -2,7 +2,7 @@
 //! one, as in the reference application (#17631). Between the ends each press moves one row, and
 //! no press adds a History state. ⇧⌥[ / ⇧⌥] (add to the selection) still stop at the ends.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 use crate::Session;

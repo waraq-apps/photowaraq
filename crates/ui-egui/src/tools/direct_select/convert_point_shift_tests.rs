@@ -12,10 +12,10 @@
 //! Convert Point handle lock reads the pointer's own move instead of the turned handle.
 
 use egui::Modifiers;
-use photocraft_geom::Point;
+use photowaraq_geom::Point;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -24,8 +24,8 @@ use crate::state::Tool;
 /// (500,350) to (700,450) smooth with in-handle (600,550), and (since the table's second handle
 /// row) an open corner path (400,100) → (600,100) whose anchor (600,100) has its in-handle at
 /// (500,200) and its out handle retracted at the anchor.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     let path = json!({"subpaths": [
         {"closed": true, "knots": [[100, 300], [300, 300], [300, 500], [100, 500]]},
@@ -44,15 +44,15 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
     app
 }
 
-fn work(app: &PhotocraftApp) -> photocraft_doc::vector::Path {
+fn work(app: &PhotowaraqApp) -> photowaraq_doc::vector::Path {
     app.session.active().unwrap().doc.work_path.clone().unwrap()
 }
 
-fn knot(app: &PhotocraftApp, subpath: usize, k: usize) -> photocraft_doc::Knot {
+fn knot(app: &PhotowaraqApp, subpath: usize, k: usize) -> photowaraq_doc::Knot {
     work(app).subpaths[subpath].knots[k]
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
@@ -68,7 +68,7 @@ fn close(a: Point, b: Point) -> bool {
 }
 
 /// A four-point drag with `mods` held on every event.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2], mods: Modifiers) {
     testing::press(app, from, mods);
     let mid = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
     testing::move_to(app, mid, mods);
@@ -201,8 +201,8 @@ fn direct_selection_shift_anchor_drag_keeps_todays_lock() {
 /// The #12736 fixture: a 200×200 document, a square whose knot 1 at (120,40) is smooth with its
 /// handles at (100,40) and (140,40). Its out-handle sits 20 px right of the anchor, inside the ⇧
 /// lock's axis band, so a lock applied to a 10 px move lands the handle back where it started.
-fn square_app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn square_app(tool: Tool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let path = json!({"subpaths": [{"closed": true, "knots": [
         [40, 40],
@@ -219,7 +219,7 @@ fn square_app(tool: Tool) -> Box<PhotocraftApp> {
 #[test]
 fn a_shift_arrow_nudge_of_a_convert_point_handle_keeps_todays_axis_move() {
     // An arrow-key nudge is no gesture: it arrives as a `Set` with nothing dragged, and ⇧ there is
-    // only the larger 10 px step (craft-libs NUDGE_FAR). The ⇧ handle lock of #12739 belongs to
+    // only the larger 10 px step (waraq-libs NUDGE_FAR). The ⇧ handle lock of #12739 belongs to
     // pointer drags, so this nudge keeps today's axis move: the out-handle (140,40) goes to
     // (140,50) and the smooth mirror follows.
     let mut app = square_app(Tool::ConvertPoint);
@@ -239,7 +239,7 @@ fn a_shift_arrow_nudge_of_a_convert_point_handle_keeps_todays_axis_move() {
 #[test]
 fn direct_selection_shift_handle_drag_keeps_todays_turn() {
     // A Direct Selection handle drag with ⇧ is not the Convert Point lock of #12739: it keeps the
-    // framework's own turn (craft-libs 45c8a4a3f, the nearest 45° about the anchor, a diagonal
+    // framework's own turn (waraq-libs 45c8a4a3f, the nearest 45° about the anchor, a diagonal
     // keeping the shorter offset: (−78,+140) gives (−78,+78)). The anchor's retracted other
     // handle has no length to turn, so it stays at the anchor and the point stays smooth.
     let mut app = app(Tool::DirectSelection);

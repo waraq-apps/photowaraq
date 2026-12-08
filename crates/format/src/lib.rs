@@ -1,6 +1,6 @@
-//! # photocraft-format
+//! # photowaraq-format
 //!
-//! The native, lossless `.pcraft` document bundle (architecture §9).
+//! The native, lossless `.pwaraq` document bundle (architecture §9).
 //!
 //! ```text
 //! manifest.json            versioned document tree (see [`manifest`])
@@ -13,7 +13,7 @@
 //! ```
 //!
 //! A bundle is either a ZIP archive (STORE entries) or a directory with the
-//! same layout. Saving is incremental: [`PcraftWriter`] remembers what it
+//! same layout. Saving is incremental: [`PwaraqWriter`] remembers what it
 //! already compressed/wrote, so only new tiles are encoded. Directory saves
 //! verify existing content-addressed objects once per writer and folder,
 //! rechecking files whose size or modification time changes; they replace
@@ -22,7 +22,7 @@
 //! processes) saving one bundle take turns instead of removing each other's objects.
 //!
 //! This crate sits at L3 next to the compositor, so it does not render.
-//! Callers pass previews in [`SaveOptions`]; `photocraft-io` does that.
+//! Callers pass previews in [`SaveOptions`]; `photowaraq-io` does that.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -40,8 +40,8 @@ pub mod zip;
 
 use std::path::Path;
 
-use photocraft_doc::Document;
-use photocraft_raster::Rgba8Image;
+use photowaraq_doc::Document;
+use photowaraq_raster::Rgba8Image;
 
 pub use atomic::{atomic_write, atomic_write_no_follow, atomic_write_progress, atomic_write_stream, atomic_write_stream_progress};
 #[cfg(not(target_arch = "wasm32"))]
@@ -51,22 +51,22 @@ pub use convert::MAX_GROUP_DEPTH;
 pub use manifest::{FORMAT_VERSION, Manifest};
 pub use noreplace::{PublishNewError, rename_noreplace, write_export_noreplace, write_noreplace};
 pub use read::{read_file, read_file_limited, read_head};
-pub use store::{ByteSource, DEFAULT_REVERIFY_BUDGET, PcraftWriter, SaveStats, read_entry};
+pub use store::{ByteSource, DEFAULT_REVERIFY_BUDGET, PwaraqWriter, SaveStats, read_entry};
 
 /// File extension of the native format.
-pub use craft_pcraft_format::EXTENSION;
+pub use waraq_pwaraq_format::EXTENSION;
 
 #[derive(Debug, thiserror::Error)]
 pub enum FormatError {
-    #[error("corrupt .pcraft bundle: {0}")]
+    #[error("corrupt .pwaraq bundle: {0}")]
     Corrupt(String),
-    #[error("unsupported .pcraft feature: {0}")]
+    #[error("unsupported .pwaraq feature: {0}")]
     Unsupported(String),
     #[error("bundle written by a newer version (format {found}, this build reads up to {supported}){writer}. Open it in the same or a newer build, including the pre-release if that is where it was saved; this file has not been changed", writer = newer_writer_hint(.generator.as_deref()))]
     TooNew { found: u32, supported: u32, generator: Option<String> },
     #[error("limit exceeded: {0}")]
     LimitExceeded(String),
-    #[error("`{path}` is NaN or infinite, which a .pcraft manifest cannot hold; reset that value and save again")]
+    #[error("`{path}` is NaN or infinite, which a .pwaraq manifest cannot hold; reset that value and save again")]
     NonFinite { path: String },
     #[error("I/O: {0}")]
     Io(#[from] std::io::Error),
@@ -95,9 +95,9 @@ impl FormatError {
     }
 }
 
-impl From<craft_pcraft_format::Error> for FormatError {
-    fn from(e: craft_pcraft_format::Error) -> Self {
-        use craft_pcraft_format::Error;
+impl From<waraq_pwaraq_format::Error> for FormatError {
+    fn from(e: waraq_pwaraq_format::Error) -> Self {
+        use waraq_pwaraq_format::Error;
         match e {
             Error::Corrupt(m) => FormatError::Corrupt(m),
             Error::Unsupported(m) => FormatError::Unsupported(m),
@@ -117,7 +117,7 @@ pub type Result<T> = std::result::Result<T, FormatError>;
 pub struct SaveOptions {
     pub thumbnail: Option<Rgba8Image>,
     pub composite: Option<Rgba8Image>,
-    /// The flattened document at its canvas size, for other apps that read `.pcraft` files. A ZIP
+    /// The flattened document at its canvas size, for other apps that read `.pwaraq` files. A ZIP
     /// save leaves it out when it would take the archive past 4 GiB or 65,535 entries, and every
     /// save leaves it out when it cannot be encoded.
     pub full_composite: Option<Rgba8Image>,
@@ -188,17 +188,17 @@ pub fn total_budget(cap: u64, available_ram: Option<u64>, scratch_room: Option<u
 impl Default for LoadOptions {
     fn default() -> Self {
         #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))]
-        let mut limits = craft_pcraft_format::Limits::default();
+        let mut limits = waraq_pwaraq_format::Limits::default();
         #[cfg(target_arch = "wasm32")]
         {
             limits.max_blob_bytes = limits.max_blob_bytes.min(BROWSER_MAX_BLOB_BYTES);
             limits.max_total_bytes = limits.max_total_bytes.min(BROWSER_MAX_TOTAL_BYTES);
         }
-        let ram = photocraft_raster::memory::system::current().available_ram;
+        let ram = photowaraq_raster::memory::system::current().available_ram;
         LoadOptions {
             max_manifest_bytes: limits.max_manifest_bytes,
             max_blob_bytes: limits.max_blob_bytes,
-            max_total_bytes: total_budget(limits.max_total_bytes, ram, photocraft_raster::spill::scratch_capacity()),
+            max_total_bytes: total_budget(limits.max_total_bytes, ram, photowaraq_raster::spill::scratch_capacity()),
             preserve_ids: true,
             max_canvas_side: MAX_CANVAS_SIDE,
             max_canvas_pixels: MAX_CANVAS_PIXELS,
@@ -209,14 +209,14 @@ impl Default for LoadOptions {
 /// `true` when ZIP bytes contain a `manifest.json` entry.
 ///
 /// Bundles written here place the manifest first; re-zipped bundles may reorder entries.
-pub fn is_pcraft(bytes: &[u8]) -> bool {
-    craft_pcraft_bundle::is_pcraft_zip(bytes)
+pub fn is_pwaraq(bytes: &[u8]) -> bool {
+    waraq_pwaraq_bundle::is_pwaraq_zip(bytes)
 }
 
-/// Save to an in-memory ZIP bundle (one-shot; use [`PcraftWriter`] for
+/// Save to an in-memory ZIP bundle (one-shot; use [`PwaraqWriter`] for
 /// incremental saves).
 pub fn save_to_bytes(doc: &Document, opts: &SaveOptions) -> Result<Vec<u8>> {
-    PcraftWriter::new().save_zip(doc, opts).map(|(b, _)| b)
+    PwaraqWriter::new().save_zip(doc, opts).map(|(b, _)| b)
 }
 
 /// Load a ZIP bundle from memory.

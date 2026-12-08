@@ -1,6 +1,6 @@
 [package]
-name = "photocraft-format"
-description = "Native .pcraft document bundle: manifest + content-addressed zstd tiles"
+name = "photowaraq-format"
+description = "Native .pwaraq document bundle: manifest + content-addressed zstd tiles"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,14 +10,14 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-codecs = { workspace = true }
-craft-pcraft-format = { workspace = true }
-craft-pcraft-bundle = { workspace = true }
-craft-zip = { workspace = true }
+photowaraq-geom = { workspace = true }
+photowaraq-color = { workspace = true }
+photowaraq-raster = { workspace = true }
+photowaraq-doc = { workspace = true }
+photowaraq-codecs = { workspace = true }
+waraq-pwaraq-format = { workspace = true }
+waraq-pwaraq-bundle = { workspace = true }
+waraq-zip = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["unbounded_depth", "float_roundtrip"] }
 thiserror = { workspace = true }

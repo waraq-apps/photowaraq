@@ -12,16 +12,16 @@ mod transform;
 
 use std::collections::{BTreeSet, HashMap};
 
-use craft::behavior::dock::DocumentWindows;
-use craft::color_ui::ui::{SwatchKey, SwatchesState};
-use craft::draw::ui::{BrushPickerState, GradientRef};
-use craft::imaging::ui::scopes::ScopePanelState;
-use craft::layers::ui::filter::LayerFilter;
-use craft::layers::ui::options::LayersSettings;
-use craft::ui::canvas::{SplitAt, ViewCommands, ViewRequest};
-use craft::ui::contract::Tracked;
-use craft::ui::patterns::presets::{DefaultOpen, PresetRow, PresetState, PresetView};
-use photocraft_doc::DocId;
+use waraq::behavior::dock::DocumentWindows;
+use waraq::color_ui::ui::{SwatchKey, SwatchesState};
+use waraq::draw::ui::{BrushPickerState, GradientRef};
+use waraq::imaging::ui::scopes::ScopePanelState;
+use waraq::layers::ui::filter::LayerFilter;
+use waraq::layers::ui::options::LayersSettings;
+use waraq::ui::canvas::{SplitAt, ViewCommands, ViewRequest};
+use waraq::ui::contract::Tracked;
+use waraq::ui::patterns::presets::{DefaultOpen, PresetRow, PresetState, PresetView};
+use photowaraq_doc::DocId;
 
 use crate::panels::brush_panel::brushes::BrushKey;
 
@@ -50,7 +50,7 @@ pub struct Panels {
     pub task_bar: TaskBarPlace,
 }
 
-pub use craft::ui::canvas_controls::TaskBarPlace;
+pub use waraq::ui::canvas_controls::TaskBarPlace;
 
 /// What the contextual task bar was last shown for (#16758). A bar shown for another context puts an unpinned
 /// place back to automatic placement; a pinned one keeps it. Not saved: it lives for the session.
@@ -112,13 +112,13 @@ impl Default for Panels {
 pub struct View {
     /// Screen (device) pixels per document pixel: the user-facing zoom (`100%` is `1.0`).
     /// Canvas geometry works in egui points and divides by `ctx.pixels_per_point`
-    /// (`PhotocraftApp::point_zoom`), so neither the display scale nor Interface › UI Scale
+    /// (`PhotowaraqApp::point_zoom`), so neither the display scale nor Interface › UI Scale
     /// magnifies the image (#1943, #2121).
     pub zoom: f32,
     /// Document-space point shown at the canvas centre.
     pub center: [f32; 2],
     /// The view commands asked of this view's canvas (Fit on Screen placing a new view, a menu row, an action step),
-    /// which its next pass runs in order (`craft::ui::canvas::Canvas::queued`); never persisted.
+    /// which its next pass runs in order (`waraq::ui::canvas::Canvas::queued`); never persisted.
     #[serde(skip, default = "View::first_fit")]
     pub pending: Vec<ViewRequest>,
     /// Document size this view last showed; a change (Image/Canvas Size, crop) re-centres it.
@@ -244,7 +244,7 @@ pub struct UiState {
     pub spring: Option<crate::spring_tools::Spring>,
     /// Recently opened file paths, most-recent first (File › Open Recent). Capped; de-duplicated.
     #[serde(default)]
-    pub recent_files: craft::ui::contract::Tracked<Vec<String>>,
+    pub recent_files: waraq::ui::contract::Tracked<Vec<String>>,
     /// Recently picked type families, most-recent first (the font menu's Recent group). Capped by
     /// Preferences ▸ Type ▸ Recent Fonts; de-duplicated.
     #[serde(default)]
@@ -338,13 +338,13 @@ pub struct UiState {
     #[serde(default = "default_brush_tool")]
     pub brush_tool: Tool,
     #[serde(default)]
-    pub tool_brushes: Vec<(Tool, photocraft_engine::paint::BrushSettings)>,
+    pub tool_brushes: Vec<(Tool, photowaraq_engine::paint::BrushSettings)>,
     /// Pen path under construction. Not saved: its `EditSubpath` has no serde.
     #[serde(skip)]
     pub pen: Option<crate::vector_ui::PenPath>,
     /// The document the pen path is drawn on; switching away commits it to that Work Path.
     #[serde(default)]
-    pub pen_doc: Option<photocraft_doc::DocId>,
+    pub pen_doc: Option<photowaraq_doc::DocId>,
     /// The shape options' Stroke Options popover is open.
     #[serde(default)]
     pub shape_stroke_open: bool,
@@ -374,7 +374,7 @@ pub struct UiState {
     /// Selection tool (#6079): the canvas hides that path until a path is selected again or the
     /// Work Path changes.
     #[serde(default)]
-    pub hidden_work_path: Option<(u64, photocraft_doc::Path)>,
+    pub hidden_work_path: Option<(u64, photowaraq_doc::Path)>,
     /// The Layers panel filter: what it filters by (kind, name, effect, mode, attribute, colour,
     /// smart object) and each type's value (#5048, #5898, #10880, #10881).
     #[serde(default)]
@@ -392,7 +392,7 @@ pub struct UiState {
     pub layer_comp_selected: Option<u32>,
     /// The document `layer_comp_selected` was made on: comp ids are numbered per document, so the selection means nothing on another one.
     #[serde(skip)]
-    pub layer_comp_selected_doc: Option<photocraft_doc::DocId>,
+    pub layer_comp_selected_doc: Option<photowaraq_doc::DocId>,
     /// Preset panels (Gradients, Patterns, Styles, Shapes, Tool Presets, Clone Source).
     #[serde(default)]
     pub presets_ui: crate::preset_panels::PresetUi,
@@ -401,7 +401,7 @@ pub struct UiState {
     pub type_panels: crate::type_panels_ui::TypePanelsUi,
     /// The font menus' filter bar (classes, favourites, variable, similar); kept for the session.
     #[serde(skip)]
-    pub(crate) font_filters: craft::font_manager::picker::FontFilters,
+    pub(crate) font_filters: waraq::font_manager::picker::FontFilters,
     /// Ruler/Count/Note tools, Measurement Log and Notes panels (see `analysis`).
     #[serde(default)]
     pub analysis: crate::analysis::AnalysisUi,
@@ -459,7 +459,7 @@ pub struct UiState {
     /// docks back to.
     /// One `Arc` across frames: the dock keys what it derives on the workspace's revision.
     #[serde(default = "default_docking")]
-    pub docking: std::sync::Arc<craft::behavior::dock::Workspace<String>>,
+    pub docking: std::sync::Arc<waraq::behavior::dock::Workspace<String>>,
     /// The panel open in the flyout of a column collapsed to icons (`Layout::opens_in_flyout`); the dock area shows it.
     /// Not saved: a flyout is closed at launch.
     #[serde(skip)]
@@ -485,7 +485,7 @@ pub struct UiState {
     pub history_snapshot: Option<(DocId, u64, crate::panels::history::HistorySpot)>,
     /// The History row to scroll into view on the next pass (`history::reveal`).
     #[serde(skip)]
-    pub history_reveal: Option<craft::ui::patterns::panels::HistoryKey>,
+    pub history_reveal: Option<waraq::ui::patterns::panels::HistoryKey>,
     /// The Properties panel's Transform link: W and H change together. On at start; not saved.
     #[serde(skip, default = "yes")]
     pub properties_linked: bool,
@@ -506,7 +506,7 @@ pub struct UiState {
     /// The shape Fill / Stroke swatches' recently used gradients, newest first (the Gradient
     /// tab's Recent row).
     #[serde(default)]
-    pub recent_gradients: Vec<photocraft_doc::Fill>,
+    pub recent_gradients: Vec<photowaraq_doc::Fill>,
     pub next_id: u64,
     /// Last status message (errors from commands, hints).
     pub status: String,
@@ -532,7 +532,7 @@ pub struct UiState {
 }
 
 /// The panel layout at start and for a saved state without one.
-fn default_docking() -> std::sync::Arc<craft::behavior::dock::Workspace<String>> {
+fn default_docking() -> std::sync::Arc<waraq::behavior::dock::Workspace<String>> {
     std::sync::Arc::new(crate::panels::registry::default_workspace())
 }
 
@@ -548,7 +548,7 @@ fn brushes_list() -> Tracked<PresetState<BrushKey>> {
     // `toggled` holds the groups whose state differs from the panel's default, so close each group
     // through the library rather than by inserting keys.
     let rows: Vec<PresetRow<BrushKey>> =
-        photocraft_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect();
+        photowaraq_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect();
     for at in 0..rows.len() {
         state.set_open(&rows, at, BRUSHES_DEFAULT_OPEN, false);
     }
@@ -562,7 +562,7 @@ fn brushes_saved<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Tracked<Prese
     state.toggled = std::mem::take(&mut state.toggled)
         .into_iter()
         .map(|key| match key {
-            BrushKey::Folder { group, folder } => BrushKey::Folder { group: photocraft_paint::presets::current_group(&group).to_string(), folder },
+            BrushKey::Folder { group, folder } => BrushKey::Folder { group: photowaraq_paint::presets::current_group(&group).to_string(), folder },
             key => key,
         })
         .collect();
@@ -698,7 +698,7 @@ mod tests {
     use super::*;
 
     fn default_group_rows() -> Vec<PresetRow<BrushKey>> {
-        photocraft_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect()
+        photowaraq_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect()
     }
 
     #[test]

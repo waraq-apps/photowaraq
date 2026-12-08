@@ -1,7 +1,7 @@
 //! Layer › New › Layer: Photoshop's New Layer options (name, Use Previous Layer to Create Clipping
 //! Mask, color label, mode, opacity, and Fill with neutral color), applied in one history step.
 
-use photocraft_doc::{BlendMode, Document, LabelColor, Layer, LayerId};
+use photowaraq_doc::{BlendMode, Document, LabelColor, Layer, LayerId};
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session};
@@ -100,7 +100,7 @@ pub fn run(s: &mut Session, p: &Value) -> Result<Value> {
         if let Some(rgb) = neutral {
             let bounds = doc.bounds();
             let surface = layer.surface_mut().ok_or_else(|| bad("a new pixel layer has no pixels"))?;
-            let px = photocraft_raster::from_rgba(&surface.format(), [rgb[0], rgb[1], rgb[2], 1.0]);
+            let px = photowaraq_raster::from_rgba(&surface.format(), [rgb[0], rgb[1], rgb[2], 1.0]);
             surface.fill_rect(bounds, &px);
         }
         let id = crate::layer_place::insert_new(doc, *active, layer, place);
@@ -125,7 +125,7 @@ fn loose_layer(doc: &Document, id: LayerId) -> bool {
 /// it is clipped (its base is there) or that board is locked against auto-nesting. Not measured,
 /// so unchanged: an empty new layer, one placed below or from the Layers panel footer, and one made
 /// with a group, an artboard (#19648 keeps that one at the top level) or the Background active.
-fn nest_on_covered_board(doc: &mut Document, id: LayerId, filled: photocraft_geom::Rect) {
+fn nest_on_covered_board(doc: &mut Document, id: LayerId, filled: photowaraq_geom::Rect) {
     if doc.path_of(id).is_none_or(|path| path.len() != 1) || doc.layer(id).is_none_or(|l| l.clipped) {
         return;
     }
@@ -192,8 +192,8 @@ mod new_layer_multi_selection_tests;
 #[cfg(test)]
 mod tests {
     use crate::Session;
-    use photocraft_doc::{BlendMode, LabelColor};
-    use photocraft_geom::Rect;
+    use photowaraq_doc::{BlendMode, LabelColor};
+    use photowaraq_geom::Rect;
     use serde_json::json;
 
     /// A document with a busy Background: every pixel a different colour.
@@ -206,7 +206,7 @@ mod tests {
             for y in 0..32 {
                 for x in 0..32 {
                     let rgba = [x as f32 / 31.0, y as f32 / 31.0, ((x * 7 + y * 3) % 32) as f32 / 31.0, 1.0];
-                    surf.fill_rect(Rect::new(x, y, x + 1, y + 1), &photocraft_raster::from_rgba(&fmt, rgba));
+                    surf.fill_rect(Rect::new(x, y, x + 1, y + 1), &photowaraq_raster::from_rgba(&fmt, rgba));
                 }
             }
             Ok(())
@@ -225,7 +225,7 @@ mod tests {
                 .unwrap();
         let st = s.active().unwrap();
         assert_eq!(st.history.past_len(), steps + 1);
-        let l = st.doc.layer(photocraft_doc::LayerId(id)).unwrap();
+        let l = st.doc.layer(photowaraq_doc::LayerId(id)).unwrap();
         assert_eq!((l.name.as_str(), l.blend, l.opacity, l.label), ("Shade", BlendMode::Overlay, 0.4, LabelColor::Blue));
         assert_eq!(st.active_layer, Some(l.id));
         // Defaults: what the Layers panel button makes.
@@ -245,7 +245,7 @@ mod tests {
         s.execute("layer.new.layer", json!({"name": "A"})).unwrap();
         let below = s.execute("layer.new.layer", json!({"name": "Below", "position": "below"})).unwrap()["layer"].as_u64().unwrap();
         assert_eq!(names(&s), ["Background", "Below", "A"]);
-        assert_eq!(s.active().unwrap().active_layer, Some(photocraft_doc::LayerId(below)));
+        assert_eq!(s.active().unwrap().active_layer, Some(photowaraq_doc::LayerId(below)));
         s.execute("layer.new.layer", json!({"name": "Above", "position": "above"})).unwrap();
         assert_eq!(names(&s), ["Background", "Below", "Above", "A"]);
         let bg = s.active().unwrap().doc.layers[0].id.0;

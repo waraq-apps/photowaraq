@@ -2,13 +2,13 @@
 //!
 //! A tile whose scratch bytes fail to read shows a zero placeholder through `&self`, and its real pixels again once
 //! a reload succeeds, without moving its surface's generation or its document's revision (the `PlainData` comment on
-//! `photocraft_raster::Tile`). Both transitions move `spill::read_error_generation`, so every picture or derived
+//! `photowaraq_raster::Tile`). Both transitions move `spill::read_error_generation`, so every picture or derived
 //! value the UI keeps of document or preset pixels keys on [`generation`] too; otherwise a thumbnail drawn during a
 //! read error keeps its zeros after the tile recovers.
 
 /// The scratch read-error generation now: it moves when a tile fails to read and when it reads again.
 pub(crate) fn generation() -> u64 {
-    let real = photocraft_raster::spill::read_error_generation();
+    let real = photowaraq_raster::spill::read_error_generation();
     #[cfg(test)]
     let real = real.wrapping_add(tests::BUMPS.with(std::cell::Cell::get));
     real

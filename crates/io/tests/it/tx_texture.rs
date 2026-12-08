@@ -32,8 +32,8 @@ fn pyramid(little: bool, big: bool, w: u32, h: u32) -> Vec<u8> {
     build(little, big, &dirs, &chain).bytes
 }
 
-fn first_pixel(doc: &photocraft_doc::Document) -> Vec<u8> {
-    let img = photocraft_io::document_to_image(doc, &mut Vec::new()).unwrap();
+fn first_pixel(doc: &photowaraq_doc::Document) -> Vec<u8> {
+    let img = photowaraq_io::document_to_image(doc, &mut Vec::new()).unwrap();
     img.data()[..3].to_vec()
 }
 
@@ -42,21 +42,21 @@ fn a_tx_opens_its_full_resolution_level_read_only_without_a_pages_warning() {
     for (little, big) in ORDERS {
         let bytes = pyramid(little, big, 37, 20);
         // 37×20, 18×10, 9×5, 4×2, 2×1, 1×1.
-        assert_eq!(photocraft_codecs::tiff_info(&bytes).unwrap().pages.len(), 6);
-        let r = photocraft_io::import("wall_diffuse.tx", &bytes).unwrap();
+        assert_eq!(photowaraq_codecs::tiff_info(&bytes).unwrap().pages.len(), 6);
+        let r = photowaraq_io::import("wall_diffuse.tx", &bytes).unwrap();
         assert_eq!((r.document.size.width, r.document.size.height), (37, 20), "little {little} big {big}");
         assert_eq!(first_pixel(&r.document), [200, 100, 0], "the full-resolution level, not a smaller one");
         assert!(r.source_read_only, "Save must not write a plain TIFF over the texture");
         assert!(r.warnings.iter().all(|w| !w.contains("page")), "{:?}", r.warnings);
         // Upper-case extensions are textures too.
-        assert!(photocraft_io::import("WALL.TX", &bytes).unwrap().source_read_only);
+        assert!(photowaraq_io::import("WALL.TX", &bytes).unwrap().source_read_only);
     }
 }
 
 #[test]
 fn the_same_file_named_tif_still_opens_as_an_ordinary_tiff() {
     let bytes = pyramid(true, false, 16, 16);
-    let r = photocraft_io::import("pyramid.tif", &bytes).unwrap();
+    let r = photowaraq_io::import("pyramid.tif", &bytes).unwrap();
     assert_eq!((r.document.size.width, r.document.size.height), (16, 16));
     assert!(!r.source_read_only);
     assert!(r.warnings.iter().any(|w| w == "only the first of 5 pages was imported"), "{:?}", r.warnings);
@@ -67,7 +67,7 @@ fn a_tx_whose_pages_are_not_a_mip_chain_keeps_the_pages_warning() {
     // Two full-size pages: the second one is real content, so leaving it out is worth a warning.
     let dirs = [level(16, 16, [10, 20, 30], 16), level(16, 16, [40, 50, 60], 16)];
     let bytes = build(true, false, &dirs, &[0, 1]).bytes;
-    let r = photocraft_io::import("pages.tx", &bytes).unwrap();
+    let r = photowaraq_io::import("pages.tx", &bytes).unwrap();
     assert!(r.source_read_only);
     assert!(r.warnings.iter().any(|w| w == "only the first of 2 pages was imported"), "{:?}", r.warnings);
 }
@@ -81,8 +81,8 @@ fn a_mip_chain_whose_directory_walk_stops_early_keeps_the_pages_warning() {
     let mut bytes = built.bytes;
     let at = usize::try_from(built.next_at[2]).unwrap();
     bytes[at..at + 4].copy_from_slice(&u32::try_from(built.ifd_at[0]).unwrap().to_le_bytes());
-    assert!(!photocraft_codecs::tiff_info(&bytes).unwrap().complete);
-    let r = photocraft_io::import("loop.tx", &bytes).unwrap();
+    assert!(!photowaraq_codecs::tiff_info(&bytes).unwrap().complete);
+    let r = photowaraq_io::import("loop.tx", &bytes).unwrap();
     assert!(r.source_read_only);
     assert!(r.warnings.iter().any(|w| w.starts_with("only the first")), "{:?}", r.warnings);
 }
@@ -96,7 +96,7 @@ fn a_thumbnail_in_front_of_the_pyramid_is_skipped() {
         dirs.push(level(s, s, [200, 100, shade], 16));
     }
     let bytes = build(true, false, &dirs, &[0, 1, 2, 3, 4]).bytes;
-    let r = photocraft_io::import("thumb.tx", &bytes).unwrap();
+    let r = photowaraq_io::import("thumb.tx", &bytes).unwrap();
     assert_eq!((r.document.size.width, r.document.size.height), (8, 8));
     assert_eq!(first_pixel(&r.document), [200, 100, 0]);
     assert!(r.warnings.iter().all(|w| !w.contains("page")), "{:?}", r.warnings);
@@ -104,7 +104,7 @@ fn a_thumbnail_in_front_of_the_pyramid_is_skipped() {
 
 #[test]
 fn halving_pages_that_are_not_a_full_tiled_pyramid_keep_the_pages_warning() {
-    let pages_warning = |r: &photocraft_io::ImportResult| r.warnings.iter().any(|w| w.starts_with("only the first of"));
+    let pages_warning = |r: &photowaraq_io::ImportResult| r.warnings.iter().any(|w| w.starts_with("only the first of"));
     // Halving sizes, but stored in strips: an ordinary multi-page TIFF.
     let strips_only: Vec<Dir> = [(8u32, 1u8), (4, 2), (2, 3), (1, 4)].iter().map(|&(s, v)| strips(s, s, 8, 1, 1, s, &vec![v; (s * s) as usize])).collect();
     // Tiled and halving, but stopping before 1×1.
@@ -113,7 +113,7 @@ fn halving_pages_that_are_not_a_full_tiled_pyramid_keep_the_pages_warning() {
     let repeated: Vec<Dir> = [(4u32, 0u8), (2, 1), (1, 2), (1, 3)].iter().map(|&(s, v)| level(s, s, [v, v, v], 16)).collect();
     for (what, dirs) in [("strips", strips_only), ("short", short), ("repeated 1×1", repeated)] {
         let chain: Vec<usize> = (0..dirs.len()).collect();
-        let r = photocraft_io::import("pages.tx", &build(true, false, &dirs, &chain).bytes).unwrap();
+        let r = photowaraq_io::import("pages.tx", &build(true, false, &dirs, &chain).bytes).unwrap();
         assert!(r.source_read_only, "{what}");
         assert!(pages_warning(&r), "{what}: {:?}", r.warnings);
     }
@@ -131,7 +131,7 @@ fn a_page_without_a_size_beside_the_pyramid_keeps_the_pages_warning() {
     before.extend(pyramid_dirs());
     for (what, dirs) in [("after", after), ("before", before)] {
         let chain: Vec<usize> = (0..dirs.len()).collect();
-        let r = photocraft_io::import("pages.tx", &build(true, false, &dirs, &chain).bytes).unwrap();
+        let r = photowaraq_io::import("pages.tx", &build(true, false, &dirs, &chain).bytes).unwrap();
         assert_eq!((r.document.size.width, r.document.size.height), (8, 8), "{what}");
         assert!(r.warnings.iter().any(|w| w.starts_with("only the first of")), "{what}: {:?}", r.warnings);
     }
@@ -140,7 +140,7 @@ fn a_page_without_a_size_beside_the_pyramid_keeps_the_pages_warning() {
 #[test]
 fn a_single_level_tx_opens_read_only() {
     let bytes = build(false, false, &[level(8, 8, [1, 2, 3], 16)], &[0]).bytes;
-    let r = photocraft_io::import("flat.tx", &bytes).unwrap();
+    let r = photowaraq_io::import("flat.tx", &bytes).unwrap();
     assert_eq!(first_pixel(&r.document), [1, 2, 3]);
     assert!(r.source_read_only && r.warnings.is_empty(), "{:?}", r.warnings);
 }
@@ -148,16 +148,16 @@ fn a_single_level_tx_opens_read_only() {
 #[test]
 fn a_tx_that_is_not_a_tiff_is_left_to_the_other_readers() {
     // Only a TIFF signature makes a `.tx` a texture; anything else goes the usual way.
-    use photocraft_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+    use photowaraq_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
     let img = Image::new(2, 2, ChannelLayout::Rgb, SampleType::U8).unwrap();
-    let png = photocraft_codecs::encode(&img, Format::Png, &EncodeOptions::default()).unwrap();
-    let r = photocraft_io::import("not_a_texture.tx", &png).unwrap();
+    let png = photowaraq_codecs::encode(&img, Format::Png, &EncodeOptions::default()).unwrap();
+    let r = photowaraq_io::import("not_a_texture.tx", &png).unwrap();
     assert!(!r.source_read_only);
 }
 
 #[test]
 fn saving_as_tx_is_refused_rather_than_writing_a_plain_tiff() {
     let bytes = pyramid(true, false, 8, 8);
-    let doc = photocraft_io::import("t.tx", &bytes).unwrap().document;
-    assert!(photocraft_io::export(&doc, "t.tx", &photocraft_io::ExportOptions::default()).is_err());
+    let doc = photowaraq_io::import("t.tx", &bytes).unwrap().document;
+    assert!(photowaraq_io::export(&doc, "t.tx", &photowaraq_io::ExportOptions::default()).is_err());
 }

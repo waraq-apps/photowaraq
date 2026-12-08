@@ -2,37 +2,37 @@
 //! stays targeted. Each click is a `LayersEvent::Select` sent through `apply_layers_events`, as the
 //! panel reports it.
 
-use craft::behavior::SelectionChange;
-use craft::layers::ui::panel::{ActivateOn, LayerSelect, LayersEvent};
-use craft::layers::ui::tree::{LayerPart, LayerRowKey};
-use photocraft_doc::LayerId;
+use waraq::behavior::SelectionChange;
+use waraq::layers::ui::panel::{ActivateOn, LayerSelect, LayersEvent};
+use waraq::layers::ui::tree::{LayerPart, LayerRowKey};
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 use super::apply_layers_events;
 use super::tests::session;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-fn app_of(s: photocraft_engine::Session) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+fn app_of(s: photowaraq_engine::Session) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(s, crate::Services::default());
     app.background_jobs = false;
     app.sync_views();
     app
 }
 
-fn click(app: &mut PhotocraftApp, layer: u64, part: LayerPart) {
+fn click(app: &mut PhotowaraqApp, layer: u64, part: LayerPart) {
     let ctx = app.ctx().clone();
     let event = LayersEvent::Select(LayerSelect::new(SelectionChange::Set(vec![LayerId(layer)]), Some(part)));
     apply_layers_events(app, &ctx, vec![event]);
 }
 
 /// A double click as the panel reports it: the first click selects, the second only activates.
-fn double_click(app: &mut PhotocraftApp, layer: u64, part: LayerPart) {
+fn double_click(app: &mut PhotowaraqApp, layer: u64, part: LayerPart) {
     click(app, layer, part);
     let ctx = app.ctx().clone();
     apply_layers_events(app, &ctx, vec![LayersEvent::activate(LayerRowKey::Layer(LayerId(layer)), ActivateOn::Thumbnail(part))]);
 }
 
-fn vector_mask_targeted(app: &PhotocraftApp) -> bool {
+fn vector_mask_targeted(app: &PhotowaraqApp) -> bool {
     app.ui.vector_mask_target && !app.ui.mask_target && app.ui.selected_path.as_deref() == Some("layer")
 }
 

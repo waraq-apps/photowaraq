@@ -5,11 +5,11 @@
 //! `edit.assignProfile` run with params (scripts, actions, agents, the control channel), which the menu arm leaves to
 //! the command.
 
-use craft::behavior::IconId;
-use craft::ui::dialog::{DialogId, PromptAnswer, PromptChoice, StandardPrompt};
+use waraq::behavior::IconId;
+use waraq::ui::dialog::{DialogId, PromptAnswer, PromptChoice, StandardPrompt};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// Its "Don't show again", under `Preferences::dialogs`.
 pub const PREF: &str = "edit.assignProfile.layers";
@@ -22,14 +22,14 @@ pub(crate) struct AssignProfileAsk;
 
 /// Whether the menu's Assign Profile asks first: the active document has anything but a lone Background layer, and
 /// "Don't show again" was not ticked.
-pub fn asks(app: &PhotocraftApp) -> bool {
+pub fn asks(app: &PhotowaraqApp) -> bool {
     let Some(st) = app.session.active() else { return false };
     let flat = st.doc.layers.len() == 1 && st.doc.background().is_some();
     !flat && !alerts::dismissed(app, PREF)
 }
 
 /// Opens the question; the id of the question already open when there is one.
-pub fn open(app: &mut PhotocraftApp) -> DialogId {
+pub fn open(app: &mut PhotowaraqApp) -> DialogId {
     let prompt = StandardPrompt::custom(tl!(QUESTION).to_owned())
         .title(tl!("Assign Profile").to_owned())
         .icon(IconId::new("warning"))
@@ -42,7 +42,7 @@ pub fn open(app: &mut PhotocraftApp) -> DialogId {
 
 /// The `PROMPTS` entry: OK keeps a ticked "Don't show again" and opens the Assign Profile dialog; Cancel changes
 /// nothing. `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut PhotowaraqApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     if answer.take_tag::<AssignProfileAsk>().is_none() {
         return false;
     }

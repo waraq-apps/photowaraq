@@ -1,37 +1,37 @@
-//! The Layers panel's view of the session for craft-layers' `LayersPanel`: `PhotoLayers` (the
+//! The Layers panel's view of the session for waraq-layers' `LayersPanel`: `PhotoLayers` (the
 //! `LayerTree` over the active document), `PhotoThumbs` (its thumbnails), the settings and filter
 //! conversions, and the row menus as entries.
 
-use photocraft_engine::link_watch::LinkWatchExt;
+use photowaraq_engine::link_watch::LinkWatchExt;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use craft::imaging::ui::adjust::AdjustmentKind;
-use craft::layers::ui::filter::{EffectKind, FilterBy, FilterKind, LayerAttribute, LayerFilter, SmartKind, SmartSource};
-use craft::layers::ui::panel::MenuTarget;
-use craft::layers::ui::thumbs::{LayerThumb, LayerThumbKind, ThumbContents};
-use craft::layers::ui::tree::{
+use waraq::imaging::ui::adjust::AdjustmentKind;
+use waraq::layers::ui::filter::{EffectKind, FilterBy, FilterKind, LayerAttribute, LayerFilter, SmartKind, SmartSource};
+use waraq::layers::ui::panel::MenuTarget;
+use waraq::layers::ui::thumbs::{LayerThumb, LayerThumbKind, ThumbContents};
+use waraq::layers::ui::tree::{
     LayerInfo, LayerKind, LayerLocks, LayerPart, LayerProperties, LayerRowKey, LayerSelection, LayerTree, LayersFooterState, MaskInfo, SubRow, SubRowGroup,
     SubRows, ThumbBadge,
 };
-use craft::theme::LabelColor as UiLabel;
-use craft::ui::contract::{Entry, MemoProps, PlainData, ReorderMove, Tracked};
-use craft::ui::list::ThumbSize;
-use craft::ui::menu::MenuRow;
-use craft::ui::patterns::blend_keys::{BlendKeyEntry, blend_entries};
-use craft::ui::primitives::textures::{Revision, ThumbRender, ThumbRequest, ThumbSource, thumb_image};
-use craft::ui::runtime::env::Label;
-use photocraft_color::{BlendMode, ColorMode};
-use photocraft_doc::text::Orientation;
-use photocraft_doc::{Adjustment, Document, Effect, Fill, LabelColor, Layer, LayerContent, LayerId, TextLayer};
-use photocraft_engine::DocState;
+use waraq::theme::LabelColor as UiLabel;
+use waraq::ui::contract::{Entry, MemoProps, PlainData, ReorderMove, Tracked};
+use waraq::ui::list::ThumbSize;
+use waraq::ui::menu::MenuRow;
+use waraq::ui::patterns::blend_keys::{BlendKeyEntry, blend_entries};
+use waraq::ui::primitives::textures::{Revision, ThumbRender, ThumbRequest, ThumbSource, thumb_image};
+use waraq::ui::runtime::env::Label;
+use photowaraq_color::{BlendMode, ColorMode};
+use photowaraq_doc::text::Orientation;
+use photowaraq_doc::{Adjustment, Document, Effect, Fill, LabelColor, Layer, LayerContent, LayerId, TextLayer};
+use photowaraq_engine::DocState;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The blend mode a panel key names.
 pub(crate) fn blend_of(key: &str) -> Option<BlendMode> {
-    photocraft_engine::commands::parse_blend(key)
+    photowaraq_engine::commands::parse_blend(key)
 }
 
 /// A document label colour as the framework's (`None` for none), matched by name.
@@ -74,7 +74,7 @@ fn effect_kind(e: &Effect) -> Option<EffectKind> {
 
 /// The Smart Filter row selected on its own, while its smart object is active and the row is listed in the Layers
 /// panel in front: a row nobody sees highlighted (the panel closed, minimized or behind another tab) is not selected.
-pub(crate) fn listed_filter(app: &PhotocraftApp) -> Option<crate::smart_ui::FilterDrag> {
+pub(crate) fn listed_filter(app: &PhotowaraqApp) -> Option<crate::smart_ui::FilterDrag> {
     if !super::panel_docking::is_front(app, "layers") {
         return None;
     }
@@ -89,7 +89,7 @@ pub(crate) fn listed_filter(app: &PhotocraftApp) -> Option<crate::smart_ui::Filt
 struct LayersFacts<'a> {
     doc: &'a Tracked<DocState>,
     filter: &'a LayerFilter,
-    #[memo_props(hash = "craft-layers part: a fieldless enum")]
+    #[memo_props(hash = "waraq-layers part: a fieldless enum")]
     target: LayerPart,
     mask_target: bool,
     vector_mask_target: bool,
@@ -98,7 +98,7 @@ struct LayersFacts<'a> {
     hovered: Option<LayerId>,
     working_text: Option<u64>,
     /// The missing linked files of the open documents (the Smart Object filter).
-    missing: craft::ui::contract::Revision,
+    missing: waraq::ui::contract::Revision,
     /// The shared text engine's fonts, `None` while the installed-font scan runs (the missing-font warnings).
     fonts: Option<u64>,
     foreign_drag: bool,
@@ -107,7 +107,7 @@ struct LayersFacts<'a> {
 
 /// The id the Layers panel's model is derived under.
 pub(crate) fn model_id() -> egui::Id {
-    egui::Id::unique("photocraft-layers-model")
+    egui::Id::unique("photowaraq-layers-model")
 }
 
 /// The value the Layers panel's model is derived as: `None` while no document is open.
@@ -117,16 +117,16 @@ pub(crate) type Model = Option<Tracked<PhotoLayers>>;
 /// one of [`LayersFacts`] changed. A new build is a new `Tracked`, so the panel's key moves exactly then. It is always
 /// `Some`.
 pub(crate) fn model(
-    app: &PhotocraftApp,
+    app: &PhotowaraqApp,
     st: &Tracked<DocState>,
     filter: &LayerFilter,
     foreign_drag: bool,
     picked: Option<crate::smart_ui::FilterDrag>,
 ) -> Arc<Model> {
-    let fonts = photocraft_text::try_shared().map(|_| photocraft_text::fonts::shared_generation());
+    let fonts = photowaraq_text::try_shared().map(|_| photowaraq_text::fonts::shared_generation());
     // The font scan ends on its own thread and wakes nobody: look again soon, so an idle window shows the
     // missing-font warnings once it can tell (#18326).
-    if fonts.is_none() && photocraft_engine::type_extra_cmds::has_type_layers(&st.doc) {
+    if fonts.is_none() && photowaraq_engine::type_extra_cmds::has_type_layers(&st.doc) {
         app.ctx().request_repaint_after(std::time::Duration::from_millis(500));
     }
     let facts = LayersFacts {
@@ -143,17 +143,17 @@ pub(crate) fn model(
         foreign_drag,
         picked,
     };
-    craft::ui::runtime::derived::derived(app.ctx(), model_id(), &facts, || Some(Tracked::new(PhotoLayers::new(app, st, filter, foreign_drag, picked))))
+    waraq::ui::runtime::derived::derived(app.ctx(), model_id(), &facts, || Some(Tracked::new(PhotoLayers::new(app, st, filter, foreign_drag, picked))))
 }
 
 /// Derives the model as `None` while no document is open: the kept model, which holds the document it showed, is
 /// replaced in the pass that finds the document gone.
-pub(crate) fn no_model(app: &PhotocraftApp) {
-    let _ = craft::ui::runtime::derived::derived(app.ctx(), model_id(), &(), || Model::None);
+pub(crate) fn no_model(app: &PhotowaraqApp) {
+    let _ = waraq::ui::runtime::derived::derived(app.ctx(), model_id(), &(), || Model::None);
 }
 
 /// Text being edited through the mask preview is omitted from the Layers panel.
-fn working_text(app: &PhotocraftApp) -> Option<u64> {
+fn working_text(app: &PhotowaraqApp) -> Option<u64> {
     app.ui.text_edit.as_ref().filter(|ed| ed.mask).map(|ed| ed.layer).or_else(|| {
         let document = app.session.active_index()?;
         crate::type_tool::special_mode_mask_layer(app, document).map(|id| id.0)
@@ -161,7 +161,7 @@ fn working_text(app: &PhotocraftApp) -> Option<u64> {
 }
 
 /// The part of the active layer edits go to ([`LayerTree::selection`]).
-fn edit_target(app: &PhotocraftApp, st: &DocState) -> LayerPart {
+fn edit_target(app: &PhotowaraqApp, st: &DocState) -> LayerPart {
     let ui = &app.ui;
     match st.active_layer.and_then(|id| st.doc.layer(id)) {
         Some(l) if l.frame.is_some() => match crate::frame_tool::target(app, l) {
@@ -186,7 +186,7 @@ pub(crate) struct PhotoLayers {
     selected: Vec<LayerId>,
     isolated_layers: Vec<LayerId>,
     fx_collapsed: Vec<LayerId>,
-    #[plain_data(assume = "craft-layers filter: plain values and strings")]
+    #[plain_data(assume = "waraq-layers filter: plain values and strings")]
     filter: LayerFilter,
     /// The part edits go to ([`LayerTree::selection`]).
     target: LayerPart,
@@ -214,13 +214,13 @@ pub(crate) struct PhotoLayers {
 }
 
 impl PhotoLayers {
-    pub(crate) fn new(app: &PhotocraftApp, st: &DocState, filter: &LayerFilter, foreign_drag: bool, picked: Option<crate::smart_ui::FilterDrag>) -> Self {
+    pub(crate) fn new(app: &PhotowaraqApp, st: &DocState, filter: &LayerFilter, foreign_drag: bool, picked: Option<crate::smart_ui::FilterDrag>) -> Self {
         let empty = match (filter.by, filter.attribute) {
             (FilterBy::Attribute, LayerAttribute::Empty | LayerAttribute::NotEmpty) => crate::layer_filter_ui::attribute::empty_layers(app),
             _ => None,
         };
         let missing = if filter.by == FilterBy::SmartObject { app.session.missing_links() } else { HashSet::new() };
-        let missing_fonts = photocraft_engine::type_extra_cmds::try_layers_with_missing_fonts(&st.doc).unwrap_or_default().into_iter().collect();
+        let missing_fonts = photowaraq_engine::type_extra_cmds::try_layers_with_missing_fonts(&st.doc).unwrap_or_default().into_iter().collect();
         let ui = &app.ui;
         let target = edit_target(app, st);
         Self {
@@ -234,9 +234,9 @@ impl PhotoLayers {
             mask_target: ui.mask_target,
             vector_mask_target: ui.vector_mask_target,
             mask_shown_alone: st.doc.mode == ColorMode::Rgb
-                && photocraft_engine::mask_view_cmds::current(st).is_some_and(|v| {
+                && photowaraq_engine::mask_view_cmds::current(st).is_some_and(|v| {
                     !v.filter
-                        && v.mode == photocraft_engine::mask_view_cmds::MaskViewMode::Gray
+                        && v.mode == photowaraq_engine::mask_view_cmds::MaskViewMode::Gray
                         && st.doc.layer(v.layer).is_some_and(|l| matches!(l.content, LayerContent::Raster(_)) && l.mask.as_ref().is_some_and(|m| m.enabled))
                 }),
             link_enabled: app.session.is_enabled("layer.linkLayers"),
@@ -277,7 +277,7 @@ impl PhotoLayers {
         let layer = LayerId(picked.0);
         let mut at = Some(layer);
         while let Some(id) = at {
-            if !photocraft_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, id) {
+            if !photowaraq_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, id) {
                 return None;
             }
             at = self.parent(&id);
@@ -318,7 +318,7 @@ impl LayerTree for PhotoLayers {
         list.iter()
             .rev()
             .filter(|l| Some(l.id.0) != self.working_text)
-            .filter(|l| photocraft_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, l.id))
+            .filter(|l| photowaraq_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, l.id))
             .map(|l| l.id)
             .collect()
     }
@@ -377,7 +377,7 @@ impl LayerTree for PhotoLayers {
         info.advanced_blending = l.excluded_channels != 0 || l.advanced != Default::default() || !l.blend_if.is_default();
         if let LayerContent::Smart(sm) = &l.content {
             info.smart = Some(match sm.source {
-                photocraft_doc::SmartSource::Linked { .. } => SmartSource::Linked,
+                photowaraq_doc::SmartSource::Linked { .. } => SmartSource::Linked,
                 _ => SmartSource::Embedded,
             });
             info.has_smart_filters = !sm.smart_filters.is_empty();
@@ -420,9 +420,9 @@ impl LayerTree for PhotoLayers {
             }
             FilterBy::SmartObject => match &l.content {
                 LayerContent::Smart(sm) => filter.smart.iter().any(|k| match (k, &sm.source) {
-                    (SmartKind::Linked, photocraft_doc::SmartSource::Linked { path }) => !self.missing.contains(path),
-                    (SmartKind::Missing, photocraft_doc::SmartSource::Linked { path }) => self.missing.contains(path),
-                    (SmartKind::Embedded, photocraft_doc::SmartSource::Embedded { .. }) => true,
+                    (SmartKind::Linked, photowaraq_doc::SmartSource::Linked { path }) => !self.missing.contains(path),
+                    (SmartKind::Missing, photowaraq_doc::SmartSource::Linked { path }) => self.missing.contains(path),
+                    (SmartKind::Embedded, photowaraq_doc::SmartSource::Embedded { .. }) => true,
                     _ => false,
                 }),
                 _ => false,
@@ -546,7 +546,7 @@ impl LayerTree for PhotoLayers {
         type FooterMenus = (Vec<Entry<String>>, Vec<Entry<String>>);
         static MENUS: crate::i18n::LangCache<(), FooterMenus> = crate::i18n::LangCache::new();
         let (adjustments, styles) = MENUS.get_or_build((), || {
-            let mut adjustments: Vec<Entry<String>> = photocraft_engine::command_specs()
+            let mut adjustments: Vec<Entry<String>> = photowaraq_engine::command_specs()
                 .iter()
                 .filter(|c| c.id.starts_with("layer.newAdjustmentLayer."))
                 .map(|c| Entry::new(c.id.to_string(), tl!(c.label).trim_end_matches('…').to_string()))
@@ -564,7 +564,7 @@ impl LayerTree for PhotoLayers {
         footer
     }
 
-    fn accepts_drop(&self, mv: &ReorderMove<LayerRowKey<LayerId>>, _mods: craft::keymap::Mods) -> bool {
+    fn accepts_drop(&self, mv: &ReorderMove<LayerRowKey<LayerId>>, _mods: waraq::keymap::Mods) -> bool {
         if self.foreign_drag {
             return false;
         }
@@ -590,7 +590,7 @@ impl LayerTree for PhotoLayers {
 
     fn accepts_mask_drop(&self, from: &LayerId, part: LayerPart, to: &LayerId) -> bool {
         if part == LayerPart::VectorMask {
-            return photocraft_engine::vector_cmds::vector_mask_drop_target(self.doc(), *from, *to).is_some();
+            return photowaraq_engine::vector_cmds::vector_mask_drop_target(self.doc(), *from, *to).is_some();
         }
         // A layer that has a pixel mask asks "Replace Layer Mask?" first (#16787).
         part == LayerPart::LayerMask
@@ -695,7 +695,7 @@ pub(crate) const MASK_OPTIONS: &str = "layersPanel:maskOptions";
 pub(crate) const MASK_ENHANCE: &str = "layersPanel:enhanceEdge";
 
 /// A type row uses the Type menu's choice lists with checkmarks from the clicked layer.
-fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<String>; 4] {
+fn text_formatting_rows(app: &PhotowaraqApp, text: &TextLayer) -> [MenuRow<String>; 4] {
     let submenu = |path: &[&str], title: &str, checked_id: &str| {
         let entries = crate::menu_catalog::CATALOG
             .iter()
@@ -713,7 +713,7 @@ fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<Strin
         Orientation::Horizontal => "type.orientation.horizontal",
         Orientation::Vertical => "type.orientation.vertical",
     };
-    let antialias = format!("type.antiAlias.{}", photocraft_engine::type_extra_cmds::aa_name(text.antialias));
+    let antialias = format!("type.antiAlias.{}", photowaraq_engine::type_extra_cmds::aa_name(text.antialias));
     [
         Entry::separator().into(),
         submenu(&["Type", "Orientation"], tl!("Text Orientation"), orientation),
@@ -723,8 +723,8 @@ fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<Strin
 }
 
 /// Use the same adjustment kinds and labels as the New Adjustment Layer menu.
-fn replace_adjustment_row(app: &PhotocraftApp, current: &Adjustment) -> MenuRow<String> {
-    let current = photocraft_engine::commands::adjustment_kind(current);
+fn replace_adjustment_row(app: &PhotowaraqApp, current: &Adjustment) -> MenuRow<String> {
+    let current = photowaraq_engine::commands::adjustment_kind(current);
     let enabled = crate::menus::is_enabled(app, "layer.replaceAdjustment");
     let rows = crate::menu_catalog::CATALOG.iter().filter_map(|&(path, label, _, id)| {
         if path != ["Layer", "New Adjustment Layer"] {
@@ -739,7 +739,7 @@ fn replace_adjustment_row(app: &PhotocraftApp, current: &Adjustment) -> MenuRow<
 
 /// The row menu at `target`: the layer menu (Photoshop's order, trimmed to the kind),
 /// a mask thumbnail's menu, a layer thumbnail's, an effects row's, or the empty space's.
-pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<MenuRow<String>> {
+pub(crate) fn row_menu_rows(app: &PhotowaraqApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<MenuRow<String>> {
     let has_selection = tree.doc().selection.is_some();
     let short_background = matches!(menu_kind(tree, target), MenuKind::Layer(id)
         if crate::layer_menu_ui::short_background_menu(tree.doc().mode, tree.doc().is_background(id), target.on_selection));
@@ -753,7 +753,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
                     }
                 }
                 Some((label, id)) => {
-                    if photocraft_engine::commands::find(id).is_none() && !crate::menu_catalog::CATALOG.iter().any(|m| m.3 == id) {
+                    if photowaraq_engine::commands::find(id).is_none() && !crate::menu_catalog::CATALOG.iter().any(|m| m.3 == id) {
                         continue;
                     }
                     let enabled = !(on_set && crate::layer_menu_ui::single_layer_only(id)) && crate::menus::is_enabled(app, id);
@@ -867,7 +867,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
         MenuKind::Layer(id) => {
             let Some(l) = tree.layer(&id) else { return Vec::new() };
             let background = tree.doc().is_background(id);
-            let clip_base = photocraft_engine::layer_multi_cmds::merges_clipping_mask(tree.doc(), id);
+            let clip_base = photowaraq_engine::layer_multi_cmds::merges_clipping_mask(tree.doc(), id);
             let mut out =
                 commands(crate::layer_menu_ui::row_entries(l, target.on_selection, has_selection, background, clip_base, tree.doc().mode), target.on_selection);
             if !short_background {
@@ -903,7 +903,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
 
 /// The direct entries used by the existing row-menu tests that exercise no submenus.
 #[cfg(test)]
-pub(crate) fn row_menu(app: &PhotocraftApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
+pub(crate) fn row_menu(app: &PhotowaraqApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
     row_menu_rows(app, tree, target).into_iter().filter_map(|row| if let MenuRow::Entry(entry) = row { Some(entry) } else { None }).collect()
 }
 
@@ -933,12 +933,12 @@ pub(super) fn adjustment_kind(adj: &Adjustment) -> Option<AdjustmentKind> {
 
 /// The thumbnails of the active document's rows.
 pub(crate) struct PhotoThumbs<'a> {
-    app: &'a PhotocraftApp,
+    app: &'a PhotowaraqApp,
     doc: &'a Document,
 }
 
 impl<'a> PhotoThumbs<'a> {
-    pub(crate) fn new(app: &'a PhotocraftApp, doc: &'a Document) -> Self {
+    pub(crate) fn new(app: &'a PhotowaraqApp, doc: &'a Document) -> Self {
         Self { app, doc }
     }
 
@@ -960,7 +960,7 @@ impl ThumbSource<LayerThumb<LayerId>> for PhotoThumbs<'_> {
     fn revision(&self, key: &LayerThumb<LayerId>, _request: &ThumbRequest) -> Revision {
         let Some(l) = self.source(key) else { return Revision::new(0) };
         let clip = key.contents == ThumbContents::LayerBounds;
-        let generation = |s: &photocraft_raster::Surface| s.generation();
+        let generation = |s: &photowaraq_raster::Surface| s.generation();
         let shown = match key.kind {
             LayerThumbKind::Pixels | LayerThumbKind::FrameContent => match &l.content {
                 LayerContent::Fill(Fill::Solid(color)) => {
@@ -987,8 +987,8 @@ impl ThumbSource<LayerThumb<LayerId>> for PhotoThumbs<'_> {
     fn render(&self, key: &LayerThumb<LayerId>, request: &ThumbRequest) -> ThumbRender {
         let Some(l) = self.source(key) else { return ThumbRender::Blank };
         let canvas = self.doc.bounds();
-        let size = |r: photocraft_geom::Rect| craft::behavior::PixelSize::new(r.width().max(1), r.height().max(1));
-        let gray = |surface: &photocraft_raster::Surface| {
+        let size = |r: photowaraq_geom::Rect| waraq::behavior::PixelSize::new(r.width().max(1), r.height().max(1));
+        let gray = |surface: &photowaraq_raster::Surface| {
             let mut v = [0.0f32; 1];
             thumb_image(size(canvas), request.side, |x, y| {
                 surface.read_pixel(canvas.x0 + x as i32, canvas.y0 + y as i32, &mut v);
@@ -1027,7 +1027,7 @@ impl ThumbSource<LayerThumb<LayerId>> for PhotoThumbs<'_> {
                     ThumbRender::Ready(thumb_image(size(frame), request.side, |x, y| {
                         let Some(px) = px.get_mut(..n) else { return [0; 4] };
                         surface.read_pixel(frame.x0 + x as i32, frame.y0 + y as i32, px);
-                        rgba8(photocraft_raster::to_rgba(&surface.format(), px))
+                        rgba8(photowaraq_raster::to_rgba(&surface.format(), px))
                     }))
                 }
             },

@@ -4,16 +4,16 @@
 //! not with the view the pass started with. An animated zoom draws the eases in between, and the
 //! window fits the zoom the canvas comes to rest at.
 
-use photocraft_doc::DocId;
+use photowaraq_doc::DocId;
 
 use crate::canvas::document_windows::{baseline, records_zoom, settled, wants_wrap};
 use crate::state::View;
 
 /// A view at `zoom`, asking for Fit Screen or Fill Screen when `fit` / `fill`.
 fn view(zoom: f32, fit: bool, fill: bool) -> View {
-    let pending = [(fit, craft::ui::canvas::ViewCommands::FitOnScreen), (fill, craft::ui::canvas::ViewCommands::FillScreen)]
+    let pending = [(fit, waraq::ui::canvas::ViewCommands::FitOnScreen), (fill, waraq::ui::canvas::ViewCommands::FillScreen)]
         .into_iter()
-        .filter_map(|(asked, command)| asked.then_some(craft::ui::canvas::ViewRequest::Place(command)))
+        .filter_map(|(asked, command)| asked.then_some(waraq::ui::canvas::ViewRequest::Place(command)))
         .collect();
     View { zoom, pending, ..View::default() }
 }

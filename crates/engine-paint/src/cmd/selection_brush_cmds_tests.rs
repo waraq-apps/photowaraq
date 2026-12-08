@@ -1,7 +1,7 @@
 //! Tests of `select.brush`, the Selection Brush's stroke (#20337). Reference values measured in
 //! the reference application on an 800 x 600 RGB document.
 
-use photocraft_doc::ColorMode;
+use photowaraq_doc::ColorMode;
 use serde_json::{Value, json};
 
 use super::selection_brush_cmds::{BITMAP_REFUSAL, LABEL};
@@ -57,7 +57,7 @@ fn hard_click_is_a_disc_clipped_at_the_canvas() {
     stroke(&mut s, json!({"points": [[600, 500]], "size": 200, "hardness": 100}));
     assert_bounds(bounds(&s), [498, 398, 702, 600]);
     let sel = s.active().unwrap().doc.selection.as_ref().unwrap();
-    let px = sel.to_interleaved(photocraft_geom::Rect::new(0, 0, 800, 600));
+    let px = sel.to_interleaved(photowaraq_geom::Rect::new(0, 0, 800, 600));
     let full = px.iter().filter(|&&v| v == 255).count() as i32;
     let partial = px.iter().filter(|&&v| v > 0 && v < 255).count() as i32;
     // About 30 300 fully and 2 100 partly selected pixels: an anti-aliased rim about 2 px wide.
@@ -95,14 +95,14 @@ fn dabs_build_up_and_opacity_applies_once_per_stroke() {
     stroke(&mut s, json!({"points": [[200, 300], [600, 300]], "size": 100, "hardness": 0, "opacity": 50}));
     assert_profile(&across(&s, 400), &[128, 128, 127, 121, 95, 55, 23, 6, 0], SOFT_MARGIN / 2, "Opacity 50 soft drag at x 400");
     let sel = s.active().unwrap().doc.selection.as_ref().unwrap();
-    assert!(sel.to_interleaved(photocraft_geom::Rect::new(0, 0, 800, 600)).iter().all(|&v| v <= 128), "Opacity 50 never exceeds 128");
+    assert!(sel.to_interleaved(photowaraq_geom::Rect::new(0, 0, 800, 600)).iter().all(|&v| v <= 128), "Opacity 50 never exceeds 128");
 }
 
 #[test]
 fn flat_half_opacity_stroke_is_exactly_128_without_noise() {
     let mut s = doc();
     stroke(&mut s, json!({"points": [[200, 300], [600, 300]], "size": 100, "hardness": 100, "opacity": 50}));
-    let core = s.active().unwrap().doc.selection.as_ref().unwrap().to_interleaved(photocraft_geom::Rect::new(200, 270, 600, 330));
+    let core = s.active().unwrap().doc.selection.as_ref().unwrap().to_interleaved(photowaraq_geom::Rect::new(200, 270, 600, 330));
     assert!(core.iter().all(|&v| v == 128), "core values {:?}", core.iter().copied().collect::<std::collections::BTreeSet<_>>());
 }
 
@@ -200,7 +200,7 @@ fn no_document_is_refused() {
 }
 
 /// A change to the active layer before the stroke.
-type Tweak = fn(&mut photocraft_doc::Layer);
+type Tweak = fn(&mut photowaraq_doc::Layer);
 
 #[test]
 fn result_never_depends_on_the_image_or_layer() {
@@ -209,7 +209,7 @@ fn result_never_depends_on_the_image_or_layer() {
         stroke(&mut s, json!({"points": [[200, 300], [500, 350]], "size": 120, "hardness": 40, "opacity": 70}));
         s.active().unwrap().doc.selection.clone().unwrap()
     };
-    let area = photocraft_geom::Rect::new(0, 0, 800, 600);
+    let area = photowaraq_geom::Rect::new(0, 0, 800, 600);
     let want = reference.to_interleaved(area);
     // Background active (the new document's), then locked and hidden layers.
     let setups: &[(&str, Option<Tweak>)] = &[
@@ -259,7 +259,7 @@ fn one_history_step_per_stroke_and_undo_restores_exactly() {
     let mut s = doc();
     s.execute("select.rect", json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
     stroke(&mut s, json!({"points": [[100, 100]], "size": 90, "hardness": 0, "opacity": 40, "mode": "subtract"}));
-    let area = photocraft_geom::Rect::new(0, 0, 800, 600);
+    let area = photowaraq_geom::Rect::new(0, 0, 800, 600);
     let before = s.active().unwrap().doc.selection.as_ref().unwrap().to_interleaved(area);
     let steps = past(&s);
     stroke(&mut s, json!({"points": [[300, 200], [600, 400]], "size": 80, "hardness": 30, "opacity": 60}));

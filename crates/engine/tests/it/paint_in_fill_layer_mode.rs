@@ -1,8 +1,8 @@
 //! Tests that run paint commands, moved from the engine-core `fill_layer_mode` tests: 2 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
-use photocraft_doc::{ColorMode, Fill, LayerContent};
+use photowaraq_doc::{ColorMode, Fill, LayerContent};
 
 use serde_json::json;
 
@@ -45,7 +45,7 @@ fn active_fill(s: &Session) -> Fill {
     }
 }
 
-fn fill_colors(f: &Fill) -> Vec<photocraft_doc::Color> {
+fn fill_colors(f: &Fill) -> Vec<photowaraq_doc::Color> {
     match f {
         Fill::Solid(c) => vec![*c],
         Fill::Gradient { stops, .. } => stops.iter().map(|s| s.1).collect(),

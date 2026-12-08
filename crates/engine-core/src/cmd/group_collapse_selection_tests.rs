@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_doc::PixelFormat;
+use photowaraq_doc::PixelFormat;
 
 fn pixels(name: &str) -> Layer {
     Layer::raster(name, PixelFormat::RGBA8)

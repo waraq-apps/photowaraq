@@ -3,7 +3,7 @@
 //! Finder does. A click (without dragging) commits that object (`select.object` with `"point"`;
 //! ⇧ adds, ⌥ subtracts, ⇧⌥ intersects); dragging keeps the rectangle mode.
 //!
-//! The lookup is `photocraft_engine::smartselect_cmds::find_object`, run after the pointer has
+//! The lookup is `photowaraq_engine::smartselect_cmds::find_object`, run after the pointer has
 //! been still for [`DEBOUNCE`] seconds on a worker thread (inline on the web), so the UI never
 //! waits for it. The job also reduces the object to the framework's `HoverMask` and asks for a
 //! repaint when it sends. Results go into the session's `object_finder` cache, which the click
@@ -18,17 +18,17 @@
 //! a tool switch and selection-only changes; it analyses nothing until Refresh is clicked
 //! ([`refresh`]): not on the first hover, on another document, or after a pixel edit.
 
-use photocraft_engine::smartselect_cmds::SmartSelectExt;
+use photowaraq_engine::smartselect_cmds::SmartSelectExt;
 use std::sync::Arc;
 
-use craft::behavior::kurbo::{Point, Rect};
-use craft::ui::canvas_controls::{HoverMask, HoverOutline, HoverShape};
-use craft::ui::contract::Show as _;
-use photocraft_algo::selection::Region;
-use photocraft_doc::{DocId, Document, LayerId};
-use photocraft_engine::smartselect_cmds::{empty_sampled_area, find_object, sampled_target};
+use waraq::behavior::kurbo::{Point, Rect};
+use waraq::ui::canvas_controls::{HoverMask, HoverOutline, HoverShape};
+use waraq::ui::contract::Show as _;
+use photowaraq_algo::selection::Region;
+use photowaraq_doc::{DocId, Document, LayerId};
+use photowaraq_engine::smartselect_cmds::{empty_sampled_area, find_object, sampled_target};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::tools::in_gesture;
 use crate::state::{ObjectFinderMode, Tool};
 
@@ -46,7 +46,7 @@ struct Job {
     rx: std::sync::mpsc::Receiver<Found>,
 }
 
-/// The hover state of the active document (`PhotocraftApp::object_finder`).
+/// The hover state of the active document (`PhotowaraqApp::object_finder`).
 pub(crate) struct Finder {
     doc: DocId,
     revision: u64,
@@ -88,7 +88,7 @@ fn empty_layer_hint() -> &'static str {
 /// Whether the finder runs at all for the active tool: Object Selection with its Object Finder
 /// option, or the Adjustment Brush while its "Choose an object" toggle is on (#17619) — that toggle
 /// does not follow Object Selection's own option.
-pub(crate) fn lets_find(app: &PhotocraftApp) -> bool {
+pub(crate) fn lets_find(app: &PhotowaraqApp) -> bool {
     match app.ui.tool {
         Tool::ObjectSelection => app.ui.tool_options.object_finder,
         Tool::AdjustmentBrush => app.ui.tool_options.adjustment_brush_choose_object,
@@ -98,7 +98,7 @@ pub(crate) fn lets_find(app: &PhotocraftApp) -> bool {
 
 /// Whether the finder samples the composite: Object Selection follows its own Sample All Layers,
 /// while the Adjustment Brush finds the object on the composite whatever layer is active (#17619).
-fn samples_all(app: &PhotocraftApp) -> bool {
+fn samples_all(app: &PhotowaraqApp) -> bool {
     match app.ui.tool {
         Tool::AdjustmentBrush => true,
         _ => app.ui.tool_options.sample_all.object_selection,
@@ -107,18 +107,18 @@ fn samples_all(app: &PhotocraftApp) -> bool {
 
 /// Whether Object Selection's Manual Refresh mode applies: the Adjustment Brush's toggle always
 /// analyses on hover (#17619).
-fn manual_refresh(app: &PhotocraftApp) -> bool {
+fn manual_refresh(app: &PhotowaraqApp) -> bool {
     app.ui.tool == Tool::ObjectSelection && app.ui.tool_options.object_finder_mode == ObjectFinderMode::Manual
 }
 
 /// Whether the preview applies now (`pressed`: a pointer button is down).
-fn active(app: &PhotocraftApp, pressed: bool) -> bool {
+fn active(app: &PhotowaraqApp, pressed: bool) -> bool {
     lets_find(app) && !pressed && !in_gesture(app) && app.ui.transform.is_none() && app.session.active().is_some()
 }
 
 /// The hover mask of an object: the one place a region becomes the tint the outline shows.
 /// `serials` (the app's `texture_serials`) keeps its texture apart from earlier masks'.
-fn mask_of(serials: &mut craft::ui::primitives::Serials, r: &Region) -> HoverMask {
+fn mask_of(serials: &mut waraq::ui::primitives::Serials, r: &Region) -> HoverMask {
     let b = r.bbox;
     HoverMask::sampled(serials, Rect::new(f64::from(b.x0), f64::from(b.y0), f64::from(b.x1), f64::from(b.y1)), |x, y| r.at(x.floor() as i32, y.floor() as i32))
 }
@@ -127,7 +127,7 @@ fn mask_of(serials: &mut craft::ui::primitives::Serials, r: &Region) -> HoverMas
 /// at time `now` (seconds). The state it keeps is the finder's own: a second pass in the same
 /// frame finds the finished job already taken and the same object shown, so it changes nothing.
 /// While the rest has not yet lasted [`DEBOUNCE`] it asks `ctx` for one repaint at its end.
-pub(crate) fn update(app: &mut PhotocraftApp, at: Option<[f64; 2]>, pressed: bool, now: f64, ctx: &egui::Context) -> Update {
+pub(crate) fn update(app: &mut PhotowaraqApp, at: Option<[f64; 2]>, pressed: bool, now: f64, ctx: &egui::Context) -> Update {
     let at = at.filter(|p| p[0].is_finite() && p[1].is_finite());
     let (Some(at), true) = (at, active(app, pressed)) else {
         idle(app);
@@ -149,7 +149,7 @@ pub(crate) fn update(app: &mut PhotocraftApp, at: Option<[f64; 2]>, pressed: boo
             // Manual Refresh: a selection-only change keeps the analysis, a pixel edit makes it stale.
             // A finder kept from the Adjustment Brush is not Object Selection's analysis.
             Some(f) if manual && f.doc == doc && !f.brush => {
-                if f.target == target && f.all_layers == all_layers && photocraft_engine::layer_multi_cmds::same_pixels(&f.basis, &doc_arc) {
+                if f.target == target && f.all_layers == all_layers && photowaraq_engine::layer_multi_cmds::same_pixels(&f.basis, &doc_arc) {
                     f.revision = revision;
                 } else {
                     return Update::default();
@@ -162,7 +162,7 @@ pub(crate) fn update(app: &mut PhotocraftApp, at: Option<[f64; 2]>, pressed: boo
         }
     }
     // The click reports an empty sampled layer; the hover says so too instead of showing nothing.
-    let here = photocraft_geom::Rect::from_xywh(px[0], px[1], 1, 1);
+    let here = photowaraq_geom::Rect::from_xywh(px[0], px[1], 1, 1);
     if doc_arc.bounds().contains(px[0], px[1]) && empty_sampled_area(&doc_arc, layer, all_layers, here).is_some() {
         return Update {
             shown: None,
@@ -181,7 +181,7 @@ pub(crate) fn update(app: &mut PhotocraftApp, at: Option<[f64; 2]>, pressed: boo
         match job.rx.try_recv() {
             Ok(found) => {
                 if let Some(r) = found {
-                    if photocraft_engine::layer_multi_cmds::same_pixels(&job.doc, &doc_arc) {
+                    if photowaraq_engine::layer_multi_cmds::same_pixels(&job.doc, &doc_arc) {
                         app.session.object_finder_mut().insert(&doc_arc, target, Arc::clone(&r));
                         let mask = mask_of(&mut app.texture_serials, &r);
                         f.mask = Some((r, mask));
@@ -213,7 +213,7 @@ pub(crate) fn update(app: &mut PhotocraftApp, at: Option<[f64; 2]>, pressed: boo
     }
     let resting = f.shown.is_none() && !missed && now - f.since < DEBOUNCE;
     if resting {
-        craft::ui::runtime::frame::request_repaint_after(ctx, DEBOUNCE - (now - f.since));
+        waraq::ui::runtime::frame::request_repaint_after(ctx, DEBOUNCE - (now - f.since));
     }
     #[cfg(test)]
     let busy = f.job.is_some() || resting;
@@ -252,7 +252,7 @@ fn spawn(doc: Arc<Document>, layer: Option<LayerId>, all_layers: bool, px: [i32;
 /// the Adjustment Brush's own finder never replaces Object Selection's (a Manual Refresh analysis
 /// survives brush hovers), and the brush's is never kept. Only a Manual Refresh analysis is put
 /// aside: an Auto Refresh finder is dropped, as a tool switch drops it.
-fn trade(app: &mut PhotocraftApp, brush: bool) {
+fn trade(app: &mut PhotowaraqApp, brush: bool) {
     drop_stale_kept(app);
     if app.object_finder.as_ref().is_some_and(|f| f.brush == brush) {
         return;
@@ -270,7 +270,7 @@ fn trade(app: &mut PhotocraftApp, brush: bool) {
 /// document closed. Runs before [`trade`] could restore it, on every idle pass and when the open
 /// documents change (`sync_views`), so closing the last document, which leaves no canvas to pass
 /// over, drops it too.
-pub(crate) fn drop_stale_kept(app: &mut PhotocraftApp) {
+pub(crate) fn drop_stale_kept(app: &mut PhotowaraqApp) {
     let manual = app.ui.tool_options.object_finder_mode == ObjectFinderMode::Manual;
     if app.object_finder_kept.as_ref().is_some_and(|f| !manual || !app.session.documents().iter().any(|st| st.doc.id == f.doc)) {
         app.object_finder_kept = None;
@@ -279,7 +279,7 @@ pub(crate) fn drop_stale_kept(app: &mut PhotocraftApp) {
 
 /// Drops the preview. Auto Refresh forgets the finder; Manual Refresh keeps the analysed
 /// pixels so the pointer leaving or a tool switch doesn't lose them.
-fn idle(app: &mut PhotocraftApp) {
+fn idle(app: &mut PhotowaraqApp) {
     drop_stale_kept(app);
     // Object Selection's own setting, whatever tool is active now: a switch away from it keeps
     // its Manual Refresh analysis. The Adjustment Brush's finder is never kept.
@@ -296,19 +296,19 @@ fn idle(app: &mut PhotocraftApp) {
 }
 
 /// Clears the preview (a tool switch or an edit made elsewhere is caught by [`update`] too).
-pub(crate) fn clear(app: &mut PhotocraftApp) {
+pub(crate) fn clear(app: &mut PhotowaraqApp) {
     idle(app);
 }
 
 /// The options bar's Refresh button: the next [`update`] analyses the current pixels. Under
 /// Manual Refresh this is the only way a finder starts.
-pub(crate) fn refresh(app: &mut PhotocraftApp) {
+pub(crate) fn refresh(app: &mut PhotowaraqApp) {
     app.object_finder = start(app);
 }
 
 /// A new finder for the active document's current pixels, sampled layer and Sample All Layers.
 /// Its pointer position is unset, so the first hover starts the debounce.
-fn start(app: &PhotocraftApp) -> Option<Finder> {
+fn start(app: &PhotowaraqApp) -> Option<Finder> {
     let st = app.session.active()?;
     let all_layers = samples_all(app);
     Some(Finder {
@@ -329,7 +329,7 @@ fn start(app: &PhotocraftApp) -> Option<Finder> {
 
 /// Updates the preview for this frame and shows the highlight. `at` is the pointer in document
 /// units on the active document's canvas, `None` anywhere else.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: Option<Point>) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotowaraqApp, at: Option<Point>) {
     let ctx = ui.ctx().clone();
     let (pressed, now) = ctx.input(|i| (i.pointer.any_down(), i.time));
     let up = update(app, at.map(|p| [p.x, p.y]), pressed, now, &ctx);
@@ -356,18 +356,18 @@ mod tests {
     use super::*;
 
     /// A 200 × 160 document: a red disc (centre 100, 80, radius 45) on blue.
-    pub(crate) fn disc_app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    pub(crate) fn disc_app() -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 200, "height": 160})).unwrap();
         app.session
             .edit("paint", |doc, a| {
                 let s = doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap();
-                s.fill_rect(photocraft_geom::Rect::new(0, 0, 200, 160), &[0.2, 0.4, 0.8, 1.0]);
+                s.fill_rect(photowaraq_geom::Rect::new(0, 0, 200, 160), &[0.2, 0.4, 0.8, 1.0]);
                 for y in 0..160 {
                     for x in 0..200 {
                         let (dx, dy) = (x as f32 + 0.5 - 100.0, y as f32 + 0.5 - 80.0);
                         if dx * dx + dy * dy <= 45.0 * 45.0 {
-                            s.fill_rect(photocraft_geom::Rect::new(x, y, x + 1, y + 1), &[0.9, 0.2, 0.1, 1.0]);
+                            s.fill_rect(photowaraq_geom::Rect::new(x, y, x + 1, y + 1), &[0.9, 0.2, 0.1, 1.0]);
                         }
                     }
                 }
@@ -379,7 +379,7 @@ mod tests {
     }
 
     /// Hovers at `at` until the lookup settles (time advances past the debounce).
-    pub(crate) fn hover(app: &mut PhotocraftApp, at: [f64; 2]) -> Update {
+    pub(crate) fn hover(app: &mut PhotowaraqApp, at: [f64; 2]) -> Update {
         let ctx = app.ctx().clone();
         let mut t = 100.0;
         loop {

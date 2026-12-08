@@ -1,7 +1,7 @@
 //! Tests that run paint commands, moved from the engine-core `fx_view_cmds` tests: 3 test(s).
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn session() -> (Session, u64, u64) {

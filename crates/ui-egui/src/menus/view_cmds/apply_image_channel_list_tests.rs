@@ -6,16 +6,16 @@
 //! The reference application draws a rule before the alpha channels; the hosted choice row takes no separator
 //! entries (see `calculations_channel_list_tests`), so the group is an order here.
 
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
 use serde_json::json;
 
 use super::*;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// RGB 8 bit with a Background, a layer "Top" without a mask, a layer "Masked" with a layer mask and the alpha
 /// channel "Alpha 1".
-fn target() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn target() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Masked"})).unwrap();
@@ -25,7 +25,7 @@ fn target() -> Box<PhotocraftApp> {
     app
 }
 
-fn rows(app: &PhotocraftApp) -> Vec<Param> {
+fn rows(app: &PhotowaraqApp) -> Vec<Param> {
     crate::i18n::with_language(crate::i18n::Lang::EN, || channel_form(app, "image.applyImage").expect("Apply Image has a form").0)
 }
 
@@ -89,7 +89,7 @@ fn selection_is_not_offered_and_the_layer_mask_follows_the_source_layer_not_the_
 
 #[test]
 fn a_grayscale_source_lists_only_gray() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12, "mode": "grayscale"})).unwrap();
     app.sync_views();
     let rows = rows(&app);
@@ -125,7 +125,7 @@ fn the_chosen_layers_row_decides_the_channel() {
 /// A Grayscale document lists Gray alone for every source, whatever alpha channels or masks it holds.
 #[test]
 fn a_grayscale_source_with_alpha_and_a_mask_still_lists_only_gray() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12, "mode": "grayscale"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Masked"})).unwrap();
     app.run("layer.layerMask.revealAll", json!({})).unwrap();

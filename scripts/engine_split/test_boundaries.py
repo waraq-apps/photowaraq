@@ -56,7 +56,7 @@ class Boundaries(unittest.TestCase):
     def test_rejects_an_unrelated_workspace_file(self):
         other = self.root.parent/'unrelated.tsv'
         other.write_text('fixture only\n', encoding='utf-8')
-        with self.assertRaisesRegex(ValueError,'inside the PhotoCraft checkout'):
+        with self.assertRaisesRegex(ValueError,'inside the PhotoWaraq checkout'):
             move_tests.read_list(other)
 
 if __name__ == '__main__':

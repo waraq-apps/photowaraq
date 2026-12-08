@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_paint::symmetry::diagonal_start_angle;
+use photowaraq_paint::symmetry::diagonal_start_angle;
 
 fn session(depth: u8, mode: &str) -> Session {
     let mut s = crate::session();
@@ -107,7 +107,7 @@ fn radial_and_mandala_counts_round_trip_through_params_and_inspect() {
 #[test]
 fn a_canvas_edit_turns_every_radial_spoke_by_the_same_angle() {
     let symmetry = PaintingSymmetry::Preset(PresetSymmetry::new(SymmetryMode::Radial, [40.0, 30.0], 0.0).unwrap().with_axes(6).unwrap(), None);
-    let a = photocraft_geom::Affine { m: [2.0, 0.0, 0.0, 1.0, 0.0, 0.0] };
+    let a = photowaraq_geom::Affine { m: [2.0, 0.0, 0.0, 1.0, 0.0, 0.0] };
     let moved = symmetry.transform(&a).unwrap().preset().unwrap();
     assert_eq!(moved.axes, 6);
     let up = moved.directions()[0];

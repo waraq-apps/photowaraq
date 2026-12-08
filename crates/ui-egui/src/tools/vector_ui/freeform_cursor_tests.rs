@@ -1,14 +1,14 @@
-use craft::behavior::{Cursor, PaintedCursor};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, PaintedCursor};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-fn canvas_cursor(app: &mut Harness<'static, Box<PhotocraftApp>>) -> Option<Cursor> {
+fn canvas_cursor(app: &mut Harness<'static, Box<PhotowaraqApp>>) -> Option<Cursor> {
     hover(app, 100.0, 150.0, Modifiers::NONE);
     app.state().canvas_tools.last_response.as_ref()?.cursor.clone()
 }

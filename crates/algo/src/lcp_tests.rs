@@ -66,8 +66,8 @@ fn rejects_malformed_hostile_and_ambiguous_profiles() {
 
 #[test]
 fn profile_correction_preserves_depth_and_edge_fill() {
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
-    use photocraft_raster::Surface;
+    use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+    use photowaraq_raster::Surface;
     for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
         let fmt = PixelFormat::new(ColorMode::Rgb, depth, true);
         let mut source = Surface::new(fmt);

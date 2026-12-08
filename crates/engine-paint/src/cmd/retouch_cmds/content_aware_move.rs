@@ -31,8 +31,8 @@
 //! lets the box go there): what lands outside is dropped, and the selection that follows the
 //! content is cut off at the edge too. Only a move that leaves nothing on the canvas is refused.
 
-use photocraft_algo::content_aware::{FillOptions, color_amount, color_level, fill_with};
-use photocraft_algo::transform::{Homography, Interp};
+use photowaraq_algo::content_aware::{FillOptions, color_amount, color_level, fill_with};
+use photowaraq_algo::transform::{Homography, Interp};
 
 use super::patch::{coverage, offset, selection_area, target_layer};
 use super::{
@@ -928,7 +928,7 @@ fn shift(dx: f64, dy: f64) -> Homography {
 /// rounding the scaled offset doesn't shift it. Writes into `doc` (a copy) and returns the
 /// rectangle it changed.
 fn run_scaled(doc: &mut Document, sel: &Surface, plan: &Plan, p: &Value, scale: f64, ctx: &crate::jobs::JobCtx) -> Result<Rect> {
-    use photocraft_algo::resample::{Resample, resize_surface_in_canvas, scaled_rect};
+    use photowaraq_algo::resample::{Resample, resize_surface_in_canvas, scaled_rect};
     let f = scale;
     if !(f > 0.0 && f < 1.0) {
         return Err(EngineError::Other("internal error: a coarse preview needs a scale below 1".into()));
@@ -954,13 +954,13 @@ fn run_scaled(doc: &mut Document, sel: &Surface, plan: &Plan, p: &Value, scale: 
     let small = resize_surface_in_canvas(&src, f, f, Resample::Bilinear, plan.canvas);
     // The selection is scaled in 32-bit float: in 8 bits a faint, sparse one (scattered 1/255
     // pixels) averages to 0 and the scaled solve would find nothing selected.
-    let sel_f32 = photocraft_color::PixelFormat { sample: photocraft_color::SampleType::F32, ..sel.format() };
+    let sel_f32 = photowaraq_color::PixelFormat { sample: photowaraq_color::SampleType::F32, ..sel.format() };
     let small_sel = resize_surface_in_canvas(&crop(sel, reach_rect).convert(sel_f32), f, f, Resample::Bilinear, plan.canvas);
     ctx.check()?;
     let canvas = scaled_rect(plan.canvas, f, f);
-    let size = photocraft_geom::Size { width: canvas.width(), height: canvas.height() };
+    let size = photowaraq_geom::Size { width: canvas.width(), height: canvas.height() };
     let mut mini = Document::new("Content-Aware Move preview", size, doc.mode, doc.depth);
-    let layer = photocraft_doc::Layer::new("preview", LayerContent::Raster(small));
+    let layer = photowaraq_doc::Layer::new("preview", LayerContent::Raster(small));
     let id = layer.id;
     mini.layers.push(layer);
 
@@ -1031,7 +1031,7 @@ mod tests {
             for y in b.y0..b.y1 {
                 for x in b.x0..b.x1 {
                     let v = ((x * 7 + y * 13) % 17) as f32 / 17.0;
-                    data.extend(photocraft_raster::from_rgba(&fmt, [v, 1.0 - v, 0.5, 1.0]));
+                    data.extend(photowaraq_raster::from_rgba(&fmt, [v, 1.0 - v, 0.5, 1.0]));
                 }
             }
             surf.write_region(b, &data);
@@ -1044,7 +1044,7 @@ mod tests {
     #[test]
     fn clipping_leaves_the_plane_past_the_canvas_edge_as_it_was() {
         let canvas = Rect::new(0, 0, 300, 100);
-        let mut sel = Surface::with_default(photocraft_color::PixelFormat::GRAY8, &[1.0]);
+        let mut sel = Surface::with_default(photowaraq_color::PixelFormat::GRAY8, &[1.0]);
         // Unselected patches left by an earlier move: one wholly past the canvas edge, one across it.
         sel.fill_rect(Rect::new(520, 0, 600, 50), &[0.0]);
         sel.fill_rect(Rect::new(280, 0, 330, 50), &[0.0]);
@@ -1057,7 +1057,7 @@ mod tests {
     #[test]
     fn clipping_an_inverted_selection_stores_only_the_vacated_tiles() {
         let canvas = Rect::new(0, 0, 8192, 8192);
-        let sel = Surface::with_default(photocraft_color::PixelFormat::GRAY8, &[1.0]);
+        let sel = Surface::with_default(photowaraq_color::PixelFormat::GRAY8, &[1.0]);
         // The canvas moved 20 px right: its first 20 columns are vacated.
         let out = clip_to_landed(sel, canvas, Rect::new(20, 0, 8192, 8192), None);
         let all = canvas.tiles().count();
@@ -1105,7 +1105,7 @@ mod tests {
         // sample below half an 8-bit level, reproducing the loss without a 0.77 MP solve.
         let mut s = textured(600, 600);
         s.edit("faint selection", |doc, _| {
-            let mut sel = Surface::new(photocraft_color::PixelFormat::GRAY8);
+            let mut sel = Surface::new(photowaraq_color::PixelFormat::GRAY8);
             let r = Rect::new(20, 20, 536, 536);
             // Two clusters at opposite corners: the bounds are what scale the preview, and the few
             // selected pixels keep the solve short.

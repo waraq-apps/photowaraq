@@ -2,10 +2,10 @@
 //! a 36 MP image). Built once per document revision; only adjustment parameters change while the
 //! slider moves, so the proxy's pixels stay valid and each preview frame composites ~1/k² pixels.
 
-use craft::imaging::ui::live_preview::ProxyPlan;
-use photocraft_doc::Document;
+use waraq::imaging::ui::live_preview::ProxyPlan;
+use photowaraq_doc::Document;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// Target pixel count for previews (fast enough to composite every frame on CPU).
 pub const PREVIEW_PIXELS: u64 = 2_500_000;
@@ -24,7 +24,7 @@ fn factor_for_area(px: u64) -> u32 {
 
 /// Whether live previews may run on a reduced copy (Preferences › Performance › Low Resolution
 /// Previews, on by default). Off, every live preview renders at full resolution.
-pub fn reduced_previews(app: &PhotocraftApp) -> bool {
+pub fn reduced_previews(app: &PhotowaraqApp) -> bool {
     app.session.prefs().performance.low_resolution_previews
 }
 
@@ -35,14 +35,14 @@ pub fn preview_factor(doc: &Document, reduced: bool) -> u32 {
 
 /// Pixel count for choosing preview resolution. Tests can scale the decision's input
 /// while the fixture's real dimensions still govern rendering and allocation.
-pub(crate) fn planning_area(_app: &PhotocraftApp, doc: &Document) -> u64 {
+pub(crate) fn planning_area(_app: &PhotowaraqApp, doc: &Document) -> u64 {
     let area = doc.size.area();
     #[cfg(test)]
     let area = area.saturating_mul(_app.preview_test_area_multiplier);
     area
 }
 
-pub(crate) fn app_factor(app: &PhotocraftApp, doc: &Document) -> u32 {
+pub(crate) fn app_factor(app: &PhotowaraqApp, doc: &Document) -> u32 {
     if reduced_previews(app) { factor_for_area(planning_area(app, doc)) } else { 1 }
 }
 
@@ -54,13 +54,13 @@ pub fn view_factor(k: u32, zoom: f32, document_pixels: u64) -> u32 {
     k.min(ProxyPlan::factor(zoom, document_pixels, true)).max(1)
 }
 
-pub use photocraft_compose::proxy::{downsample, proxy_document};
+pub use photowaraq_compose::proxy::{downsample, proxy_document};
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::{Color, ColorMode, SampleType};
-    use photocraft_doc::Size;
+    use photowaraq_color::{Color, ColorMode, SampleType};
+    use photowaraq_doc::Size;
 
     #[test]
     fn factor_scales_with_size() {

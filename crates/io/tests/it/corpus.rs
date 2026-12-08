@@ -1,14 +1,14 @@
 //! Real-file corpora (feature `corpus`; run with `cargo xtask test-corpus`). The corpora are
 //! gitignored, never committed, and fetched at pinned commits and sha256-verified by
 //! `cargo xtask corpus --all` (pins: `xtask/src/corpus_pins.rs`). A missing corpus fails.
-//! Each test walks its directory's fixed sample (`photocraft_testkit::corpus`), and every file with
-//! `PHOTOCRAFT_FULL_SWEEP=1` (the nightly CI run); the floors below exist for both.
+//! Each test walks its directory's fixed sample (`photowaraq_testkit::corpus`), and every file with
+//! `PHOTOWARAQ_FULL_SWEEP=1` (the nightly CI run); the floors below exist for both.
 //!
 //! - `corpus/psd/**/*.{psd,psb}`: a hand-picked mix of small ag-psd and psd-tools samples
 //!   (manifest `xtask/psd-corpus.sha256`).
 //! - `corpus/psd-tools/**/*.{psd,psb}`: the complete psd-tools test set (MIT).
 //! - `corpus/photoshop/**/*.psd`: our own Photoshop-authored oracles from
-//!   https://github.com/storytold/photocraft-corpus (smart filters, layer-style effect shapes,
+//!   https://github.com/storytold/photowaraq-corpus (smart filters, layer-style effect shapes,
 //!   the text engine, adjustments in every mode and depth), reported per feature group. Smart
 //!   objects and type layers composite Photoshop's cached pixels here; the engine's
 //!   `photoshop_oracles` test re-renders them with our smart-filter stack and text engine.
@@ -36,7 +36,7 @@
 //! filters, knockout); the run asserts no crashes, and that the oracle pass count and the export
 //! round-trip count do not fall below the source's floors. Raise the floors when they improve;
 //! never lower them.
-//! Set `PHOTOCRAFT_CORPUS_STRICT=1` to also fail on import/export errors
+//! Set `PHOTOWARAQ_CORPUS_STRICT=1` to also fail on import/export errors
 //! (files listed in `KNOWN_BAD` excepted).
 //!
 //! Every exported file must also pass `common::strict_block_errors` (#200): each tagged block
@@ -52,8 +52,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::time::Instant;
 
-use craft_psd::PsdFile;
-use photocraft_io::*;
+use waraq_psd::PsdFile;
+use photowaraq_io::*;
 
 const PASS_TOL: f32 = 2.0 / 255.0;
 /// Export → re-import must render within one 8-bit step of the imported document.
@@ -71,13 +71,13 @@ const DISSOLVE_TOL: f32 = 0.1;
 /// as usual (≤ 2/255), and inside them the premultiplied colour averaged over 16 × 16 blocks
 /// (density and colour) must agree within 0.1 (binomial noise of a 50 % dissolve is about
 /// 0.044 per block difference).
-fn dissolve_matches(doc: &photocraft_doc::Document, ours: &[[f32; 4]], ps: &[[f32; 4]]) -> bool {
+fn dissolve_matches(doc: &photowaraq_doc::Document, ours: &[[f32; 4]], ps: &[[f32; 4]]) -> bool {
     let canvas = doc.bounds();
     let regions: Vec<_> = doc
         .walk()
         .into_iter()
-        .filter(|(_, _, l)| l.visible && l.blend == photocraft_color::BlendMode::Dissolve)
-        .map(|(_, _, l)| photocraft_compose::layer_bounds(l, canvas).intersect(&canvas))
+        .filter(|(_, _, l)| l.visible && l.blend == photowaraq_color::BlendMode::Dissolve)
+        .map(|(_, _, l)| photowaraq_compose::layer_bounds(l, canvas).intersect(&canvas))
         .filter(|r| !r.is_empty())
         .collect();
     let (w, h) = (canvas.width() as i32, canvas.height() as i32);
@@ -125,7 +125,7 @@ thread_local! {
 const KNOWN_BAD: &[(&str, &str)] = &[("group-divider-blend-mode.psd", "malformed merged image data; recovery is tested in psd_damaged_merged.rs (#6152)")];
 
 /// One corpus directory with its own floors: for every file (a full sweep) and for the
-/// directory's sample in `photocraft_testkit::corpus` (every other run).
+/// directory's sample in `photowaraq_testkit::corpus` (every other run).
 struct Source {
     label: &'static str,
     /// Directory under `corpus/`.
@@ -145,7 +145,7 @@ struct Source {
 impl Source {
     /// The pass and round-trip floors of this run.
     fn floors(&self) -> (usize, usize) {
-        if photocraft_testkit::full_sweep() { (self.pass_floor, self.roundtrip_floor) } else { (self.sample_pass_floor, self.sample_roundtrip_floor) }
+        if photowaraq_testkit::full_sweep() { (self.pass_floor, self.roundtrip_floor) } else { (self.sample_pass_floor, self.sample_roundtrip_floor) }
     }
 }
 
@@ -165,7 +165,7 @@ const PSD_TOOLS: Source = Source {
     sample_roundtrip_floor: 23,
 };
 
-/// Our Photoshop-authored oracles (258 files; https://github.com/storytold/photocraft-corpus),
+/// Our Photoshop-authored oracles (258 files; https://github.com/storytold/photowaraq-corpus),
 /// grouped by feature (`smart-filters`, `effects`, `text`, `adjustments/<mode><bits>`).
 const PHOTOSHOP: Source = Source {
     label: "photoshop oracles",
@@ -179,7 +179,7 @@ const PHOTOSHOP: Source = Source {
 
 /// The files of `src` this run takes, and the directory their names are relative to.
 fn files_of(src: &Source) -> (PathBuf, Vec<PathBuf>) {
-    (photocraft_testkit::corpus::root().join(src.dir), photocraft_testkit::corpus::psd_files(src.dir))
+    (photowaraq_testkit::corpus::root().join(src.dir), photowaraq_testkit::corpus::psd_files(src.dir))
 }
 
 /// Feature group of a corpus-relative path: its first `depth` directories.
@@ -201,12 +201,12 @@ const THUMB_BAD_FRAC: f32 = 0.02;
 
 /// Photoshop's embedded thumbnail (resource 1036: a 28-byte header, then JFIF) as RGB floats.
 fn thumbnail(file: &PsdFile) -> Option<(u32, u32, Vec<[f32; 3]>)> {
-    let r = file.resource(craft_psd::resources::ids::THUMBNAIL)?;
+    let r = file.resource(waraq_psd::resources::ids::THUMBNAIL)?;
     let format = u32::from_be_bytes(r.data.get(..4)?.try_into().ok()?);
     if format != 1 {
         return None;
     }
-    let img = photocraft_codecs::decode(r.data.get(28..)?).ok()?;
+    let img = photowaraq_codecs::decode(r.data.get(28..)?).ok()?;
     let rgba = img.to_rgba8();
     Some((img.width(), img.height(), rgba.as_chunks::<4>().0.iter().map(|p| [0, 1, 2].map(|c| f32::from(p[c]) / 255.0)).collect()))
 }
@@ -326,16 +326,16 @@ fn check_file(name: &str, bytes: &[u8]) -> (Outcome, Option<f32>) {
             return (Outcome::Error, None);
         }
     };
-    let ours = photocraft_compose::flatten(doc).into_px();
+    let ours = photowaraq_compose::flatten(doc).into_px();
     // Our own export must not change how the document renders.
-    let again = photocraft_compose::flatten(&reimported).into_px();
+    let again = photowaraq_compose::flatten(&reimported).into_px();
     let rt = if again.len() == ours.len() { common::max_diff(&ours, &again) } else { f32::INFINITY };
     let layers = doc.layer_count();
     // Oracle choice: the merged image (Photoshop's composite; for files without layers it is the
     // whole image, decoded independently by the psd crate). When Photoshop wrote no real merged
     // image (Maximize Compatibility off) or it decodes through our own model code (Multichannel),
     // its embedded thumbnail is the oracle at thumbnail size.
-    let use_thumb = file.has_real_merged_data() == Some(false) || file.header.color_mode == craft_psd::ColorMode::Multichannel;
+    let use_thumb = file.has_real_merged_data() == Some(false) || file.header.color_mode == waraq_psd::ColorMode::Multichannel;
     let merged = if use_thumb { None } else { merged_composite(&file).ok() };
     let Some(merged) = merged else {
         let notes: Vec<&str> = imp.warnings.iter().map(String::as_str).take(2).collect();
@@ -436,7 +436,7 @@ fn run_oracle(src: &Source) {
     eprintln!("{label}: export -> re-import renders the same for {rt_same} files; differs for {}: {}", rt_diff.len(), rt_diff.join(", "));
     let block_errors = BLOCK_ERRORS.with(|b| b.borrow().clone());
     eprintln!("{label}: exported files whose tagged blocks fail the strict re-parse: {}", block_errors.len());
-    if std::env::var_os("PHOTOCRAFT_CORPUS_STRICT").is_some() {
+    if std::env::var_os("PHOTOWARAQ_CORPUS_STRICT").is_some() {
         assert_eq!(errors, 0);
     }
     assert!(crashes.is_empty(), "{label}: panics (Rule 9): {crashes:?}");
@@ -464,7 +464,7 @@ fn next(state: &mut u64) -> u64 {
 /// test ran past nextest's 600 s limit (#18259). Every file still gets the same variants.
 fn run_mutations(src: &Source, part: usize) {
     let (root, files) = files_of(src);
-    let (cut_step, corruptions) = if photocraft_testkit::full_sweep() { (1, 24) } else { (2, 8) };
+    let (cut_step, corruptions) = if photowaraq_testkit::full_sweep() { (1, 24) } else { (2, 8) };
     let (mut runs, mut panics, mut slow) = (0usize, Vec::new(), Vec::new());
     for p in files.iter().skip(part).step_by(MUTATION_PARTS) {
         let name = p.strip_prefix(&root).unwrap_or(p).display().to_string();
@@ -498,7 +498,7 @@ fn run_mutations(src: &Source, part: usize) {
                 if let Ok(imp) = import(&name, &data) {
                     let b = imp.document.bounds();
                     if i64::from(b.width()) * i64::from(b.height()) <= 4_000_000 {
-                        let _ = photocraft_compose::flatten(&imp.document);
+                        let _ = photowaraq_compose::flatten(&imp.document);
                     }
                 }
             }));

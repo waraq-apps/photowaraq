@@ -1,23 +1,23 @@
-use super::{PhotocraftApp, Tool, json};
-use craft::behavior::IconId;
-use craft::behavior::overlay::{Align, Side};
-use craft::color_ui::ui::{PairWell, SwatchPair, Well};
-use craft::ui::buttons::{IconButton, PopupMark};
-use craft::ui::contract::overlay::{Anchor, Place};
-use craft::ui::contract::{Bind, Entry, Gap, MemoProps, MemoView, PopupKind, Props as _, Show as _, ShowContainer as _, Tracked, clicked};
-use craft::ui::layout::RowAlign;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::Menu;
-use craft::ui::popover::Popover;
-use craft::ui::primitives::IconSpec;
-use craft::ui::rails::{FlyoutButton, LastUsed, RailFooter, RailTool, ToolRail, ToolSlot, visible_slots};
-use craft::ui::runtime::commands::{CommandRef, CommandState};
-use craft::ui::runtime::env::Label;
-use craft::ui::shell::ScreenModeButton;
-use photocraft_color::ColorMode;
-use photocraft_doc::ColorIndicates;
-use photocraft_engine::color_cmds::ColorExt;
-use photocraft_engine::prefs::ToolbarCustomization;
+use super::{PhotowaraqApp, Tool, json};
+use waraq::behavior::IconId;
+use waraq::behavior::overlay::{Align, Side};
+use waraq::color_ui::ui::{PairWell, SwatchPair, Well};
+use waraq::ui::buttons::{IconButton, PopupMark};
+use waraq::ui::contract::overlay::{Anchor, Place};
+use waraq::ui::contract::{Bind, Entry, Gap, MemoProps, MemoView, PopupKind, Props as _, Show as _, ShowContainer as _, Tracked, clicked};
+use waraq::ui::layout::RowAlign;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::Menu;
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::rails::{FlyoutButton, LastUsed, RailFooter, RailTool, ToolRail, ToolSlot, visible_slots};
+use waraq::ui::runtime::commands::{CommandRef, CommandState};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::shell::ScreenModeButton;
+use photowaraq_color::ColorMode;
+use photowaraq_doc::ColorIndicates;
+use photowaraq_engine::color_cmds::ColorExt;
+use photowaraq_engine::prefs::ToolbarCustomization;
 use std::sync::Arc;
 
 use crate::app::framework::{SourceStates, derived_states};
@@ -169,13 +169,13 @@ fn last_used(slots: &[ToolSlot<Tool>], extras: &ToolSlot<Tool>, group_tools: &[T
 /// The cells of the toolbar's grid: its visible slots and the Edit Toolbar button, the last of them
 /// only while the toolbar's Show flags ask for it (#14622). The dock column's width in steps goes
 /// up to this many content columns.
-pub(crate) fn cells(app: &PhotocraftApp) -> usize {
+pub(crate) fn cells(app: &PhotowaraqApp) -> usize {
     visible_slots(&app.toolbar_slots.get(&app.session.prefs), &[]).len() + usize::from(app.session.prefs().toolbar.show_more)
 }
 
 /// The toolbar's four Show flags (#14622): its "…" slot, then the footer's colour chips, Quick Mask
 /// button and Screen Mode button.
-fn shown(app: &PhotocraftApp) -> (bool, bool, bool, bool) {
+fn shown(app: &PhotowaraqApp) -> (bool, bool, bool, bool) {
     let toolbar = &app.session.prefs().toolbar;
     (toolbar.show_more, toolbar.show_colors, toolbar.show_quick_mask, toolbar.show_screen_mode)
 }
@@ -192,7 +192,7 @@ pub(crate) const QUICK_MASK_NO_PIXELS_PREF: &str = "quickMask.noPixelsSelected";
 /// Edit in Quick Mask Mode as the button, Q and the menu run it: leaving with a mask that selects nothing, after
 /// entering with a selection, warns "No pixels are selected." with OK and "Don't show again", as the reference
 /// application does (#17492). The command channel's `engine.execute` doesn't come here and stays non-modal.
-pub(crate) fn run_quick_mask(app: &mut PhotocraftApp, params: serde_json::Value) -> Result<serde_json::Value, String> {
+pub(crate) fn run_quick_mask(app: &mut PhotowaraqApp, params: serde_json::Value) -> Result<serde_json::Value, String> {
     let reply = app.run(QUICK_MASK, params)?;
     if reply.get("noPixels").and_then(serde_json::Value::as_bool) == Some(true) {
         let _ = crate::dialogs::alerts::alert_once(app, tl!("No pixels are selected."), QUICK_MASK_NO_PIXELS_PREF);
@@ -209,7 +209,7 @@ pub(super) enum QuickMaskState {
 }
 
 impl QuickMaskState {
-    pub(super) fn of(app: &PhotocraftApp) -> Self {
+    pub(super) fn of(app: &PhotowaraqApp) -> Self {
         match app.session.active().and_then(|st| st.doc.quick_mask.as_ref()).map(|mask| mask.indicates) {
             None => Self::Off,
             Some(ColorIndicates::MaskedAreas) => Self::MaskedAreas,
@@ -227,7 +227,7 @@ impl QuickMaskState {
 }
 
 /// The Quick Mask button's accessible description follows the active document's mask.
-pub(super) fn source_states(app: &PhotocraftApp, name: &'static str) -> Arc<SourceStates> {
+pub(super) fn source_states(app: &PhotowaraqApp, name: &'static str) -> Arc<SourceStates> {
     let state = QuickMaskState::of(app);
     let facts = (state, crate::i18n::current().code());
     derived_states(app, name, &facts, || {
@@ -241,7 +241,7 @@ pub(super) fn source_states(app: &PhotocraftApp, name: &'static str) -> Arc<Sour
 }
 
 /// A rail button that runs Edit in Quick Mask Mode and shows which areas the active mask marks.
-fn quick_mask_button(app: &PhotocraftApp, ui: &mut egui::Ui) {
+fn quick_mask_button(app: &PhotowaraqApp, ui: &mut egui::Ui) {
     let state = QuickMaskState::of(app);
     let tools = [RailTool::new(0_u8, CommandRef::new(QUICK_MASK)).icon(state.icon())];
     let _ = FlyoutButton::new(&tools, &0).id_salt("quick-mask").selected(state != QuickMaskState::Off).show(ui);
@@ -256,7 +256,7 @@ fn quick_mask_button(app: &PhotocraftApp, ui: &mut egui::Ui) {
 /// `measuring` is the dock's measuring run of the rail. The framework skips sensing there, so the run's button reports
 /// no click; keeping the open flag and the entry out of the run makes that a rule of this view and not an accident of
 /// the pass, so one frame's click opens the flyout once and runs [`PLACE_IMAGE`] once (#16880).
-fn add_image_button(app: &mut PhotocraftApp, ui: &mut egui::Ui, measuring: bool) {
+fn add_image_button(app: &mut PhotowaraqApp, ui: &mut egui::Ui, measuring: bool) {
     let tip = tl!("Add or generate images");
     let button = IconButton::new(IconSpec::svg(IconId::new("image-plus")))
         .label(tip.to_owned())
@@ -328,17 +328,17 @@ struct FooterProps<'a> {
     columns: usize,
     measuring: bool,
     #[memo_props(covered_by = "version", reason = "the footer's version holds everything the footer shows of the app")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut PhotowaraqApp,
 }
 
 /// The rail's footer, a memoized view: it replays while [`region_versions::toolbar_footer`](super::region_versions::toolbar_footer)
 /// holds and no input reaches it. The rail replays its tool buttons but calls its footer every pass, and running the
 /// chips and the buttons was more than half of the toolbar's time in a frame whose pointer only moved over the
 /// canvas (#15493).
-fn footer(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail: RailFooter, measuring: bool) {
+fn footer(app: &mut PhotowaraqApp, ui: &mut egui::Ui, rail: RailFooter, measuring: bool) {
     let version = super::region_versions::toolbar_footer(app);
     let props = FooterProps { version, columns: rail.columns, measuring, app };
-    let _ = MemoView::new("photocraft.toolbar_footer", props, |props: &mut FooterProps<'_>, ui: &mut egui::Ui| {
+    let _ = MemoView::new("photowaraq.toolbar_footer", props, |props: &mut FooterProps<'_>, ui: &mut egui::Ui| {
         footer_now(props.app, ui, props.columns, props.measuring)
     })
     .show(ui);
@@ -347,12 +347,12 @@ fn footer(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail: RailFooter, measurin
 /// The footer's content: the colour chips, then the Quick Mask and Screen Mode buttons, each drawn only while its Show
 /// flag is on (#14622), and the Add or generate images button (#16880). The flags live in the preferences, whose
 /// revision the footer's version holds.
-fn footer_now(app: &mut PhotocraftApp, ui: &mut egui::Ui, columns: usize, measuring: bool) {
+fn footer_now(app: &mut PhotowaraqApp, ui: &mut egui::Ui, columns: usize, measuring: bool) {
     let (_, show_colors, show_quick_mask, show_screen_mode) = shown(app);
     if show_colors {
         color_chips(app, ui);
     }
-    let modes = |ui: &mut egui::Ui, app: &mut PhotocraftApp| {
+    let modes = |ui: &mut egui::Ui, app: &mut PhotowaraqApp| {
         if show_quick_mask {
             quick_mask_button(app, ui);
         }
@@ -391,7 +391,7 @@ struct MeasureKey {
     opens: Side,
     pixels_per_point: u32,
     rtl: bool,
-    tokens: std::sync::Arc<craft::ui::style::UiTokens>,
+    tokens: std::sync::Arc<waraq::ui::style::UiTokens>,
 }
 
 impl PartialEq for MeasureKey {
@@ -407,13 +407,13 @@ impl PartialEq for MeasureKey {
 /// The dock asks for it on every frame before it shows the rail, and a measuring run of the rail (every tool button
 /// and the footer, each resolving its command) was the largest part of the UI pass (#15493). The last height is kept
 /// with what it depends on ([`MeasureKey`]) and measured again only when one of them changes.
-pub(crate) fn measure(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
+pub(crate) fn measure(app: &mut PhotowaraqApp, ui: &egui::Ui, width: f32) -> f32 {
     thread_local! {
         static LAST: std::cell::RefCell<Option<(MeasureKey, f32)>> = const { std::cell::RefCell::new(None) };
     }
     let slots = app.toolbar_slots.get(&app.session.prefs);
     let opens = FLYOUTS_OPEN;
-    let env = craft::ui::runtime::env::Env::of(ui);
+    let env = waraq::ui::runtime::env::Env::of(ui);
     let room = ui.available_size();
     let key = MeasureKey {
         width: width.to_bits(),
@@ -433,7 +433,7 @@ pub(crate) fn measure(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32
 }
 
 /// [`measure`] without the kept height: a measuring run of the rail.
-fn measure_now(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
+fn measure_now(app: &mut PhotowaraqApp, ui: &egui::Ui, width: f32) -> f32 {
     let slots = app.toolbar_slots.get(&app.session.prefs);
     let extras = app.toolbar_slots.extras(&app.session.prefs);
     let remembered = app.toolbar_slots.remembered(last_used(&slots, &extras, &app.ui.group_tools));
@@ -449,7 +449,7 @@ fn measure_now(app: &mut PhotocraftApp, ui: &egui::Ui, width: f32) -> f32 {
 ///
 /// A frame can run this twice. Every outcome comes from the pass's own widgets (a click, a drop), and the slots and
 /// remembered tools are read again at the start of each pass, so a second pass applies only its own input.
-pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn toolbar(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let slots = app.toolbar_slots.get(&app.session.prefs);
     let extras = app.toolbar_slots.extras(&app.session.prefs);
@@ -500,7 +500,7 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// Photoshop's foreground / background colour chips: `SwatchPair` in host-picker mode, the
 /// foreground in front, Default Colors (D) and Switch Colors (X) over them, centred in the tool
 /// column.
-fn chip_pair<'a>(app: &PhotocraftApp, active: &'a mut Well) -> SwatchPair<'a> {
+fn chip_pair<'a>(app: &PhotowaraqApp, active: &'a mut Well) -> SwatchPair<'a> {
     let [fg, bg] = chip_colors(app);
     let wells = [
         PairWell::new(tl!("Set foreground color"), crate::panels::color::srgba(fg)),
@@ -518,13 +518,13 @@ fn chip_pair<'a>(app: &PhotocraftApp, active: &'a mut Well) -> SwatchPair<'a> {
 /// the stored colours keep their RGB values. Other modes draw the colours as they are (#17605).
 /// In Quick Mask, or with a layer mask or an ordinary alpha channel targeted, every mode draws them in grey (#17490).
 /// With one colour channel of an RGB document targeted they are greys too (#17567).
-pub(crate) fn chip_colors(app: &PhotocraftApp) -> [[f32; 4]; 2] {
+pub(crate) fn chip_colors(app: &PhotowaraqApp) -> [[f32; 4]; 2] {
     let tools = &app.session.tools;
     let colors = [tools.foreground, tools.background];
     // The chips show the tone of the current swatches on a mask or an ordinary alpha channel, and in Quick Mask (#17490).
     if tools.quick_mask_on || app.layer_mask_targeted() || crate::panels::color::alpha_target(app) {
         return colors.map(|c| {
-            let g = photocraft_color::convert::rgb_to_gray([c[0], c[1], c[2]]).clamp(0.0, 1.0);
+            let g = photowaraq_color::convert::rgb_to_gray([c[0], c[1], c[2]]).clamp(0.0, 1.0);
             [g, g, g, c[3]]
         });
     }
@@ -534,7 +534,7 @@ pub(crate) fn chip_colors(app: &PhotocraftApp) -> [[f32; 4]; 2] {
     let one_channel = app
         .session
         .active()
-        .is_some_and(|st| st.doc.mode == ColorMode::Rgb && photocraft_engine::color_channels::selected(&app.session).is_some_and(|c| c.len() == 1));
+        .is_some_and(|st| st.doc.mode == ColorMode::Rgb && photowaraq_engine::color_channels::selected(&app.session).is_some_and(|c| c.len() == 1));
     if one_channel {
         return colors.map(|c| channel_grey(&app.session, c).unwrap_or(c));
     }
@@ -548,34 +548,34 @@ pub(crate) fn chip_colors(app: &PhotocraftApp) -> [[f32; 4]; 2] {
 /// colour channel (`0.30 R + 0.59 G + 0.11 B`, as `mask_rgb_gray` in the paint engine: 0,0,255 writes 28),
 /// read in the Gray working space and drawn in sRGB (0,0,255 shows 40, 255,255,0 shows 233, 220,30,30 shows 110).
 /// `None` when a conversion fails.
-fn channel_grey(session: &photocraft_engine::Session, c: [f32; 4]) -> Option<[f32; 4]> {
+fn channel_grey(session: &photowaraq_engine::Session, c: [f32; 4]) -> Option<[f32; 4]> {
     let level = ((0.30 * f64::from(c[0]) + 0.59 * f64::from(c[1]) + 0.11 * f64::from(c[2])) * 255.0).round_ties_even();
     let gray = session.color().working(ColorMode::Grayscale);
-    let srgb = std::sync::Arc::new(craft::cms::Builtin::Srgb.profile().clone());
-    let opts = craft::cms::TransformOptions { intent: craft::cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
+    let srgb = std::sync::Arc::new(waraq::cms::Builtin::Srgb.profile().clone());
+    let opts = waraq::cms::TransformOptions { intent: waraq::cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
     let mut out = [0.0f32; 16];
-    craft::cms::cached(&gray, &srgb, opts).ok()?.eval(&[(level / 255.0).clamp(0.0, 1.0) as f32], &mut out).ok()?;
+    waraq::cms::cached(&gray, &srgb, opts).ok()?.eval(&[(level / 255.0).clamp(0.0, 1.0) as f32], &mut out).ok()?;
     let [r, g, b] = [out[0], out[1], out[2]];
     [r, g, b].iter().all(|v| v.is_finite()).then(|| [r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0), c[3]])
 }
 
 /// A tool colour (stored as sRGB, whatever the RGB working space) through the Gray working space
 /// and back to the sRGB the chips draw in; `None` when a conversion fails.
-fn grey_equivalent(session: &photocraft_engine::Session, c: [f32; 4]) -> Option<[f32; 4]> {
+fn grey_equivalent(session: &photowaraq_engine::Session, c: [f32; 4]) -> Option<[f32; 4]> {
     let color = session.color();
     let gray = color.working(ColorMode::Grayscale);
-    let srgb = std::sync::Arc::new(craft::cms::Builtin::Srgb.profile().clone());
-    let opts = craft::cms::TransformOptions { intent: craft::cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
+    let srgb = std::sync::Arc::new(waraq::cms::Builtin::Srgb.profile().clone());
+    let opts = waraq::cms::TransformOptions { intent: waraq::cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
     let mut g = [0.0f32; 16];
-    craft::cms::cached(&srgb, &gray, opts).ok()?.eval(&[c[0], c[1], c[2]], &mut g).ok()?;
+    waraq::cms::cached(&srgb, &gray, opts).ok()?.eval(&[c[0], c[1], c[2]], &mut g).ok()?;
     let mut out = [0.0f32; 16];
-    craft::cms::cached(&gray, &srgb, opts).ok()?.eval(&[g[0]], &mut out).ok()?;
+    waraq::cms::cached(&gray, &srgb, opts).ok()?.eval(&[g[0]], &mut out).ok()?;
     let [r, gr, b] = [out[0], out[1], out[2]];
     [r, gr, b].iter().all(|v| v.is_finite()).then(|| [r.clamp(0.0, 1.0), gr.clamp(0.0, 1.0), b.clamp(0.0, 1.0), c[3]])
 }
 
 /// The colour chips: a click on a chip opens the Color Picker for that colour (Photoshop).
-pub(super) fn color_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn color_chips(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let mut active = Well::Primary;
     let Some(out) = Row::new().fill_width().align(RowAlign::Center).show(ui, |ui, _| chip_pair(app, &mut active).show(ui)).inner else { return };
     match out.clicked {
@@ -597,7 +597,7 @@ pub(super) fn color_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Run Switch Colors or Default Colors from the chips. As in Photoshop, characters highlighted
 /// in the type layer being edited take the new foreground colour, like picking one (#5690).
-fn chip_command(app: &mut PhotocraftApp, id: &str) {
+fn chip_command(app: &mut PhotowaraqApp, id: &str) {
     if app.run(id, json!({})).is_ok() {
         crate::type_tool::foreground_changed(app);
     }

@@ -33,7 +33,7 @@ pub(super) fn share_export(s: &mut Session, p: &Value) -> Result<Value> {
     o.insert("progressive".into(), json!(true));
     let st = WebSettings::from_params(&Value::Object(o), cmd)?;
     let (wdoc, _, _) = web_document(&doc, &json!({}), &st)?;
-    let buf = photocraft_compose::flatten(&wdoc);
+    let buf = photowaraq_compose::flatten(&wdoc);
     let xmp = web_xmp(&doc, st.metadata);
     let exif = web_exif(&doc, st.metadata);
     let opt = optimize(
@@ -56,7 +56,7 @@ mod tests {
     use serde_json::json;
 
     fn tmp(name: &str) -> String {
-        let d = std::env::temp_dir().join(format!("photocraft-share-{}-{name}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("photowaraq-share-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d.to_string_lossy().into_owned()

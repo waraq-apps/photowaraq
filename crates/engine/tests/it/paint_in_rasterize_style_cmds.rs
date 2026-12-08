@@ -2,12 +2,12 @@
 
 /// Sets the pixels of `area` (the whole canvas when `None`) on the active layer to `hex`, through the
 /// document: the state `edit.fill` leaves, without the paint command core does not install.
-fn fill_active(s: &mut Session, area: Option<photocraft_geom::Rect>, hex: &str) {
-    let rgba = photocraft_engine::commands::parse_hex(hex).unwrap();
+fn fill_active(s: &mut Session, area: Option<photowaraq_geom::Rect>, hex: &str) {
+    let rgba = photowaraq_engine::commands::parse_hex(hex).unwrap();
     s.edit("setup", |doc, active| {
         let area = area.unwrap_or_else(|| doc.bounds());
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), rgba);
+        let px = photowaraq_raster::from_rgba(&surf.format(), rgba);
         let data: Vec<f32> = (0..(area.width() * area.height()) as usize).flat_map(|_| px.iter().copied()).collect();
         surf.write_region(area, &data);
         Ok(())
@@ -15,11 +15,11 @@ fn fill_active(s: &mut Session, area: Option<photocraft_geom::Rect>, hex: &str) 
     .unwrap();
 }
 
-use photocraft_doc::{Layer, LayerId};
-use photocraft_engine::Session;
+use photowaraq_doc::{Layer, LayerId};
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use photocraft_doc::Document;
+use photowaraq_doc::Document;
 
 fn doc(s: &Session) -> &Document {
     &s.active().unwrap().doc
@@ -35,7 +35,7 @@ fn scene(depth: u32) -> (Session, u64) {
     let mut s = Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48, "depth": depth})).unwrap();
     let id = s.execute("layer.new.layer", json!({"name": "a"})).unwrap()["layer"].as_u64().unwrap();
-    fill_active(&mut s, Some(photocraft_geom::Rect::new(14, 10, 64, 30)), "#e02010");
+    fill_active(&mut s, Some(photowaraq_geom::Rect::new(14, 10, 64, 30)), "#e02010");
     s.execute("layer.layerStyle.dropShadow", json!({"blend": "normal", "distance": 6, "size": 4, "color": "#102040"})).unwrap();
     s.execute("layer.layerStyle.outerGlow", json!({"blend": "normal", "size": 5, "color": "#20c040", "add": true})).unwrap();
     s.execute("layer.layerStyle.innerShadow", json!({"blend": "normal", "distance": 3, "size": 3, "add": true})).unwrap();

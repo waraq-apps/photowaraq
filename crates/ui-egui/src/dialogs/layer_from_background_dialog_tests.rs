@@ -2,59 +2,59 @@
 //! dialog without its neutral-fill row; OK converts the Background with its values in one step, Cancel changes
 //! nothing, and ⌥-double-click and the lock icon still convert at once.
 
-use craft::layers::ui::panel::{ActivateOn, LayerColumn, LayerToggle, LayersEvent};
-use craft::layers::ui::tree::LayerRowKey;
+use waraq::layers::ui::panel::{ActivateOn, LayerColumn, LayerToggle, LayersEvent};
+use waraq::layers::ui::tree::LayerRowKey;
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{BlendMode, LabelColor, Layer};
+use photowaraq_doc::{BlendMode, LabelColor, Layer};
 use serde_json::json;
 
 use super::COMMAND;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(depth: u32) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16, "depth": depth})).unwrap();
     assert!(app.session.active().unwrap().doc.background().is_some(), "the fixture starts with a Background");
     app
 }
 
-fn open(app: &mut PhotocraftApp) {
+fn open(app: &mut PhotowaraqApp) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, COMMAND, json!({})).unwrap();
 }
 
-fn harness(mut app: Box<PhotocraftApp>) -> H {
+fn harness(mut app: Box<PhotowaraqApp>) -> H {
     open(&mut app);
     let ctx = app.ctx().clone();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_max_steps(64)
         .with_context(ctx)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h
 }
 
-fn has_background(app: &PhotocraftApp) -> bool {
+fn has_background(app: &PhotowaraqApp) -> bool {
     app.session.active().unwrap().doc.background().is_some()
 }
 
-fn bottom(app: &PhotocraftApp) -> &Layer {
+fn bottom(app: &PhotowaraqApp) -> &Layer {
     app.session.active().unwrap().doc.layers.first().unwrap()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn dialog_open(app: &PhotocraftApp) -> bool {
+fn dialog_open(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.stack().top().is_some()
 }
 
@@ -187,7 +187,7 @@ fn an_empty_name_gives_the_default_and_opacity_is_clamped() {
         assert_eq!(l.name, "Layer 0", "{typed}: an empty Name gives the default");
         assert!((l.opacity - want).abs() < 1e-6, "{typed} -> {}", l.opacity);
     }
-    let mut f = craft::ui::patterns::form_dialogs::DialogFields::new();
+    let mut f = waraq::ui::patterns::form_dialogs::DialogFields::new();
     f.set("name", "");
     f.set("opacity", 150.0);
     let p = super::params(&f);
@@ -246,8 +246,8 @@ fn values_are_not_remembered_between_openings() {
 /// A plain double-click on the Background row opens the dialog; ⌥-double-click and the lock icon convert at once.
 #[test]
 fn a_double_click_on_the_background_row_opens_the_dialog() {
-    let background = |app: &PhotocraftApp| app.session.active().unwrap().doc.layers[0].id;
-    let double_click = |app: &mut PhotocraftApp, modifiers: Modifiers| {
+    let background = |app: &PhotowaraqApp| app.session.active().unwrap().doc.layers[0].id;
+    let double_click = |app: &mut PhotowaraqApp, modifiers: Modifiers| {
         let ctx = app.ctx().clone();
         // The panel's activation carries no modifiers: the app reads them from this pass's input.
         let mut out = ctx.run_ui(egui::RawInput { events: vec![Event::ModifiersChanged(modifiers)], ..Default::default() }, |_| {});
@@ -276,7 +276,7 @@ fn a_double_click_on_the_background_row_opens_the_dialog() {
     let toggle = LayerToggle::new(
         vec![LayerRowKey::Layer(background(&lock))],
         LayerColumn::Lock,
-        craft::behavior::EditEvent::set(craft::behavior::Mixed::Mixed, true, "test".into(), None),
+        waraq::behavior::EditEvent::set(waraq::behavior::Mixed::Mixed, true, "test".into(), None),
     );
     crate::panels::layers_events::apply_layers_events(&mut lock, &ctx, vec![LayersEvent::Toggle(toggle)]);
     assert!(!dialog_open(&lock), "no dialog");

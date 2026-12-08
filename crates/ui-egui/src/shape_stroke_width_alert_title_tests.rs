@@ -1,17 +1,17 @@
 //! The shape options bar identifies a stroke width range alert independently of the active tool.
 
-use craft::draw::ui::shape::VectorMode;
+use waraq::draw::ui::shape::VectorMode;
 use egui::{Event, Key, Modifiers, accesskit::Role, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{PhotowaraqApp, state::Tool};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn bar(tool: Tool) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = tool;
     app.ui.tool_options.vector_mode = VectorMode::Shape;
@@ -19,7 +19,7 @@ fn bar(tool: Tool) -> AppHarness {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1600.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<PhotowaraqApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },

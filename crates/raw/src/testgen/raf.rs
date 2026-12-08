@@ -27,7 +27,7 @@ pub const XTRANS: [u8; 36] = [
 ];
 
 /// Emits an all-zero Fujifilm compressed stripe stream for fixtures. This lives with the
-/// fixture writers; runtime decoding is provided by `craft-raw`.
+/// fixture writers; runtime decoding is provided by `waraq-raw`.
 fn zero_stream(bits: u32, xtrans: bool, groups: usize, quantizers: Option<&[u8]>) -> Vec<u8> {
     const MASKS: [[u8; 2]; 6] = [[10, 15], [15, 10], [14, 10], [15, 11], [11, 15], [10, 14]];
     if !matches!(bits, 12 | 14 | 16) || quantizers.is_some_and(|q| q.len() != groups) {

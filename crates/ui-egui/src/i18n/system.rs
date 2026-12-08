@@ -1,4 +1,4 @@
-//! The system language and number format, read through the framework's craft-i18n.
+//! The system language and number format, read through the framework's waraq-i18n.
 
 use super::Lang;
 #[cfg(test)]
@@ -35,7 +35,7 @@ pub fn decimal_separator() -> Option<char> {
     }
     #[cfg(not(test))]
     {
-        craft::i18n::Region::system().decimal.filter(|c| matches!(c, '.' | ','))
+        waraq::i18n::Region::system().decimal.filter(|c| matches!(c, '.' | ','))
     }
 }
 

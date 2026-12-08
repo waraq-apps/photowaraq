@@ -16,9 +16,9 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  CRAFT_FONTS_REF: cc9269cd8d8258785dac603fba3122e5d2556795
-  CRAFT_I18N_REQUIRED: "1"
-  CRAFT_FONTS_REQUIRED: "1"
+  WARAQ_FONTS_REF: cc9269cd8d8258785dac603fba3122e5d2556795
+  WARAQ_I18N_REQUIRED: "1"
+  WARAQ_FONTS_REQUIRED: "1"
 
 jobs:
   tests:
@@ -37,29 +37,29 @@ jobs:
       - name: Pinned catalogs revision
         id: pin
         shell: bash
-        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+        run: echo "rev=$(tr -d '[:space:]' < waraq-i18n.rev)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          repository: storytold/craft-i18n
+          repository: waraq-apps/waraq-i18n
           ref: ${{ steps.pin.outputs.rev }}
-          path: craft-i18n
+          path: waraq-i18n
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: storytold/craft-fonts
-          ref: ${{ env.CRAFT_FONTS_REF }}
-          path: craft-fonts
+          ref: ${{ env.WARAQ_FONTS_REF }}
+          path: waraq-fonts
           persist-credentials: false
       - name: Brand the catalogs
         shell: bash
         run: |
-          python waraq/patch_i18n.py craft-i18n
-          echo "CRAFT_I18N_DIR=$(cygpath -m "$PWD")/craft-i18n" >> "$GITHUB_ENV"
-          echo "CRAFT_FONTS_DIR=$(cygpath -m "$PWD")/craft-fonts" >> "$GITHUB_ENV"
+          python waraq/patch_i18n.py waraq-i18n
+          echo "WARAQ_I18N_DIR=$(cygpath -m "$PWD")/waraq-i18n" >> "$GITHUB_ENV"
+          echo "WARAQ_FONTS_DIR=$(cygpath -m "$PWD")/waraq-fonts" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: tests
+          shared-key: photowaraq-tests
           cache-on-failure: true
       - name: Arabic render
         run: python waraq/arabic_render.py
@@ -72,14 +72,14 @@ jobs:
       - name: UI tests (branding, language, direction, fonts, menus, home, About)
         if: success() || failure()
         # The runner has only a software GPU, so only the areas this fork changes are run.
-        run: "cargo test --locked --no-fail-fast -p photocraft-ui-egui --lib -- i18n direction links credits start_screen home_ theme brand updates_ui smart_svg os_window arrange_menu_icons readme_tool_list alerts file_open new_doc menus:: shortcuts"
+        run: "cargo test --locked --no-fail-fast -p photowaraq-ui-egui --lib -- i18n direction links credits start_screen home_ theme brand updates_ui smart_svg os_window arrange_menu_icons readme_tool_list alerts file_open new_doc menus:: shortcuts"
       - name: Engine, automation and app tests
         if: success() || failure()
-        run: cargo test --locked --no-fail-fast -p photocraft-engine-core -p photocraft-automation -p photocraft -- --skip native_save_refuses_previews_rendered_from_unreadable_scratch
+        run: cargo test --locked --no-fail-fast -p photowaraq-engine-core -p photowaraq-automation -p photowaraq -- --skip native_save_refuses_previews_rendered_from_unreadable_scratch
       - name: Unreadable-scratch test (in its own process)
         if: success() || failure()
         # It damages the per-process scratch store, which would break tests running beside it.
-        run: cargo test --locked -p photocraft-automation --test it -- native_save_refuses_previews_rendered_from_unreadable_scratch
+        run: cargo test --locked -p photowaraq-automation --test it -- native_save_refuses_previews_rendered_from_unreadable_scratch
 
   build:
     name: Windows x64 portable
@@ -101,42 +101,44 @@ jobs:
       - name: Pinned catalogs revision
         id: pin
         shell: bash
-        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+        run: echo "rev=$(tr -d '[:space:]' < waraq-i18n.rev)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          repository: storytold/craft-i18n
+          repository: waraq-apps/waraq-i18n
           ref: ${{ steps.pin.outputs.rev }}
-          path: craft-i18n
+          path: waraq-i18n
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: storytold/craft-fonts
-          ref: ${{ env.CRAFT_FONTS_REF }}
-          path: craft-fonts
+          ref: ${{ env.WARAQ_FONTS_REF }}
+          path: waraq-fonts
           persist-credentials: false
       - name: Brand the catalogs
         shell: bash
         run: |
-          python waraq/patch_i18n.py craft-i18n
-          echo "CRAFT_I18N_DIR=$(cygpath -m "$PWD")/craft-i18n" >> "$GITHUB_ENV"
-          echo "CRAFT_FONTS_DIR=$(cygpath -m "$PWD")/craft-fonts" >> "$GITHUB_ENV"
+          python waraq/patch_i18n.py waraq-i18n
+          echo "WARAQ_I18N_DIR=$(cygpath -m "$PWD")/waraq-i18n" >> "$GITHUB_ENV"
+          echo "WARAQ_FONTS_DIR=$(cygpath -m "$PWD")/waraq-fonts" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: release
+          shared-key: photowaraq-release
           cache-on-failure: true
       - name: Build (release, static CRT)
         shell: pwsh
         env:
-          PHOTOCRAFT_BUILD_CHANNEL: stable
-          PHOTOCRAFT_REQUIRE_WINRES: "1"
-          PHOTOCRAFT_BUILD_SHA: ${{ github.sha }}
-          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          PHOTOWARAQ_BUILD_CHANNEL: stable
+          PHOTOWARAQ_REQUIRE_WINRES: "1"
+          PHOTOWARAQ_BUILD_SHA: ${{ github.sha }}
         run: |
-          $env:PHOTOCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
-          cargo build --release --locked -p photocraft -p photocraft-cli --features heif --target x86_64-pc-windows-msvc
+          $env:PHOTOWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          # No build machine paths in the programs.
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
+          cargo build --release --locked -p photowaraq -p photowaraq-cli --features heif --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: Package portable zip
         id: pack
@@ -164,26 +166,23 @@ jobs:
             $pe = [BitConverter]::ToInt32($bytes, 0x3C)
             return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
           }
-          foreach ($check in @(@('photocraft.exe', 2), @('photowaraq-cli.exe', 3))) {
+          foreach ($check in @(@('photowaraq.exe', 2), @('photowaraq-cli.exe', 3))) {
             $h = Get-PeHeader (Join-Path $Bin $check[0])
             if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
             if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
           }
-          $info = (Get-Item (Join-Path $Bin 'photocraft.exe')).VersionInfo
+          $info = (Get-Item (Join-Path $Bin 'photowaraq.exe')).VersionInfo
           Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
           if ($info.ProductName -ne 'PhotoWaraq') { throw "unexpected ProductName $($info.ProductName)" }
           $Name = "PhotoWaraq-$Version-waraq.$N-windows-x64-portable"
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-          Copy-Item (Join-Path $Bin 'photocraft.exe') (Join-Path $Dir 'PhotoWaraq.exe')
+          Copy-Item (Join-Path $Bin 'photowaraq.exe') (Join-Path $Dir 'PhotoWaraq.exe')
           Copy-Item (Join-Path $Bin 'photowaraq-cli.exe') $Dir
-          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
-          # The build embeds the OFL fonts: ship each licence.
-          Get-ChildItem (Join-Path $env:CRAFT_FONTS_DIR 'fonts') -Directory | ForEach-Object {
-            $lic = Join-Path $_.FullName 'OFL.txt'
-            if (Test-Path $lic) { Copy-Item $lic (Join-Path $Dir "OFL-$($_.Name).txt") }
-          }
-          Copy-Item assets/fonts/plex-arabic/OFL.txt (Join-Path $Dir 'OFL-ibm-plex-sans-arabic.txt')
+          foreach ($f in 'README.md', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
+          # Every licence text, unchanged, in its own folder.
+          python -X utf8 waraq/licences.py (Join-Path $Dir 'licenses')
+          if ($LASTEXITCODE -ne 0) { throw 'collecting the licences failed' }
           # portable.txt beside the exe switches on portable mode (PhotoWaraqData\ next to it).
           Copy-Item packaging/windows/portable.txt $Dir
           $Zip = "dist\$Name.zip"
@@ -201,6 +200,12 @@ jobs:
           "sha=$Sha" >> $env:GITHUB_OUTPUT
           "size=$Size" >> $env:GITHUB_OUTPUT
           "version=$Version" >> $env:GITHUB_OUTPUT
+      # The owner's rule: the word may appear only in the licence texts. Bytes and UTF-16 are both searched.
+      - name: Forbidden word gate
+        shell: pwsh
+        env:
+          PACKAGE: ${{ steps.pack.outputs.name }}
+        run: ./waraq/word-gate.ps1 -Package (Join-Path 'dist' $env:PACKAGE)
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.pack.outputs.name }}
@@ -239,5 +244,6 @@ jobs:
             echo "- SHA-256: \`$SHA256\`"
             echo "- Commit: $GITHUB_SHA"
             echo "- Not code-signed."
+            echo "- Files and settings saved by earlier builds are not read by this version."
           } > notes.md
           gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PhotoWaraq $TAG" --notes-file notes.md

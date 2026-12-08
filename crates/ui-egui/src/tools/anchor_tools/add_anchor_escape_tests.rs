@@ -2,7 +2,7 @@
 //! the Paths panel, then deselects that path, so its outline goes and a click on a segment adds
 //! nothing. Esc never adds a History step.
 
-use craft::ui::shell::ScreenMode;
+use waraq::ui::shell::ScreenMode;
 use egui::{Key, Modifiers};
 use serde_json::json;
 
@@ -12,7 +12,7 @@ use crate::canvas::testing;
 use crate::direct_select::{PathRef, active_paths, candidates, editing};
 
 /// Esc as a frame delivers it: the overlay's session keys first, then the app's Escape order.
-fn escape(app: &mut crate::PhotocraftApp) {
+fn escape(app: &mut crate::PhotowaraqApp) {
     press(app, Key::Escape);
 }
 

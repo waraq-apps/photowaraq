@@ -2,7 +2,7 @@
 //! managed conversion (relative colorimetric into the document's gray, linear in 32 bit), not the
 //! Rec. 601 luma sum. Reference values are ink % at the dab centre.
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::{Value, json};
 
 fn gray_doc(depth: u32, fg: &str) -> Session {

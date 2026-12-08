@@ -1,7 +1,7 @@
 //! #11800: a Perspective Crop with a rectangular quad keeps shape and Color Fill layers as they
 //! are (a shape moves with the content), in one undo step; any other quad still rasterizes them.
 
-use photocraft_doc::{LayerContent, LayerId};
+use photowaraq_doc::{LayerContent, LayerId};
 use serde_json::json;
 
 use crate::Session;
@@ -56,7 +56,7 @@ fn a_rectangular_crop_keeps_shape_and_fill_layers() {
     let d = &s.active().unwrap().doc;
     assert_eq!((d.size.width, d.size.height), (602, 402));
     for (x, y) in [(0, 0), (601, 0), (0, 401), (601, 401), (5, 5), (300, 20)] {
-        let px = photocraft_compose::render(d, photocraft_geom::Rect::new(x, y, x + 1, y + 1)).into_px();
+        let px = photowaraq_compose::render(d, photowaraq_geom::Rect::new(x, y, x + 1, y + 1)).into_px();
         assert!((px[0][2] - 0.8).abs() < 0.02, "the fill's colour at ({x}, {y}): {:?}", px[0]);
     }
     // One undo restores the layers as they were.

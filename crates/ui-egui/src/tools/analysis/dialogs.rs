@@ -1,20 +1,20 @@
 //! The Set Measurement Scale, Select Data Points and Place Scale Marker dialogs: parameter forms hosted on the dialog
 //! host, answered through the `ParamFamily` row of `dialogs.rs`.
 
-use craft::behavior::IconId;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CanvasGesture, Props as _, Sampler as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, dialog_id};
-use craft::ui::display::{Divider, Elide, Icon, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::{Env, Label, UnitKind};
-use photocraft_doc::{DocId, Document};
-use photocraft_engine::analysis_cmds;
+use waraq::behavior::IconId;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CanvasGesture, Props as _, Sampler as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, dialog_id};
+use waraq::ui::display::{Divider, Elide, Icon, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::{Env, Label, UnitKind};
+use photowaraq_doc::{DocId, Document};
+use photowaraq_engine::analysis_cmds;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::dialogs::params;
 use crate::state::Tool;
@@ -59,7 +59,7 @@ fn suggested_length(d: &Document) -> f64 {
 
 /// Opens the dialog of `kind` with the values the document and the session hold now. `Err` when the dialog needs a
 /// document and none is open.
-pub(crate) fn open(app: &mut PhotocraftApp, kind: Kind) -> Result<DialogId, String> {
+pub(crate) fn open(app: &mut PhotowaraqApp, kind: Kind) -> Result<DialogId, String> {
     let no_document = || tl!("No document is open.").to_owned();
     let mut fields = DialogFields::new();
     let mut captured = Value::Null;
@@ -112,17 +112,17 @@ pub(crate) fn document(captured: &Value) -> Option<DocId> {
 }
 
 /// The top scale dialog can measure only the active document it opened on.
-pub(super) fn measuring(app: &PhotocraftApp) -> bool {
+pub(super) fn measuring(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.stack().top() == Some(scale_id())
         && app.ui.tool == Tool::Ruler
         && app.framework.captured.get(Kind::Scale.command()).and_then(document).is_some_and(|id| app.session.active().is_some_and(|st| st.doc.id == id))
 }
 
-pub(super) fn pixel_length(app: &PhotocraftApp) -> Option<f64> {
+pub(super) fn pixel_length(app: &PhotowaraqApp) -> Option<f64> {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(scale_id())?.fields().number("pixelLength")
 }
 
-pub(super) fn set_pixel_length(app: &mut PhotocraftApp, length: f64) {
+pub(super) fn set_pixel_length(app: &mut PhotowaraqApp, length: f64) {
     if let Some(form) = app.framework.dialogs.get_mut_by_id::<HostedParamDialog>(scale_id())
         && form.fields().number("pixelLength") != Some(length)
     {
@@ -131,7 +131,7 @@ pub(super) fn set_pixel_length(app: &mut PhotocraftApp, length: f64) {
 }
 
 /// OK and every cancellation path give the canvas and previous tool back together.
-fn finish_scale(app: &mut PhotocraftApp, ctx: &egui::Context, captured: &Value) {
+fn finish_scale(app: &mut PhotowaraqApp, ctx: &egui::Context, captured: &Value) {
     if let Some(doc) = document(captured) {
         crate::canvas::tools::cancel_document_gesture(app, ctx, doc);
     }
@@ -141,7 +141,7 @@ fn finish_scale(app: &mut PhotocraftApp, ctx: &egui::Context, captured: &Value) 
     }
 }
 
-pub(crate) fn cancel(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) {
+pub(crate) fn cancel(app: &mut PhotowaraqApp, ctx: &egui::Context, id: DialogId) {
     if id == scale_id() {
         let captured = params::captured(app, Kind::Scale.command());
         finish_scale(app, ctx, &captured);
@@ -172,7 +172,7 @@ pub(crate) fn command(kind: Kind, f: &DialogFields) -> Option<(&'static str, Val
 }
 
 /// OK: runs the dialog's command; an engine refusal goes to the status line.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut PhotowaraqApp, ctx: &egui::Context, result: ParamResult) {
     let Some(kind) = Kind::of(&result.key) else { return };
     let Some((id, values)) = command(kind, &result.fields) else { return };
     let outcome = if kind == Kind::Scale {

@@ -9,19 +9,19 @@
 //! Triangle or Custom Shape stand-in, a sample also becomes the tool's solid Fill, and Shift+Alt
 //! samples as Alt does (#13364, #15856).
 
-use craft::behavior::{CancelReason, Cursor, IconId, PaintedCursor, PointerButton};
-use craft::color_ui::ui::{EyedropperRing, EyedropperTool, SampleSize, SampleSource};
-use craft::keymap::Mods;
-use craft::theme::Srgba;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolHost, ToolHostResponse, ToolPath, ToolPointer};
-use craft::ui::primitives::Draw;
+use waraq::behavior::{CancelReason, Cursor, IconId, PaintedCursor, PointerButton};
+use waraq::color_ui::ui::{EyedropperRing, EyedropperTool, SampleSize, SampleSource};
+use waraq::keymap::Mods;
+use waraq::theme::Srgba;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolHost, ToolHostResponse, ToolPath, ToolPointer};
+use waraq::ui::primitives::Draw;
 use serde_json::json;
 
 use super::cursor_policy::shape_alt_sets_fill;
 use super::document_display::CanvasHost;
 use super::sampling;
 use super::tools::{FamilyTool, ToolScope};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 #[cfg(test)]
 #[path = "../eyedropper_cmyk_tests.rs"]
@@ -76,13 +76,13 @@ pub(crate) fn stand_in_tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut Eyedrop
 
 /// Nothing to drain: `press`, `release` and `cancel` clear the gesture's flags themselves. Kept for
 /// the family shape of `CanvasTools`.
-pub(crate) fn drain(_app: &mut PhotocraftApp, _state: &mut EyedropperState, _response: &ToolHostResponse) {}
+pub(crate) fn drain(_app: &mut PhotowaraqApp, _state: &mut EyedropperState, _response: &ToolHostResponse) {}
 
 impl<'a> PcEyedropper<'a> {
     fn new(scope: &'a ToolScope<'a>, state: &'a mut EyedropperState, host: CanvasHost, stand_in: bool) -> Self {
         let (mut options, foreground, precise, shape_fill) = scope.with_app(|app| {
             let [r, g, b, _] = app.session.tools.foreground;
-            let precise = app.session.prefs().cursors.other == photocraft_engine::prefs::OtherCursor::Precise;
+            let precise = app.session.prefs().cursors.other == photowaraq_engine::prefs::OtherCursor::Precise;
             (app.ui.tool_options.eyedropper, Srgba::rgb(r, g, b), precise, shape_alt_sets_fill(app.ui.tool))
         });
         // The sampling ring is the colour preview while held, separate from the pointer.
@@ -177,7 +177,7 @@ impl<'a> PcEyedropper<'a> {
             if inside && let Err(e) = app.run("view.colorSamplers.add", json!({"x": x, "y": y})) {
                 // Only the limit is a plain report; any other refusal (a failed Pen draft left in
                 // another document) stays an error, also when the document is full.
-                let limit = e == photocraft_engine::sampler_cmds::limit_message();
+                let limit = e == photowaraq_engine::sampler_cmds::limit_message();
                 app.ui.status = e;
                 app.ui.status_error = !limit;
             }
@@ -190,7 +190,7 @@ impl<'a> PcEyedropper<'a> {
 /// clicked pixel, as the Color Sampler tool places one, and leaves the foreground alone. With Alt
 /// on an existing sampler it deletes that one instead. At the 10-sampler limit the Color Sampler
 /// tool's alert opens and nothing is added; off the canvas nothing happens.
-fn shift_click(app: &mut PhotocraftApp, x: f64, y: f64, alt: bool) {
+fn shift_click(app: &mut PhotowaraqApp, x: f64, y: f64, alt: bool) {
     if alt && let Some(index) = crate::analysis::sampler_at(app, [x, y]) {
         if let Err(e) = app.run("view.colorSamplers.delete", json!({"index": index})) {
             app.ui.status = e;
@@ -198,7 +198,7 @@ fn shift_click(app: &mut PhotocraftApp, x: f64, y: f64, alt: bool) {
         }
         return;
     }
-    let Some((size, full)) = app.session.active().map(|d| (d.doc.size, d.color_samplers.len() >= photocraft_engine::sampler_cmds::MAX_SAMPLERS)) else {
+    let Some((size, full)) = app.session.active().map(|d| (d.doc.size, d.color_samplers.len() >= photowaraq_engine::sampler_cmds::MAX_SAMPLERS)) else {
         return;
     };
     if !((0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height)).contains(&y)) {

@@ -4,15 +4,15 @@
 //! it away. The real app window checks that the bar is on screen; the rule itself is checked through `wanted`.
 
 use super::wanted;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::{Layer, LayerId};
-use photocraft_geom::Rect;
+use photowaraq_doc::{Layer, LayerId};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The measured document: "Red" (a red rectangle), an empty frame and a frame holding Red.
 struct Scene {
@@ -21,7 +21,7 @@ struct Scene {
     content: LayerId,
 }
 
-fn build(app: &mut PhotocraftApp) -> Scene {
+fn build(app: &mut PhotowaraqApp) -> Scene {
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     let content = app
         .session
@@ -44,7 +44,7 @@ fn layer_of(v: &serde_json::Value) -> LayerId {
     LayerId(v["layer"].as_u64().unwrap())
 }
 
-fn hide(app: &mut PhotocraftApp, id: LayerId, hidden: bool) {
+fn hide(app: &mut PhotowaraqApp, id: LayerId, hidden: bool) {
     app.session
         .edit("Visibility", |doc, _| {
             doc.layer_mut(id).unwrap().visible = !hidden;
@@ -53,17 +53,17 @@ fn hide(app: &mut PhotocraftApp, id: LayerId, hidden: bool) {
         .unwrap();
 }
 
-fn app() -> (Box<PhotocraftApp>, Scene) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<PhotowaraqApp>, Scene) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     let scene = build(&mut app);
     (app, scene)
 }
 
-fn select(app: &mut PhotocraftApp, id: LayerId) {
+fn select(app: &mut PhotowaraqApp, id: LayerId) {
     app.run("layer.select", json!({"layer": id.0})).unwrap();
 }
 
-fn bar(app: &PhotocraftApp) -> Option<LayerId> {
+fn bar(app: &PhotowaraqApp) -> Option<LayerId> {
     wanted(app).map(|l| l.id)
 }
 
@@ -161,8 +161,8 @@ fn the_bar_is_on_screen_with_the_move_and_brush_tools() {
     let mut s = None;
     let mut h: AppHarness = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
         let theme = crate::theme::AppTheme::pro();
-        PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, theme.clone());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.save_theme(&theme).unwrap();
         s = Some(build(&mut app));
         app

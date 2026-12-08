@@ -1,17 +1,17 @@
 //! #18535: Mesh defaults on and shares pin-warp Show Mesh; Edit Pins hides blur pins.
 
 use egui::{Pos2, Rect, vec2};
-use photocraft_geom::Rect as DocRect;
+use photowaraq_geom::Rect as DocRect;
 use serde_json::json;
 
 use super::invoke;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::blur_pins::{self, COMMAND};
 use crate::menus::view_cmds::Show;
 use crate::tools::puppet_ui::{self, begin, control};
 
-fn paint_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn paint_app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 100, "height": 80, "depth": 8})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -65,10 +65,10 @@ fn menu_mesh_reaches_an_open_pin_warp() {
     assert!(!app.distort.puppet.as_ref().unwrap().warp.show_mesh());
 }
 
-fn blur_dialog_app() -> Box<PhotocraftApp> {
-    use craft::ui::patterns::form_dialogs::HostedParamDialog;
+fn blur_dialog_app() -> Box<PhotowaraqApp> {
+    use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     crate::filter_dialog::open(&mut app, COMMAND).unwrap();
     assert!(app.framework.dialogs.get::<HostedParamDialog>().is_some());
@@ -78,7 +78,7 @@ fn blur_dialog_app() -> Box<PhotocraftApp> {
 /// Whether the overlay's gate lets a pass through, and that a pass with the gate shut leaves the dialog as it was.
 #[test]
 fn edit_pins_off_hides_blur_pins_and_on_shows_them() {
-    use craft::ui::patterns::form_dialogs::HostedParamDialog;
+    use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 
     let mut app = blur_dialog_app();
     app.ui.view.extras = true;

@@ -1,14 +1,14 @@
 //! A group row's context menu leads its artboard block with New Artboard and Artboard from Group, as
 //! in the reference application (#14566); other rows keep the block they had.
 
-use craft::layers::ui::panel::{LayersEvent, MenuTarget};
-use craft::layers::ui::tree::LayerRowKey;
-use photocraft_doc::{Layer, LayerId};
-use photocraft_engine::Session;
+use waraq::layers::ui::panel::{LayersEvent, MenuTarget};
+use waraq::layers::ui::tree::LayerRowKey;
+use photowaraq_doc::{Layer, LayerId};
+use photowaraq_engine::Session;
 use serde_json::json;
 
 use super::entries;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu};
 
 const NEW: &str = "layer.new.artboard";
@@ -16,8 +16,8 @@ const FROM_GROUP: &str = "layer.new.artboardFromGroup";
 const FROM_LAYERS: &str = "layer.new.artboardFromLayers";
 
 /// A document with a pixel layer "Top" inside a top-level group "G", the group active.
-fn setup() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn setup() -> (Box<PhotowaraqApp>, LayerId) {
+    let mut app = PhotowaraqApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     app.run("select.rect", json!({"x": 20, "y": 10, "width": 60, "height": 40})).unwrap();
@@ -28,7 +28,7 @@ fn setup() -> (Box<PhotocraftApp>, LayerId) {
     (app, group)
 }
 
-fn active(app: &PhotocraftApp) -> Layer {
+fn active(app: &PhotowaraqApp) -> Layer {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().clone()
 }
@@ -37,7 +37,7 @@ fn ids(l: &Layer, multi: bool) -> Vec<&'static str> {
     entries(l, multi, false).into_iter().flatten().map(|e| e.1).collect()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &PhotowaraqApp) -> Option<String> {
     app.session.active().unwrap().history.entries().last().cloned()
 }
 
@@ -77,7 +77,7 @@ fn other_rows_keep_the_block_they_had() {
 #[test]
 fn the_row_menu_greys_artboard_from_group_like_the_layer_menu() {
     let (mut app, group) = setup();
-    let enabled = |app: &PhotocraftApp, id: LayerId| {
+    let enabled = |app: &PhotowaraqApp, id: LayerId| {
         let st = app.session.active().unwrap();
         let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
         let menu = row_menu(app, &tree, &MenuTarget::new(Some(LayerRowKey::Layer(id))));

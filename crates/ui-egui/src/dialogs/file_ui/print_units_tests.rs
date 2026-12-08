@@ -3,16 +3,16 @@
 //! Left and the custom paper's Width and Height. The measured document is 600 x 400 px at 300 ppi
 //! (2 x 1.333 in, 144 x 96 pt); centred on A4 as the reference's PDF printer reports it (595 x
 //! 841 pt), its Top and Left are 372.5 and 225.5 pt.
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
 use super::custom_paper_tests::{app_with_document, click, enter_length, fields, harness, set_fields};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The Print dialog over the measured document, with `settings` set as its fields.
 fn measured(settings: Value) -> (H, DialogId) {

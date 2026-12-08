@@ -2,7 +2,7 @@
 //!
 //! A Multichannel document's image is a set of ink channels, kept as spot channels in
 //! [`Document::channels`] (value = ink density, 1 = solid; the compositor prints them over white,
-//! see `photocraft_compose::multichannel`). The conversion retains a locked Background row with
+//! see `photowaraq_compose::multichannel`). The conversion retains a locked Background row with
 //! no pixels of its own, so it does not cover those inks. Like Photoshop the conversion flattens
 //! and turns each colour channel into an ink:
 //!
@@ -15,9 +15,9 @@
 //! the count matches the target (3 → RGB / Lab, 4 → CMYK, 1 → Grayscale), the inverse of the
 //! above; otherwise the printed look is converted.
 
-use photocraft_color::{Color, ColorMode, PixelFormat};
-use photocraft_doc::{AlphaChannel, Document, Layer, LayerContent};
-use photocraft_raster::Surface;
+use photowaraq_color::{Color, ColorMode, PixelFormat};
+use photowaraq_doc::{AlphaChannel, Document, Layer, LayerContent};
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::channel_cmds::ChannelTarget;
@@ -50,7 +50,7 @@ fn flattened_planes(doc: &Document) -> Vec<Vec<f32>> {
     let cc = fmt.mode.color_channels();
     let canvas = doc.bounds();
     let n = canvas.width() as usize * canvas.height() as usize;
-    let white = photocraft_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 1.0]);
+    let white = photowaraq_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 1.0]);
     let mut planes = vec![Vec::with_capacity(n); cc];
     let plain = match doc.layers.as_slice() {
         [l] if l.visible
@@ -58,7 +58,7 @@ fn flattened_planes(doc: &Document) -> Vec<Vec<f32>> {
             && l.fill_opacity >= 1.0
             && l.mask.is_none()
             && l.vector_mask.is_none()
-            && !photocraft_compose::effects::has_effects(l) =>
+            && !photowaraq_compose::effects::has_effects(l) =>
         {
             match &l.content {
                 LayerContent::Raster(s) if s.format().mode == fmt.mode => Some(s),
@@ -77,9 +77,9 @@ fn flattened_planes(doc: &Document) -> Vec<Vec<f32>> {
             }
         }
     } else {
-        let buf = photocraft_compose::flatten(doc).over_background([1.0, 1.0, 1.0]);
+        let buf = photowaraq_compose::flatten(doc).over_background([1.0, 1.0, 1.0]);
         for p in &buf.px {
-            let v = photocraft_raster::from_rgba(&fmt, *p);
+            let v = photowaraq_raster::from_rgba(&fmt, *p);
             for (c, plane) in planes.iter_mut().enumerate() {
                 plane.push(v[c]);
             }
@@ -222,7 +222,7 @@ pub(crate) fn convert_from(s: &mut Session, mode: ColorMode, _p: &Value) -> Resu
         let shown = (!reinterpret).then(|| {
             let mut d = doc.clone();
             d.channels = inks.clone();
-            photocraft_compose::flatten(&d)
+            photowaraq_compose::flatten(&d)
         });
         doc.mode = mode;
         let fmt = doc.pixel_format();
@@ -230,7 +230,7 @@ pub(crate) fn convert_from(s: &mut Session, mode: ColorMode, _p: &Value) -> Resu
         let mut data = vec![0.0f32; n * (cc + 1)];
         if let Some(buf) = &shown {
             for (px, p) in data.chunks_exact_mut(cc + 1).zip(&buf.px) {
-                px.copy_from_slice(&photocraft_raster::from_rgba(&fmt, [p[0], p[1], p[2], 1.0])[..cc + 1]);
+                px.copy_from_slice(&photowaraq_raster::from_rgba(&fmt, [p[0], p[1], p[2], 1.0])[..cc + 1]);
             }
         } else {
             for (k, ch) in inks.iter().enumerate() {
@@ -276,9 +276,9 @@ pub fn inks_mut(doc: &mut Document) -> impl Iterator<Item = &mut Surface> {
 /// type layer `besides` are the empty Background row, and whose targeted channel is the composite
 /// (every ink is active) or one ink. A layer mask, a colour channel or a plain alpha channel as the
 /// target, and 16- or 32-bit documents, are not measured.
-pub fn active_inks(st: &crate::DocState, besides: Option<photocraft_doc::LayerId>) -> Option<Vec<usize>> {
+pub fn active_inks(st: &crate::DocState, besides: Option<photowaraq_doc::LayerId>) -> Option<Vec<usize>> {
     let doc = &st.doc;
-    if doc.mode != ColorMode::Multichannel || doc.depth != photocraft_color::SampleType::U8 || doc.quick_mask.is_some() {
+    if doc.mode != ColorMode::Multichannel || doc.depth != photowaraq_color::SampleType::U8 || doc.quick_mask.is_some() {
         return None;
     }
     let only_background = doc.layers.iter().filter(|l| Some(l.id) != besides).all(|l| {
@@ -304,7 +304,7 @@ pub fn active_inks(st: &crate::DocState, besides: Option<photocraft_doc::LayerId
 /// each pixel's density moves towards solid by its coverage, times the selection's own coverage
 /// when `clip` is given, so an existing selection clips the fill. The part of `area` off the canvas
 /// has no ink to print on and is left out.
-pub fn fill_inks_with_coverage(doc: &mut Document, inks: &[usize], coverage: &[f32], area: photocraft_geom::Rect, clip: Option<&Surface>) {
+pub fn fill_inks_with_coverage(doc: &mut Document, inks: &[usize], coverage: &[f32], area: photowaraq_geom::Rect, clip: Option<&Surface>) {
     let canvas = area.intersect(&doc.bounds());
     if canvas.is_empty() || coverage.len() != area.width() as usize * area.height() as usize {
         return;

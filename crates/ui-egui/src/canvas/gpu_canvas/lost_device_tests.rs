@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn queue_writes_that_panic_are_recorded_instead_of_escaping() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let rs = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| egui_kittest::wgpu::create_render_state(wgpu_setup(), Default::default())));
     let Ok(rs) = rs else {
         eprintln!("skipping lost-device test: no GPU adapter");
@@ -36,7 +36,7 @@ fn queue_writes_that_panic_are_recorded_instead_of_escaping() {
 /// stops using the GPU and says why instead.
 #[test]
 fn a_cpu_panic_in_an_upload_is_not_recorded_as_a_lost_device() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let rs = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| egui_kittest::wgpu::create_render_state(wgpu_setup(), Default::default())));
     let Ok(rs) = rs else {
         eprintln!("skipping lost-device test: no GPU adapter");
@@ -56,11 +56,11 @@ fn a_cpu_panic_in_an_upload_is_not_recorded_as_a_lost_device() {
 /// skipped afterwards, and no panic escapes.
 #[test]
 fn a_panicking_gpu_frame_is_recorded_and_skips_later_work() {
-    let health = photocraft_gpu::DeviceHealth::new();
+    let health = photowaraq_gpu::DeviceHealth::new();
     let ran = health.guard(None, || -> u32 { std::panic::panic_any("Error in Queue::write_texture: Parent device is lost".to_string()) });
     assert_eq!(ran, None);
     assert!(health.panicked().is_some() && !health.device_lost());
     assert_eq!(health.guard(None, || 1), None, "no GPU work once it panicked");
-    let ok = photocraft_gpu::DeviceHealth::new();
+    let ok = photowaraq_gpu::DeviceHealth::new();
     assert_eq!(ok.guard(None, || 7), Some(7));
 }

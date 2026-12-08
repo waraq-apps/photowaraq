@@ -2,7 +2,7 @@
 //! defaults, at the Type tool's size, as one character state plus an anti-aliasing state.
 
 use super::*;
-use photocraft_doc::text::{Caps, CharStyle, FontBaseline, Kerning};
+use photowaraq_doc::text::{Caps, CharStyle, FontBaseline, Kerning};
 
 const CMD: &str = "type.resetCharacter";
 
@@ -53,7 +53,7 @@ fn resets_every_character_setting_at_the_tools_size() {
         assert!(st.font_family.is_empty() && st.weight == 400 && !st.italic, "the default font, Regular");
         assert_eq!((st.kerning, st.kern, st.tracking), (Kerning::Metrics, 0.0, 0.0));
         assert_eq!((st.horizontal_scale, st.vertical_scale, st.baseline_shift_pt, st.baseline), (1.0, 1.0, 0.0, FontBaseline::Normal));
-        assert_eq!(st.color, photocraft_doc::Color::BLACK);
+        assert_eq!(st.color, photowaraq_doc::Color::BLACK);
         assert_eq!(st.leading_pt, None, "Auto leading");
     }
     assert_eq!(text(&s, id).antialias, AntiAlias::Sharp);

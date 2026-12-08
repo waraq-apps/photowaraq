@@ -486,13 +486,13 @@ fn develop(s: &Sensor, opts: &DevelopOptions, allow_fused: bool) -> Result<Devel
             // frame too large to rebuild within the memory limit.
             let open_row = |iy: usize, row: &mut [f32]| fill_with(iy, row, mult, f32::INFINITY);
             let shared_method = match opts.demosaic {
-                Demosaic::Bilinear => craft_develop::sensor::Method::Bilinear,
-                Demosaic::Ahd | Demosaic::Mhc => craft_develop::sensor::Method::Ahd,
+                Demosaic::Bilinear => waraq_develop::sensor::Method::Bilinear,
+                Demosaic::Ahd | Demosaic::Mhc => waraq_develop::sensor::Method::Ahd,
             };
             // Whether the sensor clipped is told from the measured sample, before lens shading lifts or lowers it.
             let clipped = shared && sensor_clipped(w, h, band, &|iy, row| fill_raw(iy, row, [1.0; 3], f32::INFINITY));
             let rebuild = if clipped {
-                let method = if bayer { shared_method } else { craft_develop::sensor::Method::Bilinear };
+                let method = if bayer { shared_method } else { waraq_develop::sensor::Method::Bilinear };
                 if rebuild_fits(w, h, method, orient_copy, &opts.limits, par::workers()) {
                     Some(method)
                 } else {
@@ -504,7 +504,7 @@ fn develop(s: &Sensor, opts: &DevelopOptions, allow_fused: bool) -> Result<Devel
             };
             // Rows for the shared demosaics when nothing is rebuilt.
             let shared_row = |iy: usize, row: &mut [f32]| if clipped { fill_row(iy, row) } else { open_row(iy, row) };
-            let cfa_at = |p: Vec<u8>, cw: usize, ch: usize| craft_develop::sensor::Cfa { width: cw, height: ch, pattern: p, origin_x: 0, origin_y: 0 };
+            let cfa_at = |p: Vec<u8>, cw: usize, ch: usize| waraq_develop::sensor::Cfa { width: cw, height: ch, pattern: p, origin_x: 0, origin_y: 0 };
             let white = rebuild_white(&color::mul(&color::xyz_d50_to_prophoto(), &to_xyz));
             let rebuilt = |method, cw, ch, p: Vec<u8>| {
                 develop_rebuilt((w, h), band, cfa_at(p, cw, ch), method, (mult, white), &|iy, row| fill_raw(iy, row, [1.0; 3], f32::INFINITY), &|iy, row| {
@@ -535,14 +535,14 @@ fn develop(s: &Sensor, opts: &DevelopOptions, allow_fused: bool) -> Result<Devel
                         for (r, row) in strip.chunks_exact_mut(w).enumerate() {
                             shared_row(y_start + r, row);
                         }
-                        let norm = craft_develop::sensor::Normalized {
+                        let norm = waraq_develop::sensor::Normalized {
                             width: w,
                             height: sh,
                             cpp: 1,
                             data: strip,
-                            cfa: Some(craft_develop::sensor::Cfa { width: 2, height: 2, pattern: p.to_vec(), origin_x: 0, origin_y: y_start % 2 }),
+                            cfa: Some(waraq_develop::sensor::Cfa { width: 2, height: 2, pattern: p.to_vec(), origin_x: 0, origin_y: y_start % 2 }),
                         };
-                        let dem = craft_develop::sensor::demosaic(&norm, method);
+                        let dem = waraq_develop::sensor::demosaic(&norm, method);
                         let top_pad = y0 - y_start;
                         let dem_f32: Vec<f32> = dem.data[top_pad * w..(top_pad + rows) * w].iter().flat_map(|px| *px).collect();
                         encode_plain(&dem_f32, chunk);
@@ -575,9 +575,9 @@ fn develop(s: &Sensor, opts: &DevelopOptions, allow_fused: bool) -> Result<Devel
                             shared_row(b * band + r, row);
                         }
                     });
-                    let norm = craft_develop::sensor::Normalized { width: w, height: h, cpp: 1, data: norm_data, cfa: Some(cfa_at(cfa_pat, cfa_w, cfa_h)) };
-                    let method = if bayer { shared_method } else { craft_develop::sensor::Method::Bilinear };
-                    let dem = craft_develop::sensor::demosaic(&norm, method);
+                    let norm = waraq_develop::sensor::Normalized { width: w, height: h, cpp: 1, data: norm_data, cfa: Some(cfa_at(cfa_pat, cfa_w, cfa_h)) };
+                    let method = if bayer { shared_method } else { waraq_develop::sensor::Method::Bilinear };
+                    let dem = waraq_develop::sensor::demosaic(&norm, method);
                     drop(norm);
                     rgb = dem.data.into_flattened();
                 }
@@ -695,7 +695,7 @@ fn develop(s: &Sensor, opts: &DevelopOptions, allow_fused: bool) -> Result<Devel
     })
 }
 
-/// The normalized sensor level from which a sample counts as clipped (as LightCraft's develop).
+/// The normalized sensor level from which a sample counts as clipped (as LightWaraq's develop).
 const SENSOR_CLIP: f32 = 0.99;
 
 /// Whether any sample of the crop reaches [`SENSOR_CLIP`]; `sensor_row` fills one row of
@@ -715,36 +715,36 @@ fn sensor_clipped(w: usize, h: usize, band: usize, sensor_row: &(impl Fn(usize, 
 
 /// Bytes [`develop_rebuilt`] holds at its peak, plus the encode that follows it, with
 /// `workers` threads running the whole-frame demosaic's AHD tiles at once.
-fn rebuild_bytes(w: usize, h: usize, method: craft_develop::sensor::Method, orient_copy: bool, workers: usize) -> u64 {
+fn rebuild_bytes(w: usize, h: usize, method: waraq_develop::sensor::Method, orient_copy: bool, workers: usize) -> u64 {
     let pixels = (w as u64).saturating_mul(h as u64);
     // The mosaic, its clip mask, the RGB frame, and the highlight rebuild's half-resolution
     // pyramids (well under 16 bytes a pixel), next to the whole-frame demosaic's own buffers.
-    let ahd = method == craft_develop::sensor::Method::Ahd;
+    let ahd = method == waraq_develop::sensor::Method::Ahd;
     let rebuild = pixels.saturating_mul(4 + 1 + 12 + 16).saturating_add(shared_bayer_peak(w, h, h, ahd, 1, workers.max(1)));
     // Then the RGB frame and the encoded output (and its oriented copy).
     let encode = pixels.saturating_mul(if orient_copy { 24 } else { 18 });
     rebuild.max(encode).saturating_add((GAMMA_STEPS as u64 + 2) * 4)
 }
 
-fn rebuild_fits(w: usize, h: usize, method: craft_develop::sensor::Method, orient_copy: bool, limits: &Limits, workers: usize) -> bool {
+fn rebuild_fits(w: usize, h: usize, method: waraq_develop::sensor::Method, orient_copy: bool, limits: &Limits, workers: usize) -> bool {
     let need = rebuild_bytes(w, h, method, orient_copy, workers);
     need <= limits.max_alloc && usize::try_from(need).is_ok()
 }
 
 /// The balanced RGB frame (interleaved) of a CFA mosaic with clipped samples, developed as
-/// LightCraft does: demosaiced white-balanced and unclipped, then the channels that depend on
+/// LightWaraq does: demosaiced white-balanced and unclipped, then the channels that depend on
 /// clipped samples rebuilt from nearby reliable colour with the shared clip mask. Fully clipped
 /// areas come out neutral, partly clipped ones keep the colour around them.
 fn develop_rebuilt(
     (w, h): (usize, usize),
     band: usize,
-    cfa: craft_develop::sensor::Cfa,
-    method: craft_develop::sensor::Method,
+    cfa: waraq_develop::sensor::Cfa,
+    method: waraq_develop::sensor::Method,
     (mult, white): ([f32; 3], [f32; 3]),
     sensor_row: &(impl Fn(usize, &mut [f32]) + Sync),
     shade_row: &(impl Fn(usize, &mut [f32]) + Sync),
 ) -> Vec<f32> {
-    use craft_develop::sensor::{self, highlight};
+    use waraq_develop::sensor::{self, highlight};
     let mut data = vec![0.0f32; w * h];
     par::chunks_mut(&mut data, band * w, |b, chunk| {
         for (r, row) in chunk.chunks_exact_mut(w).enumerate() {
@@ -814,7 +814,7 @@ fn fused_band_bytes(w: usize, h: usize, band_rows: usize, window: bool) -> u64 {
     rgb.saturating_add(window)
 }
 
-// Shared Bayer strip demosaic at the pinned craft-develop revision. Count outer
+// Shared Bayer strip demosaic at the pinned waraq-develop revision. Count outer
 // buffers per live strip and the nested AHD tile scratch per active rayon worker.
 fn shared_bayer_peak(w: usize, h: usize, rows: usize, ahd: bool, jobs: usize, workers: usize) -> u64 {
     let w64 = w as u64;
@@ -1154,7 +1154,7 @@ mod tests {
         for threads in [1, 3, 16] {
             let fused = with_threads(threads, || develop(s, opts, true).unwrap());
             assert_eq!((full.width, full.height), (fused.width, fused.height), "{what} {threads}");
-            // Full-frame uses `craft_develop::sensor::demosaic` (`reflect` borders) while `fused`
+            // Full-frame uses `waraq_develop::sensor::demosaic` (`reflect` borders) while `fused`
             // uses `PAD` replicate borders; compare interior pixels where both border modes agree.
             for y in PAD..oh.saturating_sub(PAD) {
                 for x in PAD..ow.saturating_sub(PAD) {
@@ -1261,7 +1261,7 @@ mod tests {
 
     #[test]
     fn a_frame_too_large_to_rebuild_clips_after_white_balance_and_says_so() {
-        let need = rebuild_bytes(48, 48, craft_develop::sensor::Method::Bilinear, false, 1);
+        let need = rebuild_bytes(48, 48, waraq_develop::sensor::Method::Bilinear, false, 1);
         let limits = Limits { max_alloc: need - 1, ..Limits::default() };
         let (p, surround, warnings) = clipped_green_disc(Demosaic::Bilinear, false, Some(limits));
         assert!(warnings.iter().any(|w| w.contains("not rebuilt")), "{warnings:?}");
@@ -1317,7 +1317,7 @@ mod tests {
     fn the_rebuild_budget_counts_the_ahd_tiles_of_every_worker() {
         // Enough for the rebuild when one worker runs the AHD tiles; 16 workers each hold a tile's
         // scratch at once, so the same limit must refuse the rebuild and clip after balance.
-        let one = rebuild_bytes(2048, 128, craft_develop::sensor::Method::Ahd, false, 1);
+        let one = rebuild_bytes(2048, 128, waraq_develop::sensor::Method::Ahd, false, 1);
         let limits = Limits { max_alloc: one, ..Limits::default() };
         let refused = |w: &[String]| w.iter().any(|w| w.contains("not rebuilt"));
         let single = clipped_wide_ahd_warnings(1, limits);

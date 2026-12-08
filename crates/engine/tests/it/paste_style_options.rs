@@ -1,18 +1,18 @@
 //! Paste Layer Style applies group eligibility consistently and preserves the ATN flag.
 
-use craft_psd::{
+use waraq_psd::{
     atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem},
     descriptor::{Class, Descriptor, Id, UnicodeString, Value as D},
 };
-use photocraft_color::{BlendMode, Color, ColorMode, SampleType};
-use photocraft_doc::{BlendRange, Document, Effect, Layer, LayerId};
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{
+use photowaraq_color::{BlendMode, Color, ColorMode, SampleType};
+use photowaraq_doc::{BlendRange, Document, Effect, Layer, LayerId};
+use photowaraq_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::{
     Session,
     actions_cmds::{Action, ActionList, ActionStep, ActionsFile},
     atn_cmds, layer_multi_cmds,
 };
-use photocraft_geom::Size;
+use photowaraq_geom::Size;
 use serde_json::{Value, json};
 
 const CMD: &str = "layer.layerStyle.pasteLayerStyle";
@@ -186,13 +186,13 @@ fn recorded(d: Descriptor) -> Vec<u8> {
 }
 
 fn load(s: &mut Session, bytes: &[u8]) -> Value {
-    s.execute("actions.load", json!({"data": photocraft_engine::paint::tile::b64_encode(bytes)})).unwrap()
+    s.execute("actions.load", json!({"data": photowaraq_engine::paint::tile::b64_encode(bytes)})).unwrap()
 }
 
 fn save(s: &mut Session) -> Vec<u8> {
     let result = s.execute("actions.save", json!({"set": "Style"})).unwrap();
     assert_eq!(result["skipped"], json!([]));
-    photocraft_engine::paint::tile::b64_decode(result["data"].as_str().unwrap()).unwrap()
+    photowaraq_engine::paint::tile::b64_decode(result["data"].as_str().unwrap()).unwrap()
 }
 
 /// Inspect typed saved fields, then play against selected groups and pixels to expose dropped flags.

@@ -6,7 +6,7 @@
 //! stage. Each crate's `register` adds its hooks to the [`Install`](crate::registry::Install) that
 //! also carries its command tables; the process installs both once.
 
-use photocraft_doc::{DocId, LayerId};
+use photowaraq_doc::{DocId, LayerId};
 use serde_json::Value;
 
 use crate::commands::CommandSpec;

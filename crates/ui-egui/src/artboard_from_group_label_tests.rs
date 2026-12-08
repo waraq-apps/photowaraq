@@ -3,7 +3,7 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::i18n::{Lang, tr_id};
 use crate::menu_catalog::CATALOG;
 
@@ -24,14 +24,14 @@ fn the_menu_entry_has_no_ellipsis_and_sits_between_artboard_and_artboard_from_la
 
 #[test]
 fn the_command_label_has_no_ellipsis() {
-    let specs = photocraft_engine::cmd::command_specs();
+    let specs = photowaraq_engine::cmd::command_specs();
     let spec = specs.iter().find(|s| s.id == ID).expect("command spec");
     assert_eq!(spec.label, LABEL);
 }
 
 #[test]
 fn no_language_shows_an_ellipsis() {
-    // English shows the label itself. Where craft-i18n's catalogs are embedded (CI and releases),
+    // English shows the label itself. Where waraq-i18n's catalogs are embedded (CI and releases),
     // most languages already translate "Artboard from Group" (Japanese: グループからアートボード),
     // and `tr_id` skips an `@id` row whose trailing `…` differs from the label's; a language
     // without a row shows the English. Either way no language shows an ellipsis.
@@ -45,7 +45,7 @@ fn no_language_shows_an_ellipsis() {
 
 #[test]
 fn running_the_menu_command_opens_no_dialog() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.group", json!({})).unwrap();
     let ctx = egui::Context::default();

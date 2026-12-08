@@ -16,21 +16,21 @@
 //! The placed stage and the result after each filter are cached too (`stack_cache`), so a
 //! re-render starts from the deepest stage it shares with an earlier one.
 //!
-//! Converting a layer embeds it as an in-memory `.pcraft` bundle of a nested document (exactly
+//! Converting a layer embeds it as an in-memory `.pwaraq` bundle of a nested document (exactly
 //! lossless, layered, any depth/model). PSD placed layers keep their source in the preserved
 //! global `lnk2` block (found by uuid), and keep Photoshop's rendering until something changes,
-//! so an unedited PSD still round-trips byte for byte. PSD export (`photocraft_io::smart_map`)
-//! writes every smart object back as one: its source embedded in `lnk2` (a `.pcraft` source as a
+//! so an unedited PSD still round-trips byte for byte. PSD export (`photowaraq_io::smart_map`)
+//! writes every smart object back as one: its source embedded in `lnk2` (a `.pwaraq` source as a
 //! PSB), its smart filters in `filterFX` and its filter mask in `FEid`.
 
 use std::sync::{Arc, Mutex};
 
-use photocraft_algo::resample::translate_surface;
-use photocraft_algo::transform::Homography;
-use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{DocId, Document, Layer, LayerContent, LayerId, LayerMask, Metadata, SmartContentsId, SmartFilter, SmartObject, SmartSource};
-use photocraft_geom::{Affine, Rect, Size};
-use photocraft_raster::Surface;
+use photowaraq_algo::resample::translate_surface;
+use photowaraq_algo::transform::Homography;
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{DocId, Document, Layer, LayerContent, LayerId, LayerMask, Metadata, SmartContentsId, SmartFilter, SmartObject, SmartSource};
+use photowaraq_geom::{Affine, Rect, Size};
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 use stack_cache::{Stage, StageKey};
 
@@ -44,7 +44,7 @@ pub use crate::state::SmartLink;
 const PLACED_KEYS: [&[u8; 4]; 3] = [b"SoLd", b"PlLd", b"SoLE"];
 
 /// Command id of a Photoshop smart filter PhotoWaraq does not implement (kept verbatim from PSD).
-pub use photocraft_io::smart_map::UNSUPPORTED_FILTER;
+pub use photowaraq_io::smart_map::UNSUPPORTED_FILTER;
 
 fn other(msg: impl Into<String>) -> EngineError {
     EngineError::Other(msg.into())
@@ -56,15 +56,15 @@ fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
 
 // ---------- source encoding / decoding ----------
 
-/// Encodes a document as embedded smart-object contents: an in-memory `.pcraft` bundle.
+/// Encodes a document as embedded smart-object contents: an in-memory `.pwaraq` bundle.
 pub fn encode_source(doc: &Document) -> Result<Vec<u8>> {
-    photocraft_format::save_to_bytes(doc, &Default::default()).map_err(|e| other(format!("can't encode smart object contents: {e}")))
+    photowaraq_format::save_to_bytes(doc, &Default::default()).map_err(|e| other(format!("can't encode smart object contents: {e}")))
 }
 
-/// Decodes smart-object contents (a `.pcraft` bundle, PSD/PSB, or any flat image format).
+/// Decodes smart-object contents (a `.pwaraq` bundle, PSD/PSB, or any flat image format).
 pub fn decode_source(file_name: &str, bytes: &[u8]) -> Result<Document> {
     if let Some(imported) =
-        photocraft_io::try_import_smart_object_svg(file_name, bytes, 24_000_000).map_err(|error| crate::error::io_open_error(file_name, error))?
+        photowaraq_io::try_import_smart_object_svg(file_name, bytes, 24_000_000).map_err(|error| crate::error::io_open_error(file_name, error))?
     {
         return Ok(imported.document);
     }
@@ -78,7 +78,7 @@ fn decode_source_classified(file_name: &str, bytes: &[u8], svg: bool) -> Result<
     if svg {
         // This API has no warning channel. Stack/source caches and contents edits must not
         // turn a partial SVG import into silently complete smart-object contents.
-        return photocraft_io::svg::import_svg_bounded_images_strict(file_name, bytes, 24_000_000)
+        return photowaraq_io::svg::import_svg_bounded_images_strict(file_name, bytes, 24_000_000)
             .map(|imported| imported.document)
             .map_err(|e| other(format!("can't read SVG smart object contents: {e}")));
     }

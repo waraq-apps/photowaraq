@@ -43,7 +43,7 @@ fn the_first_file_is_the_top_layer_and_the_last_the_base() {
     assert!((doc.resolution_dpi - 150.0).abs() < 0.5, "{}", doc.resolution_dpi);
     assert_eq!((doc.size.width, doc.size.height), (30, 15));
     // The red file, now Grayscale, is still the top layer's content at its own spot.
-    let top = photocraft_compose::render(doc, Rect::new(1, 1, 2, 2)).px[0];
+    let top = photowaraq_compose::render(doc, Rect::new(1, 1, 2, 2)).px[0];
     assert!(top[3] > 0.99 && (top[0] - top[1]).abs() < 0.01, "{top:?}");
 }
 
@@ -72,8 +72,8 @@ fn the_smart_object_keeps_the_order_inside() {
     let doc = &s.active().unwrap().doc;
     assert_eq!(doc.layers.len(), 1);
     let LayerContent::Smart(smart) = &doc.layers[0].content else { panic!("not a smart object") };
-    let photocraft_doc::SmartSource::Embedded { file_name, bytes } = &smart.source else { panic!("not embedded") };
-    let contents = photocraft_io::import(file_name, bytes).unwrap().document;
+    let photowaraq_doc::SmartSource::Embedded { file_name, bytes } = &smart.source else { panic!("not embedded") };
+    let contents = photowaraq_io::import(file_name, bytes).unwrap().document;
     assert_eq!(top_down(&contents.layers), ["c_wide.png", "a_base.png", "b_shift.png"]);
 }
 

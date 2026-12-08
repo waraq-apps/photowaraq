@@ -12,14 +12,14 @@
 //! The keys arrive as fired `BlendStep` and `BlendShortcut` commands; the framework's `BlendKeys` reads them over
 //! the list of modes the target accepts.
 
-use craft::ui::patterns::blend_keys::{BlendKeyEntry, BlendKeyPick, BlendKeys, BlendShortcut, BlendStep};
-use craft::ui::runtime::commands::{CommandSet as _, Fired};
-use photocraft_color::BlendMode;
+use waraq::ui::patterns::blend_keys::{BlendKeyEntry, BlendKeyPick, BlendKeys, BlendShortcut, BlendStep};
+use waraq::ui::runtime::commands::{CommandSet as _, Fired};
+use photowaraq_color::BlendMode;
 use serde_json::json;
 
 use crate::brush_mode_menu::Item;
 use crate::state::Tool;
-use crate::{PhotocraftApp, brush_mode_menu};
+use crate::{PhotowaraqApp, brush_mode_menu};
 
 /// Photoshop's Healing Brush modes. Replace is the tool's own option, not a blend mode: the menus
 /// add it as a row of its own (#12101), and the letters and steps below keep this list.
@@ -82,7 +82,7 @@ fn target(tool: Tool) -> Target {
 
 #[cfg(test)]
 /// The active tool's mode, `None` being Clear. A brush-based tool's lives in its own brush.
-pub fn tool_mode(app: &mut PhotocraftApp) -> Option<BlendMode> {
+pub fn tool_mode(app: &mut PhotowaraqApp) -> Option<BlendMode> {
     let o = &app.ui.tool_options;
     match app.ui.tool {
         Tool::Brush if o.brush_clear => None,
@@ -98,7 +98,7 @@ pub fn tool_mode(app: &mut PhotocraftApp) -> Option<BlendMode> {
 }
 
 /// Sets the active tool's mode; `None` is Clear.
-fn set_tool_mode(app: &mut PhotocraftApp, mode: Option<BlendMode>) {
+fn set_tool_mode(app: &mut PhotowaraqApp, mode: Option<BlendMode>) {
     match app.ui.tool {
         Tool::Gradient => {
             if let Some(m) = mode {
@@ -140,7 +140,7 @@ fn set_tool_mode(app: &mut PhotocraftApp, mode: Option<BlendMode>) {
 }
 
 /// Selects Behind on the Brush, Pencil or Pattern Stamp, through the menu's own engine call.
-fn set_behind(app: &mut PhotocraftApp) {
+fn set_behind(app: &mut PhotowaraqApp) {
     let tool = app.ui.tool;
     if app.session.active().is_none() {
         return;
@@ -156,7 +156,7 @@ fn set_behind(app: &mut PhotocraftApp) {
     }
 }
 
-pub(crate) fn set_gradient_mode(app: &mut PhotocraftApp, mode: BlendMode) {
+pub(crate) fn set_gradient_mode(app: &mut PhotowaraqApp, mode: BlendMode) {
     let before = app.ui.tool_options.clone();
     app.ui.tool_options.gradient_blend_mode = mode;
     // Any blend mode leaves Behind (#12011), as the Paint Bucket's does.
@@ -167,7 +167,7 @@ pub(crate) fn set_gradient_mode(app: &mut PhotocraftApp, mode: BlendMode) {
 
 /// Sets `mode` on every selected layer that can take it, in one undo step: the locked Background
 /// has no blend mode, and only groups pass through.
-fn set_layers_mode(app: &mut PhotocraftApp, mode: BlendMode) {
+fn set_layers_mode(app: &mut PhotowaraqApp, mode: BlendMode) {
     let Some(st) = app.session.active() else { return };
     let ids: Vec<u64> = st
         .selected_layers()
@@ -185,7 +185,7 @@ fn set_layers_mode(app: &mut PhotocraftApp, mode: BlendMode) {
 /// The entries of the active tool's own Mode menu, in the menu's order; Behind and Clear only where the menu offers
 /// them. What the menu greys stays listed: the keys pass over it ([`brush_mode_menu::enabled`]), so a step from a
 /// greyed current mode goes on from its place in the list (#11815).
-fn tool_entries(app: &PhotocraftApp) -> Vec<BlendKeyEntry<Item>> {
+fn tool_entries(app: &PhotowaraqApp) -> Vec<BlendKeyEntry<Item>> {
     brush_mode_menu::items(app.ui.tool)
         .into_iter()
         .filter(|item| matches!(item, Item::Blend(_) | Item::Behind | Item::Clear))
@@ -204,7 +204,7 @@ fn layer_entries(is_group: bool) -> Vec<BlendKeyEntry<BlendMode>> {
 
 /// Applies a fired `BlendStep` or `BlendShortcut` command to the active tool's target. Returns whether the command is
 /// one of these: it is taken even when it picks nothing, so its letter never reaches the single-letter tool keys.
-pub(crate) fn fired(app: &mut PhotocraftApp, f: &Fired) -> bool {
+pub(crate) fn fired(app: &mut PhotowaraqApp, f: &Fired) -> bool {
     let step = BlendStep::from_ref(&f.command).is_some();
     if !step && BlendShortcut::from_ref(&f.command).is_none() {
         return false;
@@ -261,8 +261,8 @@ pub(crate) fn fired(app: &mut PhotocraftApp, f: &Fired) -> bool {
 
 /// A key-press `Fired` for `command`, for the trials of the modules that read fired commands.
 #[cfg(test)]
-pub(crate) fn test_fired(command: craft::ui::runtime::commands::CommandRef) -> Fired {
-    use craft::ui::runtime::commands::{FirePhase, FireSource};
+pub(crate) fn test_fired(command: waraq::ui::runtime::commands::CommandRef) -> Fired {
+    use waraq::ui::runtime::commands::{FirePhase, FireSource};
     Fired::new(command, FireSource::Key, FirePhase::Press, 0.0)
 }
 

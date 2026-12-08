@@ -37,15 +37,15 @@ fn path_taking_smart_object_commands_stay_refused() {
 /// document keeps its mode, pixels and history (#18298).
 #[test]
 fn stack_mode_on_a_linked_file_outside_the_roots_is_refused() {
-    use photocraft_engine::doc::{LayerContent, SmartSource};
+    use photowaraq_engine::doc::{LayerContent, SmartSource};
 
     let base = std::env::temp_dir().join(format!("pc-stack-mode-linked-{}", std::process::id()));
     let root = base.join("workspace");
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&root).unwrap();
-    let red = photocraft_codecs::Image::from_u8(8, 8, photocraft_codecs::ChannelLayout::Rgb, [255, 0, 0].repeat(64)).unwrap();
+    let red = photowaraq_codecs::Image::from_u8(8, 8, photowaraq_codecs::ChannelLayout::Rgb, [255, 0, 0].repeat(64)).unwrap();
     let outside = base.join("red.png");
-    std::fs::write(&outside, photocraft_codecs::encode(&red, photocraft_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
+    std::fs::write(&outside, photowaraq_codecs::encode(&red, photowaraq_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
 
     let mut h = crate::Headless::with_workspace(crate::AuthorizedWorkspace::new(Some(&root), Some(&root)).unwrap());
     h.handle("engine.execute", serde_json::json!({"command": "file.new", "params": {"width": 8, "height": 8, "background": "white"}})).unwrap();
@@ -72,7 +72,7 @@ fn stack_mode_on_a_linked_file_outside_the_roots_is_refused() {
 /// adds no History step (not a Move step followed by the refusal).
 #[test]
 fn a_refused_stack_mode_leaves_a_pending_float_floating() {
-    use photocraft_engine::doc::{LayerContent, SmartSource};
+    use photowaraq_engine::doc::{LayerContent, SmartSource};
 
     let base = std::env::temp_dir().join(format!("pc-stack-mode-float-{}", std::process::id()));
     let root = base.join("workspace");

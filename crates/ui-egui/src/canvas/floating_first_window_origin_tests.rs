@@ -7,9 +7,9 @@ use egui::{Pos2, Rect, ViewportId, ViewportInfo, vec2};
 use serde_json::json;
 
 use super::{app_window, arranged, desktop, pass, placed};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-fn open_document(app: &mut PhotocraftApp, number: usize) {
+fn open_document(app: &mut PhotowaraqApp, number: usize) {
     app.run("file.new", json!({ "width": 400, "height": 300, "name": format!("doc {number}") })).expect("open test document");
     app.sync_views();
 }
@@ -87,7 +87,7 @@ fn first_floating_document_and_its_cascade_start_in_the_document_area() {
     assert_eq!(opened.borrow().len(), 1, "the document opened its own viewport");
     assert_top_left(opened.borrow()[0].1, origin);
 
-    let step = craft::ui::style::StyleCx::with_root(&ctx, |cx| cx.tokens.size.window.cascade);
+    let step = waraq::ui::style::StyleCx::with_root(&ctx, |cx| cx.tokens.size.window.cascade);
     for number in 2..=3 {
         open_document(&mut app, number);
         pass(&mut app, &ctx, Some(window), 1.25);

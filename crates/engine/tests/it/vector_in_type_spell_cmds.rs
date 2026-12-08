@@ -1,6 +1,6 @@
 //! Tests that run vector commands, moved from the engine-core `type_spell_cmds` tests: 1 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn session(text: &str) -> (Session, u64) {

@@ -1,17 +1,17 @@
 //! The Artboard tool's presses inside a board (#19827): the board moves by its name label, a press on an empty part of
 //! the board hands its drag to the Move tool, which stays selected, and a press on the board's content still moves it.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing::{self, ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// The issue's document: "Artboard 1" at 100,100-400,400 holding a filled square at 150,150-210,210, with the Artboard
 /// tool selected and the board active. Returns the app and the board.
-fn board() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn board() -> (Box<PhotowaraqApp>, LayerId) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     let s = &mut app.session;
     s.execute("file.new", json!({"width": 1000, "height": 800, "background": "transparent"})).unwrap();
     s.execute("layer.new.layer", json!({})).unwrap();
@@ -29,16 +29,16 @@ fn board() -> (Box<PhotocraftApp>, LayerId) {
     (app, board)
 }
 
-fn rect(app: &PhotocraftApp, board: LayerId) -> photocraft_geom::Rect {
+fn rect(app: &PhotowaraqApp, board: LayerId) -> photowaraq_geom::Rect {
     app.session.active().unwrap().doc.layer(board).and_then(|l| l.artboard()).unwrap().rect
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// A drag from `from` to `to` in document coordinates; `during` runs after the first move, with the button still down.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], during: impl FnOnce(&mut PhotocraftApp)) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2], during: impl FnOnce(&mut PhotowaraqApp)) {
     let m = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, m);
@@ -48,7 +48,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], during: impl FnOn
 }
 
 /// A point on the board's name label: just above its top-left corner on screen, where the name shows.
-fn on_label(app: &PhotocraftApp, board: LayerId) -> [f64; 2] {
+fn on_label(app: &PhotowaraqApp, board: LayerId) -> [f64; 2] {
     let zoom = testing::view(app).expect("the canvas was shown").zoom;
     let r = rect(app, board);
     [f64::from(r.x0) + 8.0 / zoom, f64::from(r.y0) - 10.0 / zoom]
@@ -148,7 +148,7 @@ fn a_small_move_after_the_hand_over_moves_the_selected_pixels() {
     testing::release(&mut app, to, m);
     assert_eq!(app.ui.tool, Tool::Move);
     // The piece floats until it is dropped: its offset is the move.
-    let offset = photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
+    let offset = photowaraq_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset);
     assert!(offset.is_some_and(|(dx, _)| dx > 0), "the selected pixels float moved right: {offset:?}");
 }
 

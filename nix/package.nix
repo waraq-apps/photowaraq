@@ -21,7 +21,7 @@
   desktop-file-utils,
   appstream,
   autoAddDriverRunpath,
-  craft-fonts,
+  waraq-fonts,
   buildDate,
   systems,
 }:
@@ -29,7 +29,7 @@ let
   root = ../.;
   version = (builtins.fromTOML (builtins.readFile (root + "/Cargo.toml"))).workspace.package.version;
   isLinux = stdenv.hostPlatform.isLinux;
-  appId = "ai.storyteller.photocraft";
+  appId = "com.waraqapps.photowaraq";
   # winit, wgpu and rfd load libraries dynamically; ELF NEEDED entries alone are insufficient.
   runtimeLibs = lib.optionals isLinux [
     wayland
@@ -51,7 +51,7 @@ let
   ];
 in
 rustPlatform.buildRustPackage {
-  pname = "photocraft";
+  pname = "photowaraq";
   inherit version;
   src = lib.cleanSourceWith {
     src = lib.cleanSource root;
@@ -74,19 +74,19 @@ rustPlatform.buildRustPackage {
   };
   cargoBuildFlags = [
     "-p"
-    "photocraft"
+    "photowaraq"
     "-p"
-    "photocraft-cli"
+    "photowaraq-cli"
   ];
   buildFeatures = [
-    "photocraft/heif"
-    "photocraft-cli/heif"
+    "photowaraq/heif"
+    "photowaraq-cli/heif"
   ];
   checkFeatures = [ "heif" ];
   # Native AppKit integration tests require a GUI session unavailable in the build sandbox.
   cargoTestFlags = [
     "-p"
-    "photocraft-cli"
+    "photowaraq-cli"
     "--lib"
     "--bins"
   ];
@@ -103,19 +103,19 @@ rustPlatform.buildRustPackage {
   ];
   buildInputs = runtimeLibs;
   env = {
-    CRAFT_FONTS_DIR = toString craft-fonts;
-    CRAFT_FONTS_REQUIRED = "1";
-    PHOTOCRAFT_BUILD_DATE = buildDate;
+    WARAQ_FONTS_DIR = toString waraq-fonts;
+    WARAQ_FONTS_REQUIRED = "1";
+    PHOTOWARAQ_BUILD_DATE = buildDate;
   };
   postInstall = ''
-    doc=$out/share/doc/photocraft
+    doc=$out/share/doc/photowaraq
     mkdir -p "$doc"
     cp README.md LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md "$doc/"
     cp assets/fonts/OFL-*.txt assets/icons/LICENSE-*.txt assets/dict/LICENSE-SCOWL.txt "$doc/"
     cp crates/ui-egui/src/LICENSE-solarized.txt crates/ui-egui/src/i18n/LICENSE-translations.txt \
       crates/algo/data/LICENSE-libfacedetection.txt "$doc/"
     cp assets/app-icon/LICENSE.txt "$doc/LICENSE-app-icon.txt"
-    for lic in ${craft-fonts}/fonts/*/OFL.txt; do
+    for lic in ${waraq-fonts}/fonts/*/OFL.txt; do
       cp "$lic" "$doc/OFL-$(basename "$(dirname "$lic")").txt"
     done
   ''
@@ -128,18 +128,18 @@ rustPlatform.buildRustPackage {
       --subst-var-by VERSION ${version} --subst-var-by DATE ${buildDate}
     desktop-file-validate $out/share/applications/${appId}.desktop
     XDG_CACHE_HOME=$TMPDIR/.cache appstreamcli validate --no-net $out/share/metainfo/${appId}.metainfo.xml
-    for bin in photocraft photocraft-cli; do
+    for bin in photowaraq photowaraq-cli; do
       wrapProgram "$out/bin/$bin" \
         --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath runtimeLibs}" \
         --prefix PATH : "${lib.makeBinPath runtimeTools}"
     done
   ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
-    app=$out/Applications/PhotoCraft.app/Contents
+    app=$out/Applications/PhotoWaraq.app/Contents
     mkdir -p "$app/MacOS" "$app/Resources"
-    mv $out/bin/photocraft "$app/MacOS/PhotoCraft"
-    ln -s ../Applications/PhotoCraft.app/Contents/MacOS/PhotoCraft $out/bin/photocraft
-    cp assets/app-icon/photocraft.icns "$app/Resources/PhotoCraft.icns"
+    mv $out/bin/photowaraq "$app/MacOS/PhotoWaraq"
+    ln -s ../Applications/PhotoWaraq.app/Contents/MacOS/PhotoWaraq $out/bin/photowaraq
+    cp assets/app-icon/photowaraq.icns "$app/Resources/PhotoWaraq.icns"
     substitute packaging/macos/Info.plist.in "$app/Info.plist" \
       --subst-var-by VERSION ${version} --subst-var-by SHORT_VERSION ${lib.head (lib.splitString "-" version)} \
       --subst-var-by BUILD_SHA unknown \
@@ -149,20 +149,20 @@ rustPlatform.buildRustPackage {
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
-    $out/bin/photocraft --version
-    $out/bin/photocraft-cli --version
-    test -s $out/share/doc/photocraft/NOTICE
+    $out/bin/photowaraq --version
+    $out/bin/photowaraq-cli --version
+    test -s $out/share/doc/photowaraq/NOTICE
     runHook postInstallCheck
   '';
   passthru = { inherit runtimeLibs runtimeTools; };
   meta = {
     description = "Native image editor with a headless CLI and MCP server";
-    homepage = "https://github.com/storytold/photocraft";
+    homepage = "https://github.com/storytold/photowaraq";
     license = with lib.licenses; [
       mit
       asl20
     ];
     platforms = systems;
-    mainProgram = "photocraft";
+    mainProgram = "photowaraq";
   };
 }

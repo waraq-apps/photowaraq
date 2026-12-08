@@ -4,22 +4,22 @@
 //! chevron, and the picker's face falls back to the row's name when the row has no picture. The measured page shows
 //! the current pattern as a thumbnail and the library as folders with the loose patterns after them, so the presets
 //! have to carry the swatch and the folder each pattern belongs to.
-use craft::ui::patterns::presets::PresetRow;
-use craft::ui::runtime::env::Env;
-use photocraft_doc::Effect;
-use photocraft_engine::presets::{Group, PresetsExt};
+use waraq::ui::patterns::presets::PresetRow;
+use waraq::ui::runtime::env::Env;
+use photowaraq_doc::Effect;
+use photowaraq_engine::presets::{Group, PresetsExt};
 use serde_json::json;
 
 use super::tests::{app_with_layer, cancel, edit, first_of, layer_effects, ok};
 use super::{EffectKind, PatternPresets, open, pattern_presets, pattern_rows};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The six patterns the tests use, by shown name. Built-in patterns only serve as the pixel source: each is taken
 /// under a name and an id of its own, so nothing here depends on what the shipped library happens to hold.
 const TILES: [&str; 6] = ["Plain", "Stripes", "Dots", "Linen", "Canvas", "Unfiled"];
 
 /// A built-in pattern, renamed to `name` under the id `tile-<its index in TILES>`.
-fn renamed(builtins: &mut Vec<photocraft_doc::Pattern>, name: &str) -> photocraft_doc::Pattern {
+fn renamed(builtins: &mut Vec<photowaraq_doc::Pattern>, name: &str) -> photowaraq_doc::Pattern {
     let index = TILES.iter().position(|tile| *tile == name).expect("a test pattern name");
     let mut pattern = builtins.remove(0);
     pattern.id = format!("tile-{index}");
@@ -30,10 +30,10 @@ fn renamed(builtins: &mut Vec<photocraft_doc::Pattern>, name: &str) -> photocraf
 /// An app with a Pattern Overlay layer and a library of our own: "Basics" holds the first three patterns, "Cloth" the
 /// next two, and `Unfiled` belongs to no folder. The overlay command copies the pattern it uses into the document, so
 /// `Unfiled` is a pattern of the document and of the library at once.
-fn app_with_patterns() -> Box<PhotocraftApp> {
+fn app_with_patterns() -> Box<PhotowaraqApp> {
     let mut app = app_with_layer(16);
-    let mut builtins = photocraft_engine::pattern_cmds::builtin();
-    let tiles: Vec<photocraft_doc::Pattern> = TILES.into_iter().map(|name| renamed(&mut builtins, name)).collect();
+    let mut builtins = photowaraq_engine::pattern_cmds::builtin();
+    let tiles: Vec<photowaraq_doc::Pattern> = TILES.into_iter().map(|name| renamed(&mut builtins, name)).collect();
     app.session.patterns.items.clear();
     for tile in tiles {
         app.session.patterns.upsert(tile);
@@ -48,7 +48,7 @@ fn app_with_patterns() -> Box<PhotocraftApp> {
 }
 
 /// The rows the Pattern field's picker is handed for `app`.
-fn rows(app: &PhotocraftApp) -> Vec<PresetRow<String>> {
+fn rows(app: &PhotowaraqApp) -> Vec<PresetRow<String>> {
     let ctx = egui::Context::default();
     let presets: PatternPresets = pattern_presets(app, &ctx);
     pattern_rows(&presets, &Env::of_root(&ctx))
@@ -71,7 +71,7 @@ fn loose(rows: &[PresetRow<String>]) -> Vec<String> {
 }
 
 /// The id of the pattern the document's Pattern Overlay uses: the one the field holds when it opens.
-fn shown_pattern(app: &PhotocraftApp) -> String {
+fn shown_pattern(app: &PhotowaraqApp) -> String {
     app.session.active().expect("a document").doc.patterns[0].id.clone()
 }
 

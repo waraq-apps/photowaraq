@@ -2,21 +2,21 @@
 
 use std::hash::{Hash, Hasher};
 
-use craft::font_manager::glyphs::{CATEGORIES, GlyphCell, GlyphSource, GlyphsPanel};
-use craft::ui::contract::Bind;
+use waraq::font_manager::glyphs::{CATEGORIES, GlyphCell, GlyphSource, GlyphsPanel};
+use waraq::ui::contract::Bind;
 use serde_json::json;
 
 use super::run;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::type_tool;
 
 /// The glyph cells of the shared text engine. It holds no lock between calls.
 pub(crate) struct PhotoGlyphs;
 
 /// The style of `family`'s named face `style`, as the engine's face lookup takes it.
-fn char_style_for(family: &str, style: &str) -> photocraft_doc::text::CharStyle {
-    let mut st = photocraft_doc::text::CharStyle { font_family: family.into(), ..Default::default() };
-    photocraft_engine::type_cmds::apply_char_props(&mut st, &json!({ "fontStyle": style }));
+fn char_style_for(family: &str, style: &str) -> photowaraq_doc::text::CharStyle {
+    let mut st = photowaraq_doc::text::CharStyle { font_family: family.into(), ..Default::default() };
+    photowaraq_engine::type_cmds::apply_char_props(&mut st, &json!({ "fontStyle": style }));
     st
 }
 
@@ -24,12 +24,12 @@ fn char_style_for(family: &str, style: &str) -> photocraft_doc::text::CharStyle 
 fn in_category(c: char, category: &str) -> bool {
     let u = c as u32;
     match category {
-        "Latin" => ["Basic Latin", "Latin 1", "Latin Extended-A", "Latin Extended-B"].iter().any(|name| photocraft_text::glyphs::in_category(c, name)),
+        "Latin" => ["Basic Latin", "Latin 1", "Latin Extended-A", "Latin Extended-B"].iter().any(|name| photowaraq_text::glyphs::in_category(c, name)),
         "Letterlike Symbols" => (0x2100..=0x214F).contains(&u),
         "Superscripts and Subscripts" => (0x2070..=0x209F).contains(&u) || matches!(u, 0xB9 | 0xB2 | 0xB3),
         // Alternates belong to a text selection's glyph, which the engine does not list per face.
         "Alternates for Selection" => false,
-        other => photocraft_text::glyphs::in_category(c, other),
+        other => photowaraq_text::glyphs::in_category(c, other),
     }
 }
 
@@ -37,7 +37,7 @@ impl GlyphSource for PhotoGlyphs {
     /// The face's mapped characters in the category; the engine lists no unencoded glyphs.
     fn cells(&self, family: &str, style: &str, category: &str) -> Vec<GlyphCell> {
         let st = char_style_for(family, style);
-        let charmap = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner()).fonts.charmap_for_style(&st);
+        let charmap = photowaraq_text::shared().lock().unwrap_or_else(|e| e.into_inner()).fonts.charmap_for_style(&st);
         charmap.into_iter().filter(|c| category == CATEGORIES[0] || in_category(*c, category)).map(GlyphCell::Char).collect()
     }
 
@@ -45,8 +45,8 @@ impl GlyphSource for PhotoGlyphs {
         let GlyphCell::Char(c) = cell else { return None };
         let st = char_style_for(family, style);
         let (n, alpha) = {
-            let mut eng = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
-            photocraft_text::glyphs::preview(&mut eng, &st, c, px)
+            let mut eng = photowaraq_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+            photowaraq_text::glyphs::preview(&mut eng, &st, c, px)
         };
         if n == 0 {
             return None;
@@ -56,46 +56,46 @@ impl GlyphSource for PhotoGlyphs {
     }
 
     fn ready(&self) -> bool {
-        photocraft_text::try_shared().is_some()
+        photowaraq_text::try_shared().is_some()
     }
 
     fn revision(&self) -> u64 {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        (photocraft_text::fonts::shared_generation(), photocraft_text::served::generation()).hash(&mut hasher);
+        (photowaraq_text::fonts::shared_generation(), photowaraq_text::served::generation()).hash(&mut hasher);
         hasher.finish()
     }
 }
 
 /// Font family and style the panel shows: its own choice, else the type selection's font.
-fn face(app: &PhotocraftApp) -> (String, String) {
+fn face(app: &PhotowaraqApp) -> (String, String) {
     // PLAN: assumed `TypePanelsUi.glyph_face: Option<(String, String)>` (panels-w42), the panel's own pick.
     if let Some((family, style)) = &app.ui.type_panels.glyph_face {
         return (family.clone(), if style.is_empty() { tl!("Regular").into() } else { style.clone() });
     }
-    let layer = app.ui.text_edit.as_ref().map(|e| photocraft_doc::LayerId(e.layer)).or_else(|| app.session.active().and_then(|s| s.active_layer));
+    let layer = app.ui.text_edit.as_ref().map(|e| photowaraq_doc::LayerId(e.layer)).or_else(|| app.session.active().and_then(|s| s.active_layer));
     if let Some(st) = app.session.active()
         && let Some(id) = layer
-        && let Some(photocraft_doc::LayerContent::Text(tl)) = st.doc.layer(id).map(|l| &l.content)
+        && let Some(photowaraq_doc::LayerContent::Text(tl)) = st.doc.layer(id).map(|l| &l.content)
         && let Some(r) = tl.char_runs().first()
     {
-        let family = if r.style.font_family.is_empty() { photocraft_text::fonts::DEFAULT_FAMILY.to_string() } else { r.style.font_family.clone() };
+        let family = if r.style.font_family.is_empty() { photowaraq_text::fonts::DEFAULT_FAMILY.to_string() } else { r.style.font_family.clone() };
         return (family, type_tool::selected_style(&r.style));
     }
-    (photocraft_text::fonts::DEFAULT_FAMILY.into(), tl!("Regular").into())
+    (photowaraq_text::fonts::DEFAULT_FAMILY.into(), tl!("Regular").into())
 }
 
 /// Whether a glyph has somewhere to go: a text edit, or an active type layer.
-fn can_insert(app: &PhotocraftApp) -> bool {
+fn can_insert(app: &PhotowaraqApp) -> bool {
     app.ui.text_edit.is_some()
         || app
             .session
             .active()
             .and_then(|s| s.active_layer.and_then(|id| s.doc.layer(id)))
-            .is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Text(_)))
+            .is_some_and(|l| matches!(l.content, photowaraq_doc::LayerContent::Text(_)))
 }
 
 /// The `glyphs` registry body.
-pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn body(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let (mut family, mut style) = face(app);
     let can = can_insert(app);
     let families = type_tool::families();
@@ -121,7 +121,7 @@ pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Inserts `g` into the type being edited (replacing the selection), else at the end of the active type layer.
 /// Returns whether it was inserted.
-pub(crate) fn insert(app: &mut PhotocraftApp, g: &str) -> bool {
+pub(crate) fn insert(app: &mut PhotowaraqApp, g: &str) -> bool {
     let p = if let Some(ed) = app.ui.text_edit.clone() {
         let (a, b) = (ed.caret.min(ed.anchor), ed.caret.max(ed.anchor));
         json!({ "layer": ed.layer, "text": g, "range": [a, b], "coalesce": ed.session })
@@ -140,15 +140,15 @@ pub(crate) fn insert(app: &mut PhotocraftApp, g: &str) -> bool {
 mod tests {
     use super::*;
 
-    fn text_of_active(app: &PhotocraftApp) -> String {
+    fn text_of_active(app: &PhotowaraqApp) -> String {
         let st = app.session.active().unwrap();
-        let Some(photocraft_doc::LayerContent::Text(t)) = st.active_layer.and_then(|id| st.doc.layer(id)).map(|l| &l.content) else { panic!("not text") };
+        let Some(photowaraq_doc::LayerContent::Text(t)) = st.active_layer.and_then(|id| st.doc.layer(id)).map(|l| &l.content) else { panic!("not text") };
         t.text.clone()
     }
 
     #[test]
     fn glyph_insertion_and_recent() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 300, "height": 120, "background": "white"})).unwrap();
         app.run("type.create", json!({"x": 10, "y": 60, "text": "ab"})).unwrap();
         app.sync_views();

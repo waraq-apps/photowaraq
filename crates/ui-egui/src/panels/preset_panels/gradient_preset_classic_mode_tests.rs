@@ -2,15 +2,15 @@
 //! reference application, and still restores the tool's other options. Reset Tool and Reset All Tools still
 //! put the mode back to Gradient.
 
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use super::{new_params, select};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Gradient;
@@ -18,7 +18,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The + button's preset, made from the current Gradient tool options; its name and stored options.
-fn save(app: &mut PhotocraftApp) -> (String, serde_json::Map<String, Value>) {
+fn save(app: &mut PhotowaraqApp) -> (String, serde_json::Map<String, Value>) {
     let name = app.run("tool.presets.new", new_params(app, Tool::Gradient)).unwrap()["name"].as_str().unwrap().to_string();
     let stored = app.session.presets().tool_presets.iter().find(|t| t.name == name).unwrap().options["toolOptions"].as_object().unwrap().clone();
     (name, stored)
@@ -73,7 +73,7 @@ fn choosing_a_gradient_preset_restores_the_other_options() {
     o.gradient_style = "radial".into();
     o.gradient_reverse = !o.gradient_reverse;
     o.gradient_dither = !o.gradient_dither;
-    o.gradient_blend_mode = photocraft_color::BlendMode::Multiply;
+    o.gradient_blend_mode = photowaraq_color::BlendMode::Multiply;
     o.fill_opacity = 50.0;
     let made = (*app.ui.tool_options).clone();
     let (name, _) = save(&mut app);
@@ -82,7 +82,7 @@ fn choosing_a_gradient_preset_restores_the_other_options() {
     o.gradient_style = "linear".into();
     o.gradient_reverse = !made.gradient_reverse;
     o.gradient_dither = !made.gradient_dither;
-    o.gradient_blend_mode = photocraft_color::BlendMode::Normal;
+    o.gradient_blend_mode = photowaraq_color::BlendMode::Normal;
     o.fill_opacity = 100.0;
     select(&mut app, &name);
     let o = &app.ui.tool_options;

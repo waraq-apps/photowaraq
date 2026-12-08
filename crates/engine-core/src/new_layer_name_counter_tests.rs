@@ -10,12 +10,12 @@
 //! `a_numbered_layer_inside_a_group_does_not_count`.
 //! Layer from Background keeps its own measured lowest-free rule (#14821), pinned below.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 use crate::Session;
 
-fn doc(s: &Session) -> &photocraft_doc::Document {
+fn doc(s: &Session) -> &photowaraq_doc::Document {
     &s.active().unwrap().doc
 }
 

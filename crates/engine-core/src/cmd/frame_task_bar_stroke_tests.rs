@@ -23,7 +23,7 @@ fn set(s: &mut Session, id: u64, stroke: Value, coalesce: Option<&str>) -> Value
 }
 
 fn width(s: &Session, id: u64) -> Option<f32> {
-    let l = s.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap();
+    let l = s.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap();
     l.frame.as_ref().unwrap().stroke.as_ref().map(|st| st.width)
 }
 
@@ -67,7 +67,7 @@ fn each_committed_change_is_one_set_frame_stroke_step() {
 fn a_cancelled_swatch_preview_leaves_the_stroke_and_no_step() {
     let (mut s, id) = frame();
     set(&mut s, id, json!({"color": [1.0, 0.0, 0.0, 1.0], "width": 4}), None);
-    let stroke = |s: &Session| s.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().frame.as_ref().unwrap().stroke.clone();
+    let stroke = |s: &Session| s.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap().frame.as_ref().unwrap().stroke.clone();
     let (was, steps) = (stroke(&s), entries(&s));
     // The preview, then Escape: the gesture lands back on the stroke it began from.
     set(&mut s, id, json!({"color": [0.0, 0.0, 1.0, 1.0]}), Some("bar:paint:2"));

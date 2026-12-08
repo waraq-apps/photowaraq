@@ -2,21 +2,21 @@
 //! left, one "Closest value inserted" alert with OK says so, titled "Create Ellipse" as the reference's is. The other
 //! Create Shape dialogs weren't measured and keep the app's name on their alert.
 
-use craft::draw::ui::shape_drag::CreateShapeDialog;
-use craft::ui::dialog::StackDialog as _;
+use waraq::draw::ui::shape_drag::CreateShapeDialog;
+use waraq::ui::dialog::StackDialog as _;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A new document, a click with `tool` and the Create dialog it opens, shown through `dialogs::run`.
 fn dialog(tool: Tool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.ui.tool = tool;
     crate::canvas::testing::click(&mut app, [50.0, 50.0], egui::Modifiers::NONE);
@@ -24,8 +24,8 @@ fn dialog(tool: Tool) -> H {
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     assert!(h.state().framework.dialogs.get::<CreateShapeDialog>().is_some(), "{tool:?}: the click opens a Create dialog");
     h

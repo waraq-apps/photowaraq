@@ -1,27 +1,27 @@
 //! Classic Gradient measurements and live Gradient press-point readouts (#17535).
 
-use craft::color_ui::ui::{InfoMeasure, InfoReadings};
-use craft::ui::runtime::env::Env;
+use waraq::color_ui::ui::{InfoMeasure, InfoReadings};
+use waraq::ui::runtime::env::Env;
 use egui::{Event, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing::to_screen;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn harness(classic: bool) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 620, "height": 430, "background": "white"})).unwrap();
     app.run("prefs.set", json!({"path": "unitsAndRulers.rulers", "value": "pixels"})).unwrap();
     app.session
         .edit("Distinct color under the end point", |doc, active| {
             let surface = doc.layer_mut((*active).unwrap()).unwrap().surface_mut().unwrap();
-            surface.fill_rect(photocraft_geom::Rect::new(0, 0, 300, 430), &[0.9, 0.2, 0.1, 1.0]);
-            surface.fill_rect(photocraft_geom::Rect::new(300, 0, 620, 430), &[0.2, 0.4, 0.8, 1.0]);
+            surface.fill_rect(photowaraq_geom::Rect::new(0, 0, 300, 430), &[0.9, 0.2, 0.1, 1.0]);
+            surface.fill_rect(photowaraq_geom::Rect::new(300, 0, 620, 430), &[0.2, 0.4, 0.8, 1.0]);
             Ok(())
         })
         .unwrap();

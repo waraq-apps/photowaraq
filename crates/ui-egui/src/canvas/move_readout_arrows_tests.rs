@@ -4,16 +4,16 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event_response};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
-fn app_with_layer() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app_with_layer() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
         .edit("paint", |doc, a| {
-            doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(16, 16, 32, 32), &[1.0, 0.0, 0.0, 1.0]);
+            doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(16, 16, 32, 32), &[1.0, 0.0, 0.0, 1.0]);
             Ok(())
         })
         .unwrap();
@@ -23,7 +23,7 @@ fn app_with_layer() -> Box<PhotocraftApp> {
     app
 }
 
-fn readout(app: &mut PhotocraftApp, x: f64, y: f64) -> Vec<(String, String)> {
+fn readout(app: &mut PhotowaraqApp, x: f64, y: f64) -> Vec<(String, String)> {
     tool_event_response(app, ToolEvent::Move { x, y, pressure: 1.0 }, egui::Modifiers::NONE)
         .readout
         .expect("a moved layer has a drag readout")

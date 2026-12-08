@@ -2,8 +2,8 @@
 //! Transfer Opacity and Shape Dynamics Size controls (and their Minimum) when on. Off, the preset
 //! keeps driving. Mouse strokes keep full size and opacity.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use crate::{BrushSettings, Control, Dynamic, ShapeDynamics, Smoothing, Stroke, StrokePoint, Transfer, dabs, render_stroke};
 

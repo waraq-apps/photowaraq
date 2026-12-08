@@ -1,9 +1,9 @@
 //! #13635: File › Export › Artboards to Files has the reference application's File Type list:
 //! BMP, JPEG, PDF, PSD, Targa, TIFF, PNG-8, PNG-24 in that order, PSD chosen when it opens.
 //! Layer Comps to Files keeps its own list.
-use crate::PhotocraftApp;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use crate::PhotowaraqApp;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -12,10 +12,10 @@ use serde_json::{Value, json};
 const ARTBOARDS: &str = "file.export.artboardsToFiles";
 const NAMES: [&str; 8] = ["BMP", "JPEG", "PDF", "PSD", "Targa", "TIFF", "PNG-8", "PNG-24"];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200, "background": "transparent"})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [0, 0, 100, 50], "name": "Red Board", "background": "custom", "color": "#ff0000"})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [200, 0, 80, 80], "name": "Blue Board", "background": "custom", "color": "#0000ff"})).unwrap();
@@ -25,8 +25,8 @@ fn harness() -> H {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h
 }
 

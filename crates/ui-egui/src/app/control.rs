@@ -1,18 +1,18 @@
-//! The control channel's UI-thread side (desktop only, as craft-automation's channel is):
-//! craft-automation's `ControlChannel` hands each request to PhotoWaraq's method table
+//! The control channel's UI-thread side (desktop only, as waraq-automation's channel is):
+//! waraq-automation's `ControlChannel` hands each request to PhotoWaraq's method table
 //! (`crate::control::handle`) and settles its reply now, after the queued synthetic input, after a
 //! job, or through its screenshot queue.
 
 use std::sync::mpsc::Receiver;
 
-use craft::automation::control::{ControlChannel, ControlRequest, ControlResponse};
-use craft::automation::screenshot::{DocumentId, settle_ms};
-use craft::ui::runtime::motion;
-use craft::ui::runtime::windows::WindowHost;
+use waraq::automation::control::{ControlChannel, ControlRequest, ControlResponse};
+use waraq::automation::screenshot::{DocumentId, settle_ms};
+use waraq::ui::runtime::motion;
+use waraq::ui::runtime::windows::WindowHost;
 
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// Attach a control channel (requests arrive from a transport thread: TCP, stdin, tests).
     pub fn with_control(mut self: Box<Self>, rx: Receiver<ControlRequest>) -> Box<Self> {
         self.control = Some(ControlChannel::new(rx));
@@ -75,7 +75,7 @@ impl PhotocraftApp {
 
     /// Reply to finished screenshots; a PNG with a path goes through the automation write
     /// authority.
-    fn finish_captures(&mut self, channel: &mut ControlChannel, finished: Vec<craft::automation::screenshot::Finished>) {
+    fn finish_captures(&mut self, channel: &mut ControlChannel, finished: Vec<waraq::automation::screenshot::Finished>) {
         let services = &mut self.services;
         channel.finish_captures(finished, &mut |path: &str, bytes: &[u8]| match services.automation_write.as_mut() {
             Some(write) => write(path, bytes),
@@ -111,7 +111,7 @@ impl PhotocraftApp {
     }
 
     /// Job `job` ended: `reply` answers the requests waiting on it.
-    pub(crate) fn reply_job(&mut self, job: photocraft_engine::jobs::JobId, reply: &ControlResponse) {
+    pub(crate) fn reply_job(&mut self, job: photowaraq_engine::jobs::JobId, reply: &ControlResponse) {
         if let Some(channel) = self.control.as_mut() {
             channel.job_finished(job.0, reply);
         }

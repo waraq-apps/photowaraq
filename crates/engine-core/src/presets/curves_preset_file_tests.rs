@@ -1,7 +1,7 @@
 //! The Curves dialog's gear menu (#14379) from the engine side: the preset file, the user preset
 //! list, and the `curves.presets.*` commands the dialog, the CLI, the control channel and MCP run.
 
-use photocraft_doc::{ColorMode, LayerContent};
+use photowaraq_doc::{ColorMode, LayerContent};
 use serde_json::{Value, json};
 
 use super::PresetsExt;
@@ -31,7 +31,7 @@ fn pencil_map() -> Vec<f64> {
 
 /// A temp folder one test owns, named after the test and this process.
 fn dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("photocraft-curves-preset-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("photowaraq-curves-preset-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("temp folder");
     d
@@ -79,7 +79,7 @@ fn listed_curves(s: &mut crate::Session) -> Value {
 fn a_preset_file_holds_every_channel_of_the_curves() {
     let bytes = to_bytes(&CurvePreset { name: "My Curve".into(), curves: curves_params() }).expect("a preset writes");
     let text = String::from_utf8(bytes.clone()).expect("the file is UTF-8 text");
-    assert!(text.contains("photoCraftCurvePreset"), "the file says what it is: {text}");
+    assert!(text.contains("photoWaraqCurvePreset"), "the file says what it is: {text}");
     let back = from_bytes(&bytes).expect("the file reads back");
     assert_eq!(back.name, "My Curve");
     for key in ["points", "red", "green", "blue"] {
@@ -112,18 +112,18 @@ fn a_malformed_preset_file_is_an_error_not_a_crash() {
         ("text that is not JSON", b"not a preset at all".to_vec()),
         ("truncated JSON", good[..good.len() / 2].to_vec()),
         ("no version key", br#"{"curves":{"points":[[0,0],[255,255]]}}"#.to_vec()),
-        ("another version", br#"{"photoCraftCurvePreset":99,"curves":{"points":[[0,0],[255,255]]}}"#.to_vec()),
-        ("curves that is a string", br#"{"photoCraftCurvePreset":1,"curves":"lift"}"#.to_vec()),
-        ("no curve at all", br#"{"photoCraftCurvePreset":1,"curves":{}}"#.to_vec()),
-        ("only a key that is not a curve", br#"{"photoCraftCurvePreset":1,"curves":{"smooth":2}}"#.to_vec()),
-        ("a curve with one point", br#"{"photoCraftCurvePreset":1,"curves":{"points":[[0,0]]}}"#.to_vec()),
-        ("a point outside 0..255", br#"{"photoCraftCurvePreset":1,"curves":{"points":[[0,0],[300,255]]}}"#.to_vec()),
-        ("a point that is not a pair", br#"{"photoCraftCurvePreset":1,"curves":{"points":[[0,0],[255]]}}"#.to_vec()),
-        ("a channel that is a string", br#"{"photoCraftCurvePreset":1,"curves":{"red":"bright"}}"#.to_vec()),
-        ("a pencil map of the wrong length", json!({"photoCraftCurvePreset": 1, "curves": {"points": short_map, "pencil": true}}).to_string().into_bytes()),
-        ("far too many points", json!({"photoCraftCurvePreset": 1, "curves": {"points": vec![[0.0, 0.0]; 5000]}}).to_string().into_bytes()),
+        ("another version", br#"{"photoWaraqCurvePreset":99,"curves":{"points":[[0,0],[255,255]]}}"#.to_vec()),
+        ("curves that is a string", br#"{"photoWaraqCurvePreset":1,"curves":"lift"}"#.to_vec()),
+        ("no curve at all", br#"{"photoWaraqCurvePreset":1,"curves":{}}"#.to_vec()),
+        ("only a key that is not a curve", br#"{"photoWaraqCurvePreset":1,"curves":{"smooth":2}}"#.to_vec()),
+        ("a curve with one point", br#"{"photoWaraqCurvePreset":1,"curves":{"points":[[0,0]]}}"#.to_vec()),
+        ("a point outside 0..255", br#"{"photoWaraqCurvePreset":1,"curves":{"points":[[0,0],[300,255]]}}"#.to_vec()),
+        ("a point that is not a pair", br#"{"photoWaraqCurvePreset":1,"curves":{"points":[[0,0],[255]]}}"#.to_vec()),
+        ("a channel that is a string", br#"{"photoWaraqCurvePreset":1,"curves":{"red":"bright"}}"#.to_vec()),
+        ("a pencil map of the wrong length", json!({"photoWaraqCurvePreset": 1, "curves": {"points": short_map, "pencil": true}}).to_string().into_bytes()),
+        ("far too many points", json!({"photoWaraqCurvePreset": 1, "curves": {"points": vec![[0.0, 0.0]; 5000]}}).to_string().into_bytes()),
         ("JSON that is not an object", br#"[1,2,3]"#.to_vec()),
-        ("a name that is not a string", br#"{"photoCraftCurvePreset":1,"name":7,"curves":{"points":[[0,0],[255,255]]}}"#.to_vec()),
+        ("a name that is not a string", br#"{"photoWaraqCurvePreset":1,"name":7,"curves":{"points":[[0,0],[255,255]]}}"#.to_vec()),
     ] {
         assert!(from_bytes(&bytes).is_err(), "{what} is refused");
     }
@@ -149,7 +149,7 @@ fn save_writes_every_channel_to_a_file_and_load_reads_it_back() {
     }
     // The same file as inline bytes, the way the control channel and MCP pass them.
     let bytes = std::fs::read(&path).expect("the file is readable");
-    let inline = load(&mut t, &json!({"data": photocraft_paint::tile::b64_encode(&bytes)})).expect("inline bytes load");
+    let inline = load(&mut t, &json!({"data": photowaraq_paint::tile::b64_encode(&bytes)})).expect("inline bytes load");
     assert_eq!(inline["curves"], r["curves"], "inline bytes read the same curves");
 }
 
@@ -159,7 +159,7 @@ fn a_saved_preset_without_a_path_returns_its_bytes() {
     let r = save(&mut s, &json!({"curves": curves_params(), "name": "Bytes"})).expect("a save works");
     assert_eq!(r["name"], "Bytes");
     assert!(r.get("path").is_none(), "no file was asked for, none is written");
-    let bytes = photocraft_paint::tile::b64_decode(r["data"].as_str().expect("the answer carries data")).expect("the data is base64");
+    let bytes = photowaraq_paint::tile::b64_decode(r["data"].as_str().expect("the answer carries data")).expect("the data is base64");
     assert_eq!(from_bytes(&bytes).expect("the bytes read back").curves, parsed(&curves_params()));
 }
 
@@ -248,7 +248,7 @@ fn a_malformed_truncated_or_oversized_file_is_refused_without_touching_the_list(
         assert_eq!(stored(&s), before, "{name} leaves the user list alone");
     }
     // Inline bytes meet the same cap.
-    let big = photocraft_paint::tile::b64_encode(&vec![b' '; MAX_FILE_BYTES as usize + 1]);
+    let big = photowaraq_paint::tile::b64_encode(&vec![b' '; MAX_FILE_BYTES as usize + 1]);
     assert!(load(&mut s, &json!({"data": big})).is_err(), "an over-cap inline file is refused");
     assert_eq!(stored(&s), before);
 }
@@ -322,7 +322,7 @@ fn a_preset_of_another_colour_space_is_refused_naming_the_channels() {
     let cmyk = json!({"points": [[0.0, 10.0], [255.0, 245.0]], "cyan": [[0.0, 0.0], [255.0, 200.0]], "magenta": [[0.0, 30.0], [255.0, 255.0]]});
     let mut s = crate::session();
     let bytes = to_bytes(&CurvePreset { name: "Ink".into(), curves: parsed(&cmyk) }).expect("an ink preset writes");
-    let data = json!(photocraft_paint::tile::b64_encode(&bytes));
+    let data = json!(photowaraq_paint::tile::b64_encode(&bytes));
 
     let e = load(&mut s, &json!({"data": data, "space": "rgb"})).unwrap_err().to_string();
     for key in ["cyan", "magenta"] {
@@ -335,7 +335,7 @@ fn a_preset_of_another_colour_space_is_refused_naming_the_channels() {
     // The same file in a dialog of its own space, and a preset of only the composite anywhere.
     let r = load(&mut s, &json!({"data": data, "space": "cmyk"})).expect("ink curves in a cmyk dialog load");
     assert_eq!(r["curves"]["cyan"], parsed(&cmyk)["cyan"], "the ink curves come through");
-    let plain = json!({"data": photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Plain".into(), curves: one_curve() }).expect("a preset writes")), "space": "cmyk"});
+    let plain = json!({"data": photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Plain".into(), curves: one_curve() }).expect("a preset writes")), "space": "cmyk"});
     assert!(load(&mut s, &plain).is_ok(), "a preset naming no channel fits every dialog");
     assert!(load(&mut s, &json!({"data": data, "space": "lab"})).is_err(), "and in a lab dialog they have no place either");
     assert!(load(&mut s, &json!({"data": data, "space": "not a space"})).is_err(), "a space that is not one is an error");
@@ -399,7 +399,7 @@ fn a_preset_that_names_channels_of_two_colour_modes_is_refused() {
     assert_eq!(list(&mut s)["count"], 0, "nothing is stored, because the file cannot say which half survived");
     let bytes = to_bytes(&CurvePreset { name: "Mixed".into(), curves: mixed }).expect("a preset writes");
     assert!(from_bytes(&bytes).is_err(), "reading such a file fails instead of quietly keeping one family");
-    let data = photocraft_paint::tile::b64_encode(&bytes);
+    let data = photowaraq_paint::tile::b64_encode(&bytes);
     let err = load(&mut s, &json!({"data": data})).unwrap_err().to_string();
     assert!(err.contains("red") && err.contains("cyan"), "and the load says the same thing: {err}");
     // What the format does hold: one mode's channels, with the composite curve beside them.
@@ -420,13 +420,13 @@ fn a_preset_that_names_channels_of_two_colour_modes_is_refused() {
 fn a_gray_dialog_refuses_a_preset_that_names_channel_curves() {
     let mut s = crate::session();
     let rgb = to_bytes(&CurvePreset { name: "Red lift".into(), curves: curves_params() }).expect("a preset writes");
-    let data = photocraft_paint::tile::b64_encode(&rgb);
+    let data = photowaraq_paint::tile::b64_encode(&rgb);
     let err = load(&mut s, &json!({"data": data, "space": "gray"})).unwrap_err().to_string();
     assert!(err.contains("red"), "the refusal names the channel the dialog has no place for: {err}");
     assert!(err.contains("composite"), "and says what that dialog does edit: {err}");
     let plain = to_bytes(&CurvePreset { name: "Plain".into(), curves: one_curve() }).expect("a preset writes");
     assert!(
-        load(&mut s, &json!({"data": photocraft_paint::tile::b64_encode(&plain), "space": "gray"})).is_ok(),
+        load(&mut s, &json!({"data": photowaraq_paint::tile::b64_encode(&plain), "space": "gray"})).is_ok(),
         "the composite curve alone fits a gray dialog"
     );
     assert!(load(&mut s, &json!({"data": data, "space": "grey"})).is_err(), "a space this command does not spell is an error");
@@ -469,7 +469,7 @@ fn a_curves_dialog_editing_only_green_refuses_a_preset_that_moves_red() {
         "red": [[0.0, 20.0], [255.0, 235.0]],
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
     });
-    let two = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Red and green".into(), curves: two_channels }).expect("a preset writes"));
+    let two = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Red and green".into(), curves: two_channels }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": two.clone(), "space": "rgb", "channel": "green"})).unwrap_err().to_string();
     assert!(err.contains("red"), "the refusal names the channel this dialog has no place for: {err}");
     assert!(err.contains("green"), "and says which channel the dialog does edit: {err}");
@@ -479,11 +479,11 @@ fn a_curves_dialog_editing_only_green_refuses_a_preset_that_moves_red() {
         "points": [[0.0, 0.0], [255.0, 255.0]],
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
     });
-    let green = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Green".into(), curves: green_only }).expect("a preset writes"));
+    let green = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Green".into(), curves: green_only }).expect("a preset writes"));
     assert!(load(&mut s, &json!({"data": green.clone(), "space": "rgb", "channel": "green"})).is_ok(), "the aimed channel loads into that dialog");
     // An aimed dialog lists that component and nothing else, so it holds no composite curve either:
     // the measured dialog keeps its own straight one, and a preset that bends it is refused.
-    let plain = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Plain".into(), curves: one_curve() }).expect("a preset writes"));
+    let plain = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Plain".into(), curves: one_curve() }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": plain.clone(), "space": "rgb", "channel": "green"})).unwrap_err().to_string();
     assert!(err.contains("composite"), "the refusal says so: {err}");
     assert!(load(&mut s, &json!({"data": plain, "space": "rgb"})).is_ok(), "the same preset fits a dialog over the whole image");
@@ -497,7 +497,7 @@ fn a_curves_dialog_editing_only_green_refuses_a_preset_that_moves_red() {
     assert!(load(&mut s, &json!({"data": green.clone(), "space": "gray", "channel": "green"})).is_err(), "and a channel named for a dialog that has none");
     // A preset of another colour mode is refused the way it always was, naming its channels.
     let ink = json!({"points": [[0.0, 0.0], [255.0, 255.0]], "cyan": [[0.0, 10.0], [255.0, 240.0]]});
-    let ink_data = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Ink".into(), curves: ink }).expect("a preset writes"));
+    let ink_data = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Ink".into(), curves: ink }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": ink_data, "space": "rgb", "channel": "green"})).unwrap_err().to_string();
     assert!(err.contains("cyan"), "the refusal still names the ink channel: {err}");
     // Without `channel` the dialog's whole mode is open to the preset, as before.
@@ -519,7 +519,7 @@ fn a_green_plus_blue_target_refuses_a_preset_that_moves_red() {
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
         "blue": [[0.0, 0.0], [255.0, 200.0]],
     });
-    let data = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "All three".into(), curves: outside }).expect("a preset writes"));
+    let data = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "All three".into(), curves: outside }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": data.clone(), "space": "rgb", "channel": ["green", "blue"], "combined": true})).unwrap_err().to_string();
     assert!(err.contains("red"), "the refusal names the component this target left out: {err}");
     assert!(err.contains("green") && err.contains("blue"), "and says which components it does edit: {err}");
@@ -530,7 +530,7 @@ fn a_green_plus_blue_target_refuses_a_preset_that_moves_red() {
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
         "blue": [[0.0, 0.0], [255.0, 200.0]],
     });
-    let inside_data = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Green and blue".into(), curves: inside }).expect("a preset writes"));
+    let inside_data = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Green and blue".into(), curves: inside }).expect("a preset writes"));
     assert!(
         load(&mut s, &json!({"data": inside_data.clone(), "space": "rgb", "channel": ["green", "blue"], "combined": true})).is_ok(),
         "the set's components and their combined curve load"
@@ -551,7 +551,7 @@ fn a_green_plus_blue_target_refuses_a_preset_that_moves_red() {
     );
     assert!(load(&mut s, &json!({"data": data, "space": "rgb", "channel": ["green", "chartreuse"]})).is_err(), "and so is a name that is not a channel");
     // A dialog over the whole image is checked as it always was.
-    let all = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset {
+    let all = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset {
         name: "All channels".into(),
         curves: json!({"points": [[0.0, 0.0], [255.0, 255.0]], "red": [[0.0, 20.0], [255.0, 235.0]], "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]], "blue": [[0.0, 0.0], [255.0, 200.0]]}),
     })
@@ -569,7 +569,7 @@ fn a_straight_line_written_with_extra_points_on_it_is_still_no_curve() {
         "points": [[0.0, 0.0], [128.0, 128.0], [255.0, 255.0]],
         "red": [[0.0, 0.0], [64.0, 64.0], [192.0, 192.0], [255.0, 255.0]],
     });
-    let data = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Straight lines".into(), curves: straight }).expect("a preset writes"));
+    let data = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Straight lines".into(), curves: straight }).expect("a preset writes"));
     // Nothing here is a curve: the preset fits any colour mode, and a dialog aimed at one component,
     // which lists no composite curve of its own.
     assert!(load(&mut s, &json!({"data": data.clone(), "space": "cmyk"})).is_ok(), "a file of straight lines is no channel curve of another mode");
@@ -583,14 +583,14 @@ fn a_straight_line_written_with_extra_points_on_it_is_still_no_curve() {
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
     });
     let bent_data =
-        photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Bent composite".into(), curves: bent_composite }).expect("a preset writes"));
+        photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Bent composite".into(), curves: bent_composite }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": bent_data, "space": "rgb", "channel": "green"})).unwrap_err().to_string();
     assert!(err.contains("composite"), "the refusal names the composite curve it cannot show: {err}");
     let bent_channel = json!({
         "points": [[0.0, 0.0], [128.0, 128.0], [255.0, 255.0]],
         "red": [[0.0, 0.0], [64.0, 70.0], [255.0, 255.0]],
     });
-    let channel_data = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Bent red".into(), curves: bent_channel }).expect("a preset writes"));
+    let channel_data = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Bent red".into(), curves: bent_channel }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": channel_data, "space": "cmyk"})).unwrap_err().to_string();
     assert!(err.contains("red"), "and a channel off its line is a curve of its mode: {err}");
 }
@@ -607,7 +607,7 @@ fn a_curve_that_stops_short_of_the_two_ends_is_a_curve_however_straight_it_looks
         "points": [[0.0, 0.0], [255.0, 255.0]],
         "red": [[64.0, 64.0], [192.0, 192.0]],
     });
-    let data = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Short red".into(), curves: shortened }).expect("a preset writes"));
+    let data = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Short red".into(), curves: shortened }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": data.clone(), "space": "cmyk"})).unwrap_err().to_string();
     assert!(err.contains("red"), "the shortened channel is a curve of its own mode, and the refusal says so: {err}");
     assert_eq!(list(&mut s), before, "the refusal runs before the list and the current preset change");
@@ -616,7 +616,7 @@ fn a_curve_that_stops_short_of_the_two_ends_is_a_curve_however_straight_it_looks
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
     });
     let short_data =
-        photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Short composite".into(), curves: short_composite }).expect("a preset writes"));
+        photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Short composite".into(), curves: short_composite }).expect("a preset writes"));
     let err = load(&mut s, &json!({"data": short_data, "space": "rgb", "channel": "green"})).unwrap_err().to_string();
     assert!(err.contains("composite"), "and so is a composite that stops short of both ends: {err}");
     // The same knots carried to both ends of the range are the straight line, whatever points a
@@ -625,7 +625,7 @@ fn a_curve_that_stops_short_of_the_two_ends_is_a_curve_however_straight_it_looks
         "points": [[0.0, 0.0], [128.0, 128.0], [255.0, 255.0]],
         "red": [[0.0, 0.0], [64.0, 64.0], [192.0, 192.0], [255.0, 255.0]],
     });
-    let span_data = photocraft_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Full span".into(), curves: full_span }).expect("a preset writes"));
+    let span_data = photowaraq_paint::tile::b64_encode(&to_bytes(&CurvePreset { name: "Full span".into(), curves: full_span }).expect("a preset writes"));
     assert!(load(&mut s, &json!({"data": span_data, "space": "cmyk"})).is_ok(), "a full-span line of knots is no curve of the mode it names");
 }
 

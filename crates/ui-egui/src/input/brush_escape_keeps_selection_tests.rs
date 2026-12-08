@@ -6,12 +6,12 @@ use egui::{Key, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// A 600x500 document with a selection of 100,100 - 500,400 and `tool` active.
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(tool: Tool) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 500})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 400, "height": 300})).unwrap();
     app.ui.tool = tool;
@@ -22,20 +22,20 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn selection_bounds(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<photocraft_geom::Rect> {
+fn selection_bounds(h: &Harness<'static, Box<PhotowaraqApp>>) -> Option<photowaraq_geom::Rect> {
     h.state().session.active().unwrap().doc.selection.as_ref().map(|m| m.content_bounds())
 }
 
-fn history(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn history(h: &Harness<'static, Box<PhotowaraqApp>>) -> usize {
     h.state().session.active().unwrap().history.entries().len()
 }
 
-fn escape(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn escape(h: &mut Harness<'static, Box<PhotowaraqApp>>) {
     h.key_press(Key::Escape);
     h.run_steps(2);
 }
 
-const SELECTED: photocraft_geom::Rect = photocraft_geom::Rect { x0: 100, y0: 100, x1: 500, y1: 400 };
+const SELECTED: photowaraq_geom::Rect = photowaraq_geom::Rect { x0: 100, y0: 100, x1: 500, y1: 400 };
 
 #[test]
 fn brush_escape_keeps_the_selection_and_adds_no_history_state() {
@@ -55,10 +55,10 @@ fn brush_escape_still_resets_a_rotated_view_and_leaves_full_screen() {
     h.state_mut().ui.views[0].rotation = 40.0;
     escape(&mut h);
     assert_eq!(h.state().ui.views[0].rotation, 0.0, "the rotated view is reset");
-    h.state_mut().ui.view.screen_mode = craft::ui::shell::ScreenMode::FullScreen;
+    h.state_mut().ui.view.screen_mode = waraq::ui::shell::ScreenMode::FullScreen;
     h.run_steps(2);
     escape(&mut h);
-    assert_eq!(h.state().ui.view.screen_mode, craft::ui::shell::ScreenMode::Standard, "full screen is left");
+    assert_eq!(h.state().ui.view.screen_mode, waraq::ui::shell::ScreenMode::Standard, "full screen is left");
     assert_eq!(selection_bounds(&h), Some(SELECTED), "the selection stays");
 }
 

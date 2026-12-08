@@ -2,9 +2,9 @@
 //! ticking it shows the Name Options (Font Arial, Style Regular, Size 12 pt, Canvas Extension
 //! White / Black / Other..., Text black), and OK passes them to `file.export.artboardsToFiles`.
 //! Layer Comps to Files has none of it.
-use crate::PhotocraftApp;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use crate::PhotowaraqApp;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 const ARTBOARDS: &str = "file.export.artboardsToFiles";
 const INCLUDE: &str = "Include Artboard Name";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [0, 0, 64, 64]})).unwrap();
     app.run("layerComp.new", json!({"name": "Comp"})).unwrap();
@@ -25,8 +25,8 @@ fn harness() -> H {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h
 }
 
@@ -69,7 +69,7 @@ fn has_label(h: &H, label: &str) -> bool {
 fn written_size(dir: &std::path::Path) -> (u32, u32) {
     let file = std::fs::read_dir(dir).unwrap().next().expect("a file was written").unwrap().path();
     let name = file.to_string_lossy().into_owned();
-    let img = photocraft_io::import(&name, &std::fs::read(&file).unwrap()).unwrap().document;
+    let img = photowaraq_io::import(&name, &std::fs::read(&file).unwrap()).unwrap().document;
     (img.size.width, img.size.height)
 }
 

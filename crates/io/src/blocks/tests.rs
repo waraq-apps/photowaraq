@@ -16,7 +16,7 @@ fn noise_gradient_fill(min: [i32; 4], max: [i32; 4], add_transparency: bool) -> 
 
 #[test]
 fn constant_rgb_noise_fill_uses_its_exact_colour() {
-    use photocraft_doc::Fill;
+    use photowaraq_doc::Fill;
     let fill = fill_from_desc(b"GdFl", &noise_gradient_fill([50, 25, 0, 0], [50, 25, 0, 100], false));
     let Some(Fill::Gradient { stops, .. }) = fill else { panic!("constant noise gradient") };
     assert_eq!(stops, vec![(0.0, Color::rgb(0.5, 0.25, 0.0)), (1.0, Color::rgb(0.5, 0.25, 0.0))]);
@@ -24,7 +24,7 @@ fn constant_rgb_noise_fill_uses_its_exact_colour() {
 
 #[test]
 fn variable_or_transparent_noise_stays_a_fill_with_the_placeholder_ramp() {
-    use photocraft_doc::Fill;
+    use photowaraq_doc::Fill;
     // Photoshop's default Noise gradient (min 0, max 100) and a transparent variant: no
     // exact colour is provable, but the fill must parse — the layer keeps its type, its
     // stored pixels (`fill_cache`) and its raw `GdFl` block. Only the uncached preview
@@ -40,8 +40,8 @@ fn variable_or_transparent_noise_stays_a_fill_with_the_placeholder_ramp() {
 /// alpha) and survive a write; the ramp's alpha follows them.
 #[test]
 fn gradient_fill_opacity_stops_become_alpha() {
-    use photocraft_color::Color;
-    use photocraft_doc::{Fill, GradientStyle};
+    use photowaraq_color::Color;
+    use photowaraq_doc::{Fill, GradientStyle};
     let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
     let f = Fill::gradient(vec![(0.0, red), (1.0, Color { alpha: 0.0, ..red })], 90.0, 1.0, GradientStyle::Linear, false);
     let (k, data) = super::write_fill(&f);
@@ -49,7 +49,7 @@ fn gradient_fill_opacity_stops_become_alpha() {
     let Fill::Gradient { stops, opacity_stops, .. } = &back else { panic!("gradient") };
     assert_eq!(opacity_stops, &vec![(0.0, 1.0), (1.0, 0.0)]);
     assert!(stops.iter().all(|s| s.1.c[0] == 1.0 && s.1.c[1] == 0.0));
-    let ramp = photocraft_compose::gradient_fill::Ramp::new(&back).unwrap();
+    let ramp = photowaraq_compose::gradient_fill::Ramp::new(&back).unwrap();
     assert_eq!(ramp.sample(0.0)[3], 1.0);
     assert!(ramp.sample(1.0)[3] < 0.01);
     // Opaque gradients come back without opacity stops.
@@ -64,16 +64,16 @@ fn gradient_fill_opacity_stops_become_alpha() {
 /// `gs99`, which Photoshop doesn't write, so every gradient opened as Classic.
 #[test]
 fn gradient_fill_reads_the_interpolation_method() {
-    use craft_psd::descriptor::{Id, Value};
-    use photocraft_color::Color;
-    use photocraft_doc::{Fill, GradientStyle};
+    use waraq_psd::descriptor::{Id, Value};
+    use photowaraq_color::Color;
+    use photowaraq_doc::{Fill, GradientStyle};
     let f = Fill::gradient(vec![(0.0, Color::BLACK), (1.0, Color::WHITE)], 0.0, 1.0, GradientStyle::Linear, false);
     let (k, data) = super::write_fill(&f);
     let d = super::parse_prefix_versioned(&data).unwrap();
     let mid = |code: &str| {
         let d = d.clone().with("gradientsInterpolationMethod", Value::Enumerated { type_id: Id::new("gradientInterpolationMethodType"), value: Id::new(code) });
         let back = super::fill_from_desc(&k, &d).unwrap();
-        let ramp = photocraft_compose::gradient_fill::Ramp::new(&back).unwrap();
+        let ramp = photowaraq_compose::gradient_fill::Ramp::new(&back).unwrap();
         (ramp.sample(0.5)[0] * 255.0).round()
     };
     assert_eq!(mid("Gcls"), 128.0);
@@ -84,8 +84,8 @@ fn gradient_fill_reads_the_interpolation_method() {
 
 #[test]
 fn lab_descriptor_colours_round_trip() {
-    use craft_psd::descriptor::{Descriptor, Value};
-    use photocraft_color::ColorMode;
+    use waraq_psd::descriptor::{Descriptor, Value};
+    use photowaraq_color::ColorMode;
     let d = Descriptor::new("LbCl").with("Lmnc", Value::Double(19.07)).with("A   ", Value::Double(52.29)).with("B   ", Value::Double(-85.08));
     let c = super::color_from_desc(&d).unwrap();
     assert_eq!(c.mode, ColorMode::Lab);
@@ -103,8 +103,8 @@ fn lab_descriptor_colours_round_trip() {
 /// psd-tools `stroke-color-descriptors-hsb-with-rgb-mode.psd`, used to be dropped (#6774).
 #[test]
 fn hsb_descriptor_colours_parse() {
-    use craft_psd::descriptor::{Descriptor, Value};
-    use photocraft_doc::Fill;
+    use waraq_psd::descriptor::{Descriptor, Value};
+    use photowaraq_doc::Fill;
     let hsb = |h: f64, s: f64, b: f64| {
         Descriptor::new("HSBC").with("H   ", Value::UnitFloat { unit: *b"#Ang", value: h }).with("Strt", Value::Double(s)).with("Brgh", Value::Double(b))
     };
@@ -124,9 +124,9 @@ fn hsb_descriptor_colours_parse() {
 }
 
 #[test]
-fn color_descriptor_keeps_photocraft_alpha() {
-    use photocraft_color::Color;
-    use photocraft_doc::Fill;
+fn color_descriptor_keeps_photowaraq_alpha() {
+    use photowaraq_color::Color;
+    use photowaraq_doc::Fill;
     let c = Color::rgba(0.2, 0.4, 0.6, 0.25);
     let (k, d) = super::fill_to_desc(&Fill::Solid(c));
     let Fill::Solid(back) = super::fill_from_desc(&k, &d).unwrap() else { panic!("solid") };
@@ -139,8 +139,8 @@ fn color_descriptor_keeps_photocraft_alpha() {
 }
 
 #[test]
-fn non_finite_photocraft_alpha_is_ignored() {
-    use photocraft_color::Color;
+fn non_finite_photowaraq_alpha_is_ignored() {
+    use photowaraq_color::Color;
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let d = super::color_to_desc(&Color::rgb(0.2, 0.4, 0.6)).with("pcAl", Value::Double(bad));
         let c = super::color_from_desc(&d).unwrap();
@@ -152,13 +152,13 @@ fn non_finite_photocraft_alpha_is_ignored() {
 
 #[test]
 fn gradient_stop_alpha_round_trips_once() {
-    use photocraft_color::Color;
-    use photocraft_doc::Fill;
+    use photowaraq_color::Color;
+    use photowaraq_doc::Fill;
     let fill = Fill::Gradient {
         stops: vec![(0.0, Color::rgba(1.0, 0.0, 0.0, 0.5)), (1.0, Color::WHITE)],
         angle: 90.0,
         scale: 1.0,
-        style: photocraft_doc::GradientStyle::Linear,
+        style: photowaraq_doc::GradientStyle::Linear,
         reverse: false,
         opacity_stops: vec![],
         midpoints: vec![],
@@ -175,8 +175,8 @@ fn gradient_stop_alpha_round_trips_once() {
 
 #[test]
 fn blending_ranges_map_to_blend_if() {
-    use craft_psd::layer::BlendingRanges;
-    use photocraft_doc::{BlendIf, BlendRange};
+    use waraq_psd::layer::BlendingRanges;
+    use photowaraq_doc::{BlendIf, BlendRange};
     // Full ranges (what every layer without Blend If carries) → the default setting.
     assert_eq!(super::blend_if_from_ranges(&BlendingRanges::full(3)), BlendIf::default());
     assert_eq!(super::blend_if_from_ranges(&BlendingRanges::default()), BlendIf::default());
@@ -202,7 +202,7 @@ fn blending_ranges_map_to_blend_if() {
 
 #[test]
 fn advanced_blending_blocks_round_trip() {
-    use photocraft_doc::{AdvancedBlending, Knockout};
+    use photowaraq_doc::{AdvancedBlending, Knockout};
     let a = AdvancedBlending {
         knockout: Knockout::Deep,
         blend_interior: true,
@@ -248,8 +248,8 @@ fn brst_ignores_truncated_and_trailing_bytes() {
 
 #[test]
 fn placed_layer_warp_is_read() {
-    use craft_psd::descriptor::ObjectArray;
-    use photocraft_geom::warp::WarpStyle;
+    use waraq_psd::descriptor::ObjectArray;
+    use photowaraq_geom::warp::WarpStyle;
     let e = |t: &str, v: &str| Value::Enumerated { type_id: Id::new(t), value: Id::new(v) };
     let bounds = Descriptor::new("Rctn")
         .with("Top ", Value::UnitFloat { unit: *b"#Pxl", value: 0.0 })
@@ -403,7 +403,7 @@ fn rewritten(f: &Fill) -> Fill {
 /// a save writes them back, so reading it again gives the same fill.
 #[test]
 fn gradient_fill_keeps_photoshops_stops_midpoints_and_smoothness() {
-    use photocraft_compose::gradient_fill::Ramp;
+    use photowaraq_compose::gradient_fill::Ramp;
     let f = fill_from_desc(b"GdFl", &photoshop_gdfl(&THREE, &OPAQUE, 4096.0, "Gcls")).unwrap();
     let Fill::Gradient { stops, midpoints, interpolation: Some(src), .. } = &f else { panic!("{f:?}") };
     assert!(stops.len() > 90, "rendered from the baked stops: {}", stops.len());
@@ -474,7 +474,7 @@ fn gradient_fill_writes_its_stops_when_the_record_is_stale() {
 /// method) neither panic nor get written.
 #[test]
 fn hostile_gradient_fill_records_are_safe() {
-    use photocraft_doc::effects::GradientInterpolation;
+    use photowaraq_doc::effects::GradientInterpolation;
     let mut src = GradientInterpolation::new("perceptual", f32::NAN, vec![(f32::NAN, Color::WHITE), (7.0, Color::BLACK), (-3.0, Color::WHITE)]);
     src.midpoints = vec![f32::INFINITY, -5.0, 9.0, 0.5];
     src.opacity_stops = vec![(f32::NAN, 2.0)];
@@ -498,7 +498,7 @@ fn hostile_gradient_fill_records_are_safe() {
 /// written: one stop holds across the whole ramp, it is not saved as opaque.
 #[test]
 fn gradient_fill_keeps_a_single_translucent_opacity_stop() {
-    use photocraft_compose::gradient_fill::Ramp;
+    use photowaraq_compose::gradient_fill::Ramp;
     let f = fill_from_desc(b"GdFl", &photoshop_gdfl(&THREE, &[(2048, 50.0, 50)], 4096.0, "Gcls")).unwrap();
     let Fill::Gradient { interpolation: Some(src), .. } = &f else { panic!("{f:?}") };
     assert_eq!(src.opacity_stops, vec![(0.5, 0.5)]);
@@ -526,7 +526,7 @@ fn tysh_preservation_fallback_survives_missing_descriptor() {
 
 #[test]
 fn oversized_tysh_preserves_fallback_geometry_without_decoding_text() {
-    let mut bytes = vec![0u8; craft_psd::text::envelope::MAX_BYTES + 1];
+    let mut bytes = vec![0u8; waraq_psd::text::envelope::MAX_BYTES + 1];
     let expected = [1.0f64, 0.0, 0.0, 1.0, 25.0, 30.0];
     for (i, v) in expected.iter().enumerate() {
         bytes[2 + i * 8..10 + i * 8].copy_from_slice(&v.to_be_bytes());
@@ -534,7 +534,7 @@ fn oversized_tysh_preserves_fallback_geometry_without_decoding_text() {
     let (text, transform) = super::parse_tysh(&bytes).unwrap();
     assert!(text.is_empty());
     assert_eq!(transform.m, expected);
-    assert!(photocraft_text::psd::transform_is_safe(&transform));
+    assert!(photowaraq_text::psd::transform_is_safe(&transform));
 }
 
 /// CodeRabbit on #18551: a kept gradient whose colour stops are translucent (and that has no
@@ -542,8 +542,8 @@ fn oversized_tysh_preserves_fallback_geometry_without_decoding_text() {
 /// writer puts it into the opacity stops.
 #[test]
 fn gradient_fill_keeps_translucent_stop_colours_on_save() {
-    use photocraft_compose::gradient_fill::Ramp;
-    use photocraft_doc::effects::GradientInterpolation;
+    use photowaraq_compose::gradient_fill::Ramp;
+    use photowaraq_doc::effects::GradientInterpolation;
     // Linear and Perceptual bake opacity stops differently from the colours' alpha, so they need the render stops.
     // Smooth renders the nearest stop's alpha, which linear opacity stops don't give back, so it does too; Classic at
     // Smoothness 0 keeps the record.

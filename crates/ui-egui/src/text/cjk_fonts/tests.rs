@@ -1,8 +1,8 @@
 use super::*;
-use craft::ui::fonts::{FontRef, I18nScripts, SystemFonts, UiFonts};
+use waraq::ui::fonts::{FontRef, I18nScripts, SystemFonts, UiFonts};
 use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
 use egui::{FontData, FontFamily, FontId};
-use photocraft_text::scripts;
+use photowaraq_text::scripts;
 
 /// Runs frames showing `text` until fonts settle; returns whether every glyph is covered.
 fn render(ctx: &egui::Context, text: &str) -> bool {
@@ -15,15 +15,15 @@ fn render(ctx: &egui::Context, text: &str) -> bool {
     ctx.fonts_mut(|f| f.has_glyphs(&FontId::proportional(12.0), &text.replace(' ', "")))
 }
 
-/// The craft manifest's face of `family` in `style`, as the stack names it.
-fn craft_name(family: &str, style: &str) -> Option<String> {
-    craft_faces().iter().find(|face| face.family == family && face.style == style).map(EmbeddedFace::name)
+/// The waraq manifest's face of `family` in `style`, as the stack names it.
+fn waraq_name(family: &str, style: &str) -> Option<String> {
+    waraq_faces().iter().find(|face| face.family == family && face.style == style).map(EmbeddedFace::name)
 }
 
 /// The first face of the proportional chain with a Han script: what draws shared Han and kana.
 fn first_han_face(ctx: &egui::Context) -> Option<String> {
     let han: Vec<String> =
-        craft_faces().iter().filter(|face| ["Jpan", "Hans", "Hant", "Kore"].iter().any(|tag| face.has_script(tag))).map(EmbeddedFace::name).collect();
+        waraq_faces().iter().filter(|face| ["Jpan", "Hans", "Hant", "Kore"].iter().any(|tag| face.has_script(tag))).map(EmbeddedFace::name).collect();
     ctx.fonts(|f| f.definitions().families[&FontFamily::Proportional].iter().find(|name| han.contains(name)).cloned())
 }
 
@@ -32,12 +32,12 @@ fn first_han_face(ctx: &egui::Context) -> Option<String> {
 fn add_late_face(ctx: &egui::Context, name: &str) {
     let families =
         [FontFamily::Proportional, FontFamily::Monospace].into_iter().map(|family| InsertFontFamily { family, priority: FontPriority::Lowest }).collect();
-    ctx.add_font(FontInsert::new(name, FontData::from_static(photocraft_text::fonts::INTER_REGULAR.as_slice()), families));
+    ctx.add_font(FontInsert::new(name, FontData::from_static(photowaraq_text::fonts::INTER_REGULAR.as_slice()), families));
 }
 
 #[test]
 fn lazy_fallbacks_follow_ui_font_size_and_survive_size_changes() {
-    use photocraft_engine::prefs::UiFontSize;
+    use photowaraq_engine::prefs::UiFontSize;
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);
     ctx.run_ui(Default::default(), |_| {}).textures_delta.clear();
@@ -50,8 +50,8 @@ fn lazy_fallbacks_follow_ui_font_size_and_survive_size_changes() {
         }
         let fonts = ctx.fonts(|f| f.definitions().clone());
         assert_eq!(fonts.font_data.get("test-lazy-fallback").unwrap().tweak.scale, scale);
-        if let Some(face) = craft_faces().first() {
-            assert_eq!(fonts.font_data.get(&face.name()).map(|data| data.tweak.scale), Some(scale), "a craft face is sized like the rest");
+        if let Some(face) = waraq_faces().first() {
+            assert_eq!(fonts.font_data.get(&face.name()).map(|data| data.tweak.scale), Some(scale), "a waraq face is sized like the rest");
         }
         for family in [FontFamily::Proportional, FontFamily::Monospace] {
             let stack = &fonts.families[&family];
@@ -219,20 +219,20 @@ fn synthetic_font(ranges: &[(u32, u32)]) -> Vec<u8> {
     font
 }
 
-/// A craft face installs as face 0, the one `FontData::from_static` uses, so a character only a later face of a
+/// A waraq face installs as face 0, the one `FontData::from_static` uses, so a character only a later face of a
 /// collection maps is not drawn from it: here face 0 maps Thai only and face 1 maps 龍.
 #[test]
-fn craft_face_coverage_matches_the_face_craft_insert_installs() {
+fn waraq_face_coverage_matches_the_face_waraq_insert_installs() {
     let bytes: &'static [u8] = Box::leak(two_face_ttc(&synthetic_font(&[(0x0E01, 0x0E5B)]), &synthetic_font(&[(0x9F8D, 0x9F8D)])).into_boxed_slice());
-    let face = CraftFont { family: "Synthetic Collection", style: "Regular", scripts: &["Hans"], bytes };
+    let face = WaraqFont { family: "Synthetic Collection", style: "Regular", scripts: &["Hans"], bytes };
     let listed = embedded(&[face]);
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].index, 0, "the stack installs the collection's first face");
 
     let ctx = egui::Context::default();
     UiFonts::new(&I18nScripts)
-        .app_face("inter", FontData::from_static(photocraft_text::fonts::INTER_REGULAR.as_slice()), &[FontRef::proportional(), FontRef::monospace()])
-        .craft_faces(&listed)
+        .app_face("inter", FontData::from_static(photowaraq_text::fonts::INTER_REGULAR.as_slice()), &[FontRef::proportional(), FontRef::monospace()])
+        .waraq_faces(&listed)
         .ui_language("zh-hans")
         .system_fonts(SystemFonts::Off)
         .install(&ctx);
@@ -241,50 +241,50 @@ fn craft_face_coverage_matches_the_face_craft_insert_installs() {
     assert!(!ctx.fonts_mut(|f| f.has_glyph(&FontId::proportional(12.0), '龍')), "face 1 is not installed, so 龍 has no glyph");
 }
 
-/// A craft entry without bytes has no face to install: the stack must not name one egui cannot resolve. The faces
+/// A waraq entry without bytes has no face to install: the stack must not name one egui cannot resolve. The faces
 /// that remain keep the manifest's order and install as face 0, the one `FontData::from_static` uses.
 #[test]
-fn craft_face_selection_ignores_empty_and_unindexed_faces() {
+fn waraq_face_selection_ignores_empty_and_unindexed_faces() {
     let faces = [
-        CraftFont { family: "First", style: "Regular", scripts: &["Jpan"], bytes: b"first" },
-        CraftFont { family: "Empty", style: "Regular", scripts: &["Zsym"], bytes: &[] },
-        CraftFont { family: "Second", style: "Bold", scripts: &["Hans", "Latn"], bytes: b"second" },
+        WaraqFont { family: "First", style: "Regular", scripts: &["Jpan"], bytes: b"first" },
+        WaraqFont { family: "Empty", style: "Regular", scripts: &["Zsym"], bytes: &[] },
+        WaraqFont { family: "Second", style: "Bold", scripts: &["Hans", "Latn"], bytes: b"second" },
     ];
     let listed = embedded(&faces);
     assert_eq!(listed.iter().map(EmbeddedFace::name).collect::<Vec<_>>(), ["First Regular", "Second Bold"]);
     assert!(listed.iter().all(|face| face.index == 0));
-    assert!(embedded(&[]).is_empty(), "a build without craft-fonts has no faces");
+    assert!(embedded(&[]).is_empty(), "a build without waraq-fonts has no faces");
 }
 
-/// With no Han preference the stack keeps the manifest order `craft_faces` passes, so the manifest's first Japanese face
+/// With no Han preference the stack keeps the manifest order `waraq_faces` passes, so the manifest's first Japanese face
 /// with bytes leads shared Han and kana, ahead of the Japanese interface face.
 #[test]
-fn craft_font_provider_keeps_the_baseline_face_for_unknown_locales() {
-    let manifest_first = craft_fonts::CRAFT_FONTS.iter().find(|face| !face.bytes.is_empty() && face.scripts.contains(&"Jpan")).map(|face| face.family);
-    let (Some(ui_face), Some(baseline)) = (craft_fonts::japanese_for_ui().first().copied(), manifest_first) else {
-        eprintln!("skipping: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout)");
+fn waraq_font_provider_keeps_the_baseline_face_for_unknown_locales() {
+    let manifest_first = waraq_fonts::WARAQ_FONTS.iter().find(|face| !face.bytes.is_empty() && face.scripts.contains(&"Jpan")).map(|face| face.family);
+    let (Some(ui_face), Some(baseline)) = (waraq_fonts::japanese_for_ui().first().copied(), manifest_first) else {
+        eprintln!("skipping: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout)");
         return;
     };
     if ui_face.family == baseline {
         return;
     }
-    let stack = UiFonts::new(&I18nScripts).craft_faces(&craft_faces()).ui_language("en").stack();
+    let stack = UiFonts::new(&I18nScripts).waraq_faces(&waraq_faces()).ui_language("en").stack();
     let chain = stack.chain(&FontRef::proportional());
     let at = |family: &str| chain.iter().position(|name| name.starts_with(family));
     let (kept, ui) = (at(baseline), at(ui_face.family));
     assert!(kept.is_some() && kept < ui, "the baseline face leads shared Han: {kept:?} {ui:?}");
 }
 
-/// CJK text draws from the craft faces of a UI language that names a Han script, and the first Han face is
+/// CJK text draws from the waraq faces of a UI language that names a Han script, and the first Han face is
 /// that script's own.
 #[test]
-fn craft_fonts_render_cjk_without_system_fonts() {
-    let Some(ui_font) = craft_fonts::japanese_for_ui().first().copied().and_then(|f| craft_name(f.family, f.style)) else {
-        eprintln!("skipping: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout)");
+fn waraq_fonts_render_cjk_without_system_fonts() {
+    let Some(ui_font) = waraq_fonts::japanese_for_ui().first().copied().and_then(|f| waraq_name(f.family, f.style)) else {
+        eprintln!("skipping: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout)");
         return;
     };
-    let Some(chinese) = craft_name("Noto Sans CJK SC", "Regular") else {
-        eprintln!("skipping: the craft-fonts manifest has no Simplified Chinese face");
+    let Some(chinese) = waraq_name("Noto Sans CJK SC", "Regular") else {
+        eprintln!("skipping: the waraq-fonts manifest has no Simplified Chinese face");
         return;
     };
     for (code, expected) in [("ja", ui_font), ("zh-hans", chinese)] {
@@ -298,12 +298,12 @@ fn craft_fonts_render_cjk_without_system_fonts() {
     }
 }
 
-/// The craft faces are in the stack the install builds, so the first pass after it draws their text in both UI families
+/// The waraq faces are in the stack the install builds, so the first pass after it draws their text in both UI families
 /// even under the strict missing-glyph policy: nothing waits for a loader.
 #[test]
-fn craft_faces_draw_the_first_frame_in_both_families() {
-    if craft_name("BIZ UDPGothic", "Regular").is_none() || craft_name("Noto Sans CJK SC", "Regular").is_none() {
-        eprintln!("skipping: the craft-fonts manifest lacks a Japanese or a Simplified Chinese face");
+fn waraq_faces_draw_the_first_frame_in_both_families() {
+    if waraq_name("BIZ UDPGothic", "Regular").is_none() || waraq_name("Noto Sans CJK SC", "Regular").is_none() {
+        eprintln!("skipping: the waraq-fonts manifest lacks a Japanese or a Simplified Chinese face");
         return;
     }
     for (code, text) in [("ja", "かな"), ("zh-hans", "中文")] {
@@ -328,9 +328,9 @@ fn craft_faces_draw_the_first_frame_in_both_families() {
 #[test]
 fn language_change_reloads_eager_faces_through_the_app_context() {
     let (Some(ui_font), Some(chinese)) =
-        (craft_fonts::japanese_for_ui().first().copied().and_then(|f| craft_name(f.family, f.style)), craft_name("Noto Sans CJK SC", "Regular"))
+        (waraq_fonts::japanese_for_ui().first().copied().and_then(|f| waraq_name(f.family, f.style)), waraq_name("Noto Sans CJK SC", "Regular"))
     else {
-        eprintln!("skipping: the craft-fonts manifest lacks a Japanese or a Simplified Chinese face");
+        eprintln!("skipping: the waraq-fonts manifest lacks a Japanese or a Simplified Chinese face");
         return;
     };
     crate::i18n::with_language(crate::i18n::Lang::EN, || {
@@ -344,11 +344,11 @@ fn language_change_reloads_eager_faces_through_the_app_context() {
     });
 }
 
-/// A craft face is in a family's stack once.
+/// A waraq face is in a family's stack once.
 #[test]
-fn lazy_loader_registers_an_embedded_craft_face_once() {
-    if craft_faces().is_empty() {
-        eprintln!("skipping: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout)");
+fn lazy_loader_registers_an_embedded_waraq_face_once() {
+    if waraq_faces().is_empty() {
+        eprintln!("skipping: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout)");
         return;
     }
     let ctx = egui::Context::default();
@@ -357,7 +357,7 @@ fn lazy_loader_registers_an_embedded_craft_face_once() {
     render(&ctx, "日本語");
     let fonts = ctx.fonts(|f| f.definitions().clone());
     for (family, stack) in &fonts.families {
-        for face in craft_faces() {
+        for face in waraq_faces() {
             assert!(stack.iter().filter(|name| **name == face.name()).count() <= 1, "{} twice in {family:?}", face.name());
         }
     }
@@ -365,12 +365,12 @@ fn lazy_loader_registers_an_embedded_craft_face_once() {
 
 /// Every script the build embeds a face for draws in both UI families (a headless frame may use either).
 #[test]
-fn every_craft_face_is_available_to_both_ui_families() {
+fn every_waraq_face_is_available_to_both_ui_families() {
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);
     let mut checked = 0;
     for (script, text) in [("Jpan", "日本語"), ("Kore", "한"), ("Arab", "مرحبا"), ("Deva", "नमस्ते")] {
-        if !craft_faces().iter().any(|face| face.has_script(script)) {
+        if !waraq_faces().iter().any(|face| face.has_script(script)) {
             continue;
         }
         render(&ctx, text);
@@ -380,20 +380,20 @@ fn every_craft_face_is_available_to_both_ui_families() {
         checked += 1;
     }
     if checked == 0 {
-        eprintln!("skipping: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout)");
+        eprintln!("skipping: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout)");
     }
 }
 
 #[test]
-fn ui_works_without_craft_fonts() {
-    // The pre-craft-fonts behaviour: Latin renders, other scripts draw only where the machine has a font, and
+fn ui_works_without_waraq_fonts() {
+    // The pre-waraq-fonts behaviour: Latin renders, other scripts draw only where the machine has a font, and
     // nothing panics under the default policy.
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);
     assert!(render(&ctx, "Layer 1 – café"));
     let _ = render(&ctx, "日本語の文字");
-    if craft_fonts::CRAFT_FONTS.is_empty() {
-        assert!(craft_faces().is_empty());
+    if waraq_fonts::WARAQ_FONTS.is_empty() {
+        assert!(waraq_faces().is_empty());
     }
 }
 
@@ -401,7 +401,7 @@ fn ui_works_without_craft_fonts() {
 /// machine has no font for it, e.g. CI Linux without Noto CJK).
 #[test]
 fn system_fonts_cover_cjk_samples() {
-    use photocraft_text::cjk::{self, CjkScript};
+    use photowaraq_text::cjk::{self, CjkScript};
     #[cfg(target_os = "linux")]
     assert!(wait_for_fontconfig_cjk_scan(), "Fontconfig CJK lookup did not finish within 10 seconds");
     let available = |s: CjkScript| cjk::font_files(s).iter().any(|f| f.path.is_file());

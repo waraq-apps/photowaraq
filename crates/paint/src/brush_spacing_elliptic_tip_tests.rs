@@ -1,7 +1,7 @@
 //! #17310: own synthetic strokes exercise the measured short-axis spacing law.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use crate::{BrushSettings, Stroke, StrokePoint, dabs, render_stroke};
 

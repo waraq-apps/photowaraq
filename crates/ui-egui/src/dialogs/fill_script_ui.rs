@@ -4,17 +4,17 @@
 //! Cancel. Reset restores the values the dialog opened with; Preset › Default sets the factory values, and changing a
 //! value turns Preset back to Custom. The values are remembered per script after OK. Cancel fills nothing.
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{DialogId, StackDialog};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult, PreviewState};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::memory::{MemoryStage, SaveKey};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::value_drag::SliderScale;
-use photocraft_compose::scripted_pattern::{Area, Control, SCRIPTS, SYMMETRY_TYPES, controls, greyed_by, render, sample_curve, uses_path};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{DialogId, StackDialog};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult, PreviewState};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::memory::{MemoryStage, SaveKey};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::value_drag::SliderScale;
+use photowaraq_compose::scripted_pattern::{Area, Control, SCRIPTS, SYMMETRY_TYPES, controls, greyed_by, render, sample_curve, uses_path};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::params::{captured, memory_scope, open_param};
 
 /// The dialog key of a script is this prefix and the script's parameter value (`edit.fill.script.brickFill`).
@@ -197,15 +197,15 @@ fn opening(ctx: &egui::Context, key: &str, controls: &[Control]) -> DialogFields
 /// names. A script without a dialog yet runs the fill as it is, so the engine reports it as not supported; so does
 /// Place Along Path without a selected path, which the engine answers with "No path selected" (#17430). A script that
 /// keeps to a path gets the Paths panel's selected path, when there is one.
-pub(crate) fn open(app: &mut PhotocraftApp, script: &str, mut fill: Value, held: &Value) -> Option<DialogId> {
+pub(crate) fn open(app: &mut PhotowaraqApp, script: &str, mut fill: Value, held: &Value) -> Option<DialogId> {
     if script == "placeAlongPath" {
         let path = app.ui.selected_path.clone().filter(|name| path_exists(app, name))?;
         fill["path"] = json!(path);
     }
-    let pattern = fill.get("pattern").and_then(Value::as_str).and_then(|id| photocraft_engine::pattern_cmds::resolve(&app.session, id));
+    let pattern = fill.get("pattern").and_then(Value::as_str).and_then(|id| photowaraq_engine::pattern_cmds::resolve(&app.session, id));
     let (w, h) = pattern.as_ref().map_or((1, 1), |p| (p.width, p.height));
     let controls = controls(script, w, h)?;
-    let selected = app.ui.selected_path.clone().filter(|name| photocraft_engine::actions_edit_cmds::selected_recording_path(&app.session, name).is_ok());
+    let selected = app.ui.selected_path.clone().filter(|name| photowaraq_engine::actions_edit_cmds::selected_recording_path(&app.session, name).is_ok());
     let path = selected.filter(|_| uses_path(script));
     if let (Some(name), Some(p)) = (&path, fill.as_object_mut()) {
         p.insert("path".into(), json!(name));
@@ -247,7 +247,7 @@ pub fn params(script: &str, f: &DialogFields, fill: &Value) -> Value {
 }
 
 /// OK: fill with the script's values, remembered for the next time once the fill succeeded.
-pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut PhotowaraqApp, ctx: &egui::Context, result: ParamResult) {
     let held = captured(app, &result.key);
     let p = params(script_of(&result.key), &result.fields, held.get("fill").unwrap_or(&Value::Null));
     match app.run(super::fill_ui::COMMAND, p) {
@@ -257,7 +257,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, ctx: &egui::Context, result: ParamRes
 }
 
 /// Reset puts back the values the dialog opened with.
-pub(crate) fn footer(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId, action: &str) {
+pub(crate) fn footer(app: &mut PhotowaraqApp, _ctx: &egui::Context, id: DialogId, action: &str) {
     if action != "reset" {
         return;
     }
@@ -284,14 +284,14 @@ pub(crate) fn footer(app: &mut PhotocraftApp, _ctx: &egui::Context, id: DialogId
 
 /// Each pass: Preset › Default sets the factory values and a changed value turns Preset to Custom; the preview follows
 /// the values.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let ids: Vec<DialogId> = app.framework.dialogs.stack().ids().collect();
     for id in ids {
         let Some(dialog) = app.framework.dialogs.get_by_id::<HostedParamDialog>(id) else { continue };
         let Some(key) = dialog.key().filter(|k| owns(k)).map(str::to_owned) else { continue };
         let fields = dialog.fields().clone();
         let held = captured(app, &key);
-        let pattern = held["fill"].get("pattern").and_then(Value::as_str).and_then(|p| photocraft_engine::pattern_cmds::resolve(&app.session, p));
+        let pattern = held["fill"].get("pattern").and_then(Value::as_str).and_then(|p| photowaraq_engine::pattern_cmds::resolve(&app.session, p));
         let (w, h) = pattern.as_ref().map_or((1, 1), |p| (p.width, p.height));
         let Some(controls) = controls(script_of(&key), w, h) else { continue };
         let preset = fields.text("preset").unwrap_or("custom").to_owned();
@@ -329,7 +329,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 fn preview(
     ctx: &egui::Context,
     id: DialogId,
-    (p, script): (&photocraft_doc::Pattern, &str),
+    (p, script): (&photowaraq_doc::Pattern, &str),
     f: &DialogFields,
     controls: &[Control],
     on_path: bool,
@@ -342,10 +342,10 @@ fn preview(
     {
         return Some(texture);
     }
-    let tile = photocraft_compose::pattern::Tile::new(p)?;
+    let tile = photowaraq_compose::pattern::Tile::new(p)?;
     let get = |k: &str| controls.iter().zip(&values).find(|(c, _)| c.key == k).map_or(0.0, |(_, v)| *v);
     let curve = (on_path && uses_path(script)).then(|| sample_curve(PREVIEW));
-    let area = photocraft_geom::Rect::new(0, 0, PREVIEW as i32, PREVIEW as i32);
+    let area = photowaraq_geom::Rect::new(0, 0, PREVIEW as i32, PREVIEW as i32);
     let px = render(
         script,
         &get,
@@ -364,14 +364,14 @@ fn preview(
 }
 
 /// Whether the document has the path `name` the Paths panel selected ("work", "layer" or a saved path).
-fn path_exists(app: &PhotocraftApp, name: &str) -> bool {
+fn path_exists(app: &PhotowaraqApp, name: &str) -> bool {
     let Some(st) = app.session.active() else { return false };
     match name {
         "work" => st.doc.work_path.is_some(),
         "layer" => st
             .active_layer
             .and_then(|id| st.doc.layer(id))
-            .is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Shape(_)) || l.vector_mask.is_some()),
+            .is_some_and(|l| matches!(l.content, photowaraq_doc::LayerContent::Shape(_)) || l.vector_mask.is_some()),
         name => st.doc.paths.iter().any(|p| p.name == name),
     }
 }

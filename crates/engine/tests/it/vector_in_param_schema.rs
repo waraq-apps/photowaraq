@@ -1,10 +1,10 @@
 //! Tests that run vector commands, moved from the engine-core `param_schema` tests: 1 test(s).
 
-use photocraft_engine::param_schema::Params;
+use photowaraq_engine::param_schema::Params;
 
-fn specs() -> &'static [photocraft_engine::commands::CommandSpec] {
-    photocraft_engine::install().unwrap();
-    photocraft_engine::commands::command_specs()
+fn specs() -> &'static [photowaraq_engine::commands::CommandSpec] {
+    photowaraq_engine::install().unwrap();
+    photowaraq_engine::commands::command_specs()
 }
 
 /// The registry docs written in another notation (unquoted keys): not checked for unknown keys

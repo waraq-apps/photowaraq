@@ -13,9 +13,9 @@
 //! issue's item.
 
 use super::{Contour, Effect, FxPaint, Glow, GlowSource, GlowTechnique, Rect};
-use photocraft_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, FxCommon, Layer};
-use photocraft_geom::Size;
+use photowaraq_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, FxCommon, Layer};
+use photowaraq_geom::Size;
 
 /// The measured glow with `range` (0..=1): Size 10, Spread 0, Softer, Edge, Linear contour.
 fn glow(range: f32) -> Glow {
@@ -177,7 +177,7 @@ fn outer_glow_range_one_custom_contour_keeps_todays_profile() {
     let g = Glow {
         contour: Contour::Custom {
             name: "flat".into(),
-            points: [(0.0, 1.0), (1.0, 1.0)].iter().map(|&(input, output)| photocraft_doc::adjust::CurvePoint { input, output }).collect(),
+            points: [(0.0, 1.0), (1.0, 1.0)].iter().map(|&(input, output)| photowaraq_doc::adjust::CurvePoint { input, output }).collect(),
             corners: vec![],
         },
         ..glow(0.01)

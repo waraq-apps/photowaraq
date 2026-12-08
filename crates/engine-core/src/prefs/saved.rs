@@ -16,7 +16,7 @@ use crate::Session;
 /// Everything PhotoWaraq keeps in its settings file: the preferences at the top level (their
 /// sections as `[general]`, `[interface]`, ...), Edit › Color Settings as `colorSettings` and the
 /// preset libraries as `presets`. The type the settings store holds
-/// (`craft::settings::SettingsStore<SavedPrefs>`); [`SavedPrefsExt::saved_prefs`] and
+/// (`waraq::settings::SettingsStore<SavedPrefs>`); [`SavedPrefsExt::saved_prefs`] and
 /// [`SavedPrefsExt::set_saved_prefs`] move it in and out of the session.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -46,11 +46,11 @@ impl Serialize for SavedPrefs {
     }
 }
 
-impl craft::settings::Settings for SavedPrefs {
-    const APP_ID: &'static str = "photocraft";
+impl waraq::settings::Settings for SavedPrefs {
+    const APP_ID: &'static str = "photowaraq";
     const SCHEMA_VERSION: u32 = 2;
 
-    fn migrate(from: u32, doc: &mut craft::settings::DocumentMut) -> Result<(), craft::settings::MigrateError> {
+    fn migrate(from: u32, doc: &mut waraq::settings::DocumentMut) -> Result<(), waraq::settings::MigrateError> {
         if from == 1
             && let Some(options) = doc.get_mut("toolOptions").and_then(|v| v.as_table_like_mut())
         {
@@ -100,7 +100,7 @@ pub fn parse_prefs_json(s: &str) -> std::result::Result<(SavedPrefs, Vec<Invalid
         // A partially migrated file may already contain a newer theme selection (#5139).
         interface.entry(slot).or_insert_with(|| json!(id));
     }
-    // The Serbian interface catalog was `sr`; since the catalogs moved to craft-i18n it is
+    // The Serbian interface catalog was `sr`; since the catalogs moved to waraq-i18n it is
     // `sr-latn`, the same Latin text.
     if let Some(language) = v.get_mut("interface").and_then(|interface| interface.get_mut("language"))
         && language.as_str().is_some_and(|code| code.eq_ignore_ascii_case("sr"))
@@ -136,9 +136,9 @@ fn migrate_reference_point(v: &mut Value) {
 }
 
 /// [`parse_prefs_json`] as the settings store's legacy import calls it
-/// (`craft::settings::LegacyFile::parse`): the file's bytes in, the values reset as the store's
+/// (`waraq::settings::LegacyFile::parse`): the file's bytes in, the values reset as the store's
 /// section errors out.
-pub fn parse_legacy_prefs(bytes: &[u8]) -> std::result::Result<(SavedPrefs, Vec<craft::settings::SectionError>), String> {
+pub fn parse_legacy_prefs(bytes: &[u8]) -> std::result::Result<(SavedPrefs, Vec<waraq::settings::SectionError>), String> {
     let text = std::str::from_utf8(bytes).map_err(|e| format!("preferences: {e}"))?;
     let (saved, invalid) = parse_prefs_json(text)?;
     Ok((saved, invalid.iter().map(reset_value).collect()))
@@ -148,7 +148,7 @@ pub fn parse_legacy_prefs(bytes: &[u8]) -> std::result::Result<(SavedPrefs, Vec<
 /// [`LEGACY_PREFS_FILE`]): a missing file or a failed read is no import.
 pub fn parse_legacy_slots(
     reads: &[std::result::Result<Option<&[u8]>, &std::io::Error>],
-) -> std::result::Result<(SavedPrefs, Vec<craft::settings::SectionError>), String> {
+) -> std::result::Result<(SavedPrefs, Vec<waraq::settings::SectionError>), String> {
     match reads.first() {
         Some(Ok(Some(bytes))) => parse_legacy_prefs(bytes),
         Some(Ok(None)) | None => Err(format!("{LEGACY_PREFS_FILE} is missing")),
@@ -163,18 +163,18 @@ pub const LEGACY_PREFS_FILE: &str = "preferences.json";
 /// The settings store's options for the folder `dir` (in memory without one): `config.toml` there, importing
 /// [`LEGACY_PREFS_FILE`] through [`parse_legacy_prefs`] while there is none.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn store_options(dir: Option<&std::path::Path>) -> craft::settings::OpenOptions<SavedPrefs> {
-    let location = dir.map_or(craft::settings::Location::Memory, |dir| craft::settings::Location::Dir(dir.to_path_buf()));
-    let legacy = dir.map(|dir| craft::settings::LegacyFile { paths: vec![dir.join(LEGACY_PREFS_FILE)], parse: parse_legacy_slots }).into_iter().collect();
-    craft::settings::OpenOptions::new(location).legacy(legacy)
+pub fn store_options(dir: Option<&std::path::Path>) -> waraq::settings::OpenOptions<SavedPrefs> {
+    let location = dir.map_or(waraq::settings::Location::Memory, |dir| waraq::settings::Location::Dir(dir.to_path_buf()));
+    let legacy = dir.map(|dir| waraq::settings::LegacyFile { paths: vec![dir.join(LEGACY_PREFS_FILE)], parse: parse_legacy_slots }).into_iter().collect();
+    waraq::settings::OpenOptions::new(location).legacy(legacy)
 }
 
 /// The preferences saved in `dir` as the app's settings store loads them, read without opening the store
-/// (`craft::settings::SettingsStore::read`, which writes nothing): the launch reads before the window opens and
-/// `photocraft-cli mcp`. Defaults without a folder.
+/// (`waraq::settings::SettingsStore::read`, which writes nothing): the launch reads before the window opens and
+/// `photowaraq-cli mcp`. Defaults without a folder.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn read_saved(dir: Option<&std::path::Path>) -> SavedPrefs {
-    craft::settings::SettingsStore::read(&store_options(dir)).0
+    waraq::settings::SettingsStore::read(&store_options(dir)).0
 }
 
 /// Takes the session's form of the preset libraries as what `store` loaded (#20819): a file an
@@ -184,15 +184,15 @@ pub fn read_saved(dir: Option<&std::path::Path>) -> SavedPrefs {
 /// that save leaves alone a library another instance changed meanwhile, whenever it saved.
 /// Returns whether the form differed.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn settle_loaded(store: &mut craft::settings::SettingsStore<SavedPrefs>, session: &Session) -> bool {
+pub fn settle_loaded(store: &mut waraq::settings::SettingsStore<SavedPrefs>, session: &Session) -> bool {
     let presets = session.saved_prefs().presets;
     store.update_loaded(|p| p.presets = presets)
 }
 
 /// A value the load reset, in the form the settings store reports it: the dotted key path as the
 /// section, the value the file held as the message.
-pub fn reset_value(bad: &InvalidPref) -> craft::settings::SectionError {
-    craft::settings::SectionError { section: bad.path(), message: format!("unreadable value {}", bad.value) }
+pub fn reset_value(bad: &InvalidPref) -> waraq::settings::SectionError {
+    waraq::settings::SectionError { section: bad.path(), message: format!("unreadable value {}", bad.value) }
 }
 
 /// Applies [`theme_ids::command_id`] once to the saved command ids: the keys of `shortcuts`,
@@ -278,19 +278,19 @@ impl SavedPrefsExt for Session {
         // A number outside 0..MAX reads, but `validate_settings` would then refuse every later
         // Color Settings edit: reset it like an unreadable value.
         let gain = self.color().settings.spot_dot_gain;
-        if !(gain.is_finite() && (0.0..=photocraft_compose::multichannel::MAX_SPOT_DOT_GAIN).contains(&gain)) {
+        if !(gain.is_finite() && (0.0..=photowaraq_compose::multichannel::MAX_SPOT_DOT_GAIN).contains(&gain)) {
             invalid.push(InvalidPref { keys: vec!["colorSettings".into(), "spotDotGain".into()], value: json!(gain) });
-            self.color_mut().settings.spot_dot_gain = photocraft_compose::multichannel::SPOT_DOT_GAIN;
+            self.color_mut().settings.spot_dot_gain = photowaraq_compose::multichannel::SPOT_DOT_GAIN;
         }
         // A field value outside 1.00..3.00 (a hand-edited file) loads as the default, as an
         // unreadable one does; `validate_settings` would refuse every later edit otherwise.
         let gamma = self.color().settings.blend_text_gamma;
-        if !(gamma.is_finite() && (crate::color_cmds::MIN_TEXT_GAMMA..=photocraft_compose::psblend::MAX_TEXT_GAMMA).contains(&gamma)) {
+        if !(gamma.is_finite() && (crate::color_cmds::MIN_TEXT_GAMMA..=photowaraq_compose::psblend::MAX_TEXT_GAMMA).contains(&gamma)) {
             invalid.push(InvalidPref { keys: vec!["colorSettings".into(), "blendTextGamma".into()], value: json!(gamma) });
-            self.color_mut().settings.blend_text_gamma = photocraft_compose::psblend::TEXT_GAMMA;
+            self.color_mut().settings.blend_text_gamma = photowaraq_compose::psblend::TEXT_GAMMA;
         }
-        photocraft_compose::psblend::set_text_gamma(self.color().settings.text_gamma());
-        photocraft_compose::multichannel::set_spot_dot_gain(self.color().settings.spot_dot_gain);
+        photowaraq_compose::psblend::set_text_gamma(self.color().settings.text_gamma());
+        photowaraq_compose::multichannel::set_spot_dot_gain(self.color().settings.spot_dot_gain);
         self.prefs.edit(|p| *p = prefs);
         self.load_saved_presets_json(presets);
         self.apply_prefs();

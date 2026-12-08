@@ -2,18 +2,18 @@
 //! its extension), edits that document even if another tab becomes active, and the Basic page's
 //! two remaining labels are title case. Other generated form dialogs keep their labels.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 
 use super::*;
 
-fn app_with_document(name: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_document(name: &str) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"name": name, "width": 64, "height": 64})).unwrap();
     app.sync_views();
     app
 }
 
-fn open_file_info(app: &mut PhotocraftApp) -> DialogId {
+fn open_file_info(app: &mut PhotowaraqApp) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "file.fileInfo", json!({})).unwrap();
     app.framework.dialogs.stack().top().expect("File Info opens")

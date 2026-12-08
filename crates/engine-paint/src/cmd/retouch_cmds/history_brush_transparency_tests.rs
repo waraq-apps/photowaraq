@@ -24,7 +24,7 @@ fn moved(depth: u64) -> Session {
             let fmt = surf.format();
             let data: Vec<f32> = (b.y0..b.y1)
                 .flat_map(|y| (b.x0..b.x1).map(move |x| (x, y)))
-                .flat_map(|(x, _)| photocraft_raster::from_rgba(&fmt, if (x < W / 2) == left { RED } else { [0.0; 4] }))
+                .flat_map(|(x, _)| photowaraq_raster::from_rgba(&fmt, if (x < W / 2) == left { RED } else { [0.0; 4] }))
                 .collect();
             surf.write_region(b, &data);
             Ok(())

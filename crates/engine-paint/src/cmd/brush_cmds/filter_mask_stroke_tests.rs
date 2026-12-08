@@ -1,8 +1,8 @@
 //! FILE-215-3: a brush stroke into a smart object's filter mask (`"target":"filterMask"`) hides
 //! the smart filters where it is black, in one undo step.
 
-use photocraft_doc::{LayerContent, SmartObject};
-use photocraft_geom::Rect;
+use photowaraq_doc::{LayerContent, SmartObject};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session};
@@ -25,7 +25,7 @@ fn session(depth: u64) -> Session {
             for x in r.x0..r.x1 {
                 let v = ((x * 7 + y * 13) % 23) as f32 / 22.0;
                 let a = if (x + y) % 5 == 0 { 0.5 } else { 1.0 };
-                data.extend(photocraft_raster::from_rgba(&fmt, [v, 1.0 - v, ((x * y) % 7) as f32 / 6.0, a]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [v, 1.0 - v, ((x * y) % 7) as f32 / 6.0, a]));
             }
         }
         surf.write_region(r, &data);
@@ -36,7 +36,7 @@ fn session(depth: u64) -> Session {
 }
 
 fn flat(s: &Session) -> Vec<[f32; 4]> {
-    photocraft_compose::flatten(&s.active().unwrap().doc).into_px()
+    photowaraq_compose::flatten(&s.active().unwrap().doc).into_px()
 }
 
 fn active_smart(s: &Session) -> SmartObject {

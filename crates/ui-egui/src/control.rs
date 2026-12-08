@@ -1,9 +1,9 @@
 //! PhotoWaraq's control methods, for agents, tests and (soon) MCP: the method table that
-//! craft-automation's control channel runs.
+//! waraq-automation's control channel runs.
 //!
 //! A transport thread (TCP in the desktop app, a channel in tests) sends [`ControlRequest`]s;
 //! between frames the UI thread hands each to [`handle`], which answers with a [`Reply`] that the
-//! channel settles (`app/control.rs`). Desktop only, as craft-automation's channel is.
+//! channel settles (`app/control.rs`). Desktop only, as waraq-automation's channel is.
 //!
 //! Methods:
 //! - `engine.execute {command, params}`: run any engine or UI command by id
@@ -24,7 +24,7 @@
 //!   `ui.wheel {x, y, coordinates?, dx?, dy?, modifiers?}` / `ui.release {button?, key?, x?, y?, coordinates?}`: synthetic
 //!   pointer input in screen points, or document points with `coordinates: "document"` (the main canvas maps them);
 //!   `hold` leaves the last press down until `ui.release`, `rest` waits for a hover to rest before the reply
-//!   (`count` at most [`MAX_CLICKS`], `x` and `y` within ±[`MAX_SCREEN_POINT`]; craft-automation's `synthetic`)
+//!   (`count` at most [`MAX_CLICKS`], `x` and `y` within ±[`MAX_SCREEN_POINT`]; waraq-automation's `synthetic`)
 //! - `ui.key {key, hold?, command?, shift?, alt?, ctrl?}` / `ui.type {text}`: synthetic keyboard input
 //! - `ui.capsLock {on}`: hold Caps Lock on or off for the canvas (`null` returns to the keyboard's state)
 //! - The synthetic input methods reject unknown fields, wrong types, unknown enum values and
@@ -44,10 +44,10 @@
 //!   `engine.execute`, `ui.menu.invoke` and `ui.dialog.confirm` wait for a command that runs as a
 //!   job unless `wait: false` (then the reply is `{job, pending: true}`)
 
-pub use craft::automation::{ControlRequest, ControlResponse, REPLY_DEADLINE, Reply};
+pub use waraq::automation::{ControlRequest, ControlResponse, REPLY_DEADLINE, Reply};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 pub(crate) mod dialogs;
@@ -55,7 +55,7 @@ mod dispatch;
 mod inspect;
 mod params;
 
-pub use craft::automation::synthetic::{MAX_CLICKS, MAX_SCREEN_POINT};
+pub use waraq::automation::synthetic::{MAX_CLICKS, MAX_SCREEN_POINT};
 use dispatch::dispatch;
 pub use inspect::inspect;
 pub use params::UI_SET_FIELDS;
@@ -65,7 +65,7 @@ use params::screen_point;
 /// Run a command the way automation does (script events off). Long commands may run as
 /// background jobs: by default the reply waits for the job's result (backward compatible); with
 /// `wait` false it is `{job, pending: true}` at once.
-fn run_waiting(app: &mut PhotocraftApp, wait: bool, run: impl FnOnce(&mut PhotocraftApp) -> Result<Value, String>) -> Reply {
+fn run_waiting(app: &mut PhotowaraqApp, wait: bool, run: impl FnOnce(&mut PhotowaraqApp) -> Result<Value, String>) -> Reply {
     let events_enabled = app.session.prefs().script_events.enabled;
     if events_enabled {
         app.session.edit_prefs(|prefs| prefs.script_events.enabled = false);
@@ -84,7 +84,7 @@ fn run_waiting(app: &mut PhotocraftApp, wait: bool, run: impl FnOnce(&mut Photoc
 }
 
 /// The methods that only hand the window input (it reaches a region as a hand's does) or only read: every other method
-/// may change what a settling region shows, so it counts as a command run (`PhotocraftApp::commands_run`).
+/// may change what a settling region shows, so it counts as a command run (`PhotowaraqApp::commands_run`).
 const INPUT_OR_READ: &[&str] = &[
     "engine.commands",
     "jobs.list",
@@ -101,7 +101,7 @@ const INPUT_OR_READ: &[&str] = &[
     "ui.wheel",
 ];
 
-pub fn handle(app: &mut PhotocraftApp, ctx: &egui::Context, req: &ControlRequest) -> Reply {
+pub fn handle(app: &mut PhotowaraqApp, ctx: &egui::Context, req: &ControlRequest) -> Reply {
     // A view command run by id (`engine.execute`, `ui.menu.invoke`) changes only what the view's regions hold in their
     // versions.
     let command = match req.method.as_str() {

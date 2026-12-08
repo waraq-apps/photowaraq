@@ -2,7 +2,7 @@
 //! its group is locked; a layer with its own Lock all is still named. Neither changes pixels or
 //! adds a history state.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::{Value, json};
 
 use crate::commands::GROUP_LOCKED;
@@ -15,7 +15,7 @@ fn id(v: Value) -> LayerId {
 }
 
 /// The history length, and the pixels and mask of `layer`.
-fn snapshot(s: &Session, layer: LayerId) -> (usize, photocraft_raster::Surface, photocraft_raster::Surface) {
+fn snapshot(s: &Session, layer: LayerId) -> (usize, photowaraq_raster::Surface, photowaraq_raster::Surface) {
     let d = s.active().unwrap();
     let l = d.doc.layer(layer).unwrap();
     (d.history.entries().len(), l.surface().unwrap().clone(), l.mask.as_ref().unwrap().surface.clone())

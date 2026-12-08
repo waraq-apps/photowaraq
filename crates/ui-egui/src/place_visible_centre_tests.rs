@@ -5,8 +5,8 @@
 //! canvas (375 × 300) but centred there, -40,-68 to 335,232.
 
 use crate::canvas::testing;
-use crate::{PhotocraftApp, Services, menus};
-use craft::host::{Picked, ScriptedFiles};
+use crate::{PhotowaraqApp, Services, menus};
+use waraq::host::{Picked, ScriptedFiles};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -14,17 +14,17 @@ use std::sync::Arc;
 /// centred on `center` and turned by `rotation`, shown on the canvas; the file dialog answers
 /// (see [`place`]) with a gray `w` × `h` PNG on disk named `name` (a path, so Place Linked can
 /// link to it).
-fn placing_app(zoom: f32, center: [f32; 2], rotation: f32, name: &str, (w, h): (u32, u32)) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, std::path::PathBuf) {
-    let img = photocraft_codecs::Image::from_u8(w, h, photocraft_codecs::ChannelLayout::Rgb, vec![128; (w * h * 3) as usize]).unwrap();
-    let bytes = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+fn placing_app(zoom: f32, center: [f32; 2], rotation: f32, name: &str, (w, h): (u32, u32)) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>, std::path::PathBuf) {
+    let img = photowaraq_codecs::Image::from_u8(w, h, photowaraq_codecs::ChannelLayout::Rgb, vec![128; (w * h * 3) as usize]).unwrap();
+    let bytes = photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-    let dir = std::env::temp_dir().join(format!("photocraft-place-visible-centre-{}-{unique}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-place-visible-centre-{}-{unique}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
     let files = Arc::new(ScriptedFiles::held());
     let services = Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 400, "height": 300, "depth": 8})).unwrap();
     app.ui.extras.rulers = false;
     show(&mut app, zoom, center, rotation);
@@ -32,7 +32,7 @@ fn placing_app(zoom: f32, center: [f32; 2], rotation: f32, name: &str, (w, h): (
 }
 
 /// Shows the view at `zoom`, centred on `center` and turned by `rotation`, on the canvas.
-fn show(app: &mut PhotocraftApp, zoom: f32, center: [f32; 2], rotation: f32) {
+fn show(app: &mut PhotowaraqApp, zoom: f32, center: [f32; 2], rotation: f32) {
     testing::shown(app);
     let v = &mut app.ui.views[0];
     (v.zoom, v.center, v.rotation) = (zoom, center, rotation);
@@ -45,21 +45,21 @@ fn show(app: &mut PhotocraftApp, zoom: f32, center: [f32; 2], rotation: f32) {
 }
 
 /// The part of the canvas the view shows: `[x0, y0, x1, y1]` in document pixels.
-fn visible(app: &PhotocraftApp) -> [f64; 4] {
+fn visible(app: &PhotowaraqApp) -> [f64; 4] {
     let r = testing::view(app).expect("the canvas shows a view").visible();
     [r.x0, r.y0, r.x1, r.y1]
 }
 
 /// Runs `command` from the menu and answers its file dialog with `path`; the placed layer's box.
-fn place(app: &mut PhotocraftApp, files: &ScriptedFiles, path: &std::path::Path, command: &str) -> [i32; 4] {
+fn place(app: &mut PhotowaraqApp, files: &ScriptedFiles, path: &std::path::Path, command: &str) -> [i32; 4] {
     let ctx = app.ctx().clone();
     menus::invoke(app, &ctx, command, json!({})).unwrap();
     files.answer(Picked::Paths(vec![path.to_path_buf()])).expect("a file dialog is open");
     app.poll_file_dialog();
     let st = app.session.active().unwrap();
     let layer = st.doc.layer(st.active_layer.unwrap()).unwrap();
-    assert!(matches!(layer.content, photocraft_doc::LayerContent::Smart(_)), "{command} placed the file");
-    let b = photocraft_engine::transform_cmds::transform_bounds(&st.doc, layer);
+    assert!(matches!(layer.content, photowaraq_doc::LayerContent::Smart(_)), "{command} placed the file");
+    let b = photowaraq_engine::transform_cmds::transform_bounds(&st.doc, layer);
     [b.x0, b.y0, b.x1, b.y1]
 }
 
@@ -135,8 +135,8 @@ fn a_place_into_a_frame_ignores_the_view() {
     files.answer(Picked::Paths(vec![path])).expect("a file dialog is open");
     app.poll_file_dialog();
     let doc = &app.session.active().unwrap().doc;
-    let image = &doc.layer(photocraft_doc::LayerId(frame)).unwrap().children().unwrap()[0];
-    let photocraft_doc::LayerContent::Smart(so) = &image.content else { panic!("the frame holds the placed image") };
+    let image = &doc.layer(photowaraq_doc::LayerId(frame)).unwrap().children().unwrap()[0];
+    let photowaraq_doc::LayerContent::Smart(so) = &image.content else { panic!("the frame holds the placed image") };
     let [a, _, _, d, e, f] = so.transform.m;
     let placed = [e, f, e + 100.0 * a, f + 100.0 * d].map(|v| (v * 1000.0).round() / 1000.0);
     assert_eq!(placed, [10.0, 10.0, 90.0, 90.0], "the image fills the frame");

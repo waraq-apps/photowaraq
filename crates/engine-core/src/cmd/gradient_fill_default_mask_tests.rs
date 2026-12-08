@@ -1,4 +1,4 @@
-use photocraft_doc::{BlendMode, Fill, GradientStyle, LayerContent, LayerId};
+use photowaraq_doc::{BlendMode, Fill, GradientStyle, LayerContent, LayerId};
 use serde_json::{Value, json};
 
 use super::{CREATE, new_layer};

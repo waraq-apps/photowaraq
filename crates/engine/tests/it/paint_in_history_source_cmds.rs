@@ -1,6 +1,6 @@
 //! Tests that run paint commands, moved from the engine-core `history_source_cmds` tests: 10 test(s).
 
-use photocraft_engine::{EngineError, Session};
+use photowaraq_engine::{EngineError, Session};
 use serde_json::{Value, json};
 
 /// A white 8×8 document filled red, then green: rows Open, Fill (red), Fill (green).
@@ -35,7 +35,7 @@ fn default_source_is_the_open_snapshot() {
     let mut s = session();
     // #12845: the default is the document as opened, not the oldest state held.
     let name = s.active().unwrap().doc.name.clone();
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"], json!({"snapshot": 0, "name": name}));
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"], json!({"snapshot": 0, "name": name}));
     brush(&mut s, json!({}));
     assert!(close(rgb(&s), [1.0, 1.0, 1.0]), "{:?}", rgb(&s));
 }
@@ -45,7 +45,7 @@ fn the_history_brush_and_fill_paint_from_the_set_source() {
     let mut s = session();
     let r = s.execute("history.setSource", json!({"state": 1})).unwrap();
     assert_eq!(r, json!({"state": 1, "label": "Fill"}));
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"]["state"], 1);
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"]["state"], 1);
     brush(&mut s, json!({}));
     assert!(close(rgb(&s), [1.0, 0.0, 0.0]), "the red state: {:?}", rgb(&s));
     // An explicit `state` still wins.
@@ -66,7 +66,7 @@ fn a_redo_state_can_be_the_source_until_a_new_step_discards_it() {
     brush(&mut s, json!({}));
     assert!(close(rgb(&s), [0.0, 1.0, 0.0]), "the greyed green state: {:?}", rgb(&s));
     // Painting was a new step, which discarded the green state: no source until one is set.
-    assert!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
+    assert!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
     let before = rgb(&s);
     assert!(s.execute("paint.historyBrush", json!({"points": [[4, 4]], "size": 40})).is_err());
     assert!(s.execute("edit.fill", json!({"contents": "history"})).is_err());
@@ -99,7 +99,7 @@ fn deleting_the_source_state_leaves_no_source() {
     let mut s = session();
     s.execute("history.setSource", json!({"state": 2})).unwrap();
     s.execute("history.deleteState", json!({"state": 2})).unwrap();
-    assert!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
+    assert!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
     assert!(s.execute("paint.historyBrush", json!({"points": [[4, 4]], "size": 40})).is_err());
     s.execute("history.setSource", json!({"state": 1})).unwrap();
     brush(&mut s, json!({}));
@@ -115,7 +115,7 @@ fn purging_histories_resets_a_state_source() {
     s.execute("history.setSource", json!({"state": 1})).unwrap();
     s.execute("edit.purge.histories", json!({})).unwrap();
     let name = s.active().unwrap().doc.name.clone();
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"], json!({"snapshot": 0, "name": name}));
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"], json!({"snapshot": 0, "name": name}));
     brush(&mut s, json!({}));
     assert!(close(rgb(&s), [1.0, 1.0, 1.0]), "the open snapshot Purge kept: {:?}", rgb(&s));
     s.execute("edit.fill", json!({"contents": "history"})).unwrap();
@@ -173,7 +173,7 @@ fn a_snapshot_can_be_the_source() {
     s.execute("edit.fill", json!({"color": "#0000ff"})).unwrap();
     let r = s.execute("history.setSource", json!({"snapshot": snap})).unwrap();
     assert_eq!(r, json!({"snapshot": 1, "name": "Red"}));
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"], r);
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"], r);
     // No state is the source now: the default would be state 0 (white).
     assert_eq!(s.active().unwrap().history.brush_source(), Some(0));
     brush(&mut s, json!({}));
@@ -188,14 +188,14 @@ fn a_snapshot_can_be_the_source() {
     assert!(close(rgb(&s), [1.0, 0.0, 0.0]), "{:?}", rgb(&s));
     // Purging histories keeps the snapshots and so the source.
     s.execute("edit.purge.histories", json!({})).unwrap();
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"], r);
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"], r);
     // A state source replaces it.
     s.execute("history.setSource", json!({"state": 0})).unwrap();
-    assert_eq!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"]["state"], 0);
+    assert_eq!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"]["state"], 0);
     s.execute("history.setSource", json!({"snapshot": snap})).unwrap();
     // Deleting the snapshot leaves no source.
     s.execute("history.deleteSnapshot", json!({"snapshot": snap})).unwrap();
-    assert!(photocraft_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
+    assert!(photowaraq_engine::inspect::document(s.active().unwrap())["historySource"].is_null());
     assert!(s.execute("paint.historyBrush", json!({"points": [[4, 4]], "size": 40})).is_err());
     assert!(s.execute("edit.fill", json!({"contents": "history"})).is_err());
     assert!(s.execute("history.setSource", json!({"snapshot": snap})).is_err(), "it is gone");

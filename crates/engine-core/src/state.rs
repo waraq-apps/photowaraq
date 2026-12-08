@@ -4,13 +4,13 @@
 
 use std::sync::{Arc, Mutex};
 
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::vector::Path;
-use photocraft_doc::{AlphaChannel, ColorIndicates, DocId, Document, LayerId, Pattern, SmartContentsId};
-use photocraft_geom::Rect;
-use photocraft_paint::StrokePoint;
-use photocraft_paint::mixer::MixerState;
-use photocraft_raster::Surface;
+use photowaraq_color::{Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::vector::Path;
+use photowaraq_doc::{AlphaChannel, ColorIndicates, DocId, Document, LayerId, Pattern, SmartContentsId};
+use photowaraq_geom::Rect;
+use photowaraq_paint::StrokePoint;
+use photowaraq_paint::mixer::MixerState;
+use photowaraq_raster::Surface;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -22,7 +22,7 @@ use crate::{EngineError, Result, Session};
 /// Input and successfully opened document identities of one Override Open scratch session.
 pub(crate) struct BatchOpen {
     pub path: String,
-    pub sources: Vec<photocraft_doc::DocId>,
+    pub sources: Vec<photowaraq_doc::DocId>,
     pub raw_ppi: f64,
     /// A recorded Open read a source that must not be replaced (Affinity, Krita, XCF, PDN).
     pub read_only: bool,
@@ -32,7 +32,7 @@ pub(crate) struct BatchOpen {
 // Clipboard (`edit_cmds`)
 
 /// Pixels on the session clipboard, with where they came from (for Paste in Place).
-#[derive(Clone, Debug, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, waraq_ui_macros::PlainData)]
 pub struct Clip {
     /// Original SVG snapshot, when available. The raster mirror belongs to the same source.
     pub svg: Option<std::sync::Arc<Vec<u8>>>,
@@ -249,7 +249,7 @@ pub struct FileMenuState {
     /// View › Lock Slices.
     pub slices_locked: bool,
     /// Documents with File › Generate › Image Assets on.
-    pub image_assets: craft_tracked::Tracked<Vec<DocId>>,
+    pub image_assets: waraq_tracked::Tracked<Vec<DocId>>,
     /// File › Print settings used last (Print One Copy repeats them).
     pub last_print: Option<Value>,
     /// Save for Web settings used last.
@@ -271,7 +271,7 @@ pub struct ColorChannels(u64);
 #[derive(Clone, Copy, Debug)]
 pub struct Restriction {
     pub colors: ColorChannels,
-    pub layer: photocraft_doc::LayerId,
+    pub layer: photowaraq_doc::LayerId,
 }
 
 impl ColorChannels {
@@ -316,7 +316,7 @@ pub struct LiveCommit {
     /// Mixer load before and after the stroke; transient, never serialized into the journal.
     pub mixer: Option<(MixerState, MixerState)>,
     pub cmd: String,
-    pub base: (photocraft_doc::DocId, u64),
+    pub base: (photowaraq_doc::DocId, u64),
     pub params: Value,
     /// The Brush's and Pencil's seed; the retouching tools have none.
     pub seed: Option<u64>,

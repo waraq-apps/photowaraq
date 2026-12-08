@@ -1,4 +1,4 @@
-//! The commands PhotoWaraq binds keys to, as craft-keymap's catalog, and the conversion between a
+//! The commands PhotoWaraq binds keys to, as waraq-keymap's catalog, and the conversion between a
 //! keymap's overrides and the preferences' `shortcuts` / `alternateShortcuts` maps.
 //!
 //! It lives in the engine because the engine's headless `edit.keyboardShortcuts {"importKys": …}`
@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use craft::keymap::{Binding, CommandDef, CommandKind, CommandRef, Keymap, Overrides, Platform, Scope, Scopes, reserved};
+use waraq::keymap::{Binding, CommandDef, CommandKind, CommandRef, Keymap, Overrides, Platform, Scope, Scopes, reserved};
 
 use crate::prefs::{BindKind, Preferences, bindable_items, default_alternates, normalize_shortcut};
 use crate::shortcut_sets::ShortcutSet;

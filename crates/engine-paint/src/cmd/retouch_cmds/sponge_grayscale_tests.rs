@@ -4,8 +4,8 @@
 
 use super::LiveDab;
 use crate::Session;
-use photocraft_algo::retouch::sponge_single_channel;
-use photocraft_raster::Surface;
+use photowaraq_algo::retouch::sponge_single_channel;
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 /// The greys the reference was measured on.
@@ -16,13 +16,13 @@ const DESATURATE: [f32; 10] = [42.0, 72.0, 99.0, 107.0, 128.0, 156.0, 175.0, 187
 const SATURATE: [f32; 10] = [26.0, 59.0, 91.0, 101.0, 128.0, 164.0, 186.0, 199.0, 203.0, 229.0];
 const SIDE: i32 = 60;
 
-fn bands(surf: &mut Surface, b: photocraft_geom::Rect) {
+fn bands(surf: &mut Surface, b: photowaraq_geom::Rect) {
     let fmt = surf.format();
     let mut data = Vec::new();
     for _ in b.y0..b.y1 {
         for x in b.x0..b.x1 {
             let v = f32::from(GREYS[(x / SIDE) as usize]) / 255.0;
-            data.extend(photocraft_raster::from_rgba(&fmt, [v, v, v, 1.0]));
+            data.extend(photowaraq_raster::from_rgba(&fmt, [v, v, v, 1.0]));
         }
     }
     surf.write_region(b, &data);
@@ -56,7 +56,7 @@ fn masked(depth: u32) -> Session {
         let b = doc.bounds();
         let layer = doc.layer_mut(active.unwrap()).unwrap();
         let surf = layer.surface_mut().unwrap();
-        let white = photocraft_raster::from_rgba(&surf.format(), [1.0; 4]);
+        let white = photowaraq_raster::from_rgba(&surf.format(), [1.0; 4]);
         surf.write_region(b, &white.repeat((b.width() * b.height()) as usize));
         bands(&mut layer.mask.as_mut().unwrap().surface, b);
         Ok(())
@@ -172,7 +172,7 @@ fn live_sponge_in_grayscale_matches_the_commit() {
     let all = [[x, y], [x + 10, y], [x + 20, y]];
     let opts = |p: &[[i32; 2]]| json!({"points": p, "size": 20, "hardness": 100, "flow": 50});
     let mut live = LiveDab::begin(&s, "paint.sponge", &opts(&all[..1])).unwrap();
-    live.push(&all[1..].iter().map(|q| photocraft_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
+    live.push(&all[1..].iter().map(|q| photowaraq_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     let shown = live.doc.layer(id).unwrap().surface().unwrap().rgba(x, y)[0] * 255.0;
     s.execute("paint.sponge", opts(&all)).unwrap();
@@ -259,7 +259,7 @@ fn live_sponge_on_the_targeted_alpha_channel_follows_the_commit_without_a_target
     let all = [[x, y], [x + 10, y], [x + 20, y]];
     let opts = |p: &[[i32; 2]]| json!({"points": p, "size": 20, "hardness": 100, "flow": 50});
     let mut live = LiveDab::begin(&s, "paint.sponge", &opts(&all[..1])).unwrap();
-    live.push(&all[1..].iter().map(|q| photocraft_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
+    live.push(&all[1..].iter().map(|q| photowaraq_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
     let shown = live.doc.channels[0].surface.rgba(x, y)[0] * 255.0;
     s.execute("paint.sponge", opts(&all)).unwrap();
     let committed = s.active().unwrap().doc.channels[0].surface.rgba(x, y)[0] * 255.0;

@@ -1,9 +1,9 @@
 //! #18117: a lasso polygon with points on the pasteboard keeps the part of its selection past the
 //! canvas edge, as the reference application does, instead of being cut at the canvas.
 
-use photocraft_algo::selection as sel;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_algo::selection as sel;
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -113,9 +113,9 @@ fn delete_changes_the_canvas_as_the_clipped_selection_does() {
             let b = bounds(&s);
             assert!(b.x0 >= 0 && b.y0 >= 0, "the clipped selection stays on the canvas: {b:?}");
         }
-        let before = photocraft_compose::flatten(&s.active().unwrap().doc).px.clone();
+        let before = photowaraq_compose::flatten(&s.active().unwrap().doc).px.clone();
         s.execute("edit.clear", json!({})).unwrap();
-        let after = photocraft_compose::flatten(&s.active().unwrap().doc).px.clone();
+        let after = photowaraq_compose::flatten(&s.active().unwrap().doc).px.clone();
         assert_ne!(before, after, "Delete changed the canvas");
         after
     };

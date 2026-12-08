@@ -3,12 +3,12 @@
 use egui::{Modifiers, vec2};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 
 fn verify_drag(start: [f64; 2], start_modifiers: Modifiers, moves: &[([f64; 2], Modifiers)], erased: [i32; 2], kept: [i32; 2]) -> Result<(), String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"}))?;
     testing::window(&mut app, vec2(1200.0, 900.0));
@@ -27,7 +27,7 @@ fn verify_drag(start: [f64; 2], start_modifiers: Modifiers, moves: &[([f64; 2], 
     tool_event(&mut app, ToolEvent::Up { x, y }, modifiers);
 
     let after = app.session.active().ok_or("missing document after drag")?;
-    let surface = after.active_layer.and_then(|id| after.doc.layer(id)).and_then(photocraft_doc::Layer::surface).ok_or("missing erased layer")?;
+    let surface = after.active_layer.and_then(|id| after.doc.layer(id)).and_then(photowaraq_doc::Layer::surface).ok_or("missing erased layer")?;
     assert!(surface.rgba(erased[0], erased[1])[3] < 0.1, "expected an erased pixel at {erased:?}");
     assert_eq!(surface.rgba(kept[0], kept[1])[3], 1.0, "expected an unchanged pixel at {kept:?}");
     assert_eq!(after.history.past_len(), before + 1);

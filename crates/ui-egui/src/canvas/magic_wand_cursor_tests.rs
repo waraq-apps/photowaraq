@@ -3,25 +3,25 @@
 //! press would drag it keeps the move cursor. Driven through real egui input on the real canvas; the assertions read
 //! the cursor the tool asked the tool host for.
 
-use craft::behavior::{Cursor, CursorBadge, PaintedCursor};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, CursorBadge, PaintedCursor};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
 /// A point away from the harness's guide at x = 200.
 const AT: [f32; 2] = [100.0, 150.0];
 
-fn cursor_at(h: &mut Harness<'static, Box<PhotocraftApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
+fn cursor_at(h: &mut Harness<'static, Box<PhotowaraqApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
     hover(h, at[0], at[1], mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 
-fn cursor_with(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Option<Cursor> {
+fn cursor_with(h: &mut Harness<'static, Box<PhotowaraqApp>>, mods: Modifiers) -> Option<Cursor> {
     cursor_at(h, AT, mods)
 }
 

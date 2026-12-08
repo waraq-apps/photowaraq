@@ -105,7 +105,7 @@ fn a_saved_selection_does_not_widen_a_search_in_another_document() {
     assert_eq!(found(&s.execute(COMMAND, p("find")).unwrap()), Some(l2));
     // A second document whose layers carry the same ids, with only L2 selected.
     let mut copy = (*s.active().unwrap().doc).clone();
-    copy.id = photocraft_doc::DocId::fresh();
+    copy.id = photowaraq_doc::DocId::fresh();
     s.add_document(copy, None);
     select(&mut s, &[l2]);
     let r = s.execute(COMMAND, p("changeAll")).unwrap();

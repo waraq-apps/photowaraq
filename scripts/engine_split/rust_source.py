@@ -20,7 +20,7 @@ def repo_path(path):
     """Resolve a local input, including symlinks, within this tool's checkout."""
     resolved = Path(path).resolve()
     if not resolved.is_relative_to(REPO_ROOT):
-        raise ValueError("path must stay inside the PhotoCraft checkout")
+        raise ValueError("path must stay inside the PhotoWaraq checkout")
     return resolved
 
 

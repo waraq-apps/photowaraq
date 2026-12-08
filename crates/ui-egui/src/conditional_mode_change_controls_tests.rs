@@ -1,19 +1,19 @@
 //! #13676: File › Automate › Conditional Mode Change… ticks any set of source modes, with All and
 //! None, and names the modes in full. Drawn with the real dialog window; OK runs the command.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_color::ColorMode;
+use photowaraq_color::ColorMode;
 use serde_json::{Value, json};
 
 use super::COMMAND;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::warp_text_dialog_tests::harness;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The checkboxes as Photoshop's two columns show them, row by row.
 const LEFT: [&str; 4] = ["Bitmap", "Grayscale", "Duotone", "Indexed Color"];
@@ -22,7 +22,7 @@ const ALL_IDS: [&str; 8] = ["bitmap", "grayscale", "duotone", "indexed", "rgb", 
 
 /// An RGB document with the dialog opened from the File menu.
 fn opened() -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 20})).unwrap();
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(&mut app, &ctx, COMMAND, json!({})).unwrap();
@@ -128,7 +128,7 @@ fn none_clears_and_all_ticks_every_source() {
 fn the_mode_list_names_the_targets_in_full() {
     let rows = super::rows();
     let to = rows.iter().find(|p| p.key == "to").expect("a Mode list");
-    let craft::ui::patterns::form_dialogs::ParamKind::Choice { options, default, .. } = &to.kind else { panic!("Mode is a list") };
+    let waraq::ui::patterns::form_dialogs::ParamKind::Choice { options, default, .. } = &to.kind else { panic!("Mode is a list") };
     let names: Vec<&str> = options.iter().map(|(_, label)| label.as_str()).collect();
     assert_eq!(names, ["Grayscale", "RGB Color", "CMYK Color", "Lab Color"]);
     assert_eq!(default.as_deref(), Some("rgb"));

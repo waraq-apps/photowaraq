@@ -10,12 +10,12 @@
 use std::path::Path;
 
 #[cfg(feature = "corpus")]
-use photocraft_doc::Layer;
-use photocraft_doc::LayerContent;
+use photowaraq_doc::Layer;
+use photowaraq_doc::LayerContent;
 #[cfg(feature = "corpus")]
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 #[cfg(feature = "corpus")]
-use photocraft_raster::Surface;
+use photowaraq_raster::Surface;
 
 #[cfg(feature = "corpus")]
 fn walk<'a>(layers: &'a [Layer], out: &mut Vec<&'a Layer>) {
@@ -36,8 +36,8 @@ fn alpha(s: &Surface, r: Rect) -> Vec<f32> {
 #[cfg(feature = "corpus")]
 #[test]
 fn corpus_text_layers() {
-    let files = photocraft_testkit::corpus::all_psd_files("psd");
-    let mut engine = photocraft_text::TextEngine::with_system_fonts();
+    let files = photowaraq_testkit::corpus::all_psd_files("psd");
+    let mut engine = photowaraq_text::TextEngine::with_system_fonts();
     let (mut n, mut good_geometry) = (0, 0);
     for f in files {
         let bytes = std::fs::read(&f).unwrap();
@@ -45,13 +45,13 @@ fn corpus_text_layers() {
             continue;
         }
         let name = f.file_name().unwrap().to_string_lossy().to_string();
-        let Ok(imp) = photocraft_io::import(&name, &bytes) else {
+        let Ok(imp) = photowaraq_io::import(&name, &bytes) else {
             continue;
         };
         let doc = imp.document;
         // The document's Txt2 (kept verbatim on export) carries what EngineData can't, e.g.
         // optical kerning; re-reads apply it like an import does.
-        let txt2 = doc.metadata.psd_global_blocks.iter().find(|b| &b.1 == b"Txt2").and_then(|b| photocraft_text::psd::parse_txt2(&b.2));
+        let txt2 = doc.metadata.psd_global_blocks.iter().find(|b| &b.1 == b"Txt2").and_then(|b| photowaraq_text::psd::parse_txt2(&b.2));
         let mut all = Vec::new();
         walk(&doc.layers, &mut all);
         for l in all {
@@ -65,10 +65,10 @@ fn corpus_text_layers() {
             let st = &t.runs[0].style;
             assert!(st.size_pt > 0.0 && st.postscript_name.is_some(), "{name}/{}: {st:?}", l.name);
             // Round trip of the model through our own TySh writer.
-            let rebuilt = photocraft_text::psd::build_tysh(t, doc.resolution_dpi, None).unwrap();
-            let mut back = photocraft_text::psd::text_layer_from_tysh(&rebuilt, doc.resolution_dpi).unwrap();
+            let rebuilt = photowaraq_text::psd::build_tysh(t, doc.resolution_dpi, None).unwrap();
+            let mut back = photowaraq_text::psd::text_layer_from_tysh(&rebuilt, doc.resolution_dpi).unwrap();
             if let Some(txt2) = &txt2 {
-                photocraft_text::psd::apply_txt2(&mut back, &rebuilt, txt2);
+                photowaraq_text::psd::apply_txt2(&mut back, &rebuilt, txt2);
             }
             assert_eq!(back.text, t.text);
             assert_eq!(back.char_runs(), t.char_runs(), "{name}/{}", l.name);
@@ -115,8 +115,8 @@ fn corpus_text_layers() {
 fn corpus_tysh_lossless() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/psd/ag-psd/read-write/text/src.psd");
     let bytes = std::fs::read(&root).unwrap_or_else(|e| panic!("{}: {e}: run `cargo xtask corpus --all`", root.display()));
-    let doc = photocraft_io::import("src.psd", &bytes).unwrap().document;
-    let out = photocraft_io::export(&doc, "out.psd", &Default::default()).unwrap().bytes;
+    let doc = photowaraq_io::import("src.psd", &bytes).unwrap().document;
+    let out = photowaraq_io::export(&doc, "out.psd", &Default::default()).unwrap().bytes;
     let find = |b: &[u8]| {
         let i = b.windows(8).position(|w| w == b"8BIMTySh").unwrap();
         let len = u32::from_be_bytes(b[i + 8..i + 12].try_into().unwrap()) as usize;
@@ -130,17 +130,17 @@ fn corpus_tysh_lossless() {
 #[cfg(feature = "corpus")]
 #[test]
 fn corpus_photoshop_txt2_survives_an_unedited_save() {
-    // The run's Photoshop files (its sample, or all with PHOTOCRAFT_FULL_SWEEP=1) of `text/`.
-    let text = photocraft_testkit::corpus::root().join("photoshop/text");
-    let files: Vec<_> = photocraft_testkit::corpus::psd_files("photoshop").into_iter().filter(|f| f.starts_with(&text)).collect();
-    let txt2 = |doc: &photocraft_doc::Document| doc.metadata.psd_global_blocks.iter().find(|b| &b.1 == b"Txt2").map(|b| b.2.clone());
+    // The run's Photoshop files (its sample, or all with PHOTOWARAQ_FULL_SWEEP=1) of `text/`.
+    let text = photowaraq_testkit::corpus::root().join("photoshop/text");
+    let files: Vec<_> = photowaraq_testkit::corpus::psd_files("photoshop").into_iter().filter(|f| f.starts_with(&text)).collect();
+    let txt2 = |doc: &photowaraq_doc::Document| doc.metadata.psd_global_blocks.iter().find(|b| &b.1 == b"Txt2").map(|b| b.2.clone());
     let mut checked = 0;
     for f in &files {
         let name = f.file_name().unwrap().to_string_lossy().to_string();
-        let doc = photocraft_io::import(&name, &std::fs::read(f).unwrap()).unwrap().document;
+        let doc = photowaraq_io::import(&name, &std::fs::read(f).unwrap()).unwrap().document;
         let Some(before) = txt2(&doc) else { continue };
-        let out = photocraft_io::export(&doc, &name, &Default::default()).unwrap().bytes;
-        let back = photocraft_io::import(&name, &out).unwrap().document;
+        let out = photowaraq_io::export(&doc, &name, &Default::default()).unwrap().bytes;
+        let back = photowaraq_io::import(&name, &out).unwrap().document;
         assert!(txt2(&back) == Some(before), "{name}: Txt2 changed on an unedited save");
         checked += 1;
     }
@@ -154,8 +154,8 @@ fn corpus_photoshop_txt2_survives_an_unedited_save() {
 #[cfg(feature = "corpus")]
 #[test]
 fn corpus_photoshop_path_text_opens_on_its_path() {
-    use photocraft_doc::text::TextShape;
-    use photocraft_geom::Point;
+    use photowaraq_doc::text::TextShape;
+    use photowaraq_geom::Point;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/photoshop/text");
     let k = 0.5522847498 * 96.0;
     let cases: [(&str, bool, Vec<[f64; 2]>); 2] = [
@@ -163,18 +163,18 @@ fn corpus_photoshop_path_text_opens_on_its_path() {
         ("path-circle.psd", true, vec![[128.0, 224.0], [32.0, 128.0], [128.0, 32.0], [224.0, 128.0]]),
         ("path-wave-open.psd", false, vec![[16.0, 100.0], [160.0, 80.0], [304.0, 60.0]]),
     ];
-    let mut engine = photocraft_text::TextEngine::with_system_fonts();
+    let mut engine = photowaraq_text::TextEngine::with_system_fonts();
     for (file, closed, anchors) in cases {
         let f = root.join(file);
         let bytes = std::fs::read(&f).unwrap_or_else(|e| panic!("{}: {e}: run `cargo xtask corpus --photoshop`", f.display()));
-        let imp = photocraft_io::import(file, &bytes).unwrap();
+        let imp = photowaraq_io::import(file, &bytes).unwrap();
         assert!(!imp.warnings.iter().any(|w| w.contains("type path")), "{file}: {:?}", imp.warnings);
         let doc = imp.document;
         let mut all = Vec::new();
         walk(&doc.layers, &mut all);
         let layer = all.iter().find(|l| matches!(l.content, LayerContent::Text(_))).unwrap();
         let LayerContent::Text(t) = &layer.content else { unreachable!() };
-        let doc_anchors = |t: &photocraft_doc::TextLayer| -> Vec<Point> {
+        let doc_anchors = |t: &photowaraq_doc::TextLayer| -> Vec<Point> {
             let TextShape::Path { path, start, flip, .. } = &t.shape else { panic!("{file}: not path text: {:?}", t.shape) };
             assert_eq!((path.closed, *start, *flip), (closed, 0.0, false), "{file}");
             path.knots.iter().map(|k| t.transform.apply(k.anchor)).collect()
@@ -232,13 +232,13 @@ fn corpus_photoshop_path_text_opens_on_its_path() {
             t.sync_summary();
             if let TextShape::Path { path, .. } = &mut t.shape {
                 for k in &mut path.knots {
-                    *k = k.transform(&photocraft_geom::Affine::translate(10.0, 0.0));
+                    *k = k.transform(&photowaraq_geom::Affine::translate(10.0, 0.0));
                 }
             }
-            t.psd_raw = Some(std::sync::Arc::new(photocraft_text::psd::build_tysh(t, edited.resolution_dpi, None).unwrap()));
+            t.psd_raw = Some(std::sync::Arc::new(photowaraq_text::psd::build_tysh(t, edited.resolution_dpi, None).unwrap()));
         }
-        let out = photocraft_io::export(&edited, file, &Default::default()).unwrap().bytes;
-        let back = photocraft_io::import(file, &out).unwrap().document;
+        let out = photowaraq_io::export(&edited, file, &Default::default()).unwrap().bytes;
+        let back = photowaraq_io::import(file, &out).unwrap().document;
         let mut all = Vec::new();
         walk(&back.layers, &mut all);
         let LayerContent::Text(bt) = &all.iter().find(|l| matches!(l.content, LayerContent::Text(_))).unwrap().content else { unreachable!() };
@@ -253,9 +253,9 @@ fn corpus_photoshop_path_text_opens_on_its_path() {
 /// imports back with the same model.
 #[test]
 fn created_text_layer_roundtrips_through_psd() {
-    use photocraft_color::{Color, ColorMode, SampleType};
-    use photocraft_doc::text::{CharStyle, ParagraphRun, ParagraphStyle, TextAlign, TextRun, TextShape};
-    use photocraft_doc::{Document, Size, TextLayer};
+    use photowaraq_color::{Color, ColorMode, SampleType};
+    use photowaraq_doc::text::{CharStyle, ParagraphRun, ParagraphStyle, TextAlign, TextRun, TextShape};
+    use photowaraq_doc::{Document, Size, TextLayer};
     let mut doc = Document::new("t", Size::new(120, 80), ColorMode::Rgb, SampleType::U8);
     doc.resolution_dpi = 144.0;
     let a = CharStyle { font_family: "Inter".into(), size_pt: 10.0, color: Color::rgb(0.2, 0.4, 0.6), ..Default::default() };
@@ -268,17 +268,17 @@ fn created_text_layer_roundtrips_through_psd() {
             ParagraphRun { len: 5, style: ParagraphStyle { align: TextAlign::JustifyAll, ..Default::default() } },
         ],
         shape: TextShape::Box { x: 0.0, y: 0.0, width: 100.0, height: 60.0 },
-        transform: photocraft_geom::Affine::translate(8.0, 6.0),
+        transform: photowaraq_geom::Affine::translate(8.0, 6.0),
         ..Default::default()
     };
     t.sync_summary();
-    photocraft_text::TextEngine::new().render_layer(&mut t, doc.resolution_dpi, doc.pixel_format());
-    doc.layers.push(photocraft_doc::Layer::new("t", LayerContent::Text(t.clone())));
-    let out = photocraft_io::export(&doc, "t.psd", &Default::default()).unwrap();
+    photowaraq_text::TextEngine::new().render_layer(&mut t, doc.resolution_dpi, doc.pixel_format());
+    doc.layers.push(photowaraq_doc::Layer::new("t", LayerContent::Text(t.clone())));
+    let out = photowaraq_io::export(&doc, "t.psd", &Default::default()).unwrap();
     assert!(!out.warnings.iter().any(|w| w.contains("text layer")), "{:?}", out.warnings);
-    let back = photocraft_io::import("t.psd", &out.bytes).unwrap().document;
+    let back = photowaraq_io::import("t.psd", &out.bytes).unwrap().document;
     let LayerContent::Text(bt) = &back.layers[0].content else { panic!("not text") };
-    let strip = |v: Vec<photocraft_doc::text::TextRun>| {
+    let strip = |v: Vec<photowaraq_doc::text::TextRun>| {
         v.into_iter()
             .map(|mut r| {
                 r.style.postscript_name = None;
@@ -302,18 +302,18 @@ fn created_text_layer_roundtrips_through_psd() {
 #[cfg(feature = "corpus")]
 #[test]
 fn corpus_text_psd_legacy_objects_are_edited_in_place() {
-    use photocraft_text::engine_data::Value as E;
+    use photowaraq_text::engine_data::Value as E;
 
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/psd-tools/text.psd");
     assert!(path.is_file(), "{} is missing: run `cargo xtask corpus --all`", path.display());
     let bytes = std::fs::read(&path).unwrap();
-    let doc = photocraft_io::import("text.psd", &bytes).unwrap().document;
+    let doc = photowaraq_io::import("text.psd", &bytes).unwrap().document;
     let txt2 = doc.metadata.psd_global_blocks.iter().find(|b| &b.1 == b"Txt2").map(|b| b.2.clone()).expect("text.psd has a Txt2 block");
     let mut all = Vec::new();
     walk(&doc.layers, &mut all);
     let layer = all.iter().find_map(|l| if let LayerContent::Text(t) = &l.content { Some(t.clone()) } else { None }).expect("a type layer");
 
-    let before = photocraft_text::psd::parse_txt2(&txt2).expect("the file's Txt2 parses");
+    let before = photowaraq_text::psd::parse_txt2(&txt2).expect("the file's Txt2 parses");
     let legacy = |block: &E| block.path(&["DocumentObjects", "TextObjects"]).and_then(E::as_array).and_then(<[E]>::first).cloned().expect("the legacy object");
     let features = |entry: &E| {
         entry
@@ -326,7 +326,7 @@ fn corpus_text_psd_legacy_objects_are_edited_in_place() {
     let items = |value: &E| if let E::Dict(items) = value { items.clone() } else { Vec::new() };
 
     // Unedited: the legacy object and the font list are as the file has them.
-    let unedited = photocraft_text::psd::parse_txt2(&photocraft_text::psd::build_txt2_at(&[(0, &layer)], Some(&txt2), doc.resolution_dpi).unwrap()).unwrap();
+    let unedited = photowaraq_text::psd::parse_txt2(&photowaraq_text::psd::build_txt2_at(&[(0, &layer)], Some(&txt2), doc.resolution_dpi).unwrap()).unwrap();
     assert!(legacy(&unedited) == legacy(&before), "an unedited layer leaves the legacy text object alone");
     assert!(unedited.path(&["DocumentResources", "FontSet"]) == before.path(&["DocumentResources", "FontSet"]), "and the font list it indexes");
 
@@ -335,7 +335,7 @@ fn corpus_text_psd_legacy_objects_are_edited_in_place() {
     for run in &mut bigger.runs {
         run.style.size_pt += 7.0;
     }
-    let edited = photocraft_text::psd::parse_txt2(&photocraft_text::psd::build_txt2_at(&[(0, &bigger)], Some(&txt2), doc.resolution_dpi).unwrap()).unwrap();
+    let edited = photowaraq_text::psd::parse_txt2(&photowaraq_text::psd::build_txt2_at(&[(0, &bigger)], Some(&txt2), doc.resolution_dpi).unwrap()).unwrap();
     let (was, now) = (features(&legacy(&before)).expect("features"), features(&legacy(&edited)).expect("features"));
     let size = |f: &E| f.get("FontSize").and_then(E::as_f64).expect("FontSize");
     assert!((size(&now) - size(&was) - 7.0).abs() < 1e-6, "the legacy size follows the edit: {} -> {}", size(&was), size(&now));

@@ -8,9 +8,9 @@
 use std::path::{Path, PathBuf};
 
 /// Whether this run takes every case of the long sweeps ([`crate::Sweep`]) and every corpus file:
-/// `PHOTOCRAFT_FULL_SWEEP=1`, set by the nightly CI run and by a manual run's `full_sweep` input.
+/// `PHOTOWARAQ_FULL_SWEEP=1`, set by the nightly CI run and by a manual run's `full_sweep` input.
 pub fn full_sweep() -> bool {
-    std::env::var_os("PHOTOCRAFT_FULL_SWEEP").is_some_and(|v| v == "1")
+    std::env::var_os("PHOTOWARAQ_FULL_SWEEP").is_some_and(|v| v == "1")
 }
 
 /// The workspace's `corpus/` directory.
@@ -35,13 +35,13 @@ pub fn psd_files(dir: &str) -> Vec<PathBuf> {
     let base = root().join(dir);
     let all = all_psd_files(dir);
     if full_sweep() {
-        eprintln!("corpus/{dir}: all {} files (PHOTOCRAFT_FULL_SWEEP=1)", all.len());
+        eprintln!("corpus/{dir}: all {} files (PHOTOWARAQ_FULL_SWEEP=1)", all.len());
         return all;
     }
     let picked: Vec<PathBuf> = sample(dir).iter().map(|name| base.join(name)).collect();
     let missing: Vec<&PathBuf> = picked.iter().filter(|p| !all.contains(p)).collect();
-    assert!(missing.is_empty(), "corpus/{dir}: sample files missing from the corpus (update the sample in photocraft-testkit): {missing:?}");
-    eprintln!("corpus/{dir}: sample of {} of {} files; PHOTOCRAFT_FULL_SWEEP=1 runs every file", picked.len(), all.len());
+    assert!(missing.is_empty(), "corpus/{dir}: sample files missing from the corpus (update the sample in photowaraq-testkit): {missing:?}");
+    eprintln!("corpus/{dir}: sample of {} of {} files; PHOTOWARAQ_FULL_SWEEP=1 runs every file", picked.len(), all.len());
     picked
 }
 

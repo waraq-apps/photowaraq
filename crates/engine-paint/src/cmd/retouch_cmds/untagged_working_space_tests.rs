@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::color_cmds::ColorExt;
-use craft_cms::{Builtin, Transform};
-use photocraft_color::ColorMode;
+use waraq_cms::{Builtin, Transform};
+use photowaraq_color::ColorMode;
 
 /// Cross-document Clone Stamp over a flat sRGB block, into an untagged RGB document whose working
 /// RGB is ProPhoto-compatible. The stamp keeps its look, so its samples are re-encoded into the

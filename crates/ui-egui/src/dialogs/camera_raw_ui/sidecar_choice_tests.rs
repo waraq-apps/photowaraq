@@ -3,7 +3,7 @@ use serde_json::json;
 
 #[test]
 fn old_raw_defaults_keep_the_sidecar_read_only_state() {
-    let old: photocraft_engine::prefs::RawDefaults = serde_json::from_value(json!({"writeXmpSidecars": false})).unwrap();
+    let old: photowaraq_engine::prefs::RawDefaults = serde_json::from_value(json!({"writeXmpSidecars": false})).unwrap();
     assert!(!old.write_xmp_sidecars);
     assert!(!old.ignore_xmp_sidecars, "a missing field does not turn legacy read-only into Ignore");
 }
@@ -47,8 +47,8 @@ fn sidecar_choice_round_trips_and_keeps_legacy_prefs_set_semantics() {
 fn ignore_sidecar_choice_skips_open_routes_but_keeps_explicit_file_import() {
     let mut source_settings = CameraRaw::default();
     source_settings.exposure = 1.0;
-    let crop = photocraft_io::camera_raw_xmp::Crop { top: 0.25, left: 0.125, bottom: 0.75, right: 0.625 };
-    let sidecar = photocraft_io::camera_raw_xmp::save_with_crop(&source_settings, Some(crop));
+    let crop = photowaraq_io::camera_raw_xmp::Crop { top: 0.25, left: 0.125, bottom: 0.75, right: 0.625 };
+    let sidecar = photowaraq_io::camera_raw_xmp::save_with_crop(&source_settings, Some(crop));
     let files = Arc::new(ScriptedFiles::answering([]));
     let (mut app, dng, dir, raw_path, written) = raw_with_sidecar_and_files("ignored-choice", Some(&sidecar), Some(files.clone()));
     let before = std::fs::read_to_string(sidecar_path(&raw_path)).unwrap();
@@ -98,7 +98,7 @@ fn ignore_sidecar_choice_skips_open_routes_but_keeps_explicit_file_import() {
     files.queue(Picked::Contents(vec![("Manual.xmp".into(), {
         let mut settings = CameraRaw::default();
         settings.exposure = 0.75;
-        photocraft_io::camera_raw_xmp::save(&settings).into_bytes()
+        photowaraq_io::camera_raw_xmp::save(&settings).into_bytes()
     })]));
     let manual_path = dir.join("IMG_0104.cr2").to_string_lossy().into_owned();
     std::fs::write(&manual_path, &dng).unwrap();
@@ -115,7 +115,7 @@ fn ignore_sidecar_choice_skips_open_routes_but_keeps_explicit_file_import() {
 
 #[test]
 fn enabling_sidecars_after_queueing_applies_and_preserves_the_unshown_crop() {
-    use photocraft_io::camera_raw_xmp::{Crop, load, save_with_crop};
+    use photowaraq_io::camera_raw_xmp::{Crop, load, save_with_crop};
 
     let crop = Crop { top: 0.25, left: 0.125, bottom: 0.75, right: 0.625 };
     let mut settings = CameraRaw::default();

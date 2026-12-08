@@ -1,13 +1,13 @@
 //! Tests that run paint commands, moved from the engine-core `symmetry_cmds` tests: 7 test(s).
 
 mod preset_tests {
-    use photocraft_engine::Session;
-    use photocraft_paint::{StrokePoint, symmetry::SymmetryMode};
+    use photowaraq_engine::Session;
+    use photowaraq_paint::{StrokePoint, symmetry::SymmetryMode};
     use serde_json::json;
 
-    use photocraft_engine::brush_cmds::LiveStroke;
+    use photowaraq_engine::brush_cmds::LiveStroke;
 
-    use photocraft_doc::{Layer, LayerMask};
+    use photowaraq_doc::{Layer, LayerMask};
 
     fn session(depth: u8, mode: &str) -> Session {
         let mut s = Session::new();
@@ -149,8 +149,8 @@ mod preset_tests {
 }
 
 mod tests {
-    use photocraft_engine::Session;
-    use photocraft_paint::StrokePoint;
+    use photowaraq_engine::Session;
+    use photowaraq_paint::StrokePoint;
     use serde_json::json;
 
     #[test]
@@ -160,7 +160,7 @@ mod tests {
         s.execute("path.set", json!({"name": "work", "path": {"subpaths": [{"closed": false, "knots": [[40, 0], [40, 60]]}]}})).unwrap();
         s.execute("paint.symmetryFromPath", json!({"name": "work"})).unwrap();
         let params = json!({"points": [[20, 20], [30, 30]], "size": 5, "hardness": 1.0, "color": "#ff0000", "smoothing": 0.0});
-        let mut live = photocraft_engine::brush_cmds::LiveStroke::begin(
+        let mut live = photowaraq_engine::brush_cmds::LiveStroke::begin(
             &s,
             &json!({"points": [[20, 20]], "size": 5, "hardness": 1.0, "color": "#ff0000", "smoothing": 0.0}),
         )
@@ -192,7 +192,7 @@ mod tests {
         symmetric.execute("path.set", json!({"name": "work", "path": {"subpaths": [{"closed": false, "knots": [[40, 0], [40, 60]]}]}})).unwrap();
         symmetric.execute("paint.symmetryFromPath", json!({"name": "work"})).unwrap();
         let params = json!({"points": [[40, 15], [40, 40]], "size": 8, "hardness": 1.0, "opacity": 0.5, "color": "#000000", "smoothing": 0.0});
-        let mut preview = photocraft_engine::brush_cmds::LiveStroke::begin(
+        let mut preview = photowaraq_engine::brush_cmds::LiveStroke::begin(
             &symmetric,
             &json!({"points": [[40, 15]], "size": 8, "hardness": 1.0, "opacity": 0.5, "color": "#000000", "smoothing": 0.0}),
         )
@@ -224,7 +224,7 @@ mod tests {
         symmetric.execute("path.set", json!({"name": "work", "path": {"subpaths": [{"closed": false, "knots": [[40, 0], [40, 60]]}]}})).unwrap();
         symmetric.execute("paint.symmetryFromPath", json!({"name": "work"})).unwrap();
         let params = json!({"points": [[40, 10], [40, 25], [30, 40]], "size": 7, "hardness": 1.0, "opacity": 0.5, "color": "#000000", "smoothing": 0.0});
-        let preview = photocraft_engine::brush_cmds::LiveStroke::begin(&symmetric, &params).unwrap();
+        let preview = photowaraq_engine::brush_cmds::LiveStroke::begin(&symmetric, &params).unwrap();
         plain.execute("paint.stroke", params.clone()).unwrap();
         symmetric.execute("paint.stroke", params).unwrap();
         let pixel = |session: &Session, x, y| {

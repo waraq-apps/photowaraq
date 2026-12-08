@@ -2,12 +2,12 @@
 
 use super::*;
 use crate::state::Tool;
-use craft::draw::ui::transform::{TransformChoice, TransformMenuWords};
-use craft::ui::runtime::env::Words;
+use waraq::draw::ui::transform::{TransformChoice, TransformMenuWords};
+use waraq::ui::runtime::env::Words;
 use serde_json::json;
 
-fn app(kind: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(kind: &str) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     match kind {
         "shape" => {
@@ -33,7 +33,7 @@ fn app(kind: &str) -> Box<PhotocraftApp> {
     app
 }
 
-fn assert_menu(app: &PhotocraftApp, label: &str) {
+fn assert_menu(app: &PhotowaraqApp, label: &str) {
     let t = app.ui.transform.as_ref().unwrap();
     let pv = app.transform_preview.as_ref().unwrap();
     let inherited = Words::english();
@@ -99,7 +99,7 @@ fn shape_scopes_do_not_relabel_mask_selection_or_multiple_layer_boxes() {
 
 #[test]
 fn word_override_is_local_to_the_box_and_preserves_other_translations() {
-    use craft::ui::runtime::env::Env;
+    use waraq::ui::runtime::env::Env;
     let app = app("shape");
     let rows = box_menu_words(app.ui.transform.as_ref().unwrap(), &app.transform_preview.as_ref().unwrap().doc).unwrap();
     let inherited = std::sync::Arc::new(Words::new(|word| match word.id {
@@ -107,7 +107,7 @@ fn word_override_is_local_to_the_box_and_preserves_other_translations() {
         "transformMenu.rotate" => Some("Inherited rotate".into()),
         _ => None,
     }));
-    let mut fixture = craft::ui::testing::Fixture::new(move |ui| {
+    let mut fixture = waraq::ui::testing::Fixture::new(move |ui| {
         with_env(
             ui,
             |set| set.words = Some(WordsOverride::Replace(inherited.clone())),

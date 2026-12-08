@@ -4,8 +4,8 @@
 use super::*;
 use serde_json::json;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48, "mode": "gray"})).unwrap();
     app
 }

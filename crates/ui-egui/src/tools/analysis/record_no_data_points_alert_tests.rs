@@ -1,17 +1,17 @@
 //! #17407: Image › Analysis › Record Measurements with no data point enabled for the source shows the warning with
 //! OK and Set Data Points…; the latter opens Select Data Points with the current set, whose OK only stores the set.
 
-use craft::ui::dialog::{DialogId, StandardPrompt};
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::dialog::{DialogId, StandardPrompt};
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::json;
 
 use super::NoDataPoints;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const RECORD: &str = "image.analysis.recordMeasurements";
 
-fn app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> (Box<PhotowaraqApp>, egui::Context) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
     app.run("image.analysis.selectDataPoints", json!({"selection": [], "ruler": ["length", "angle"], "count": []})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 10, "width": 100, "height": 50})).unwrap();
@@ -19,12 +19,12 @@ fn app() -> (Box<PhotocraftApp>, egui::Context) {
     (app, ctx)
 }
 
-fn rows(app: &mut PhotocraftApp) -> usize {
+fn rows(app: &mut PhotowaraqApp) -> usize {
     app.run("measurementLog.list", json!({})).unwrap()["rows"].as_array().map_or(0, Vec::len)
 }
 
 /// The open alert: its id, and its message, paragraphs and buttons as shown.
-fn alert(app: &PhotocraftApp) -> Option<(DialogId, String, Vec<String>, Vec<String>)> {
+fn alert(app: &PhotowaraqApp) -> Option<(DialogId, String, Vec<String>, Vec<String>)> {
     let id = crate::dialogs::alerts::prompt_tagged::<NoDataPoints>(app)?;
     let prompt = app.framework.dialogs.get::<StandardPrompt>()?;
     let host = app.framework.host();
@@ -56,7 +56,7 @@ fn set_data_points_opens_select_data_points_whose_ok_only_stores_the_set() {
     crate::dialogs::confirm(&mut app, &ctx, id).unwrap();
     assert!(alert(&app).is_none());
 
-    let dialog = app.framework.dialogs.get::<HostedParamDialog>().map(craft::ui::dialog::StackDialog::id).expect("Select Data Points is open");
+    let dialog = app.framework.dialogs.get::<HostedParamDialog>().map(waraq::ui::dialog::StackDialog::id).expect("Select Data Points is open");
     // The current set: Ruler Length is ticked, Selection Area is not.
     let fields = serde_json::to_value(app.framework.dialogs.get_by_id::<HostedParamDialog>(dialog).unwrap().fields()).unwrap();
     assert_eq!(fields["length"], json!(true), "{fields}");

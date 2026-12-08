@@ -1,14 +1,14 @@
 //! What the Layers panel rows read from the document that only PhotoWaraq knows: the adjustments it keeps as imported
 //! but cannot render ([`unsupported_key`]), and the rows a pending crop shows in place of the layers ([`CropRows`]).
 
-use craft::layers::ui::filter::LayerFilter;
-use craft::layers::ui::thumbs::{LayerThumb, LayerThumbKind};
-use craft::layers::ui::tree::{LayerInfo, LayerKind, LayerPart, LayerProperties, LayerSelection, LayerTree, SubRowGroup, SubRows};
-use craft::ui::contract::{Entry, PlainData};
-use craft::ui::primitives::textures::{Revision, ThumbRender, ThumbRequest, ThumbSource, thumb_image};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
+use waraq::layers::ui::filter::LayerFilter;
+use waraq::layers::ui::thumbs::{LayerThumb, LayerThumbKind};
+use waraq::layers::ui::tree::{LayerInfo, LayerKind, LayerPart, LayerProperties, LayerSelection, LayerTree, SubRowGroup, SubRows};
+use waraq::ui::contract::{Entry, PlainData};
+use waraq::ui::primitives::textures::{Revision, ThumbRender, ThumbRequest, ThumbSource, thumb_image};
+use photowaraq_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The PSD key of the adjustment `l` holds when PhotoWaraq keeps it as imported but cannot
 /// render it.
@@ -41,7 +41,7 @@ pub(crate) struct CropRows {
 impl CropRows {
     /// The rows while a crop is pending on the active document in default mode; `None` in Classic Mode, with the
     /// untouched default frame and with any other tool, where the panel lists the layers.
-    pub(crate) fn of(app: &PhotocraftApp) -> Option<Self> {
+    pub(crate) fn of(app: &PhotowaraqApp) -> Option<Self> {
         if !crate::crop_ui::pending(app) || !app.ui.tool_options.crop.image_mode() {
             return None;
         }
@@ -144,12 +144,12 @@ pub(crate) struct CropThumbs<'a> {
     /// The rows' keys, as [`CropRows::keys`].
     keys: [LayerId; 2],
     /// The tracked document's revision, which moves with every change to it.
-    revision: craft::tracked::Revision,
+    revision: waraq::tracked::Revision,
     background: [f32; 4],
 }
 
 impl<'a> CropThumbs<'a> {
-    pub(crate) fn new(doc: &'a Document, keys: [LayerId; 2], revision: craft::tracked::Revision, background: [f32; 4]) -> Self {
+    pub(crate) fn new(doc: &'a Document, keys: [LayerId; 2], revision: waraq::tracked::Revision, background: [f32; 4]) -> Self {
         Self { doc, keys, revision, background }
     }
 
@@ -179,16 +179,16 @@ impl ThumbSource<LayerThumb<LayerId>> for CropThumbs<'_> {
                 let side = request.side.max(1);
                 let k = canvas.width().max(canvas.height()).div_ceil(side).max(1);
                 let (w, h) = (canvas.width().div_ceil(k).max(1), canvas.height().div_ceil(k).max(1));
-                let image = photocraft_compose::render_reduced_rect(self.doc, canvas, w, h).to_rgba8();
+                let image = photowaraq_compose::render_reduced_rect(self.doc, canvas, w, h).to_rgba8();
                 let width = image.width.max(1);
                 let px = image.pixels.as_chunks::<4>().0;
-                ThumbRender::Ready(thumb_image(craft::behavior::PixelSize::new(width, image.height.max(1)), request.side, |x, y| {
+                ThumbRender::Ready(thumb_image(waraq::behavior::PixelSize::new(width, image.height.max(1)), request.side, |x, y| {
                     px.get(y as usize * width as usize + x as usize).copied().unwrap_or([0; 4])
                 }))
             }
             id if id == self.keys[1] => {
                 let swatch = self.swatch();
-                let size = craft::behavior::PixelSize::new(canvas.width().max(1), canvas.height().max(1));
+                let size = waraq::behavior::PixelSize::new(canvas.width().max(1), canvas.height().max(1));
                 ThumbRender::Ready(thumb_image(size, request.side, |_, _| swatch))
             }
             _ => ThumbRender::Blank,

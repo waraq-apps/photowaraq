@@ -2,33 +2,33 @@
 //! clipboard image's size still taking priority. Also the hosted dialog's test harness, which the
 //! New Document tests share.
 
-use craft::behavior::PixelSize;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{BackgroundContents, BitDepth, ColorMode, DocumentOptions};
-use craft::ui::runtime::env::UnitKind;
+use waraq::behavior::PixelSize;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{BackgroundContents, BitDepth, ColorMode, DocumentOptions};
+use waraq::ui::runtime::env::UnitKind;
 use egui::vec2;
 use egui_kittest::Harness;
-use photocraft_engine::prefs::SavedPrefsExt;
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::prefs::SavedPrefsExt;
+use photowaraq_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The app under a window, as a frame runs it.
-pub(crate) type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+pub(crate) type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
-pub(crate) fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+pub(crate) fn app() -> Box<PhotowaraqApp> {
+    PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default())
 }
 
 /// `app` with the hosted dialogs run each frame, the way the app's frame runs them (their pumps included).
-pub(crate) fn harness(app: Box<PhotocraftApp>) -> AppHarness {
+pub(crate) fn harness(app: Box<PhotowaraqApp>) -> AppHarness {
     let ctx = app.ctx().clone();
     let mut h = Harness::builder()
         .with_size(vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(ctx)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(2);
     h
 }
@@ -41,12 +41,12 @@ pub(crate) fn open(h: &mut AppHarness) -> DialogId {
 }
 
 /// The settings the open dialog `id` shows, by their serde keys.
-pub(crate) fn fields(app: &PhotocraftApp, id: DialogId) -> Value {
+pub(crate) fn fields(app: &PhotowaraqApp, id: DialogId) -> Value {
     app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields).expect("the New Document dialog is open")
 }
 
 /// The settings the open dialog `id` shows.
-pub(crate) fn options(app: &PhotocraftApp, id: DialogId) -> DocumentOptions {
+pub(crate) fn options(app: &PhotowaraqApp, id: DialogId) -> DocumentOptions {
     serde_json::from_value(fields(app, id)).expect("the dialog's fields are its settings")
 }
 
@@ -103,9 +103,9 @@ fn new_document_starts_from_the_last_settings() {
 
     // A fresh install reads them from the SAVED tier's stored form.
     // PLAN: the store's round trip across a restart is hub-w1's and top-w30's (`Services::settings`); the stored value is moved by its serde form here.
-    let stored = craft::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(h.state().ctx(), &crate::new_doc_ui::LAST_CREATED);
+    let stored = waraq::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(h.state().ctx(), &crate::new_doc_ui::LAST_CREATED);
     let mut restarted = app();
-    craft::ui::runtime::memory::set_saved_value(restarted.ctx(), &crate::new_doc_ui::LAST_CREATED, stored);
+    waraq::ui::runtime::memory::set_saved_value(restarted.ctx(), &crate::new_doc_ui::LAST_CREATED, stored);
     assert_eq!(restarted.new_document_options(), next);
 
     // An image on the clipboard still sets the size (the Clipboard card); the rest is remembered.
@@ -122,7 +122,7 @@ fn new_document_starts_from_the_last_settings() {
 fn a_corrupt_remembered_value_is_ignored() {
     let mut h = harness(app());
     create(&mut h, |o| o.size = PixelSize::new(800, 600));
-    let kept = craft::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(h.state().ctx(), &crate::new_doc_ui::LAST_CREATED);
+    let kept = waraq::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(h.state().ctx(), &crate::new_doc_ui::LAST_CREATED);
     assert_eq!(kept.as_ref().map(|o| o.size), Some(PixelSize::new(800, 600)));
     let documents = h.state().session.documents().len();
     let recent = h.state().session.presets().recent_documents.clone();
@@ -132,7 +132,7 @@ fn a_corrupt_remembered_value_is_ignored() {
         o.profile = Some("no-such-profile".into());
     });
     assert_eq!(h.state().session.documents().len(), documents, "no document was made");
-    assert_eq!(craft::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(h.state().ctx(), &crate::new_doc_ui::LAST_CREATED), kept, "unchanged");
+    assert_eq!(waraq::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(h.state().ctx(), &crate::new_doc_ui::LAST_CREATED), kept, "unchanged");
     assert_eq!(h.state().session.presets().recent_documents, recent);
 }
 
@@ -160,7 +160,7 @@ fn created_documents_fill_the_recent_category() {
     let recent = h.state().session.presets().recent_documents.clone();
     assert_eq!(recent.iter().map(|r| (r.width, r.unit.as_str())).collect::<Vec<_>>(), [(1920, "px"), (640, "in")]);
     // The settings are kept with the preferences.
-    let mut restarted = photocraft_engine::Session::new();
+    let mut restarted = photowaraq_engine::Session::new();
     restarted.load_prefs_json(&h.state().session.prefs_to_json()).unwrap();
     assert_eq!(restarted.presets().recent_documents, recent);
     // The list the dialog opens with (its bound `recent`) holds every setting of each entry.

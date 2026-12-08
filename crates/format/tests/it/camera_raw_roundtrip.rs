@@ -1,11 +1,11 @@
-//! Pins `.pcraft` serialization of `filter.cameraRaw` Smart Filters (pre-cutover baseline, #587 / #778).
+//! Pins `.pwaraq` serialization of `filter.cameraRaw` Smart Filters (pre-cutover baseline, #587 / #778).
 
-use photocraft_color::{BlendMode, ColorMode, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, Size, SmartContentsId, SmartFilter, SmartObject, SmartSource};
-use photocraft_geom::Affine;
+use photowaraq_color::{BlendMode, ColorMode, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, Size, SmartContentsId, SmartFilter, SmartObject, SmartSource};
+use photowaraq_geom::Affine;
 
 #[test]
-fn pcraft_roundtrips_camera_raw_smart_filter_params() {
+fn pwaraq_roundtrips_camera_raw_smart_filter_params() {
     let mut doc = Document::new("CameraRawPin", Size::new(16, 16), ColorMode::Rgb, SampleType::U16);
     let params: serde_json::Value = serde_json::from_str(
         r#"{
@@ -86,11 +86,11 @@ fn pcraft_roundtrips_camera_raw_smart_filter_params() {
     );
     doc.layers.push(smart);
 
-    let bytes = photocraft_format::save_to_bytes(&doc, &Default::default()).unwrap();
-    let back = photocraft_format::load_from_bytes(&bytes).unwrap();
+    let bytes = photowaraq_format::save_to_bytes(&doc, &Default::default()).unwrap();
+    let back = photowaraq_format::load_from_bytes(&bytes).unwrap();
     assert_eq!(back, doc);
     let LayerContent::Smart(so) = &back.layers[0].content else {
-        panic!("expected SmartObject after .pcraft roundtrip");
+        panic!("expected SmartObject after .pwaraq roundtrip");
     };
     assert_eq!(so.smart_filters.len(), 1);
     assert_eq!(so.smart_filters[0].command, "filter.cameraRaw");

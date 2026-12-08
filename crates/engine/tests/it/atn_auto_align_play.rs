@@ -2,11 +2,11 @@
 //! `edit.autoAlignLayers` is registered; the step's import and export tests sit beside the
 //! importer in engine-core.
 
-use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
-use craft_psd::descriptor::{Class, Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use waraq_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
+use waraq_psd::descriptor::{Class, Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 fn enm(type_id: &str, value: &str) -> D {
@@ -76,7 +76,7 @@ fn a_played_auto_align_step_aligns_the_layers_in_one_history_state() {
     let before = bounds(&s);
     let steps = s.active().unwrap().history.past_len();
 
-    let loaded = s.execute("actions.load", json!({"data": photocraft_paint::tile::b64_encode(&reposition_action())})).unwrap();
+    let loaded = s.execute("actions.load", json!({"data": photowaraq_paint::tile::b64_encode(&reposition_action())})).unwrap();
     assert_eq!(loaded["unsupported"], json!([]));
     let result = s.execute("actions.play", json!({"action": loaded["actions"][0]})).unwrap();
     assert!(result.get("failed").is_none(), "{result}");

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::brush_cmds::{LiveStroke, LiveStrokeExt};
-use photocraft_doc::{Document, LayerId};
+use photowaraq_doc::{Document, LayerId};
 
 fn fixture(depth: u32) -> (Session, LayerId) {
     let mut s = crate::session();
@@ -95,7 +95,7 @@ fn composite_multiple_components_and_other_depths_keep_foreground_components() {
 fn explicit_single_target_preserves_existing_layer_alpha() {
     let (mut s, top) = fixture(8);
     s.edit("Synthetic partial alpha", |doc, _| {
-        doc.layer_mut(top).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(480, 480, 520, 520), &[1.0, 0.0, 0.0, 0.5]);
+        doc.layer_mut(top).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(480, 480, 520, 520), &[1.0, 0.0, 0.0, 0.5]);
         Ok(())
     })
     .unwrap();

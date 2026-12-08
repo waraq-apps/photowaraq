@@ -1,4 +1,4 @@
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use super::*;
@@ -131,7 +131,7 @@ fn on_the_background_the_hole_takes_the_background_colour() {
     assert_eq!(px(5, 5), [1.0, 1.0, 1.0, 1.0], "the rest");
 }
 
-/// `cargo test --release -p photocraft-engine float_drag_bench -- --ignored --nocapture`
+/// `cargo test --release -p photowaraq-engine float_drag_bench -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn float_drag_bench() {
@@ -170,7 +170,7 @@ fn float_with_the_mask_target_moves_the_mask_not_the_layer() {
     let (mut s, id) = session();
     s.edit("mask", |doc, _| {
         let l = doc.layer_mut(id).unwrap();
-        let mut m = photocraft_doc::LayerMask::reveal_all();
+        let mut m = photowaraq_doc::LayerMask::reveal_all();
         m.surface.fill_rect(Rect::new(10, 10, 30, 30), &[0.0]);
         l.mask = Some(m);
         Ok(())
@@ -190,7 +190,7 @@ fn float_with_the_mask_target_moves_the_mask_not_the_layer() {
 fn cutting_an_untouched_part_of_the_mask_moves_it_and_leaves_the_background_colour() {
     let (mut s, id) = session();
     s.edit("mask", |doc, _| {
-        let mut m = photocraft_doc::LayerMask::hide_all();
+        let mut m = photowaraq_doc::LayerMask::hide_all();
         m.surface.fill_rect(Rect::new(50, 10, 70, 30), &[1.0]);
         doc.layer_mut(id).unwrap().mask = Some(m);
         Ok(())
@@ -279,8 +279,8 @@ fn float_shares_interior_tiles_on_cut_and_place() {
     let st = s.active().unwrap();
     let orig = st.doc.layer(id).unwrap().surface().unwrap();
     let parts = &floating(st).unwrap().parts;
-    let tc1 = photocraft_geom::TileCoord { tx: 1, ty: 1 };
-    let tc2 = photocraft_geom::TileCoord { tx: 2, ty: 2 };
+    let tc1 = photowaraq_geom::TileCoord { tx: 1, ty: 1 };
+    let tc2 = photowaraq_geom::TileCoord { tx: 2, ty: 2 };
     // Interior tiles of `piece` share the original layer's Arc<Tile>.
     assert!(Arc::ptr_eq(orig.tile(tc1).unwrap(), parts.piece.tile(tc1).unwrap()));
     assert!(Arc::ptr_eq(orig.tile(tc2).unwrap(), parts.piece.tile(tc2).unwrap()));
@@ -289,7 +289,7 @@ fn float_shares_interior_tiles_on_cut_and_place() {
     // Moving by a whole tile (256, 0) shares the interior tile directly in the preview document.
     let shown = displayed(st, (256, 0)).unwrap();
     let shown_surf = shown.layer(id).unwrap().surface().unwrap();
-    let moved_tc = photocraft_geom::TileCoord { tx: 2, ty: 1 };
+    let moved_tc = photowaraq_geom::TileCoord { tx: 2, ty: 1 };
     assert!(Arc::ptr_eq(orig.tile(tc1).unwrap(), shown_surf.tile(moved_tc).unwrap()));
 }
 
@@ -368,7 +368,7 @@ fn the_selection_just_moves_without_transparency_to_shrink_to() {
     // The mask: it has no transparency of its own.
     let (mut s, id) = session();
     s.edit("mask", |doc, _| {
-        doc.layer_mut(id).unwrap().mask = Some(photocraft_doc::LayerMask::reveal_all());
+        doc.layer_mut(id).unwrap().mask = Some(photowaraq_doc::LayerMask::reveal_all());
         Ok(())
     })
     .unwrap();
@@ -479,7 +479,7 @@ fn floating_mask_drag_frame_matches_the_area_buffer() {
     let id = s.active().unwrap().active_layer.unwrap();
     let bounds = Rect::new(0, 0, 700, 520);
     s.edit("mask", |doc, _| {
-        let mut m = photocraft_doc::LayerMask::reveal_all();
+        let mut m = photowaraq_doc::LayerMask::reveal_all();
         let px: Vec<f32> = (0..bounds.size().area() as u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 7) as f32 % 1001.0 / 1000.0).collect();
         m.surface.write_region(bounds, &px);
         doc.layer_mut(id).unwrap().mask = Some(m);

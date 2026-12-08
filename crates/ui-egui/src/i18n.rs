@@ -1,25 +1,25 @@
-//! UI localisation. Strings in code stay English and are the default lookup keys; the craft-i18n
+//! UI localisation. Strings in code stay English and are the default lookup keys; the waraq-i18n
 //! catalogs map them to display text at render time. Command ids, menu paths used for logic, the
 //! control channel, the CLI and MCP never see translated text, so agents and scripts are
 //! unaffected. A string without a translation is shown in English, and a missing translation never
 //! fails a build or a release. A few tests check named rows of the pinned catalogs, so moving
-//! `craft-i18n.rev` to a commit that drops one fails that test until it is updated.
+//! `waraq-i18n.rev` to a commit that drops one fails that test until it is updated.
 //!
-//! The catalogs live in [storytold/craft-i18n](https://github.com/storytold/craft-i18n)
-//! (`locales/<code>/common.tsv`, shared by the Crafting Apps, and `photocraft.tsv`), not in this
-//! repository. `build.rs` embeds them from `CRAFT_I18N_DIR` (CI and releases check out the commit
-//! in `craft-i18n.rev`); without it the build is English only. Lookup, fallback (PhotoWaraq's rows
-//! over shared ones), plural forms (CLDR) and language names are the `craft-i18n` crate's
-//! (craft-libs). Which languages are offered, how the system locale picks one, reading direction
+//! The catalogs live in [waraq-apps/waraq-i18n](https://github.com/waraq-apps/waraq-i18n)
+//! (`locales/<code>/common.tsv`, shared by the Building Apps, and `photowaraq.tsv`), not in this
+//! repository. `build.rs` embeds them from `WARAQ_I18N_DIR` (CI and releases check out the commit
+//! in `waraq-i18n.rev`); without it the build is English only. Lookup, fallback (PhotoWaraq's rows
+//! over shared ones), plural forms (CLDR) and language names are the `waraq-i18n` crate's
+//! (waraq-libs). Which languages are offered, how the system locale picks one, reading direction
 //! and `{name}` placeholders stay here.
 //!
 //! # Adding or changing a translation
-//! In craft-i18n: add rows to `locales/<code>/photocraft.tsv` (its `docs/integration.md`). They
-//! show here once `craft-i18n.rev` moves to a commit that has them. A feature PR here adds the
+//! In waraq-i18n: add rows to `locales/<code>/photowaraq.tsv` (its `docs/integration.md`). They
+//! show here once `waraq-i18n.rev` moves to a commit that has them. A feature PR here adds the
 //! English only; `cargo xtask i18n-report` lists what each language lacks.
 //!
 //! # Adding a language
-//! 1. craft-i18n gets `locales/<code>/photocraft.tsv` with its `@id language.name` row.
+//! 1. waraq-i18n gets `locales/<code>/photowaraq.tsv` with its `@id language.name` row.
 //! 2. Add one row to [`LANGUAGES`].
 //!
 //! That is all: the Preferences dropdown and the system-locale match pick it up from the registry.
@@ -41,49 +41,49 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::{LazyLock, OnceLock};
 
-use craft_i18n::I18n;
+use waraq_i18n::I18n;
 
-include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
+include!(concat!(env!("OUT_DIR"), "/waraq_i18n.rs"));
 
 /// The embedded catalogs, offering exactly the languages in [`LANGUAGES`]. Built on first use; a
 /// locale is parsed on its first lookup.
 static I18N: LazyLock<I18n> = LazyLock::new(|| {
     let offered: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-    let (i18n, problems) = I18n::new(CRAFT_I18N, &offered);
+    let (i18n, problems) = I18n::new(WARAQ_I18N, &offered);
     for problem in problems {
         log::warn!("interface catalogs: {problem}");
     }
     i18n
 });
 
-/// The same catalogs for the craft framework's components, which take their words from the
-/// framework's own craft-i18n through the `Host`.
-pub(crate) fn framework_i18n() -> &'static std::sync::Arc<craft::i18n::I18n> {
-    static FRAMEWORK: LazyLock<std::sync::Arc<craft::i18n::I18n>> = LazyLock::new(|| {
+/// The same catalogs for the waraq framework's components, which take their words from the
+/// framework's own waraq-i18n through the `Host`.
+pub(crate) fn framework_i18n() -> &'static std::sync::Arc<waraq::i18n::I18n> {
+    static FRAMEWORK: LazyLock<std::sync::Arc<waraq::i18n::I18n>> = LazyLock::new(|| {
         let offered: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-        std::sync::Arc::new(craft::i18n::I18n::new(CRAFT_I18N, &offered).0)
+        std::sync::Arc::new(waraq::i18n::I18n::new(WARAQ_I18N, &offered).0)
     });
     &FRAMEWORK
 }
 
 /// One UI language PhotoWaraq offers, when its catalogs are embedded: what the app needs beyond
-/// them. Its name and translations come from craft-i18n.
+/// them. Its name and translations come from waraq-i18n.
 pub struct LangInfo {
     /// BCP 47 code, lowercase (`ja`, `zh-hans`, `pt-br`, `sr-latn`). Also the `interface.language`
-    /// value and the craft-i18n locale.
+    /// value and the waraq-i18n locale.
     pub code: &'static str,
     /// Does the catalog cover every menu string? (`cargo xtask i18n-report` lists what it lacks)
     pub complete_menus: bool,
 }
 
 /// A script's reading direction.
-pub use craft::i18n::Direction as Dir;
+pub use waraq::i18n::Direction as Dir;
 
 /// How many languages [`LANGUAGES`] lists.
 const LANGUAGE_COUNT: usize = 35;
 
 /// The registry. English first: it is the fallback and the source language. Plural forms follow
-/// each language's CLDR rules (the craft-i18n crate).
+/// each language's CLDR rules (the waraq-i18n crate).
 pub static LANGUAGES: [LangInfo; LANGUAGE_COUNT] = [
     LangInfo { code: "en", complete_menus: false },
     LangInfo { code: "ja", complete_menus: true },
@@ -96,7 +96,7 @@ pub static LANGUAGES: [LangInfo; LANGUAGE_COUNT] = [
     LangInfo { code: "uk", complete_menus: true },
     // Serbian (Latin script, Ekavian). `sr-RS`, `sr-Latn-*` and `sr_RS@latin` resolve here; so do
     // plain `sr` and Cyrillic `sr` locales, which read Latin rather than English (see `candidates`).
-    // Saved as `sr` before the catalogs moved to craft-i18n (the engine migrates it).
+    // Saved as `sr` before the catalogs moved to waraq-i18n (the engine migrates it).
     LangInfo { code: "sr-latn", complete_menus: true },
     // Bosnian (Latin script, Ijekavian). `bs-BA`, `bs-Latn-*` and `bs_BA.UTF-8` resolve here; so do
     // Cyrillic `bs` locales, which read Latin rather than English.
@@ -160,7 +160,7 @@ static OWN_ROWS: [OnceLock<HashMap<(&'static str, &'static str), &'static str>>;
 /// embedded.
 #[derive(Clone, Copy)]
 pub struct Lang {
-    lang: craft_i18n::Lang,
+    lang: waraq_i18n::Lang,
     /// The catalogs it is looked up in: the embedded ones ([`I18N`]), or a test fixture's.
     catalogs: Option<&'static I18n>,
 }
@@ -180,7 +180,7 @@ impl PartialEq for Lang {
 impl Eq for Lang {}
 
 impl Lang {
-    pub const EN: Lang = Lang { lang: craft_i18n::Lang::EN, catalogs: None };
+    pub const EN: Lang = Lang { lang: waraq_i18n::Lang::EN, catalogs: None };
 
     fn i18n(self) -> &'static I18n {
         self.catalogs.unwrap_or_else(|| LazyLock::force(&I18N))
@@ -211,7 +211,7 @@ impl Lang {
     }
 
     /// Every language the interface can be shown in: [`LANGUAGES`] in order, those whose catalogs
-    /// are embedded (English alone in a build without craft-i18n).
+    /// are embedded (English alone in a build without waraq-i18n).
     pub fn all() -> impl Iterator<Item = Lang> {
         LANGUAGES.iter().filter_map(|l| Lang::from_code(l.code))
     }
@@ -239,14 +239,14 @@ impl Lang {
 
     /// The language's reading direction.
     pub fn dir(self) -> Dir {
-        craft::i18n::direction(self.code())
+        waraq::i18n::direction(self.code())
     }
 
     /// Whether `translated`, the lookup's text for (`context`, `source`), comes from PhotoWaraq's
-    /// own catalog (`photocraft.tsv`, not the shared `common.tsv`). The shared catalog's `@id` rows
+    /// own catalog (`photowaraq.tsv`, not the shared `common.tsv`). The shared catalog's `@id` rows
     /// are keyed by the other apps' command ids, which can name another command, so command-id
     /// lookups ask this; every `@id` row PhotoWaraq had is in its own catalog. Comparing the text,
-    /// not only the key, keeps a shared row out when craft-i18n skipped a malformed own row. A test
+    /// not only the key, keeps a shared row out when waraq-i18n skipped a malformed own row. A test
     /// fixture has no shared catalog: its rows are its own.
     fn owns(self, context: &str, source: &str, translated: &str) -> bool {
         if let Some(fixture) = self.catalogs {
@@ -275,20 +275,20 @@ impl Lang {
     #[cfg(test)]
     pub(crate) fn catalog_texts(self) -> impl Iterator<Item = &'static str> {
         let code = self.code();
-        CRAFT_I18N.iter().filter(move |(c, ..)| c.eq_ignore_ascii_case(code)).flat_map(|(_, shared, app)| [*shared, *app])
+        WARAQ_I18N.iter().filter(move |(c, ..)| c.eq_ignore_ascii_case(code)).flat_map(|(_, shared, app)| [*shared, *app])
     }
 }
 
-/// PhotoWaraq's own embedded catalog text (`photocraft.tsv`) in the locale `code`; empty when
+/// PhotoWaraq's own embedded catalog text (`photowaraq.tsv`) in the locale `code`; empty when
 /// there is none.
 fn app_catalog(code: &str) -> &'static str {
-    CRAFT_I18N.iter().find(|(c, ..)| c.eq_ignore_ascii_case(code)).map_or("", |(_, _, app)| *app)
+    WARAQ_I18N.iter().find(|(c, ..)| c.eq_ignore_ascii_case(code)).map_or("", |(_, _, app)| *app)
 }
 
-/// Whether this build embeds the craft-i18n catalogs (`CRAFT_I18N_DIR` was set). Without them the
+/// Whether this build embeds the waraq-i18n catalogs (`WARAQ_I18N_DIR` was set). Without them the
 /// interface is English only; tests that need a translation skip with a note.
 pub fn catalogs_embedded() -> bool {
-    !CRAFT_I18N.is_empty()
+    !WARAQ_I18N.is_empty()
 }
 
 /// `name` lowercased with the Latin accents that occur in language names folded away, so a
@@ -334,7 +334,7 @@ fn candidates(tag: &str) -> Vec<String> {
     if primary == "sr" && !out.iter().any(|c| c == "sr-latn") {
         // The only Serbian catalog is Latin (`sr-latn`). Plain, regional (`sr-RS`, `sr-ME`) and
         // Cyrillic (`sr-Cyrl-RS`) tags read it rather than English, as when it was PhotoWaraq's
-        // `sr` catalog; craft-i18n's own matching never takes `sr` to a script it doesn't name.
+        // `sr` catalog; waraq-i18n's own matching never takes `sr` to a script it doesn't name.
         out.insert(out.len() - 1, "sr-latn".to_string());
     }
     if matches!(primary, "no" | "nn") && !out.iter().any(|c| c == "nb") {
@@ -430,7 +430,7 @@ pub fn language_scope(lang: Lang) -> impl Drop {
 pub fn sync_context(ctx: &egui::Context, language: &str) {
     let lang = Lang::from_pref(language);
     set_current(lang);
-    let id = egui::Id::unique("photocraft-ui-language");
+    let id = egui::Id::unique("photowaraq-ui-language");
     let changed = ctx.data(|data| data.get_temp::<Lang>(id) != Some(lang));
     if changed {
         ctx.data_mut(|data| data.insert_temp(id, lang));
@@ -482,7 +482,7 @@ pub fn tr_id<'a>(lang: Lang, id: &str, label: &'a str) -> &'a str {
 }
 
 /// Whether `lang` has PhotoWaraq's own `@id` row for `id` ([`Lang::owns`]: command ids are each
-/// app's own) and it keeps the `{placeholders}` and trailing `…` of the English `label`. craft-i18n
+/// app's own) and it keeps the `{placeholders}` and trailing `…` of the English `label`. waraq-i18n
 /// can't check that, because an `@id` row's source is the id, so a row that doesn't is skipped
 /// here and the label's translation shows instead.
 fn own_id(lang: Lang, id: &str, label: &str) -> bool {
@@ -490,7 +490,7 @@ fn own_id(lang: Lang, id: &str, label: &str) -> bool {
 }
 
 /// Whether `translated` has the `{placeholders}` (in any order) and the trailing `…` of `english`,
-/// the check craft-i18n makes on every row whose source is English text, and no `{` left open or
+/// the check waraq-i18n makes on every row whose source is English text, and no `{` left open or
 /// `}` without its `{`.
 fn same_shape(translated: &str, english: &str) -> bool {
     let placeholders = |text: &str| -> Option<Vec<String>> {
@@ -524,19 +524,19 @@ pub fn trn(lang: Lang, n: u64, one: &str, other: &str) -> String {
 /// don't depend on the embedded catalogs' wording. `code` picks the CLDR plural rules.
 #[cfg(test)]
 pub(crate) fn fixture_lang(code: &'static str, source: &'static str) -> Lang {
-    let embedded: &'static craft_i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
+    let embedded: &'static waraq_i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
     let (i18n, _) = I18n::new(embedded, &[code]);
     let i18n: &'static I18n = Box::leak(Box::new(i18n));
-    let lang = i18n.from_code(code).unwrap_or(craft_i18n::Lang::EN);
+    let lang = i18n.from_code(code).unwrap_or(waraq_i18n::Lang::EN);
     Lang { lang, catalogs: Some(i18n) }
 }
 
 /// For a test that needs the embedded catalogs: `false`, with a note, when none were embedded
-/// (`CRAFT_I18N_DIR` unset), so the test can skip; the interface is then English only.
+/// (`WARAQ_I18N_DIR` unset), so the test can skip; the interface is then English only.
 #[cfg(test)]
 pub(crate) fn needs_catalogs() -> bool {
     if !catalogs_embedded() {
-        eprintln!("skipped: built without craft-i18n (set CRAFT_I18N_DIR to a craft-i18n checkout); the interface is English only");
+        eprintln!("skipped: built without waraq-i18n (set WARAQ_I18N_DIR to a waraq-i18n checkout); the interface is English only");
     }
     catalogs_embedded()
 }

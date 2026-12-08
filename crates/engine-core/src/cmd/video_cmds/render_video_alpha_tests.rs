@@ -1,7 +1,7 @@
 //! Render Video's Alpha Channel option for image sequences (#14163).
 
-use photocraft_codecs::{ChannelLayout, Image, SampleType};
-use photocraft_geom::Rect;
+use photowaraq_codecs::{ChannelLayout, Image, SampleType};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use super::*;
@@ -15,7 +15,7 @@ fn half_red(depth: u32, background: bool) -> Session {
     s.edit("red", |doc, active| {
         let id = (*active).ok_or(EngineError::NoDocument)?;
         let surf = crate::pixels_mut(doc.layer_mut(id).ok_or(EngineError::NoDocument)?)?;
-        let red = photocraft_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 1.0]);
+        let red = photowaraq_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 1.0]);
         surf.fill_rect(Rect::new(0, 0, 2, 2), &red);
         Ok(())
     })
@@ -37,7 +37,7 @@ fn render(s: &Session, params: Value) -> Image {
     )
     .unwrap();
     assert_eq!(out.len(), 1);
-    photocraft_codecs::decode(&out[0]).unwrap()
+    photowaraq_codecs::decode(&out[0]).unwrap()
 }
 
 /// The pixel at `x, y` in 0..255, with alpha when the file has it.

@@ -1,5 +1,5 @@
 //! Vector data: paths (Pen tool), shape layers, saved/work paths and vector masks. Pure data;
-//! rasterization lives in `photocraft-vector`, PSD mapping in `photocraft-io`.
+//! rasterization lives in `photowaraq-vector`, PSD mapping in `photowaraq-io`.
 //!
 //! Coordinates are **document pixels** (f64, y down), cubic Bézier. A subpath is a list of knots;
 //! segment `i` runs from `knots[i].anchor` via `knots[i].out_ctrl` and `knots[i+1].in_ctrl` to
@@ -15,14 +15,14 @@
 
 use std::sync::Arc;
 
-use photocraft_color::Color;
-use photocraft_geom::{Affine, Point};
+use photowaraq_color::Color;
+use photowaraq_geom::{Affine, Point};
 use serde::{Deserialize, Serialize};
 
 use crate::{Fill, Surface};
 
 /// A Bézier knot (anchor + two control points).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct Knot {
     pub anchor: Point,
     /// Control point of the segment arriving at this knot.
@@ -50,7 +50,7 @@ impl Knot {
 }
 
 /// How a subpath combines with the subpaths before it (Photoshop's path operations).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub enum PathOp {
     /// Combine shapes (union).
     #[default]
@@ -68,14 +68,14 @@ pub enum PathOp {
 }
 
 /// Winding rule used to fill each subpath.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub enum FillRule {
     #[default]
     NonZero,
     EvenOdd,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct Subpath {
     pub closed: bool,
     pub knots: Vec<Knot>,
@@ -114,7 +114,7 @@ impl Subpath {
 }
 
 /// A vector path: subpaths plus how they are filled and combined.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct Path {
     pub subpaths: Vec<Subpath>,
     #[serde(default)]
@@ -167,7 +167,7 @@ impl Path {
 }
 
 /// A document-level path (Paths panel entry).
-#[derive(Clone, Debug, Default, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, waraq_ui_macros::PlainData)]
 pub struct NamedPath {
     pub name: String,
     pub path: Path,
@@ -178,7 +178,7 @@ pub struct NamedPath {
 }
 
 /// What makes a saved path a painting symmetry path: a symmetry type chose it, or Make Symmetry Path did.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct PathSymmetry {
     /// The straight symmetry the path was made for (`"vertical"`, `"horizontal"`, `"dual"`, `"diagonal"`), which
     /// mirrors across whole lines through the path's axes; `None` for a path Make Symmetry Path made the symmetry,
@@ -189,7 +189,7 @@ pub struct PathSymmetry {
 }
 
 /// The document's clipping path (PSD resource 2999): which saved path clips on export.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct ClippingPath {
     pub name: String,
     /// Output flatness in device pixels (0 = printer default).
@@ -197,7 +197,7 @@ pub struct ClippingPath {
 }
 
 /// A layer's vector mask (Layer › Vector Mask).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct VectorMask {
     pub path: Path,
     pub enabled: bool,
@@ -206,7 +206,7 @@ pub struct VectorMask {
     /// Density `0..=1` (Properties panel), like [`crate::LayerMask::density`].
     pub density: f32,
     /// Feather radius in px (Properties panel); the compositor blurs the rasterised path by it
-    /// (`photocraft_compose::masks::feather_sigma`), as it does a pixel mask's feather.
+    /// (`photowaraq_compose::masks::feather_sigma`), as it does a pixel mask's feather.
     pub feather: f32,
 }
 
@@ -217,7 +217,7 @@ impl VectorMask {
 }
 
 /// Where a stroke sits relative to the path.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub enum StrokeAlign {
     Inside,
     #[default]
@@ -225,7 +225,7 @@ pub enum StrokeAlign {
     Outside,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub enum LineCap {
     #[default]
     Butt,
@@ -233,7 +233,7 @@ pub enum LineCap {
     Square,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub enum LineJoin {
     #[default]
     Miter,
@@ -242,7 +242,7 @@ pub enum LineJoin {
 }
 
 /// Shape stroke (Photoshop's shape "Stroke" options, not the layer-style stroke).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(default)]
 pub struct ShapeStroke {
     /// Width in px.
@@ -304,7 +304,7 @@ impl ShapeStroke {
 }
 
 /// Parametric ("live") shape the path was generated from, kept for re-editing (Properties panel).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum LiveShape {
     /// Rectangle `[x, y, w, h]` with corner radii `[tl, tr, br, bl]` (all zero = sharp).
@@ -354,17 +354,17 @@ pub enum LiveShape {
 }
 
 /// A shape layer: a filled and/or stroked path.
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct ShapeLayer {
     pub path: Path,
     /// `None` = no fill (Photoshop's fill "none").
     pub fill: Option<Fill>,
     pub stroke: Option<ShapeStroke>,
     /// Align Edges (PSD `sn2P`, scripting `useAlignedRendering`): at render time the whole shape
-    /// is fitted to whole document pixels (`photocraft_vector::align_edges`); `path` is unchanged.
+    /// is fitted to whole document pixels (`photowaraq_vector::align_edges`); `path` is unchanged.
     pub use_aligned_rendering: bool,
     pub live: Option<LiveShape>,
-    /// Rasterized appearance (from PSD or `photocraft-vector`).
+    /// Rasterized appearance (from PSD or `photowaraq-vector`).
     pub cache: Option<Surface>,
     /// Data of the PSD vector mask block (`vsms`, else `vmsk`). On export it replaces that entry
     /// in [`crate::Layer::psd_blocks`] while it still decodes to `path`.

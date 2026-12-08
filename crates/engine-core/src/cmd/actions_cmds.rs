@@ -17,14 +17,14 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use craft::automation::actions::ActionListError;
+use waraq::automation::actions::ActionListError;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
 
-/// The action model is craft-automation's: one list type for the engine, the CLI and the panel.
-pub use craft::automation::actions::{Action, ActionColor, ActionList, ActionStep, ActionsFile, moved_index};
+/// The action model is waraq-automation's: one list type for the engine, the CLI and the panel.
+pub use waraq::automation::actions::{Action, ActionColor, ActionList, ActionStep, ActionsFile, moved_index};
 
 pub use crate::action_history::{ActionHistoryContinuation, finish_pending_history, suspend_history};
 pub(crate) use crate::action_history::{
@@ -192,7 +192,7 @@ pub fn playback_params(s: &Session, id: &str, p: &Value) -> Result<Value> {
 /// started) is no longer open: a Save Document script event closed it. Playback stops there, so
 /// the next step without a document, such as the Close half of an imported Close with Save: Yes,
 /// doesn't act on whichever document is active now (#7367).
-pub fn save_target_closed(s: &Session, id: &str, target: Option<photocraft_doc::DocId>) -> Option<String> {
+pub fn save_target_closed(s: &Session, id: &str, target: Option<photowaraq_doc::DocId>) -> Option<String> {
     let target = target.filter(|_| shell_save_command(id))?;
     (!s.documents().iter().any(|d| d.doc.id == target)).then(|| {
         "the document was closed during the save (by a Save Document script event); playback stopped so later steps don't act on another document".into()
@@ -990,7 +990,7 @@ pub(crate) fn remove_shortcuts<'a>(s: &mut Session, names: impl IntoIterator<Ite
     });
 }
 
-/// The stored id → name map of [`MergedFile::ids`](craft::automation::actions::MergedFile::ids).
+/// The stored id → name map of [`MergedFile::ids`](waraq::automation::actions::MergedFile::ids).
 fn id_names(ids: &[(String, String)]) -> std::collections::HashMap<&str, &str> {
     ids.iter().map(|(id, name)| (id.as_str(), name.as_str())).collect()
 }

@@ -1,4 +1,4 @@
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 /// Make Shape preserves source geometry, defaults to legacy, and records conversion atomically.
@@ -28,7 +28,7 @@ fn pixel_align_make_shape_supports_work_saved_and_inline_paths() {
             let info = s.execute("path.toShape", params).unwrap();
             assert_eq!(info["useAlignedRendering"], enabled.unwrap_or(false), "source={source}");
             let st = s.active().unwrap();
-            let photocraft_doc::LayerContent::Shape(shape) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("shape") };
+            let photowaraq_doc::LayerContent::Shape(shape) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("shape") };
             assert_eq!(shape.path, expected);
             assert_eq!(st.doc.paths, before.paths);
             assert_eq!(st.doc.work_path.is_none(), source == "work");
@@ -168,7 +168,7 @@ fn custom_shape_presets_forward_pixel_alignment_without_changing_preset_geometry
         assert_eq!(s.execute("shape.info", json!({})).unwrap()["useAlignedRendering"], value);
         let st = s.active().unwrap();
         assert_eq!(st.doc.layer(st.active_layer.unwrap()).unwrap().name, format!("{} {}", preset["name"].as_str().unwrap(), index + 1));
-        let photocraft_doc::LayerContent::Shape(shape) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("shape") };
+        let photowaraq_doc::LayerContent::Shape(shape) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("shape") };
         if let Some(expected) = &placed_path {
             assert_eq!(&shape.path, expected, "alignment must not alter placed preset geometry");
         } else {
@@ -186,7 +186,7 @@ fn custom_shape_presets_forward_pixel_alignment_without_changing_preset_geometry
 
 /// Every red value (0..255) of the flattened document, row by row.
 fn reds(s: &Session) -> Vec<u8> {
-    photocraft_compose::flatten(&s.active().unwrap().doc).px.iter().map(|p| (p[0].clamp(0.0, 1.0) * 255.0).round() as u8).collect()
+    photowaraq_compose::flatten(&s.active().unwrap().doc).px.iter().map(|p| (p[0].clamp(0.0, 1.0) * 255.0).round() as u8).collect()
 }
 
 /// The red value at (x, y).

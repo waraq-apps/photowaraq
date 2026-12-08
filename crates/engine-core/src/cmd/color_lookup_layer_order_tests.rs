@@ -18,7 +18,7 @@ fn swap2() -> String {
 
 /// The layer's table and the orders its kept file was read in.
 fn held(s: &Session, layer: u64) -> (Vec<f32>, Option<(bool, bool)>) {
-    match &s.active().unwrap().doc.layer(photocraft_doc::LayerId(layer)).unwrap().content {
+    match &s.active().unwrap().doc.layer(photowaraq_doc::LayerId(layer)).unwrap().content {
         LayerContent::Adjustment(Adjustment::ColorLookup { lut, source, .. }) => {
             (lut.as_deref().cloned().unwrap_or_default(), source.as_ref().map(|s| (s.data_order_bgr, s.table_order_rgb)))
         }
@@ -75,6 +75,6 @@ fn a_3d_cube_is_told_from_its_header() {
     assert!(is_3d_cube(b"# a comment\r\nTITLE \"x\"\r\nLUT_3D_SIZE 2 # trailing\r\n0 0 0\r\n"));
     assert!(!is_3d_cube(b"LUT_1D_SIZE 2\n0 0 0\n1 1 1\n"));
     let late = "0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\nLUT_3D_SIZE 2\n";
-    assert!(craft_cms::lutfile::parse("late.cube", late.as_bytes()).is_ok_and(|f| f.size == 2), "the parser reads a size after the rows");
+    assert!(waraq_cms::lutfile::parse("late.cube", late.as_bytes()).is_ok_and(|f| f.size == 2), "the parser reads a size after the rows");
     assert!(is_3d_cube(late.as_bytes()), "and so does the check");
 }

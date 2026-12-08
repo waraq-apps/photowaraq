@@ -14,7 +14,7 @@ fn quick_png_keeps_resolution_with_each_metadata_choice() {
         let path = dir.path().join(format!("{choice}.png"));
         s.execute("file.export.quickExport", json!({"path": path.to_str().unwrap()})).unwrap();
         let bytes = std::fs::read(path).unwrap();
-        let png = photocraft_codecs::decode(&bytes).unwrap();
+        let png = photowaraq_codecs::decode(&bytes).unwrap();
         let (x, y) = png.meta.dpi.unwrap_or_else(|| panic!("{choice}: missing PNG resolution"));
         assert!((x - dpi).abs() < 0.02 && (y - dpi).abs() < 0.02, "{choice}: {x} × {y} ppi");
         let xmp = png.meta.xmp.as_deref().unwrap_or_default();

@@ -1,8 +1,8 @@
 //! Tests that run paint commands, moved from the engine-core `history_options_cmds` tests: 11 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
-use photocraft_engine::history_options_cmds::*;
+use photowaraq_engine::history_options_cmds::*;
 
 use serde_json::json;
 
@@ -20,12 +20,12 @@ fn doc() -> (Session, u64) {
 }
 
 fn visible(s: &Session, id: u64) -> bool {
-    s.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().visible
+    s.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap().visible
 }
 
 fn red(s: &Session, id: u64) -> bool {
     let st = s.active().unwrap();
-    st.doc.layer(photocraft_doc::LayerId(id)).unwrap().surface().unwrap().pixel(1, 1)[0] > 0.5
+    st.doc.layer(photowaraq_doc::LayerId(id)).unwrap().surface().unwrap().pixel(1, 1)[0] > 0.5
 }
 
 /// Off, showing or hiding a layer is not a state, so stepping through history (Undo, Redo, a
@@ -228,7 +228,7 @@ fn selecting_a_snapshot_undoes_its_own_visibility_change() {
     s.execute("file.new", json!({"width": 16, "height": 16})).unwrap();
     let id = s.active().unwrap().active_layer.unwrap().0;
     // Red, not the white document as opened (`red` only reads the red channel).
-    let red = |s: &Session| s.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().surface().unwrap().pixel(1, 1)[1] < 0.5;
+    let red = |s: &Session| s.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap().surface().unwrap().pixel(1, 1)[1] < 0.5;
     s.execute("history.options", json!({"makeLayerVisibilityChangesUndoable": false, "automaticallyCreateNewSnapshotWhenSaving": true})).unwrap();
     s.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
     s.saved_to("saved.psd".into());

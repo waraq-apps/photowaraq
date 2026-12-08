@@ -1,4 +1,4 @@
-//! Krita import. `craft-kra` owns the archive, XML and tile formats; this module maps its
+//! Krita import. `waraq-kra` owns the archive, XML and tile formats; this module maps its
 //! neutral document representation into PhotoWaraq's layer model.
 
 #[cfg(test)]
@@ -6,11 +6,11 @@ mod tests;
 
 use std::collections::HashSet;
 
-use craft_kra::tiles::{Space, TileFile};
-use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, LayerMask};
-use photocraft_geom::{Size, TILE_SIZE};
-use photocraft_raster::{Interrupt, Surface};
+use waraq_kra::tiles::{Space, TileFile};
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, LayerMask};
+use photowaraq_geom::{Size, TILE_SIZE};
+use photowaraq_raster::{Interrupt, Surface};
 
 use crate::ora::{MAX_NODES, MAX_PIXEL_BYTES, Warnings, krita_blend};
 use crate::{ImportResult, IoError};
@@ -19,24 +19,24 @@ type Result<T> = std::result::Result<T, IoError>;
 
 /// The `mimetype` entry of a Krita archive.
 #[cfg(test)]
-const MIMETYPE: &[u8] = craft_kra::MIMETYPE;
-pub(crate) const EXTENSIONS: [&str; 2] = craft_kra::EXTENSIONS;
+const MIMETYPE: &[u8] = waraq_kra::MIMETYPE;
+pub(crate) const EXTENSIONS: [&str; 2] = waraq_kra::EXTENSIONS;
 
 fn invalid(message: impl Into<String>) -> IoError {
     IoError::Kra(message.into())
 }
 
-fn map_error(error: craft_kra::Error) -> IoError {
+fn map_error(error: waraq_kra::Error) -> IoError {
     match error {
-        craft_kra::Error::Invalid(message) => invalid(message),
-        craft_kra::Error::Unsupported(message) => IoError::Unsupported(message),
+        waraq_kra::Error::Invalid(message) => invalid(message),
+        waraq_kra::Error::Unsupported(message) => IoError::Unsupported(message),
     }
 }
 
 /// `true` for a Krita archive (by its `mimetype` entry).
 #[cfg(test)]
 pub(crate) fn is_kra(bytes: &[u8]) -> bool {
-    craft_kra::is_kra(bytes)
+    waraq_kra::is_kra(bytes)
 }
 
 fn model(space: Space) -> (ColorMode, SampleType) {
@@ -49,7 +49,7 @@ fn model(space: Space) -> (ColorMode, SampleType) {
 }
 
 struct Reader<'a, 'c> {
-    archive: craft_kra::Archive<'a>,
+    archive: waraq_kra::Archive<'a>,
     ctl: &'c Interrupt<'c>,
     fmt: PixelFormat,
     nodes: usize,
@@ -91,7 +91,7 @@ impl Reader<'_, '_> {
             .ok_or_else(|| invalid("decoded layers exceed the 1 GiB limit"))?;
 
         let mut surface = match self.archive.default_pixel(name, space).map_err(map_error)? {
-            Some(rgba) if rgba.iter().any(|v| *v != 0.0) => Surface::with_default(fmt, &photocraft_raster::from_rgba(&fmt, rgba)),
+            Some(rgba) if rgba.iter().any(|v| *v != 0.0) => Surface::with_default(fmt, &photowaraq_raster::from_rgba(&fmt, rgba)),
             _ => Surface::new(fmt),
         };
         let n = file.width.checked_mul(file.height).ok_or_else(|| invalid("tile size overflow"))?;
@@ -112,8 +112,8 @@ impl Reader<'_, '_> {
                 let mut encoded = vec![0; fmt.bytes_per_pixel()];
                 for px in source.chunks_exact(space.pixel_size()) {
                     let rgba = space.rgba(px);
-                    let samples = photocraft_raster::from_rgba(&fmt, rgba);
-                    photocraft_raster::encode_pixel(&fmt, &samples, &mut encoded);
+                    let samples = photowaraq_raster::from_rgba(&fmt, rgba);
+                    photowaraq_raster::encode_pixel(&fmt, &samples, &mut encoded);
                     converted.extend_from_slice(&encoded);
                 }
             }
@@ -121,7 +121,7 @@ impl Reader<'_, '_> {
                 tile.x.checked_add(dx).ok_or_else(|| invalid("tile offset overflow"))?,
                 tile.y.checked_add(dy).ok_or_else(|| invalid("tile offset overflow"))?,
             );
-            let rect = photocraft_geom::Rect::from_xywh(x, y, file.width as u32, file.height as u32);
+            let rect = photowaraq_geom::Rect::from_xywh(x, y, file.width as u32, file.height as u32);
             if converted.len() != n * fmt.bytes_per_pixel() || rect.width() as usize != file.width || rect.height() as usize != file.height {
                 return Err(invalid("tile does not fit its position"));
             }
@@ -131,7 +131,7 @@ impl Reader<'_, '_> {
         Ok(Some(surface))
     }
 
-    fn props(&mut self, node: &craft_kra::Node, layer: &mut Layer) {
+    fn props(&mut self, node: &waraq_kra::Node, layer: &mut Layer) {
         layer.name = node.name.as_deref().filter(|n| !n.is_empty()).map_or_else(|| format!("Layer {}", self.nodes), str::to_string);
         layer.visible = node.visible;
         layer.opacity = (node.opacity / 255.0).clamp(0.0, 1.0) as f32;
@@ -162,7 +162,7 @@ impl Reader<'_, '_> {
         }
     }
 
-    fn masks(&mut self, node: &craft_kra::Node, layer: &mut Layer, dx: i32, dy: i32) -> Result<()> {
+    fn masks(&mut self, node: &waraq_kra::Node, layer: &mut Layer, dx: i32, dy: i32) -> Result<()> {
         for mask in &node.masks {
             self.ctl.check().map_err(|_| IoError::Cancelled)?;
             match mask.node_type.as_str() {
@@ -193,9 +193,9 @@ impl Reader<'_, '_> {
         Ok(())
     }
 
-    fn layers(&mut self, nodes: &[craft_kra::Node], depth: usize, dx: i32, dy: i32) -> Result<Vec<Layer>> {
-        if depth > photocraft_doc::MAX_GROUP_DEPTH {
-            return Err(IoError::Unsupported(format!("layer groups nested deeper than {}", photocraft_doc::MAX_GROUP_DEPTH)));
+    fn layers(&mut self, nodes: &[waraq_kra::Node], depth: usize, dx: i32, dy: i32) -> Result<Vec<Layer>> {
+        if depth > photowaraq_doc::MAX_GROUP_DEPTH {
+            return Err(IoError::Unsupported(format!("layer groups nested deeper than {}", photowaraq_doc::MAX_GROUP_DEPTH)));
         }
         let mut out = Vec::new();
         for child in nodes {
@@ -263,7 +263,7 @@ impl Reader<'_, '_> {
 }
 
 /// Krita's merged image as a one-layer stand-in, for documents we can't read layer by layer.
-fn preview(name: &str, archive: &mut craft_kra::Archive<'_>, why: String) -> Result<ImportResult> {
+fn preview(name: &str, archive: &mut waraq_kra::Archive<'_>, why: String) -> Result<ImportResult> {
     let png = archive.merged_image().map_err(map_error)?.ok_or_else(|| invalid(format!("{why}, and the merged image is missing")))?;
     let mut result = crate::flat::import_flat(name, &png)?;
     result.document.name = name.to_string();
@@ -274,7 +274,7 @@ fn preview(name: &str, archive: &mut craft_kra::Archive<'_>, why: String) -> Res
 }
 
 pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<ImportResult> {
-    let mut archive = craft_kra::Archive::open(bytes).map_err(map_error)?;
+    let mut archive = waraq_kra::Archive::open(bytes).map_err(map_error)?;
     let image = archive.image().clone();
     let Some(space) = Space::from_name(&image.colorspace_name) else {
         return preview(name, &mut archive, format!("Krita's {} colour space is not supported yet", image.colorspace_name));

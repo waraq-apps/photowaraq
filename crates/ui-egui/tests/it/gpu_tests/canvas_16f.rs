@@ -3,22 +3,22 @@
 //! documents keep their `Rgba8Unorm` texture byte for byte. Skips when there is no GPU adapter or
 //! it can't render to `Rgba16Float`.
 
-use photocraft_engine::color_cmds::ColorExt;
+use photowaraq_engine::color_cmds::ColorExt;
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use eframe::egui_wgpu::RenderState;
 use eframe::wgpu::TextureFormat;
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, Size};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
-use photocraft_ui_egui::PhotocraftApp;
-use photocraft_ui_egui::gpu_canvas::{self, GpuCanvas};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, Size};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
+use photowaraq_ui_egui::PhotowaraqApp;
+use photowaraq_ui_egui::gpu_canvas::{self, GpuCanvas};
 use serde_json::json;
 
-use photocraft_testkit::gpu_lock;
+use photowaraq_testkit::gpu_lock;
 
 /// A headless GPU canvas on a device created like the app's, if the adapter has a float canvas.
 fn canvas() -> Option<(GpuCanvas, RenderState)> {
@@ -28,7 +28,7 @@ fn canvas() -> Option<(GpuCanvas, RenderState)> {
         eprintln!("skipping: no GPU adapter");
         return None;
     };
-    if !gpu_canvas::supports_f16_canvas(&rs.adapter) || std::env::var("PHOTOCRAFT_CANVAS_F16").as_deref() == Ok("0") {
+    if !gpu_canvas::supports_f16_canvas(&rs.adapter) || std::env::var("PHOTOWARAQ_CANVAS_F16").as_deref() == Ok("0") {
         eprintln!("skipping: adapter can't render/filter Rgba16Float");
         return None;
     }
@@ -55,7 +55,7 @@ fn levels(texels: &[[f32; 4]], w: u32, y: u32) -> usize {
 
 /// The stored texels of a document's canvas texture against its CPU composite (premultiplied).
 fn max_error(doc: &Document, texels: &[[f32; 4]]) -> f32 {
-    let buf = photocraft_compose::render(doc, doc.bounds());
+    let buf = photowaraq_compose::render(doc, doc.bounds());
     buf.px.iter().zip(texels).map(|(c, t)| (0..4).map(|i| ((if i < 3 { c[i] * c[3] } else { c[3] }) - t[i]).abs()).fold(0.0, f32::max)).fold(0.0, f32::max)
 }
 
@@ -115,7 +115,7 @@ fn eight_bit_documents_keep_their_rgba8_texture() {
     g.upload_composite(doc.id.0, &doc, None);
     let (format, _, texels) = g.read_texels(doc.id.0).expect("read back");
     assert_eq!(format, TextureFormat::Rgba8Unorm);
-    let want = gpu_canvas::premultiply_rgba8(&photocraft_compose::render(&doc, doc.bounds()).px);
+    let want = gpu_canvas::premultiply_rgba8(&photowaraq_compose::render(&doc, doc.bounds()).px);
     let got: Vec<u8> = texels.iter().flat_map(|p| p.map(|v| (v * 255.0).round() as u8)).collect();
     assert!(got == want, "8-bit texels changed");
     assert!(levels(&texels, 1024, 0) <= 256);
@@ -141,7 +141,7 @@ fn format_follows_depth_and_budget() {
     assert_eq!(g.format_for(SampleType::U16, [7360, 4912]), TextureFormat::Rgba16Float);
     assert_eq!(g.format_for(SampleType::F32, [7360, 4912]), TextureFormat::Rgba16Float);
     // Over the budget (a 14000² 16-bit document): 8-bit, so it stays on the GPU.
-    if std::env::var_os("PHOTOCRAFT_CANVAS_F16").is_none() {
+    if std::env::var_os("PHOTOWARAQ_CANVAS_F16").is_none() {
         assert_eq!(g.format_for(SampleType::U16, [14000, 14000]), TextureFormat::Rgba8Unorm);
     }
 }
@@ -199,10 +199,10 @@ fn screens(cases: Vec<ScreenCase<'_>>) -> Option<Vec<Screen>> {
             .with_max_steps(64)
             .wgpu_setup(gpu_canvas::wgpu_setup())
             .build_eframe(move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-                let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+                PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+                let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Default::default());
                 if let Some(rs) = cc.wgpu_render_state.as_ref() {
-                    ok2.store(gpu_canvas::supports_f16_canvas(&rs.adapter) && std::env::var("PHOTOCRAFT_CANVAS_F16").as_deref() != Ok("0"), Ordering::SeqCst);
+                    ok2.store(gpu_canvas::supports_f16_canvas(&rs.adapter) && std::env::var("PHOTOWARAQ_CANVAS_F16").as_deref() != Ok("0"), Ordering::SeqCst);
                     app.set_wgpu(rs.clone());
                 }
                 app.session.open_document(doc, None);
@@ -227,7 +227,7 @@ fn screens(cases: Vec<ScreenCase<'_>>) -> Option<Vec<Screen>> {
         }
         harness.run_steps(6);
         let img = harness.render().expect("render");
-        if let Some(dir) = std::env::var_os("PHOTOCRAFT_CANVAS_16F_EVIDENCE_DIR") {
+        if let Some(dir) = std::env::var_os("PHOTOWARAQ_CANVAS_16F_EVIDENCE_DIR") {
             std::fs::create_dir_all(&dir).expect("evidence directory");
             img.save(std::path::Path::new(&dir).join(name)).expect("save UI frame");
         }
@@ -256,7 +256,7 @@ fn sixteen_bit_gradient_on_screen() {
     // The document still fits down to the same viewport and has more source levels than
     // the screen can display. The extra source pixels aren't needed to spot banding.
     let doc = gradient(SampleType::U16, 1024, 512, 0.0, 1.0);
-    let Some(img) = screen(doc, &[], "photocraft-canvas-16f-gradient.png") else { return };
+    let Some(img) = screen(doc, &[], "photowaraq-canvas-16f-gradient.png") else { return };
     let (n, step) = screen_levels(&img, img.h / 2, 150, 600);
     assert!(n > 100 && step <= 3, "{n} levels, max step {step}");
 }
@@ -275,7 +275,7 @@ fn thirty_two_bit_preview_exposes_values_above_one() {
     flat.layers.push(Layer::new("bright", LayerContent::Raster(s)));
     let brighten = [("view.thirtyTwoBitPreviewOptions", json!({"exposure": 4.0, "gamma": 1.0}))];
     let darken = [("view.thirtyTwoBitPreviewOptions", json!({"exposure": -3.0, "gamma": 1.0}))];
-    let Some(shown) = screens(vec![(doc, &brighten, "photocraft-canvas-16f-hdr-ramp.png"), (flat, &darken, "photocraft-canvas-16f-hdr-flat.png")]) else {
+    let Some(shown) = screens(vec![(doc, &brighten, "photowaraq-canvas-16f-hdr-ramp.png"), (flat, &darken, "photowaraq-canvas-16f-hdr-flat.png")]) else {
         return;
     };
     let [ramp, img] = &shown[..] else { panic!("two screens, got {}", shown.len()) };

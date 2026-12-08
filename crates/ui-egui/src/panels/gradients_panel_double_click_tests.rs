@@ -5,19 +5,19 @@ use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::presets::PresetsExt;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 
 const GRADIENT: &str = "Black, White";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A new document (its Background active) and the Gradients panel open.
 fn panel() -> Result<H, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48}))?;
     let mut h = app_harness(app);
     let ctx = h.ctx.clone();

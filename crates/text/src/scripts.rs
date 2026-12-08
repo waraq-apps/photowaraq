@@ -2,7 +2,7 @@
 //! (Thai, Arabic, Hebrew, the Indic scripts, ...): which characters belong to which script, and
 //! which installed font files to try for it.
 //!
-//! Candidates come from the file names of the installed fonts in the craft font Catalog (the same
+//! Candidates come from the file names of the installed fonts in the waraq font Catalog (the same
 //! files [`crate::fonts::FontDb`] registers), listed once per process and only when first asked
 //! for, so nothing is read at startup and no path is hard-coded per distribution. Noto fonts are matched
 //! by their family-derived file names (`NotoSansThai-Regular.ttf`, `NotoSansThai[wght].ttf`),

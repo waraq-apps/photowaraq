@@ -1,26 +1,26 @@
 //! #13683: Contact Sheet II shows its fields in the reference application's four sections, with
 //! Mode, Bit Depth, Place and the resolution unit as lists, and Units converting the size.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{HostedParamDialog, ParamKind};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{HostedParamDialog, ParamKind};
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-pub(super) type H = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+pub(super) type H = egui_kittest::Harness<'static, Box<PhotowaraqApp>>;
 
 /// The open dialogs drawn over `app`, as the window shows them.
-pub(super) fn harness(app: Box<PhotocraftApp>) -> H {
+pub(super) fn harness(app: Box<PhotowaraqApp>) -> H {
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(900.0, 1000.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<PhotowaraqApp>| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::dialogs::run(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h
 }
@@ -28,7 +28,7 @@ pub(super) fn harness(app: Box<PhotocraftApp>) -> H {
 /// The app's dialogs with Contact Sheet II open from the menu, without a document (the command
 /// needs none).
 pub(super) fn opened() -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(&mut app, &ctx, super::COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().map(str::to_owned).or_else(|| reply["dialog"].as_u64().map(|v| v.to_string())).expect("the reply names a dialog");
@@ -58,16 +58,16 @@ pub(super) fn set(h: &mut H, id: DialogId, key: &str, value: Value) {
 /// A new folder holding one 40 x 20 PNG, `a.png`.
 pub(super) fn image_folder() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    let mut image = photocraft_engine::Session::new();
+    let mut image = photowaraq_engine::Session::new();
     image.execute("file.new", json!({"width": 40, "height": 20, "background": "white"})).unwrap();
-    let png = photocraft_io::export(&image.active().unwrap().doc, "a.png", &Default::default()).unwrap().bytes;
+    let png = photowaraq_io::export(&image.active().unwrap().doc, "a.png", &Default::default()).unwrap().bytes;
     std::fs::write(dir.path().join("a.png"), png).unwrap();
     dir
 }
 
 /// The options of the list row `key`, as `(id, label)`.
 fn options(key: &str) -> Vec<(String, String)> {
-    let rows = super::rows(&PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()));
+    let rows = super::rows(&PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default()));
     let row = rows.iter().find(|p| p.key == key).unwrap_or_else(|| panic!("a {key} row"));
     let ParamKind::Choice { options, .. } = &row.kind else { panic!("{key} is a list") };
     options.iter().map(|(id, label)| (id.clone(), label.as_str().to_owned())).collect()
@@ -116,7 +116,7 @@ fn mode_bit_depth_place_and_units_list_the_reference_entries() {
     assert_eq!(labels("mode"), ["Grayscale", "RGB Color", "CMYK Color", "Lab Color"]);
     assert_eq!(labels("depth"), ["8-bit", "16-bit"]);
     assert_eq!(labels("place"), ["across first", "down first"]);
-    let rows = super::rows(&PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()));
+    let rows = super::rows(&PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default()));
     let resolution = rows.iter().find(|p| p.key == "resolution").expect("a Resolution row");
     assert_eq!(resolution.unit_key(), Some("resolution.unit"), "Resolution has its own unit list");
 }

@@ -3,14 +3,14 @@
 //! to the unsaved-changes question, Don't Crop drops the quad and goes on, Cancel keeps the document and the quad.
 //! Without a quad the close is as before.
 
-use craft::ui::dialog::{DialogId, StandardPrompt};
+use waraq::ui::dialog::{DialogId, StandardPrompt};
 use egui_kittest::Harness;
 use serde_json::json;
 
 use super::*;
 use crate::control::{ControlRequest, Reply, handle};
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The quad's corners (TL, TR, BR, BL; document px), inside the 160 x 120 document.
 const QUAD: [[f64; 2]; 4] = [[20.0, 15.0], [150.0, 20.0], [140.0, 110.0], [25.0, 100.0]];
@@ -18,8 +18,8 @@ const QUAD: [[f64; 2]; 4] = [[20.0, 15.0], [150.0, 20.0], [140.0, 110.0], [25.0,
 /// The whole app over a 160 x 120 document with the Perspective Crop tool and, with `quad`, a quad pending.
 fn harness(quad: bool) -> App {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.session.edit_prefs(|prefs| prefs.general.auto_show_home_screen = false);
         app.run("file.new", json!({"width": 160, "height": 120})).unwrap();
         app.ui.tool = Tool::PerspectiveCrop;
@@ -27,7 +27,7 @@ fn harness(quad: bool) -> App {
     });
     h.run_steps(4);
     if quad {
-        h.state_mut().canvas_tools.perspective.tool.set(Some(QUAD.map(|[x, y]| craft::behavior::kurbo::Point::new(x, y))));
+        h.state_mut().canvas_tools.perspective.tool.set(Some(QUAD.map(|[x, y]| waraq::behavior::kurbo::Point::new(x, y))));
         h.run_steps(2);
     }
     h
@@ -206,7 +206,7 @@ fn the_answer_closes_the_asked_document_after_the_tabs_shifted() {
     let mut h = harness(false);
     h.state_mut().run("file.new", json!({"width": 90, "height": 70})).unwrap();
     h.run_steps(2);
-    h.state_mut().canvas_tools.perspective.tool.set(Some(QUAD.map(|[x, y]| craft::behavior::kurbo::Point::new(x, y))));
+    h.state_mut().canvas_tools.perspective.tool.set(Some(QUAD.map(|[x, y]| waraq::behavior::kurbo::Point::new(x, y))));
     h.run_steps(2);
     let ctx = h.ctx.clone();
     crate::menus::invoke(h.state_mut(), &ctx, "file.close", json!({"document": 1})).unwrap();

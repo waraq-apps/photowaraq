@@ -1,20 +1,20 @@
 //! The Layers panel's menu rows, Panel Options and Lock Layers dialogs, and the saved display options.
 //! UI options do not edit document pixels or add history steps.
-use craft::keymap::CommandRef;
-use craft::layers::ui::options::{LayersOptionsDialog, LayersSettings};
-use craft::layers::ui::panel::{LayersMenuAction, LayersPanelCommands, LayersPanelWords};
-use craft::layers::ui::thumbs::ThumbContents;
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{DialogId, DialogResult};
-use craft::ui::list::ThumbSize;
-use craft::ui::menu::PanelRow;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::commands::{CommandSet, CommandState};
-use craft::ui::runtime::env::Env;
-use photocraft_doc::Document;
+use waraq::keymap::CommandRef;
+use waraq::layers::ui::options::{LayersOptionsDialog, LayersSettings};
+use waraq::layers::ui::panel::{LayersMenuAction, LayersPanelCommands, LayersPanelWords};
+use waraq::layers::ui::thumbs::ThumbContents;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{DialogId, DialogResult};
+use waraq::ui::list::ThumbSize;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::commands::{CommandSet, CommandState};
+use waraq::ui::runtime::env::Env;
+use photowaraq_doc::Document;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const OPTIONS_PREF: &str = "ui.layersPanelOptions";
 const CLIP_PREF: &str = "interface.clipThumbnailsToLayerBounds";
@@ -22,7 +22,7 @@ const LOCK_LAYERS: &str = "layer.lockLayers";
 const DUPLICATE: &str = "layer.duplicate";
 
 /// The Layers panel menu's own commands.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, craft::ui::contract::CommandSet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, waraq::ui::contract::CommandSet)]
 #[command(prefix = "layers")]
 pub(crate) enum LayersMenuCommand {
     /// Opens the Lock Layers dialog with All ticked, as production's panel and row menus do; Layer › Lock Layers… and
@@ -83,7 +83,7 @@ fn settings_of(saved: &Value) -> LayersSettings {
 
 /// Save independently of Workspace > Remember Workspace Changes, as Photoshop does. A pick of the
 /// current value writes nothing unless the saved entry is missing or stale.
-pub fn persist_options(app: &mut PhotocraftApp) {
+pub fn persist_options(app: &mut PhotowaraqApp) {
     let value = options_value(&app.ui.layers_settings);
     if app.session.prefs().dialogs.get(OPTIONS_PREF) == Some(&value) {
         return;
@@ -94,7 +94,7 @@ pub fn persist_options(app: &mut PhotocraftApp) {
 }
 
 /// Restore independently from a saved workspace. Older preferences retain the defaults.
-pub fn restore_options(app: &mut PhotocraftApp) {
+pub fn restore_options(app: &mut PhotowaraqApp) {
     let saved = app.session.prefs().dialogs.get(OPTIONS_PREF).map(settings_of);
     if let Some(settings) = saved {
         app.ui.layers_settings = settings;
@@ -103,19 +103,19 @@ pub fn restore_options(app: &mut PhotocraftApp) {
 
 /// Thumbnail Contents as the shared preference has it: Layer Bounds is Clip Thumbnails to Layer
 /// Bounds (#4281), which frames each layer's pixels instead of the canvas.
-pub fn thumbnail_contents(app: &PhotocraftApp) -> ThumbContents {
+pub fn thumbnail_contents(app: &PhotowaraqApp) -> ThumbContents {
     if app.session.prefs().interface.clip_thumbnails_to_layer_bounds { ThumbContents::LayerBounds } else { ThumbContents::EntireDocument }
 }
 
 /// Writes Thumbnail Contents into the clip preference when it differs.
-fn set_contents(app: &mut PhotocraftApp, contents: ThumbContents) -> Result<(), String> {
+fn set_contents(app: &mut PhotowaraqApp, contents: ThumbContents) -> Result<(), String> {
     if contents == thumbnail_contents(app) {
         return Ok(());
     }
     app.run("prefs.set", json!({"path": CLIP_PREF, "value": contents == ThumbContents::LayerBounds})).map(|_| ())
 }
 
-fn report(app: &mut PhotocraftApp, result: Result<(), String>) {
+fn report(app: &mut PhotowaraqApp, result: Result<(), String>) {
     if let Err(e) = result {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -124,7 +124,7 @@ fn report(app: &mut PhotocraftApp, result: Result<(), String>) {
 
 /// The rows of the Layers panel menu, above the framework's own rows (Filter Options, Panel Options…, Collapse All Groups,
 /// Clip Thumbnails to Layer Bounds). Animation Options is not offered: PhotoWaraq has no frame-unification buttons.
-pub(crate) fn panel_rows(app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(app: &PhotowaraqApp) -> Vec<PanelRow> {
     // A pending crop's panel menu has nothing for its rows, only Tab Group (#17661).
     if crate::layer_row_ui::CropRows::of(app).is_some() {
         return crop_rows();
@@ -151,13 +151,13 @@ pub(crate) fn panel_rows(app: &PhotocraftApp) -> Vec<PanelRow> {
         PanelRow::Separator,
     ]);
     let words = Env::of_root(app.ctx()).words::<LayersPanelWords>();
-    rows.extend(craft::layers::ui::panel::panel_rows(&words));
+    rows.extend(waraq::layers::ui::panel::panel_rows(&words));
     rows
 }
 
 /// The Layers panel menu during a pending crop: the Tab Group submenu of the commands that act on the panel's tab group.
 fn crop_rows() -> Vec<PanelRow> {
-    use craft::ui::docking::DockCommands;
+    use waraq::ui::docking::DockCommands;
     let rows = [DockCommands::FloatGroup, DockCommands::CloseGroup, DockCommands::ToggleMinimized, DockCommands::StepGroupUp, DockCommands::StepGroupDown]
         .map(|command| PanelRow::Command(CommandRef::from(command)));
     vec![PanelRow::Submenu(tl!("Tab Group").to_string().into(), rows.to_vec())]
@@ -165,7 +165,7 @@ fn crop_rows() -> Vec<PanelRow> {
 
 /// The states of the framework's settings rows: Show Filters and Clip Thumbnails are checked when on. Duplicate Layer…
 /// reads Duplicate Layers… with several layers selected (#14615).
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &PhotowaraqApp) -> Vec<(CommandRef, CommandState)> {
     let row = |command: LayersPanelCommands, state: CommandState| (CommandRef::from(command), state);
     let mut states = vec![
         row(LayersPanelCommands::ShowFilters, CommandState::new().checked(app.ui.layers_settings.show_filters)),
@@ -182,7 +182,7 @@ pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandSta
 
 /// What [`command_states`] reads: the rules (the document's selection among them), the filter bar, the clip
 /// preference's value and the UI language, which Duplicate Layers…' title is translated into.
-#[derive(craft::ui::contract::MemoProps)]
+#[derive(waraq::ui::contract::MemoProps)]
 struct StatesFacts<'a> {
     rules: crate::menus::facts::RuleFacts<'a>,
     language: &'static str,
@@ -191,7 +191,7 @@ struct StatesFacts<'a> {
 }
 
 /// [`command_states`], derived from [`StatesFacts`].
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &PhotowaraqApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let facts = StatesFacts {
         rules: crate::menus::facts::RuleFacts::of(app),
         language: crate::i18n::current().code(),
@@ -203,7 +203,7 @@ pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::syn
 
 /// Runs a fired settings command of the panel menu. `false` for every other command: PhotoWaraq's `layer.arrange.*`
 /// bindings stay the one path of the stacking keys, and the catalogue commands run through the menus.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut PhotowaraqApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
     if LayersMenuCommand::from_ref(command).is_some() {
         open_lock_layers(app);
         return true;
@@ -234,7 +234,7 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: 
 }
 
 /// Opens the Panel Options dialog over the current options.
-pub(crate) fn open_options(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_options(app: &mut PhotowaraqApp) -> DialogId {
     let mut options = app.ui.layers_settings.options.clone();
     options.thumbnail_contents = thumbnail_contents(app);
     app.framework.dialogs.open(LayersOptionsDialog::new(options))
@@ -242,7 +242,7 @@ pub(crate) fn open_options(app: &mut PhotocraftApp) -> DialogId {
 
 /// Takes the Panel Options dialog's answer: OK saves the options and sets Thumbnail Contents in the shared preference;
 /// Cancel changes nothing.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, _ctx: &egui::Context) {
     let Some(DialogResult::Ok(options)) = app.framework.dialogs.take::<LayersOptionsDialog>() else { return };
     let contents = options.thumbnail_contents;
     app.ui.layers_settings.options = options;
@@ -263,7 +263,7 @@ fn lock_params() -> Vec<Param> {
 }
 
 /// Opens the Lock Layers dialog with All ticked ([`LayersMenuCommand::LockLayersDialog`]).
-pub(crate) fn open_lock_layers(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open_lock_layers(app: &mut PhotowaraqApp) -> DialogId {
     let dialog = HostedParamDialog::new(app.ctx(), LOCK_LAYERS, DialogFields::new(), |fields| {
         ParamDialog::new(LOCK_LAYERS, tl!("Lock Layers"), lock_params()).values(Bind::bound(fields))
     });
@@ -276,7 +276,7 @@ pub(crate) fn owns(key: &str) -> bool {
 }
 
 /// Runs the Lock Layers dialog's OK.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut PhotowaraqApp, _ctx: &egui::Context, result: ParamResult) {
     let on = |key: &str| result.fields.bool(key).unwrap_or(false);
     let params = json!({"transparency": on("transparency"), "pixels": on("pixels"), "position": on("position"), "artboard": on("artboard"), "all": on("all")});
     let outcome = app.run(LOCK_LAYERS, params).map(|_| ());
@@ -286,7 +286,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamRe
 /// Preview cache recomputes only when hovering a new target, not each pointer frame.
 /// Compositor sees it as a temporary document and never commits it to history.
 pub(crate) struct ReorderPreview {
-    pub source: photocraft_doc::DocId,
+    pub source: photowaraq_doc::DocId,
     pub revision: u64,
     pub signature: u64,
     pub key: u64,
@@ -295,7 +295,7 @@ pub(crate) struct ReorderPreview {
 
 /// Cache the on-canvas preview of the layer drop in `payload` (a `layer.moveTo` request), unless Preview on Canvas is off.
 /// Marks the destination as hovered every frame; the preview itself is rebuilt only when the target changes.
-pub(crate) fn preview_reorder(app: &mut PhotocraftApp, payload: &serde_json::Value) {
+pub(crate) fn preview_reorder(app: &mut PhotowaraqApp, payload: &serde_json::Value) {
     if !app.ui.layers_settings.options.preview_on_canvas_when_reordering {
         app.reorder_preview = None;
         return;
@@ -314,7 +314,7 @@ pub(crate) fn preview_reorder(app: &mut PhotocraftApp, payload: &serde_json::Val
     }
     let (source, revision) = (st.doc.id, st.revision);
     let add_copy = app.ui.layers_settings.options.add_copy_to_copied_layers_and_groups;
-    let preview = photocraft_engine::layer_multi_cmds::preview_move(&st.doc, payload, add_copy);
+    let preview = photowaraq_engine::layer_multi_cmds::preview_move(&st.doc, payload, add_copy);
     app.reorder_preview = preview.map(|document| ReorderPreview {
         source,
         revision,
@@ -325,7 +325,7 @@ pub(crate) fn preview_reorder(app: &mut PhotocraftApp, payload: &serde_json::Val
 }
 
 /// The cached reorder preview and its compositor cache key for document `index`, if it was built for that document's current revision.
-pub(crate) fn display_reorder(app: &PhotocraftApp, index: usize) -> Option<(std::sync::Arc<Document>, u64)> {
+pub(crate) fn display_reorder(app: &PhotowaraqApp, index: usize) -> Option<(std::sync::Arc<Document>, u64)> {
     if !app.ui.layers_settings.options.preview_on_canvas_when_reordering {
         return None;
     }
@@ -345,12 +345,12 @@ mod flyout_layer_from_background_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
 
-    fn app_with_document() -> Box<PhotocraftApp> {
+    fn app_with_document() -> Box<PhotowaraqApp> {
         let mut session = Session::new();
         session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
-        PhotocraftApp::new(session, crate::Services::default())
+        PhotowaraqApp::new(session, crate::Services::default())
     }
 
     fn fired(command: LayersPanelCommands) -> CommandRef {
@@ -383,7 +383,7 @@ mod tests {
     fn disabling_default_fill_masks_never_targets_an_absent_mask() {
         let mut session = Session::new();
         session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
-        let mut app = PhotocraftApp::new(session, crate::Services::default());
+        let mut app = PhotowaraqApp::new(session, crate::Services::default());
         app.ui.layers_settings.options.use_default_masks_on_fill_layers = false;
         persist_options(&mut app);
         app.run("layer.newFillLayer.solidColor", json!({"color": "#778899"})).unwrap();
@@ -451,7 +451,7 @@ mod tests {
             .doc
             .walk()
             .into_iter()
-            .filter_map(|(_, _, l)| if let photocraft_doc::LayerContent::Group(g) = &l.content { Some(g.expanded) } else { None })
+            .filter_map(|(_, _, l)| if let photowaraq_doc::LayerContent::Group(g) = &l.content { Some(g.expanded) } else { None })
             .collect()
     }
 
@@ -467,10 +467,10 @@ mod tests {
         s
     }
 
-    /// #143: Collapse All Groups closes every group, and the closed state survives a PSD and a .pcraft round trip.
+    /// #143: Collapse All Groups closes every group, and the closed state survives a PSD and a .pwaraq round trip.
     #[test]
     fn collapse_all_groups_closes_every_group_and_it_is_saved() {
-        let mut app = PhotocraftApp::new(nested(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(nested(), crate::Services::default());
         let ctx = app.ctx().clone();
         assert!(groups_open(&app.session).iter().all(|o| *o));
         assert!(run_fired(&mut app, &ctx, &fired(LayersPanelCommands::CollapseAll)));
@@ -478,9 +478,9 @@ mod tests {
         assert_eq!(open.len(), 2);
         assert!(open.iter().all(|o| !o), "every group closed: {open:?}");
         let doc = (*app.session.active().unwrap().doc).clone();
-        for name in ["c.psd", "c.pcraft"] {
-            let bytes = photocraft_io::export(&doc, name, &Default::default()).unwrap().bytes;
-            let back = photocraft_io::import(name, &bytes).unwrap().document;
+        for name in ["c.psd", "c.pwaraq"] {
+            let bytes = photowaraq_io::export(&doc, name, &Default::default()).unwrap().bytes;
+            let back = photowaraq_io::import(name, &bytes).unwrap().document;
             let mut s = Session::new();
             s.add_document(back, None);
             assert!(groups_open(&s).iter().all(|o| !o), "{name}: groups stay closed");
@@ -491,13 +491,13 @@ mod tests {
     /// one New Group dialog.
     #[test]
     fn the_new_group_rows_open_the_one_new_group_dialog() {
-        let app = PhotocraftApp::new(nested(), crate::Services::default());
+        let app = PhotowaraqApp::new(nested(), crate::Services::default());
         let rows = panel_rows(&app);
         let at = |id: &str| rows.iter().position(|r| matches!(r, PanelRow::Command(c) if c.id == id)).unwrap_or_else(|| panic!("no row {id}"));
         let collapse = at(fired(LayersPanelCommands::CollapseAll).id.as_str());
         for command in [crate::new_group_ui::NEW_GROUP, crate::new_group_ui::FROM_LAYERS] {
             assert!(at(command) < collapse, "{command} comes before Collapse All Groups");
-            let mut app = PhotocraftApp::new(nested(), crate::Services::default());
+            let mut app = PhotowaraqApp::new(nested(), crate::Services::default());
             let app_ctx = app.ctx().clone();
             crate::menus::invoke(&mut app, &app_ctx, command, json!({})).unwrap();
             assert!(app.dialog_open(), "{command} opens the New Group dialog");

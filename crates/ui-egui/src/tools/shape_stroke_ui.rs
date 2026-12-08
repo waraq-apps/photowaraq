@@ -1,12 +1,12 @@
 //! Shape stroke geometry shared by the tool defaults and Properties.
-use craft::draw::stroke::{DashAlign, DashUnit, LineCap as FwCap, LineJoin as FwJoin, StrokeAlign as FwAlign, StrokeStyle};
+use waraq::draw::stroke::{DashAlign, DashUnit, LineCap as FwCap, LineJoin as FwJoin, StrokeAlign as FwAlign, StrokeStyle};
 use egui::vec2;
-use photocraft_doc::{LineCap, LineJoin, ShapeStroke, StrokeAlign};
+use photowaraq_doc::{LineCap, LineJoin, ShapeStroke, StrokeAlign};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 /// Colour and width stay in their existing controls. These options never replace a shape's paint.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft::ui::contract::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq::ui::contract::PlainData)]
 #[serde(default)]
 pub struct StrokeOptions {
     pub align: StrokeAlign,
@@ -94,7 +94,7 @@ impl StrokeOptions {
             "miterLimit": self.miter_limit, "dashes": self.dashes, "dashOffset": self.dash_offset, "opacity": self.opacity * 100.0})
     }
 
-    pub fn stroke(&self, width: f32, paint: photocraft_doc::Fill) -> ShapeStroke {
+    pub fn stroke(&self, width: f32, paint: photowaraq_doc::Fill) -> ShapeStroke {
         ShapeStroke {
             width,
             paint,
@@ -111,7 +111,7 @@ impl StrokeOptions {
 
 #[derive(Clone)]
 struct DragCache {
-    shape: photocraft_doc::ShapeLayer,
+    shape: photowaraq_doc::ShapeLayer,
     clip: egui::Rect,
     image_rect: egui::Rect,
     texture: egui::TextureHandle,
@@ -119,7 +119,7 @@ struct DragCache {
 
 /// The drag uses the committed vector rasterizer. Cache by geometry/style/visible region, and
 /// cap proxy resolution so oversized windows cannot allocate a document-sized preview.
-pub fn paint_shape_preview(painter: &egui::Painter, shape: &photocraft_doc::ShapeLayer) {
+pub fn paint_shape_preview(painter: &egui::Painter, shape: &photowaraq_doc::ShapeLayer) {
     let clip = painter.clip_rect();
     if !clip.is_finite() || clip.is_negative() {
         return;
@@ -129,13 +129,13 @@ pub fn paint_shape_preview(painter: &egui::Painter, shape: &photocraft_doc::Shap
     let cache = cached.filter(|c| c.shape == *shape && c.clip == clip).or_else(|| {
         let scale = (2048.0 / clip.width().max(clip.height()).max(1.0)).min(1.0);
         let mut proxy = shape.clone();
-        let tr = photocraft_geom::Affine { m: [scale as f64, 0.0, 0.0, scale as f64, -(clip.left() * scale) as f64, -(clip.top() * scale) as f64] };
+        let tr = photowaraq_geom::Affine { m: [scale as f64, 0.0, 0.0, scale as f64, -(clip.left() * scale) as f64, -(clip.top() * scale) as f64] };
         proxy.path = proxy.path.transform(&tr);
         if let Some(stroke) = proxy.stroke.as_mut() {
             stroke.width *= scale;
         }
-        let canvas = photocraft_geom::Rect::from_size(photocraft_geom::Size::new((clip.width() * scale).ceil() as u32, (clip.height() * scale).ceil() as u32));
-        let compiled = photocraft_vector::CompiledShape::new(&proxy, photocraft_vector::DEFAULT_TOLERANCE, canvas);
+        let canvas = photowaraq_geom::Rect::from_size(photowaraq_geom::Size::new((clip.width() * scale).ceil() as u32, (clip.height() * scale).ceil() as u32));
+        let compiled = photowaraq_vector::CompiledShape::new(&proxy, photowaraq_vector::DEFAULT_TOLERANCE, canvas);
         let bounds = compiled.bounds()?.intersect(&canvas);
         if bounds.is_empty() {
             return None;

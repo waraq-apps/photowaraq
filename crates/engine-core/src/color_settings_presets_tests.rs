@@ -59,7 +59,7 @@ fn each_setup_sets_the_measured_values() {
         assert_eq!(c.intent, intent, "{name}");
         // Every setup: Black Point Compensation and Dither on, Blend Text Colors Using Gamma 1.45.
         assert!(c.bpc && c.dither, "{name}");
-        assert_eq!(c.blend_text_gamma, photocraft_compose::psblend::TEXT_GAMMA, "{name}");
+        assert_eq!(c.blend_text_gamma, photowaraq_compose::psblend::TEXT_GAMMA, "{name}");
         assert_eq!(c.preset, name);
         // Each resolves to working spaces PhotoWaraq can use.
         validate_settings(&c).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -122,7 +122,7 @@ fn a_scripted_setup_is_stored_and_reported() {
     let c = &s.color().settings;
     assert_eq!(c.preset, "North America Prepress 2");
     assert_eq!((c.working_rgb.as_str(), c.policy_rgb, c.ask_on_missing), ("adobe-rgb-compat", Policy::Preserve, true));
-    assert_eq!((c.blend_text_gamma, c.blend_text_gamma_on), (photocraft_compose::psblend::TEXT_GAMMA, true));
+    assert_eq!((c.blend_text_gamma, c.blend_text_gamma_on), (photowaraq_compose::psblend::TEXT_GAMMA, true));
     // Reading the settings again keeps the name.
     assert_eq!(s.execute(CMD, json!({})).unwrap()["preset"], "North America Prepress 2");
     // So does setting a value to what it already is, and changing the monitor profile.

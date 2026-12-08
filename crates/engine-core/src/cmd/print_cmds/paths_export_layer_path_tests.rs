@@ -2,7 +2,7 @@
 //! after the Work Path, by its Paths panel name, and includes it in All Paths.
 
 use super::*;
-use photocraft_doc::{NamedPath, Path, Subpath, VectorMask};
+use photowaraq_doc::{NamedPath, Path, Subpath, VectorMask};
 
 const BEGIN: &str = "%Adobe_Photoshop_Path_Begin";
 

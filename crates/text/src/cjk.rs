@@ -62,7 +62,7 @@ fn normalized_locale(locale: Option<&str>) -> String {
 /// The CJK script a locale explicitly asks for, or `None` for a non-CJK (or unknown) locale.
 ///
 /// [`script_order`] also gives non-CJK locales a default order (Simplified Chinese first). The
-/// craft-font manifest, however, lists its Japanese faces before Noto Sans CJK SC, so the eager
+/// waraq-font manifest, however, lists its Japanese faces before Noto Sans CJK SC, so the eager
 /// provider keeps that Japanese-first baseline for Han unless the user's locale names another
 /// script. This helper distinguishes a non-CJK/unknown effective locale (use the baseline
 /// manifest order) from "zh-Hans/zh-Hant/ja/ko, use this script".
@@ -86,7 +86,7 @@ pub fn locale_script(locale: Option<&str>) -> Option<CjkScript> {
 
 /// Script order for a locale tag such as `ja_JP.UTF-8`, `zh-Hant-TW`, `zh_CN` or `ko-KR`.
 /// Non-CJK (or unknown) locales get Simplified Chinese first for system fonts, so Japanese
-/// forms only win for shared Han when the locale is Japanese (craft faces keep the manifest's
+/// forms only win for shared Han when the locale is Japanese (waraq faces keep the manifest's
 /// Japanese-first order through [`locale_script`]).
 pub fn script_order(locale: Option<&str>) -> [CjkScript; 4] {
     use CjkScript::*;
@@ -98,7 +98,7 @@ pub fn script_order(locale: Option<&str>) -> [CjkScript; 4] {
     }
 }
 
-/// The user's UI locale (cached). `PHOTOCRAFT_LOCALE` overrides; then macOS's preferred
+/// The user's UI locale (cached). `PHOTOWARAQ_LOCALE` overrides; then macOS's preferred
 /// language list, the Windows user locale, and finally `LC_ALL` / `LC_MESSAGES` / `LANG` /
 /// `LANGUAGE`. `None` on the web or when nothing is set.
 pub fn ui_locale() -> Option<&'static str> {
@@ -113,7 +113,7 @@ pub fn ui_script_order() -> [CjkScript; 4] {
 
 fn detect_locale() -> Option<String> {
     let env = |k: &str| std::env::var(k).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty() && v != "C" && v != "POSIX" && !v.starts_with("C."));
-    if let Some(v) = env("PHOTOCRAFT_LOCALE") {
+    if let Some(v) = env("PHOTOWARAQ_LOCALE") {
         return Some(v);
     }
     // Test processes run by cargo-nextest (`NEXTEST` set) skip the OS query: each test is its own
@@ -174,7 +174,7 @@ fn os_locale() -> Option<String> {
 /// The shared selective reader does not expand unrelated preference values. Invalid input or
 /// exhausted budgets keeps the existing environment-locale fallback; no OS policy moves here.
 pub fn bplist_first_language(b: &[u8]) -> Option<String> {
-    craft_plist::first_string_in_array(b, "AppleLanguages", craft_plist::Limits { max_input_bytes: 4 << 20, ..Default::default() })
+    waraq_plist::first_string_in_array(b, "AppleLanguages", waraq_plist::Limits { max_input_bytes: 4 << 20, ..Default::default() })
         .ok()
         .flatten()
         .filter(|s| !s.is_empty())
@@ -226,7 +226,7 @@ pub fn start_fontconfig_cjk_scan() {
     }
     let scan = fontconfig_cjk_scan();
     if std::thread::Builder::new()
-        .name("photocraft-fontconfig-cjk".into())
+        .name("photowaraq-fontconfig-cjk".into())
         .spawn(move || {
             let result = [CjkScript::Japanese, CjkScript::SimplifiedChinese, CjkScript::TraditionalChinese, CjkScript::Korean].map(fontconfig_match);
             *scan.result.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(result);

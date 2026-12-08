@@ -13,18 +13,18 @@
 //! journal; opening the dialog copies the last journaled run into those remembered values, so it reopens with the
 //! projection (and the lens keys) that run used.
 
-use craft::behavior::ColumnWidth;
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::{Grid, Stack};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::memory::{SaveKey, saved_value, set_saved_value};
+use waraq::behavior::ColumnWidth;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::{Grid, Stack};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::memory::{SaveKey, saved_value, set_saved_value};
 use egui::{Color32, Pos2, Rect, Shape, Stroke, pos2, vec2};
 use serde_json::{Map, Value};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::theme::Tokens;
 
 pub const COMMAND: &str = "edit.autoAlignLayers";
@@ -71,7 +71,7 @@ pub fn lens_allowed(id: &str) -> bool {
 
 /// Whether the engine's command takes `vignetteRemoval` yet (#14197); until then the box is shown disabled.
 pub fn vignette_supported() -> bool {
-    photocraft_engine::commands::find(COMMAND).is_some_and(|c| Param::parse_list(c.params).iter().any(|p| p.key == VIGNETTE))
+    photowaraq_engine::commands::find(COMMAND).is_some_and(|c| Param::parse_list(c.params).iter().any(|p| p.key == VIGNETTE))
 }
 
 /// The projection the dialog's values hold: the row's own value (text, or the JSON string `ui.dialog.set` writes),
@@ -91,9 +91,9 @@ fn remembered_key() -> SaveKey {
 }
 
 /// Whether the active document carries camera metadata (a camera make or model in its EXIF).
-fn has_camera_metadata(app: &PhotocraftApp) -> bool {
+fn has_camera_metadata(app: &PhotowaraqApp) -> bool {
     app.session.active().and_then(|st| st.doc.metadata.exif.as_ref()).is_some_and(|exif| {
-        let info = photocraft_algo::exif::read(exif);
+        let info = photowaraq_algo::exif::read(exif);
         info.make.is_some_and(|m| !m.trim().is_empty()) || info.model.is_some_and(|m| !m.trim().is_empty())
     })
 }
@@ -101,7 +101,7 @@ fn has_camera_metadata(app: &PhotocraftApp) -> bool {
 /// Copies the session's last journaled run of the command into the values the dialog remembers, so a run from a
 /// script, the control channel or an action step decides what the dialog reopens with, as one confirmed with OK
 /// does. Keys the run left out are their defaults: a scripted run without the lens keys leaves both boxes clear.
-pub(crate) fn adopt_last_run(app: &PhotocraftApp) {
+pub(crate) fn adopt_last_run(app: &PhotowaraqApp) {
     let Some((_, params)) = app.session.journal.iter().rev().find(|(id, _)| id == COMMAND) else { return };
     let ctx = app.ctx();
     let key = remembered_key();
@@ -117,7 +117,7 @@ pub(crate) fn adopt_last_run(app: &PhotocraftApp) {
 
 /// The dialog's rows, in place of the schema's: the Projection group, the Lens Correction group and the text block.
 /// Opening also adopts the last journaled run ([`adopt_last_run`]).
-pub(crate) fn params(app: &PhotocraftApp) -> Vec<Param> {
+pub(crate) fn params(app: &PhotowaraqApp) -> Vec<Param> {
     adopt_last_run(app);
     let metadata = has_camera_metadata(app);
     let lens: Vec<String> = PROJECTIONS.iter().map(|(id, _, _)| *id).filter(|id| lens_allowed(id)).map(str::to_owned).collect();

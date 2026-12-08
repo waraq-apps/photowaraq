@@ -1,17 +1,17 @@
-use craft::color_ui::ui::InfoMeasure;
+use waraq::color_ui::ui::InfoMeasure;
 use serde_json::json;
 
 use super::{readings, sampler_rows};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "resolution": 72})).unwrap();
     app
 }
 
-fn unit(app: &mut PhotocraftApp, value: &str) {
+fn unit(app: &mut PhotowaraqApp, value: &str) {
     app.run("prefs.set", json!({"path": "unitsAndRulers.rulers", "value": value})).unwrap();
 }
 

@@ -6,14 +6,14 @@
 //! unchanged stop its document `Color` back: CMYK and Lab stops stay in their model. A preset stop's tag is 1 for the
 //! live foreground colour and 2 for the background.
 
-use craft::behavior::kurbo::Vec2;
-use craft::color_ui::ui::gradient::{ColorStop, GradientStops, OpacityStop};
-use craft::draw::ui::gradient::{GradientFill, GradientStyle};
-use craft::theme::Srgba;
-use photocraft_compose::gradient_fill as gf;
-use photocraft_doc::{Color, Fill, GradientStyle as DocStyle};
-use photocraft_engine::gradient_fill_cmds as cmds;
-use photocraft_engine::presets::gradients::{GradientPreset, StopColor};
+use waraq::behavior::kurbo::Vec2;
+use waraq::color_ui::ui::gradient::{ColorStop, GradientStops, OpacityStop};
+use waraq::draw::ui::gradient::{GradientFill, GradientStyle};
+use waraq::theme::Srgba;
+use photowaraq_compose::gradient_fill as gf;
+use photowaraq_doc::{Color, Fill, GradientStyle as DocStyle};
+use photowaraq_engine::gradient_fill_cmds as cmds;
+use photowaraq_engine::presets::gradients::{GradientPreset, StopColor};
 use serde_json::{Value, json};
 
 /// The tag of a preset stop that follows the foreground colour.
@@ -302,13 +302,13 @@ mod tests {
     /// A gradient fill as PSD import leaves a Photoshop gradient with Smoothness 100: three stops kept, rendered as
     /// their 97 baked stops (#13557).
     fn photoshop_fill() -> Fill {
-        use photocraft_doc::effects::GradientInterpolation;
+        use photowaraq_doc::effects::GradientInterpolation;
         let src = GradientInterpolation::new(
             "classic",
             100.0,
             vec![(0.0, Color::rgb(1.0, 0.0, 0.0)), (0.5, Color::rgb(0.0, 1.0, 0.0)), (1.0, Color::rgb(0.0, 0.0, 1.0))],
         );
-        let mut f = Fill::gradient(photocraft_io::gradient_bake::bake_interpolation(&src), 90.0, 1.0, DocStyle::Linear, false);
+        let mut f = Fill::gradient(photowaraq_io::gradient_bake::bake_interpolation(&src), 90.0, 1.0, DocStyle::Linear, false);
         if let Fill::Gradient { interpolation, .. } = &mut f {
             *interpolation = Some(Box::new(src));
         }
@@ -331,13 +331,13 @@ mod tests {
         let mut p = value_params(&before, &after);
         assert_eq!(p["stops"].as_array().map(Vec::len), Some(3), "{p}");
         p["layer"] = json!(1);
-        let layer = photocraft_doc::Layer::new("Gradient Fill 1", photocraft_doc::LayerContent::Fill(f.clone()));
-        let canvas = photocraft_geom::Rect::new(0, 0, 100, 100);
+        let layer = photowaraq_doc::Layer::new("Gradient Fill 1", photowaraq_doc::LayerContent::Fill(f.clone()));
+        let canvas = photowaraq_geom::Rect::new(0, 0, 100, 100);
         let edited = cmds::apply_set(&layer, &f, canvas, &p, [0.0; 4], [1.0; 4]).unwrap();
         let Fill::Gradient { stops, interpolation: Some(src), .. } = &edited else { panic!("the gradient is kept: {edited:?}") };
         assert_eq!(src.stops.len(), 3, "{:?}", src.stops);
         assert!((src.stops[1].0 - 0.7).abs() < 1e-6, "{:?}", src.stops);
-        assert_eq!(*stops, photocraft_io::gradient_bake::bake_interpolation(src), "baked again");
+        assert_eq!(*stops, photowaraq_io::gradient_bake::bake_interpolation(src), "baked again");
     }
 
     /// #13557: the shape editor's `apply_value` keeps a kept gradient exactly when its stops did not change, and
@@ -355,6 +355,6 @@ mod tests {
         let Fill::Gradient { stops, interpolation: Some(src), .. } = apply(&f, &value.stops) else { panic!("the gradient is kept") };
         assert_eq!(src.stops.iter().map(|s| s.0).collect::<Vec<_>>(), [0.0, 0.25, 1.0]);
         assert_eq!(src.stops[1].1, Color::rgb(0.0, 1.0, 0.0), "the moved stop keeps its colour");
-        assert_eq!(stops, photocraft_io::gradient_bake::bake_interpolation(&src));
+        assert_eq!(stops, photowaraq_io::gradient_bake::bake_interpolation(&src));
     }
 }

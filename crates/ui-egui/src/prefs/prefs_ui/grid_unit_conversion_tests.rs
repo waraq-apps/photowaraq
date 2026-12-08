@@ -1,18 +1,18 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::prefs::{GuidesGridAndSlices, SavedPrefsExt, gridline_range};
+use photowaraq_engine::prefs::{GuidesGridAndSlices, SavedPrefsExt, gridline_range};
 use serde_json::{Value, json};
 
 use super::{apply_window, open_preferences};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn window(unit: &str, spacing: f64) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut session = photocraft_engine::Session::new();
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut session = photowaraq_engine::Session::new();
         session
             .execute(
                 "prefs.set",
@@ -23,7 +23,7 @@ fn window(unit: &str, spacing: f64) -> H {
                 }}),
             )
             .unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
         open_preferences(&mut app, "guidesGridAndSlices");
         app
     });
@@ -136,7 +136,7 @@ fn typing_out_of_range_grid_values_clamps_and_names_the_limits() {
 #[test]
 fn prefs_set_checks_grid_spacing_against_the_final_unit_atomically() {
     const SPACING: &str = "guidesGridAndSlices.gridlineEvery";
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session
         .execute(
             "prefs.set",
@@ -163,7 +163,7 @@ fn prefs_set_checks_grid_spacing_against_the_final_unit_atomically() {
 fn resetting_one_grid_setting_keeps_spacing_valid_for_the_resulting_unit() {
     const SPACING: &str = "guidesGridAndSlices.gridlineEvery";
     const UNIT: &str = "guidesGridAndSlices.gridUnit";
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.load_prefs_json(r#"{"guidesGridAndSlices":{"gridUnit":"mm","gridlineEvery":3.5}}"#).unwrap();
     session.execute("prefs.set", json!({"path": "guidesGridAndSlices.subdivisions", "value": 5})).unwrap();
     assert_eq!(session.execute("prefs.get", json!({"path": SPACING})).unwrap(), 3.5, "unrelated edits preserve legacy spacing");

@@ -1,6 +1,6 @@
 use super::*;
 
-fn new_document(app: &mut PhotocraftApp, mode: &str, depth: u8) {
+fn new_document(app: &mut PhotowaraqApp, mode: &str, depth: u8) {
     app.run("file.new", json!({"width": 4, "height": 4, "name": "Sample", "mode": mode, "depth": depth, "background": "transparent"})).unwrap();
 }
 
@@ -40,7 +40,7 @@ fn rgb32_save_copy_offers_float_formats_and_defaults_to_psd() {
 
     menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
     assert_eq!(asked_save(&files), "Sample.psd");
-    assert_eq!(formats(&files), ["psd", "psb", "pcraft", "fits", "pnm", "exr", "hdr", "tif"]);
+    assert_eq!(formats(&files), ["psd", "psb", "pwaraq", "fits", "pnm", "exr", "hdr", "tif"]);
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn cmyk8_save_copy_offers_ink_preserving_formats() {
     let ctx = app.ctx().clone();
     new_document(&mut app, "cmyk", 8);
     menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
-    assert_eq!(formats(&files), ["psd", "psb", "pcraft", "jpg", "pdf", "tif"]);
+    assert_eq!(formats(&files), ["psd", "psb", "pwaraq", "jpg", "pdf", "tif"]);
 }
 
 #[test]
@@ -78,7 +78,7 @@ fn explicit_path_save_copy_still_writes_a_converting_format() {
     new_document(&mut app, "rgb", 32);
     app.session.execute("file.saveACopy", json!({"path": jpg})).unwrap();
     let bytes = std::fs::read(jpg).unwrap();
-    assert_eq!(photocraft_codecs::detect(&bytes), Some(photocraft_codecs::Format::Jpeg));
+    assert_eq!(photowaraq_codecs::detect(&bytes), Some(photowaraq_codecs::Format::Jpeg));
     assert!(files.requests().is_empty());
 }
 

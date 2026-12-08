@@ -6,27 +6,27 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use craft::ui::runtime::measure::last_frame_derived_builds;
+use waraq::ui::runtime::measure::last_frame_derived_builds;
 use egui_kittest::Harness;
-use photocraft_engine::channel_cmds::ChannelTarget;
-use photocraft_engine::jobs::Started;
+use photowaraq_engine::channel_cmds::ChannelTarget;
+use photowaraq_engine::jobs::Started;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::states_id;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The app with two new documents, A (index 0) and B (index 1), each with a pixel layer, B active, settled.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut s = photocraft_engine::Session::new();
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut s = photowaraq_engine::Session::new();
         for _ in 0..2 {
             s.execute("file.new", json!({"width": 200, "height": 100})).unwrap();
             s.execute("layer.new.layer", json!({})).unwrap();
         }
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     h.run_steps(8);
     h
@@ -56,7 +56,7 @@ fn builds_over(h: &mut H, frames: usize) -> Vec<(egui::Id, u32)> {
 const DOCUMENT_SOURCES: [&str; 6] = ["slice", "align", "selection", "history", "layers", "channels"];
 
 /// Every open document's `Tracked` revision.
-fn revisions(h: &H) -> Vec<craft::ui::contract::Revision> {
+fn revisions(h: &H) -> Vec<waraq::ui::contract::Revision> {
     h.state().session.documents().iter().map(|st| st.revision()).collect()
 }
 
@@ -84,9 +84,9 @@ fn a_job_on_another_document_builds_nothing_keyed_on_the_active_one() {
             },
             |s, ()| {
                 s.edit("Deferred Blur", |doc, active| {
-                    let layer = active.ok_or_else(|| photocraft_engine::EngineError::Other("no active layer".into()))?;
-                    let surface = doc.layer_mut(layer).and_then(|l| l.surface_mut()).ok_or(photocraft_engine::EngineError::NoLayer(layer))?;
-                    surface.fill_rect(photocraft_geom::Rect::new(0, 0, 1, 1), &[0.4, 0.3, 0.2, 1.0]);
+                    let layer = active.ok_or_else(|| photowaraq_engine::EngineError::Other("no active layer".into()))?;
+                    let surface = doc.layer_mut(layer).and_then(|l| l.surface_mut()).ok_or(photowaraq_engine::EngineError::NoLayer(layer))?;
+                    surface.fill_rect(photowaraq_geom::Rect::new(0, 0, 1, 1), &[0.4, 0.3, 0.2, 1.0]);
                     Ok(())
                 })?;
                 Ok(json!({}))

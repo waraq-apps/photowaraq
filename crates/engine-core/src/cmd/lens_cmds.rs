@@ -3,18 +3,18 @@
 //!
 //! The three filters act on the active pixel layer (inside the selection) or, on a smart
 //! object, record a smart filter whose params are fully resolved (EXIF-derived values are
-//! written into them), so re-rendering is deterministic. Algorithms: [`photocraft_algo::lens`],
-//! [`photocraft_algo::wideangle`], [`photocraft_algo::camera_raw`].
+//! written into them), so re-rendering is deterministic. Algorithms: [`photowaraq_algo::lens`],
+//! [`photowaraq_algo::wideangle`], [`photowaraq_algo::camera_raw`].
 
-use photocraft_algo::camera_raw::{self, CameraRaw};
-use photocraft_algo::exif;
-use photocraft_algo::lens::{self, EdgeMode, LensCorrection};
-use photocraft_algo::transform::Interp;
-use photocraft_algo::wideangle::{self, WideAngle};
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId, SmartFilter};
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba_into};
+use photowaraq_algo::camera_raw::{self, CameraRaw};
+use photowaraq_algo::exif;
+use photowaraq_algo::lens::{self, EdgeMode, LensCorrection};
+use photowaraq_algo::transform::Interp;
+use photowaraq_algo::wideangle::{self, WideAngle};
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, LayerId, SmartFilter};
+use photowaraq_geom::Rect;
+use photowaraq_raster::{Surface, from_rgba_into};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -97,10 +97,10 @@ fn lens_params_with_profile(
 fn lens_profile(cmd: &str, p: &Value, info: Option<&exif::CameraInfo>) -> Result<Option<lens::LensProfile>> {
     // Underscore keys are private saved-filter data, admitted by the engine bookkeeping contract.
     if let Some(value) = p.get("_lcpProfile") {
-        if value.get("name").and_then(Value::as_str).is_some_and(|name| name.len() > photocraft_algo::lcp::MAX_BYTES) {
+        if value.get("name").and_then(Value::as_str).is_some_and(|name| name.len() > photowaraq_algo::lcp::MAX_BYTES) {
             return Err(bad(cmd, "lens profile name is too large"));
         }
-        let profile: photocraft_algo::lcp::Profile =
+        let profile: photowaraq_algo::lcp::Profile =
             serde::Deserialize::deserialize(value).map_err(|e| bad(cmd, format!("invalid resolved lens profile: {e}")))?;
         profile.validate().map_err(|e| bad(cmd, e))?;
         return Ok(Some(lens::LensProfile { name: profile.name.clone(), lcp: Some(profile), ..Default::default() }));
@@ -116,7 +116,7 @@ fn lens_profile(cmd: &str, p: &Value, info: Option<&exif::CameraInfo>) -> Result
     let path = p.get("profilePath").map(|v| v.as_str().ok_or_else(|| bad(cmd, "profilePath must be a string"))).transpose()?;
     let xml = p.get("profileXml").filter(|v| !v.is_null()).map(|v| v.as_str().ok_or_else(|| bad(cmd, "profileXml must be a string"))).transpose()?;
     let bytes = if let Some(xml) = xml {
-        if xml.len() > photocraft_algo::lcp::MAX_BYTES {
+        if xml.len() > photowaraq_algo::lcp::MAX_BYTES {
             return Err(bad(cmd, "lens profile is too large"));
         }
         Some(xml.as_bytes().to_vec())
@@ -124,7 +124,7 @@ fn lens_profile(cmd: &str, p: &Value, info: Option<&exif::CameraInfo>) -> Result
         #[cfg(not(target_arch = "wasm32"))]
         {
             Some(
-                crate::allocation::read_file_within(path, photocraft_algo::lcp::MAX_BYTES as u64)
+                crate::allocation::read_file_within(path, photowaraq_algo::lcp::MAX_BYTES as u64)
                     .map_err(|e| bad(cmd, format!("cannot read lens profile: {e}")))?,
             )
         }
@@ -137,7 +137,7 @@ fn lens_profile(cmd: &str, p: &Value, info: Option<&exif::CameraInfo>) -> Result
         None
     };
     if let Some(bytes) = bytes {
-        let profile = photocraft_algo::lcp::parse(&bytes).map_err(|e| bad(cmd, e))?;
+        let profile = photowaraq_algo::lcp::parse(&bytes).map_err(|e| bad(cmd, e))?;
         return Ok(Some(lens::LensProfile { name: profile.name.clone(), lcp: Some(profile), ..Default::default() }));
     }
     if p.get("matchBestProfile").and_then(Value::as_bool) == Some(false) {
@@ -402,7 +402,7 @@ fn raw_enabled(s: &Session) -> std::result::Result<(), String> {
 /// gets a smart filter with `stored` params).
 fn run_filter(s: &mut Session, cmd: &str, label: &str, p: &Value, stored: Value, float_bg: bool, f: &dyn Fn(&Surface, Rect) -> Surface) -> Result<LayerId> {
     let state = s.active().ok_or(EngineError::NoDocument)?;
-    let _working = photocraft_raster::memory::try_reserve_operation(state.doc.size.area().saturating_mul(64)).map_err(EngineError::Other)?;
+    let _working = photowaraq_raster::memory::try_reserve_operation(state.doc.size.area().saturating_mul(64)).map_err(EngineError::Other)?;
     let id = target(s, p)?;
     let colors = crate::color_channels::target(s, p)?.is_some();
     let mut stored = stored;
@@ -420,7 +420,7 @@ fn run_filter(s: &mut Session, cmd: &str, label: &str, p: &Value, stored: Value,
             return Err(EngineError::Other(format!("layer \"{}\" is locked", l.name)));
         }
         if let LayerContent::Smart(_) = l.content {
-            let sf = SmartFilter { command: cmd.to_string(), params: stored.clone(), blend: photocraft_color::BlendMode::Normal, opacity: 1.0, visible: true };
+            let sf = SmartFilter { command: cmd.to_string(), params: stored.clone(), blend: photowaraq_color::BlendMode::Normal, opacity: 1.0, visible: true };
             return crate::smart_cmds::add_smart_filter(doc, id, sf, selection.as_ref());
         }
         // A Background layer gains transparency when the edge mode exposes it (as in Photoshop).
@@ -475,7 +475,7 @@ fn adaptive_wide_angle(s: &mut Session, p: &Value) -> Result<Value> {
     let id = run_filter(s, WIDE, "Adaptive Wide Angle", p, stored.clone(), true, &|surf, canvas| {
         let tris = mesh.triangles();
         if canvas == frame {
-            photocraft_algo::warp::warp_triangles(surf, canvas, &mesh.verts, &tris, interp)
+            photowaraq_algo::warp::warp_triangles(surf, canvas, &mesh.verts, &tris, interp)
         } else {
             wideangle::apply(surf, canvas, &wa, interp)
         }
@@ -506,7 +506,7 @@ fn adaptive_wide_angle(s: &mut Session, p: &Value) -> Result<Value> {
 /// ProPhoto's gamma 1.8 (raws open in it), Adobe RGB's 563/256, 1 for linear sRGB, else 0 for
 /// the sRGB curve.
 pub fn encoding_gamma(doc: &Document) -> f32 {
-    use craft_cms::Builtin;
+    use waraq_cms::Builtin;
     let profile = crate::color_cmds::document_profile(doc);
     [(Builtin::ProPhotoCompat, 1.8), (Builtin::AdobeRgbCompat, 563.0 / 256.0), (Builtin::LinearSrgb, 1.0)]
         .into_iter()
@@ -672,7 +672,7 @@ mod tests {
             for y in 0..80 {
                 for x in 0..120 {
                     let v = if x % 12 < 2 || y % 12 < 2 { 0.9 } else { 0.35 };
-                    surf.write_pixel(x, y, &photocraft_raster::from_rgba(&fmt, [v, v * 0.9, v * 0.7, 1.0]));
+                    surf.write_pixel(x, y, &photowaraq_raster::from_rgba(&fmt, [v, v * 0.9, v * 0.7, 1.0]));
                 }
             }
             Ok(())
@@ -919,7 +919,7 @@ mod tests {
                 .unwrap();
             let path = dir.path().join(format!("focal-{focal}.psd"));
             crate::file_cmds::save_doc(&source.active().unwrap().doc, path.to_str().unwrap(), None).unwrap();
-            let imported = photocraft_io::import(path.to_str().unwrap(), &std::fs::read(&path).unwrap()).unwrap().document;
+            let imported = photowaraq_io::import(path.to_str().unwrap(), &std::fs::read(&path).unwrap()).unwrap().document;
             assert_eq!(camera_info(&imported).unwrap().focal_length_35mm, Some(focal));
             source.execute(LENS, params.clone()).unwrap();
             let st = source.active().unwrap();
@@ -935,7 +935,7 @@ mod tests {
         assert!(result["errors"].as_array().unwrap().is_empty(), "{result}");
         for (input, expected) in inputs.iter().zip(expected) {
             let path = output.join(input.file_name().unwrap());
-            let doc = photocraft_io::import(path.to_str().unwrap(), &std::fs::read(&path).unwrap()).unwrap().document;
+            let doc = photowaraq_io::import(path.to_str().unwrap(), &std::fs::read(&path).unwrap()).unwrap().document;
             let actual = doc.layers.iter().find_map(Layer::surface).unwrap().read_region(doc.bounds());
             assert_eq!(actual, expected);
         }

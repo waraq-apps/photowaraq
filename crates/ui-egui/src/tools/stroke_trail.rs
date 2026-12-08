@@ -7,13 +7,13 @@
 //! and shape dynamics show as they heal (#2364). The Remove Tool's is where those dabs reach at all
 //! ([`Trail::feed_reach`]), which is what it removes.
 
-use craft::behavior::kurbo::{Point, Rect};
-use craft::ui::canvas_controls::brush::{CoverageMask, StrokeTrail, TrailTone};
-use craft::ui::contract::Show as _;
-use photocraft_paint::{BrushSettings, StrokePoint, StrokeRenderer};
+use waraq::behavior::kurbo::{Point, Rect};
+use waraq::ui::canvas_controls::brush::{CoverageMask, StrokeTrail, TrailTone};
+use waraq::ui::contract::Show as _;
+use photowaraq_paint::{BrushSettings, StrokePoint, StrokeRenderer};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// A drag's footprint mask.
@@ -33,14 +33,14 @@ struct Dabs {
     /// Any coverage counts in full ([`Trail::feed_reach`]).
     reach: bool,
     /// Document pixels the last "finish now" tail (a lone first dab, smoothing catch-up) covered.
-    tail: photocraft_geom::Rect,
+    tail: photowaraq_geom::Rect,
 }
 
 impl Trail {
     /// An empty trail over a document of `doc` pixels. Big documents are stamped at a reduced
     /// scale (the mask's longest side is 1024 texels).
-    /// `serials` keeps its texture apart from earlier trails' (the app's [`PhotocraftApp::texture_serials`]).
-    pub fn new(serials: &mut craft::ui::primitives::Serials, doc: [u32; 2]) -> Self {
+    /// `serials` keeps its texture apart from earlier trails' (the app's [`PhotowaraqApp::texture_serials`]).
+    pub fn new(serials: &mut waraq::ui::primitives::Serials, doc: [u32; 2]) -> Self {
         let bounds = Rect::new(0.0, 0.0, f64::from(doc[0]), f64::from(doc[1]));
         Self { mask: CoverageMask::new(serials, bounds, 1024), fed: 0, dabs: None, tone: TrailTone::Light }
     }
@@ -80,7 +80,7 @@ impl Trail {
     }
 
     /// Show the coverage the brush's own dabs leave along the drag, as the stroke commit renders
-    /// it (`photocraft_paint::retouch::stroke_coverage`): soft edges for a soft brush, the size and
+    /// it (`photowaraq_paint::retouch::stroke_coverage`): soft edges for a soft brush, the size and
     /// shape each dab takes from pen pressure and dynamics. `brush` is asked for once, on the first
     /// call. What finishing the stroke now would add (the press's lone first dab) shows too.
     pub fn feed_dabs(&mut self, points: &[[f64; 3]], brush: impl FnOnce() -> BrushSettings) {
@@ -116,7 +116,7 @@ impl Trail {
         self.dabs = None;
         self.fed = 0;
         let mut held: Vec<(StrokeRenderer, Option<StrokeRenderer>, bool)> = Vec::new();
-        let mut area = photocraft_geom::Rect::EMPTY;
+        let mut area = photowaraq_geom::Rect::EMPTY;
         for (points, brush, subtract) in strokes {
             let Some((dabs, tail, reach)) = stroke_reach(brush, points) else { continue };
             held.push((dabs, tail, *subtract));
@@ -146,7 +146,7 @@ impl Trail {
             return;
         }
         let mut dabs =
-            self.dabs.take().unwrap_or_else(|| Dabs { renderer: StrokeRenderer::new(&brush(), None, 1.0), reach, tail: photocraft_geom::Rect::EMPTY });
+            self.dabs.take().unwrap_or_else(|| Dabs { renderer: StrokeRenderer::new(&brush(), None, 1.0), reach, tail: photowaraq_geom::Rect::EMPTY });
         let new: Vec<StrokePoint> = points
             .get(self.fed..)
             .unwrap_or(&[])
@@ -158,7 +158,7 @@ impl Trail {
         dabs.renderer.push(&new);
         let mut changed = dabs.renderer.take_dirty_rect().union(&dabs.tail);
         let tail = dabs.renderer.tail_preview().map(|mut t| (t.take_dirty_rect(), t));
-        dabs.tail = tail.as_ref().map_or(photocraft_geom::Rect::EMPTY, |(r, _)| *r);
+        dabs.tail = tail.as_ref().map_or(photowaraq_geom::Rect::EMPTY, |(r, _)| *r);
         changed = changed.union(&dabs.tail);
         let tail = tail.map(|(_, t)| t);
         if !changed.is_empty() {
@@ -182,7 +182,7 @@ impl Trail {
 
 /// The dabs a finished stroke leaves with `brush` along `points`, and the document area they touch: the
 /// same reach [`Trail::feed_reach`] shows, including what finishing the stroke now would add.
-fn stroke_reach(brush: &BrushSettings, points: &[[f64; 3]]) -> Option<(StrokeRenderer, Option<StrokeRenderer>, photocraft_geom::Rect)> {
+fn stroke_reach(brush: &BrushSettings, points: &[[f64; 3]]) -> Option<(StrokeRenderer, Option<StrokeRenderer>, photowaraq_geom::Rect)> {
     let fed: Vec<StrokePoint> = points
         .iter()
         .filter(|p| p.iter().all(|v| v.is_finite()) && p[0].abs() < 1e7 && p[1].abs() < 1e7)
@@ -219,7 +219,7 @@ fn tone_of(tool: Tool) -> TrailTone {
 /// `app.canvas_tools` is out of the app while its family runs). Quick Selection shows the brush
 /// footprint, the Remove Tool the dabs' whole reach, every other tool the dabs' own coverage.
 /// A pass that feeds the same points again stamps nothing.
-pub(crate) fn feed(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]]) {
+pub(crate) fn feed(app: &mut PhotowaraqApp, tool: Tool, points: &[[f64; 3]]) {
     let Some(st) = app.session.active() else { return };
     let size = [st.doc.size.width, st.doc.size.height];
     let brush = (*app.session.tools.brush).clone();
@@ -229,7 +229,7 @@ pub(crate) fn feed(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]]) {
         return;
     }
     let entry = json!({"size": brush.size, "hardness": brush.hardness * 100.0, "spacing": brush.spacing * 100.0});
-    let dabs_brush = || photocraft_engine::retouch_cmds::stroke_brush(&brush, &entry);
+    let dabs_brush = || photowaraq_engine::retouch_cmds::stroke_brush(&brush, &entry);
     if tool == Tool::Remove {
         trail.feed_reach(points, dabs_brush);
     } else {
@@ -239,7 +239,7 @@ pub(crate) fn feed(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]]) {
 
 /// Shows the live stroke's trail and, while Remove strokes wait for Enter, their tint. A part
 /// with no trail does nothing.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotowaraqApp, rect: egui::Rect) {
     if let Some(trail) = app.trail.as_mut() {
         let tone = trail.tone;
         trail.show_as(ui, rect, tl!("Stroke footprint"), tone);

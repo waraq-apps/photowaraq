@@ -1,4 +1,4 @@
-use photocraft_doc::Layer;
+use photowaraq_doc::Layer;
 
 use super::moves::{move_layers, with_links};
 use super::selection::{selected, top_level};
@@ -145,7 +145,7 @@ fn has_position_locked_descendant(layer: &Layer) -> bool {
 }
 
 /// Whether a selection selects every pixel of its bounds fully: a rectangle with hard edges.
-fn plain_rectangle(mask: &photocraft_raster::Surface, bounds: Rect) -> bool {
+fn plain_rectangle(mask: &photowaraq_raster::Surface, bounds: Rect) -> bool {
     let mut row = vec![0.0; bounds.width() as usize];
     (bounds.y0..bounds.y1).all(|y| {
         mask.sample_row_strided(y, bounds.x0, 1, 0, &mut row);

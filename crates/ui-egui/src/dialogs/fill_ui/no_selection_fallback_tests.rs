@@ -2,7 +2,7 @@
 //! restores Foreground Color; the stand-in is not remembered, so a later open with a selection shows Content-Aware
 //! again.
 
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::json;
 
 use super::*;
@@ -11,25 +11,25 @@ use crate::smart_filter_dialog::tests::{cancel, confirm, set};
 const SELECT: &str = "select.rect";
 
 /// A white 40×30 document with a pixel layer "Paint" active and a selection.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     select(&mut app);
     app
 }
 
-fn select(app: &mut PhotocraftApp) {
+fn select(app: &mut PhotowaraqApp) {
     app.run(SELECT, json!({"x": 5, "y": 5, "width": 20, "height": 15})).unwrap();
 }
 
-fn contents(app: &PhotocraftApp, id: DialogId) -> String {
+fn contents(app: &PhotowaraqApp, id: DialogId) -> String {
     let dialog = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog");
     dialog.fields().text("contents").expect("a Contents value").to_string()
 }
 
 /// OK on a Content-Aware fill of the selection, so the dialog remembers Content-Aware.
-fn remember_content_aware(app: &mut PhotocraftApp) {
+fn remember_content_aware(app: &mut PhotowaraqApp) {
     let id = open(app);
     set(app, id, "contents", json!("contentAware"));
     confirm(app, id);

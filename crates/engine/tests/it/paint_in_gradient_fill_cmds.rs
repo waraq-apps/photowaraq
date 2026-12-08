@@ -1,9 +1,9 @@
 //! Tests that run paint commands, moved from the engine-core `gradient_fill_cmds` tests: 2 test(s).
 
-use photocraft_engine::gradient_fill_cmds::*;
+use photowaraq_engine::gradient_fill_cmds::*;
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 fn session(depth: u32, background: &str) -> Session {
     let mut s = Session::new();
@@ -54,7 +54,7 @@ fn parity(depth: u32, background: &str, extra: Value, select: bool, tol: f32, sm
                 if live && !smooth {
                     s.execute(SET, json!({"method": "classic"})).unwrap();
                 }
-                photocraft_compose::flatten(&s.active().unwrap().doc)
+                photowaraq_compose::flatten(&s.active().unwrap().doc)
             };
             let (classic, live) = (run(false), run(true));
             let mut worst = 0.0f32;

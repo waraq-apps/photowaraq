@@ -13,25 +13,25 @@
 //! Task Bar is ticked, and no Crop tool, transform, canvas gesture or dialog is running. Other shapes (an ellipse, a
 //! path, several shapes in one layer) were not measured in the reference, so they keep no bar.
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::overlay::{Align, Side};
-use craft::behavior::{EditEvent, IconId};
-use craft::color_ui::ui::{Paint, PaintChip, PaintChipOutput};
-use craft::draw::ui::shape::{ShapeChange, ShapePaint, ShapeWords, StrokeCells};
-use craft::ui::buttons::IconButton;
-use craft::ui::canvas_controls::{TaskBar, TaskBarHang};
-use craft::ui::contract::{Bind, LabelScheme, PopupKind, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row;
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::{Env, Label, UnitKind};
-use craft::ui::text::{NumberField, RangeAlert};
-use photocraft_doc::vector::LiveShape;
-use photocraft_doc::{LayerContent, LayerId, ShapeLayer};
-use photocraft_engine::presets::PresetsExt as _;
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::overlay::{Align, Side};
+use waraq::behavior::{EditEvent, IconId};
+use waraq::color_ui::ui::{Paint, PaintChip, PaintChipOutput};
+use waraq::draw::ui::shape::{ShapeChange, ShapePaint, ShapeWords, StrokeCells};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::canvas_controls::{TaskBar, TaskBarHang};
+use waraq::ui::contract::{Bind, LabelScheme, PopupKind, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row;
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::{Env, Label, UnitKind};
+use waraq::ui::text::{NumberField, RangeAlert};
+use photowaraq_doc::vector::LiveShape;
+use photowaraq_doc::{LayerContent, LayerId, ShapeLayer};
+use photowaraq_engine::presets::PresetsExt as _;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::shape_paint_ui::{ChipLibrary, decorate_chip, fill_param, solid_rgb, srgba};
 use crate::shape_stroke_ui::StrokeOptions;
 use crate::state::{TaskBarContext, Tool};
@@ -67,7 +67,7 @@ struct Target {
     locked: bool,
 }
 
-fn target(app: &PhotocraftApp) -> Option<Target> {
+fn target(app: &PhotowaraqApp) -> Option<Target> {
     if !app.ui.panels.context_task_bar
         || app.ui.tool == Tool::Crop
         || app.ui.transform.is_some()
@@ -101,12 +101,12 @@ fn target(app: &PhotocraftApp) -> Option<Target> {
 }
 
 /// Whether the bar can show now.
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &PhotowaraqApp) -> bool {
     target(app).is_some()
 }
 
 /// The bar's rect on screen as last shown, while it can still show for the same layer.
-pub(crate) fn shown_rect(app: &PhotocraftApp, ctx: &egui::Context) -> Option<[f32; 4]> {
+pub(crate) fn shown_rect(app: &PhotowaraqApp, ctx: &egui::Context) -> Option<[f32; 4]> {
     let layer = target(app)?.layer.0;
     let shown = ctx.data(|data| data.get_temp::<ShownRect>(shown_id()))?;
     (shown.layer == layer).then_some(shown.rect)
@@ -128,7 +128,7 @@ enum Change {
 #[derive(Default)]
 struct Run {
     changes: Vec<Change>,
-    screen_pick: Option<(ShapePaint, craft::color_ui::ui::ScreenPickGesture)>,
+    screen_pick: Option<(ShapePaint, waraq::color_ui::ui::ScreenPickGesture)>,
     pick_color: Option<ShapePaint>,
     out_of_range: Option<RangeAlert>,
 }
@@ -151,7 +151,7 @@ impl Run {
 }
 
 /// Shows the bar under the selected shape layer, inside `area` (the canvas body's rect).
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
+pub fn show(app: &mut PhotowaraqApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
     let ctx = ui.ctx().clone();
     let Some(t) = target(app) else {
         ctx.data_mut(|data| data.remove::<ShownRect>(shown_id()));
@@ -168,7 +168,7 @@ pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> boo
     let ppi = app.session.active().map_or(72.0, |st| f64::from(st.doc.resolution_dpi));
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     let sampled = [ShapePaint::Fill, ShapePaint::Stroke].into_iter().find_map(|p| crate::screen_picker::take(app, (PICKER, p)).map(|c| (p, c)));
-    let recent_colors: Vec<craft::theme::Srgba> =
+    let recent_colors: Vec<waraq::theme::Srgba> =
         crate::paint_picker::recent_colors(&app.session).into_iter().map(|c| srgba([c[0], c[1], c[2], 1.0])).collect();
     let groups = crate::shape_gradient_ui::ShapeGradients::groups_of(&app.session.presets().gradients, fg, bg);
     let gradients = crate::shape_gradient_ui::ShapeGradients { groups, current: &app.session.presets().gradient, recent: &mut app.ui.recent_gradients, fg, bg };
@@ -272,7 +272,7 @@ fn corner_radius(ui: &mut egui::Ui, words: &ShapeWords, radii: [f64; 4], open: &
 }
 
 /// Runs each change the bar asked for on the target layer, one history step per change.
-fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, t: &Target, radii: [f64; 4], gradients: &[photocraft_doc::Fill; 2], changes: Vec<Change>) {
+fn apply(app: &mut PhotowaraqApp, ctx: &egui::Context, t: &Target, radii: [f64; 4], gradients: &[photowaraq_doc::Fill; 2], changes: Vec<Change>) {
     let mut recent = None;
     let mut remembered = Vec::new();
     for change in changes {
@@ -357,7 +357,7 @@ fn coalesce<T>(t: &Target, field: &str, event: &EditEvent<T>) -> Option<String> 
 }
 
 /// The gradient a chip's `paint` stands for over `base`; `None` for a paint that is no gradient.
-fn picked_gradient(paint: &Paint, base: &photocraft_doc::Fill) -> Option<photocraft_doc::Fill> {
+fn picked_gradient(paint: &Paint, base: &photowaraq_doc::Fill) -> Option<photowaraq_doc::Fill> {
     match paint {
         Paint::Gradient(preview) => Some(crate::shape_paint_ui::gradient_fill(preview, base)),
         _ => None,
@@ -381,7 +381,7 @@ fn cell_patch(change: &ShapeChange, shape: &ShapeLayer) -> Option<Value> {
     }
 }
 
-fn report(app: &mut PhotocraftApp, result: Result<(), String>) {
+fn report(app: &mut PhotowaraqApp, result: Result<(), String>) {
     if let Err(e) = result {
         app.ui.status = e;
         app.ui.status_error = true;

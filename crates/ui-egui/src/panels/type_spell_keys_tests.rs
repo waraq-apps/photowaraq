@@ -2,7 +2,7 @@
 //! far; Enter in Change To does not change the word, and neither key reaches the canvas or the
 //! window's keys (Escape there would deselect) while the dialog is open.
 
-use craft::text::ui::spelling::CheckSpellingDialog;
+use waraq::text::ui::spelling::CheckSpellingDialog;
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -11,14 +11,14 @@ use serde_json::json;
 
 use super::*;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The whole app with a type layer holding `text` and everything selected, the dialog opened
 /// through the menu.
 fn harness(text: &str) -> (H, u64) {
     let mut h = Harness::builder().with_size(vec2(1600.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 300, "height": 120, "background": "white"})).unwrap();
         app

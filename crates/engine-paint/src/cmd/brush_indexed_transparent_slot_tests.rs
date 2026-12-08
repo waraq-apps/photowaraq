@@ -1,13 +1,13 @@
 //! #17603: synthetic indexed palettes exclude the transparent slot's RGB from Brush paint.
 
 use super::*;
-use photocraft_doc::ColorTable;
+use photowaraq_doc::ColorTable;
 
 fn session(slot: [u8; 3], transparent: bool) -> Session {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 24, "height": 16, "background": "transparent"})).unwrap();
     s.edit("test indexed palette", |doc, _| {
-        doc.mode = photocraft_color::ColorMode::Indexed;
+        doc.mode = photowaraq_color::ColorMode::Indexed;
         doc.color_table = Some(ColorTable { colors: vec![[0, 0, 255], [255, 0, 0], slot], transparent: transparent.then_some(2) });
         Ok(())
     })
@@ -45,8 +45,8 @@ fn opaque_brush_excludes_transparent_rgb_and_round_trips_the_canvas() {
                 }
             }
             let doc = &s.active().unwrap().doc;
-            let bytes = photocraft_io::export(doc, "test.psd", &Default::default()).unwrap().bytes;
-            let reopened = photocraft_io::import("test.psd", &bytes).unwrap().document;
+            let bytes = photowaraq_io::export(doc, "test.psd", &Default::default()).unwrap().bytes;
+            let reopened = photowaraq_io::import("test.psd", &bytes).unwrap().document;
             assert_eq!(reopened.color_table, doc.color_table);
             let back = reopened.layers[0].surface().unwrap();
             for y in 0..16 {

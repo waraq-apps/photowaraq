@@ -1,9 +1,9 @@
 use super::editing::edit_home;
 use super::insertion_style;
-use super::{LayerId, PhotocraftApp, TextLayer, hex, json, text_layer};
+use super::{LayerId, PhotowaraqApp, TextLayer, hex, json, text_layer};
 
 /// Representative for the displayed properties: the edit layer, else a selected type layer.
-pub(crate) fn target(app: &PhotocraftApp) -> Option<(u64, Option<[usize; 2]>)> {
+pub(crate) fn target(app: &PhotowaraqApp) -> Option<(u64, Option<[usize; 2]>)> {
     if let Some(ed) = &app.ui.text_edit {
         let (a, b) = (ed.caret.min(ed.anchor), ed.caret.max(ed.anchor));
         return Some((ed.layer, (a < b).then_some([a, b])));
@@ -17,14 +17,14 @@ pub(crate) fn target(app: &PhotocraftApp) -> Option<(u64, Option<[usize; 2]>)> {
 }
 
 /// The type layer whose properties the Type controls and dialogs show (see [`target`]).
-pub(crate) fn target_text(app: &PhotocraftApp) -> Option<&TextLayer> {
+pub(crate) fn target_text(app: &PhotowaraqApp) -> Option<&TextLayer> {
     let (id, _) = target(app)?;
     text_layer(&target_doc(app)?.doc, LayerId(id))
 }
 
 /// The document [`target`]'s layer is in: a text edit's own, which can stay in a background
 /// document where the same layer id may name another layer, else the active one.
-pub(super) fn target_doc(app: &PhotocraftApp) -> Option<&photocraft_engine::DocState> {
+pub(super) fn target_doc(app: &PhotowaraqApp) -> Option<&photowaraq_engine::DocState> {
     match &app.ui.text_edit {
         Some(ed) => app.session.documents().get(edit_home(app, ed)?).map(|st| &**st),
         None => app.session.active(),
@@ -33,7 +33,7 @@ pub(super) fn target_doc(app: &PhotocraftApp) -> Option<&photocraft_engine::DocS
 
 /// Snapshot the mutation scope separately from the representative used to display properties.
 /// An inline edit remains on its layer/range; layer selection formats every selected type layer.
-pub(crate) fn formatting_params(app: &PhotocraftApp) -> Option<serde_json::Value> {
+pub(crate) fn formatting_params(app: &PhotowaraqApp) -> Option<serde_json::Value> {
     if let Some(ed) = &app.ui.text_edit {
         let mut params = json!({"layer": ed.layer, "coalesce": ed.session});
         let (a, b) = (ed.caret.min(ed.anchor), ed.caret.max(ed.anchor));
@@ -49,7 +49,7 @@ pub(crate) fn formatting_params(app: &PhotocraftApp) -> Option<serde_json::Value
 
 /// Scale of the target layer's transform. Like Photoshop, sizes show and edit as the layer
 /// appears: a 12 pt layer scaled 200% (common in PSDs) reads 24 pt.
-pub(super) fn shown_scale(app: &PhotocraftApp) -> f32 {
+pub(super) fn shown_scale(app: &PhotowaraqApp) -> f32 {
     let Some((id, _)) = target(app) else { return 1.0 };
     let Some(t) = app.session.active().and_then(|st| text_layer(&st.doc, LayerId(id))) else { return 1.0 };
     let m = t.transform.m;
@@ -62,11 +62,11 @@ pub(super) fn shown_scale(app: &PhotocraftApp) -> f32 {
 /// fields remain authoritative, and text colour continues to follow the foreground colour. `o` is
 /// the options-bar state to read: today's live one for a panel or a plain gesture, a snapshot taken
 /// when the Paragraph Text Size dialog opened for its OK (#12044).
-pub(super) fn default_style_params(app: &PhotocraftApp, o: &crate::state::ToolOptions) -> serde_json::Value {
+pub(super) fn default_style_params(app: &PhotowaraqApp, o: &crate::state::ToolOptions) -> serde_json::Value {
     let mut p = json!({});
     // Settings are editable JSON: only recognized formatting keys may reach type.create.
     // In particular a stray `text`, `box`, or `coalesce` key must not become a create parameter.
-    let (mut c, mut para) = (photocraft_doc::text::CharStyle::default(), photocraft_doc::text::ParagraphStyle::default());
+    let (mut c, mut para) = (photowaraq_doc::text::CharStyle::default(), photowaraq_doc::text::ParagraphStyle::default());
     for (key, value) in &o.type_style_defaults {
         // These belong to the existing options-bar fields. Apart from being redundant,
         // parsing a saved font key here would wait for the background font scan.
@@ -75,12 +75,12 @@ pub(super) fn default_style_params(app: &PhotocraftApp, o: &crate::state::ToolOp
         }
         let one = json!({ (key): value });
         if !finite_style_value(value)
-            || photocraft_engine::type_cmds::check_size_tracking(&one).is_err()
-            || photocraft_engine::type_cmds::check_kerning(&one).is_err()
+            || photowaraq_engine::type_cmds::check_size_tracking(&one).is_err()
+            || photowaraq_engine::type_cmds::check_kerning(&one).is_err()
         {
             continue;
         }
-        if photocraft_engine::type_cmds::apply_char_props(&mut c, &one) | photocraft_engine::type_cmds::apply_para_props(&mut para, &one) {
+        if photowaraq_engine::type_cmds::apply_char_props(&mut c, &one) | photowaraq_engine::type_cmds::apply_para_props(&mut para, &one) {
             p[key] = value.clone();
         }
     }
@@ -99,10 +99,10 @@ pub(super) fn default_style_params(app: &PhotocraftApp, o: &crate::state::ToolOp
 /// box) with the Horizontal Type Mask over a horizontal text layer, so any other active layer
 /// gives `None` and today's tool options apply. The colour stays the foreground colour, as the
 /// rest of the create parameters do.
-pub(super) fn mask_style_from_active_layer(app: &PhotocraftApp) -> Option<serde_json::Value> {
+pub(super) fn mask_style_from_active_layer(app: &PhotowaraqApp) -> Option<serde_json::Value> {
     let st = app.session.active()?;
     let t = text_layer(&st.doc, st.active_layer?)?;
-    if t.orientation != photocraft_doc::text::Orientation::Horizontal {
+    if t.orientation != photowaraq_doc::text::Orientation::Horizontal {
         return None;
     }
     // The same first run the options bar names the layer by (`bar_character_values`), at the same
@@ -126,7 +126,7 @@ pub(super) fn mask_style_from_active_layer(app: &PhotocraftApp) -> Option<serde_
     // can carry a 0 pt run. A refused parameter fails the whole create, and the click would make
     // no mask at all - so such a size stays out of the parameters and the tool's own applies, as
     // it does for a family or style the layer does not name.
-    if photocraft_engine::type_cmds::check_size_tracking(&json!({ "size": size })).is_ok() {
+    if photowaraq_engine::type_cmds::check_size_tracking(&json!({ "size": size })).is_ok() {
         p["size"] = json!(size);
     }
     Some(p)
@@ -135,10 +135,10 @@ pub(super) fn mask_style_from_active_layer(app: &PhotocraftApp) -> Option<serde_
 /// The same keys for new text the Type tool starts with a click (#17913): measured only with a
 /// horizontal point text layer active outside any group, so a paragraph or path text layer, or
 /// one inside a group, gives `None` and the tool's options apply.
-pub(super) fn type_style_from_active_layer(app: &PhotocraftApp) -> Option<serde_json::Value> {
+pub(super) fn type_style_from_active_layer(app: &PhotowaraqApp) -> Option<serde_json::Value> {
     let st = app.session.active()?;
     let id = st.active_layer?;
-    let point = matches!(text_layer(&st.doc, id)?.shape, photocraft_doc::text::TextShape::Point);
+    let point = matches!(text_layer(&st.doc, id)?.shape, photowaraq_doc::text::TextShape::Point);
     (point && st.doc.layers.index().parent(id).is_none()).then(|| mask_style_from_active_layer(app)).flatten()
 }
 
@@ -158,13 +158,13 @@ fn finite_style_value(value: &serde_json::Value) -> bool {
     }
 }
 
-pub(super) fn default_styles(app: &PhotocraftApp) -> (photocraft_doc::text::CharStyle, photocraft_doc::text::ParagraphStyle) {
+pub(super) fn default_styles(app: &PhotowaraqApp) -> (photowaraq_doc::text::CharStyle, photowaraq_doc::text::ParagraphStyle) {
     let (mut c, mut para) = app.session.type_defaults.clone().unwrap_or_default();
     let mut p = default_style_params(app, &app.ui.tool_options);
     // The saved panels can appear on the very first frame. Style parsing resolves the named
     // font through shared(), which waits for the font scan; display the saved names meanwhile,
     // and let fonts_ready/axis_sliders expose the font controls when try_shared is ready.
-    if photocraft_text::try_shared().is_none() {
+    if photowaraq_text::try_shared().is_none() {
         c.font_family = app.ui.tool_options.type_font.clone();
         c.font_style = app.ui.tool_options.type_style.clone();
         c.postscript_name = None;
@@ -173,14 +173,14 @@ pub(super) fn default_styles(app: &PhotocraftApp) -> (photocraft_doc::text::Char
             p.remove("fontStyle");
         }
     }
-    photocraft_engine::type_cmds::apply_char_props(&mut c, &p);
-    photocraft_engine::type_cmds::apply_para_props(&mut para, &p);
+    photowaraq_engine::type_cmds::apply_char_props(&mut c, &p);
+    photowaraq_engine::type_cmds::apply_para_props(&mut para, &p);
     (c, para)
 }
 
 /// Change tool defaults without creating a document edit. The engine owns the style schema;
 /// keep its property names rather than maintaining another style parser in the shell.
-pub(super) fn apply_defaults(app: &mut PhotocraftApp, props: &serde_json::Value) {
+pub(super) fn apply_defaults(app: &mut PhotowaraqApp, props: &serde_json::Value) {
     let Some(props) = props.as_object() else { return };
     let o = &mut app.ui.tool_options;
     for (key, value) in props {
@@ -236,7 +236,7 @@ pub(super) fn apply_defaults(app: &mut PhotocraftApp, props: &serde_json::Value)
 /// Apply only the supplied properties to the text-edit scope or selected type layers; without
 /// a type target, prepare the defaults for the next layer instead. `coalesce` is the gesture's history key
 /// (`history_keys::coalesce`); a running type session's key wins.
-pub(super) fn apply(app: &mut PhotocraftApp, props: serde_json::Value, coalesce: Option<String>) {
+pub(super) fn apply(app: &mut PhotowaraqApp, props: serde_json::Value, coalesce: Option<String>) {
     if insertion_style::set_font(app, &props) {
         return;
     }
@@ -264,7 +264,7 @@ pub(super) fn apply(app: &mut PhotocraftApp, props: serde_json::Value, coalesce:
 
 /// Open the shared Color Picker with a snapshot of the text target. Sampling or cancelling
 /// the dialog never changes the text selection, tool colours, or document history.
-pub fn open_color_picker(app: &mut PhotocraftApp, rgb: [f32; 3]) -> craft::ui::dialog::DialogId {
+pub fn open_color_picker(app: &mut PhotowaraqApp, rgb: [f32; 3]) -> waraq::ui::dialog::DialogId {
     if let Some(params) = formatting_params(app) {
         crate::color_picker_ui::open_for_command(app, "Color Picker (Text Color)", rgb, "type.setStyle", params)
     } else {
@@ -274,7 +274,7 @@ pub fn open_color_picker(app: &mut PhotocraftApp, rgb: [f32; 3]) -> craft::ui::d
 
 /// While characters are selected in a type layer, a new foreground colour (Color and Swatches
 /// panels, the Color Picker) recolours them, in the editing session's history step.
-pub fn foreground_changed(app: &mut PhotocraftApp) {
+pub fn foreground_changed(app: &mut PhotowaraqApp) {
     let Some((layer, Some(range))) = target(app) else { return };
     let Some(ed) = app.ui.text_edit.as_ref() else { return };
     let p = json!({"layer": layer, "range": range, "color": hex(app.session.tools.foreground), "coalesce": ed.session});

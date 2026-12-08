@@ -7,40 +7,40 @@
 //! draft as `StyleValue::Other` so everything the dialog doesn't model (gradient strokes, imported
 //! contours, PSD data) survives an apply.
 
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::presets::PresetsExt;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::sync::Arc;
 
-use craft::color_ui::gradient::GradientStops;
-use craft::color_ui::ui::ColorPickerDialog;
-use craft::imaging::layer_style::{
+use waraq::color_ui::gradient::GradientStops;
+use waraq::color_ui::ui::ColorPickerDialog;
+use waraq::imaging::layer_style::{
     BlendIf, BlendIfRange, Blending, EffectId, EffectInstance, EffectKind, EffectSpec, FieldKind, Knockout, LayerStyle, LayerStyleDraft, LayerStylePage,
     StyleParams, StyleValue,
 };
-use craft::imaging::ui::layer_style::{ContourEditorDialog, HostedLayerStyle, LayerStyleAsk};
-use craft::theme::Srgba;
-use craft::ui::contract::Entry;
-use craft::ui::contract::Tracked;
-use craft::ui::dialog::{DialogId, DialogResult};
-use craft::ui::list::ThumbAspect;
-use craft::ui::patterns::blend_keys::blend_entries;
-use craft::ui::patterns::presets::{PresetFns, PresetRow, PresetSource, ThumbInfo};
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::primitives::FacePaint;
-use craft::ui::primitives::textures::TextureCache;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::runtime::memory::{SaveKey, run_value, set_run_value};
+use waraq::imaging::ui::layer_style::{ContourEditorDialog, HostedLayerStyle, LayerStyleAsk};
+use waraq::theme::Srgba;
+use waraq::ui::contract::Entry;
+use waraq::ui::contract::Tracked;
+use waraq::ui::dialog::{DialogId, DialogResult};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::patterns::blend_keys::blend_entries;
+use waraq::ui::patterns::presets::{PresetFns, PresetRow, PresetSource, ThumbInfo};
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::primitives::FacePaint;
+use waraq::ui::primitives::textures::TextureCache;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::runtime::memory::{SaveKey, run_value, set_run_value};
 use egui::{ColorImage, Pos2, Rect, pos2};
-use photocraft_doc::effects::{FxPaint, GlowSource, GlowTechnique, StrokePosition};
-use photocraft_doc::{Document, Effect, Layer, LayerId};
-use photocraft_engine::Session;
-use photocraft_engine::pattern_cmds::PatternLibrary;
-use photocraft_engine::presets::styles::StylePreset;
+use photowaraq_doc::effects::{FxPaint, GlowSource, GlowTechnique, StrokePosition};
+use photowaraq_doc::{Document, Effect, Layer, LayerId};
+use photowaraq_engine::Session;
+use photowaraq_engine::pattern_cmds::PatternLibrary;
+use photowaraq_engine::presets::styles::StylePreset;
 use serde_json::{Map, Value, json};
 
 use crate::panels::preset_browser::{Folder, StyleLibrary};
-use crate::{PhotocraftApp, color_picker_ui};
+use crate::{PhotowaraqApp, color_picker_ui};
 
 #[cfg(test)]
 mod bevel_reset_angle_tests;
@@ -80,13 +80,13 @@ pub const KINDS: &[(&str, &str)] = &[
 ];
 
 fn kind_of(e: &Effect) -> &'static str {
-    photocraft_engine::layer_style::kind_of(e)
+    photowaraq_engine::layer_style::kind_of(e)
 }
 
 /// The engine's factory defaults for `kind`. Gradient Overlay's From and To are left out: the page
 /// models a stop list, and the engine would let a From/To pair override it.
 fn defaults(kind: &str) -> Value {
-    let mut p = photocraft_engine::layer_style::effect_defaults(kind);
+    let mut p = photowaraq_engine::layer_style::effect_defaults(kind);
     if kind == "gradientOverlay" {
         drop_from_to(&mut p);
     }
@@ -121,7 +121,7 @@ fn fresh_params(kind: &str, light: f32, user: Option<&Value>) -> Value {
     p
 }
 
-fn hex(c: &photocraft_doc::Color) -> String {
+fn hex(c: &photowaraq_doc::Color) -> String {
     let [r, g, b, _] = c.to_rgba8();
     format!("#{r:02x}{g:02x}{b:02x}")
 }
@@ -152,7 +152,7 @@ fn values_of(e: &Effect, light: f32) -> Value {
             set(&mut v, "distance", json!(s.distance));
             set(&mut v, if matches!(e, Effect::DropShadow(_)) { "spread" } else { "choke" }, json!((s.spread * 100.0).round()));
             set(&mut v, "size", json!(s.size));
-            set(&mut v, "contour", photocraft_engine::layer_style::contour_param(&s.contour));
+            set(&mut v, "contour", photowaraq_engine::layer_style::contour_param(&s.contour));
             set(&mut v, "antiAlias", json!(s.anti_alias));
             set(&mut v, "noise", json!((s.noise * 100.0).round()));
             if matches!(e, Effect::DropShadow(_)) {
@@ -171,7 +171,7 @@ fn values_of(e: &Effect, light: f32) -> Value {
             set(&mut v, if matches!(e, Effect::OuterGlow(_)) { "spread" } else { "choke" }, json!((g.spread * 100.0).round()));
             set(&mut v, "size", json!(g.size));
             set(&mut v, "range", json!((g.range * 100.0).round()));
-            set(&mut v, "contour", photocraft_engine::layer_style::contour_param(&g.contour));
+            set(&mut v, "contour", photowaraq_engine::layer_style::contour_param(&g.contour));
             set(&mut v, "antiAlias", json!(g.anti_alias));
             set(&mut v, "noise", json!((g.noise * 100.0).round()));
             if matches!(e, Effect::InnerGlow(_)) {
@@ -229,12 +229,12 @@ fn values_of(e: &Effect, light: f32) -> Value {
                 &mut v,
                 "style",
                 json!(match g.style {
-                    photocraft_doc::effects::GradientStyle::Radial => "radial",
-                    photocraft_doc::effects::GradientStyle::Angle => "angle",
-                    photocraft_doc::effects::GradientStyle::Reflected => "reflected",
-                    photocraft_doc::effects::GradientStyle::Diamond => "diamond",
-                    photocraft_doc::effects::GradientStyle::ShapeBurst => "shapeburst",
-                    photocraft_doc::effects::GradientStyle::Linear => "linear",
+                    photowaraq_doc::effects::GradientStyle::Radial => "radial",
+                    photowaraq_doc::effects::GradientStyle::Angle => "angle",
+                    photowaraq_doc::effects::GradientStyle::Reflected => "reflected",
+                    photowaraq_doc::effects::GradientStyle::Diamond => "diamond",
+                    photowaraq_doc::effects::GradientStyle::ShapeBurst => "shapeburst",
+                    photowaraq_doc::effects::GradientStyle::Linear => "linear",
                 }),
             );
             set(&mut v, "angle", json!(g.angle));
@@ -258,7 +258,7 @@ fn values_of(e: &Effect, light: f32) -> Value {
             set(&mut v, "distance", json!(s.distance));
             set(&mut v, "size", json!(s.size));
             set(&mut v, "invert", json!(s.invert));
-            set(&mut v, "contour", photocraft_engine::layer_style::contour_param(&s.contour));
+            set(&mut v, "contour", photowaraq_engine::layer_style::contour_param(&s.contour));
             set(&mut v, "antiAlias", json!(s.anti_alias));
         }
         Effect::BevelEmboss(b) => {
@@ -266,20 +266,20 @@ fn values_of(e: &Effect, light: f32) -> Value {
                 &mut v,
                 "style",
                 json!(match b.style {
-                    photocraft_doc::effects::BevelStyle::OuterBevel => "outer",
-                    photocraft_doc::effects::BevelStyle::Emboss => "emboss",
-                    photocraft_doc::effects::BevelStyle::PillowEmboss => "pillow",
-                    photocraft_doc::effects::BevelStyle::StrokeEmboss => "stroke",
-                    photocraft_doc::effects::BevelStyle::InnerBevel => "inner",
+                    photowaraq_doc::effects::BevelStyle::OuterBevel => "outer",
+                    photowaraq_doc::effects::BevelStyle::Emboss => "emboss",
+                    photowaraq_doc::effects::BevelStyle::PillowEmboss => "pillow",
+                    photowaraq_doc::effects::BevelStyle::StrokeEmboss => "stroke",
+                    photowaraq_doc::effects::BevelStyle::InnerBevel => "inner",
                 }),
             );
             set(
                 &mut v,
                 "technique",
                 json!(match b.technique {
-                    photocraft_doc::effects::BevelTechnique::ChiselHard => "chiselHard",
-                    photocraft_doc::effects::BevelTechnique::ChiselSoft => "chiselSoft",
-                    photocraft_doc::effects::BevelTechnique::Smooth => "smooth",
+                    photowaraq_doc::effects::BevelTechnique::ChiselHard => "chiselHard",
+                    photowaraq_doc::effects::BevelTechnique::ChiselSoft => "chiselSoft",
+                    photowaraq_doc::effects::BevelTechnique::Smooth => "smooth",
                 }),
             );
             set(&mut v, "depth", json!((b.depth * 100.0).round()));
@@ -289,7 +289,7 @@ fn values_of(e: &Effect, light: f32) -> Value {
             set(&mut v, "useGlobalLight", json!(b.use_global_light));
             set(&mut v, "altitude", json!(b.altitude));
             set(&mut v, "direction", json!(if b.up { "up" } else { "down" }));
-            set(&mut v, "glossContour", photocraft_engine::layer_style::contour_param(&b.gloss_contour));
+            set(&mut v, "glossContour", photowaraq_engine::layer_style::contour_param(&b.gloss_contour));
             set(&mut v, "glossAntiAlias", json!(b.gloss_anti_alias));
             set(&mut v, "highlightBlend", json!(b.highlight.blend.label()));
             set(&mut v, "highlightColor", json!(hex(&b.highlight_color)));
@@ -299,7 +299,7 @@ fn values_of(e: &Effect, light: f32) -> Value {
             set(&mut v, "shadowOpacity", json!((b.shadow.opacity * 100.0).round()));
             set(&mut v, "contour", json!(b.contour.is_some()));
             if let Some(c) = &b.contour {
-                set(&mut v, "contourName", photocraft_engine::layer_style::contour_param(&c.contour));
+                set(&mut v, "contourName", photowaraq_engine::layer_style::contour_param(&c.contour));
                 set(&mut v, "contourRange", json!((c.range * 100.0).round()));
                 set(&mut v, "contourAntiAlias", json!(c.anti_alias));
             }
@@ -382,7 +382,7 @@ fn style_params_json(params: &StyleParams) -> Value {
 /// Adds each effect's command parameters (`params`, as [`style_params_json`] gives them) to the open Layer Style dialog's
 /// entry of `dialogs`, the `ui.inspect` listing: the framework's own listing names the effects but not their values, and
 /// an agent reads a gradient's stops or a colour from here.
-pub(crate) fn describe_params(app: &PhotocraftApp, dialogs: &mut Value) {
+pub(crate) fn describe_params(app: &PhotowaraqApp, dialogs: &mut Value) {
     let Some((id, ..)) = app.layer_style_target else { return };
     let Some(dialog) = app.framework.dialogs.get_by_id::<HostedLayerStyle>(id) else { return };
     let key = id.value().to_string();
@@ -410,7 +410,7 @@ fn effect_params(kind: EffectKind, e: &Effect, light: f32) -> StyleParams {
 
 /// The draft's style for `layer`: one instance per effect (`fxN`, N from 1, in the layer's order),
 /// the Blending Options of a `mode` document and the document's global `light` angle.
-pub(crate) fn draft_of(layer: &Layer, light: f32, mode: photocraft_color::ColorMode) -> LayerStyle {
+pub(crate) fn draft_of(layer: &Layer, light: f32, mode: photowaraq_color::ColorMode) -> LayerStyle {
     let effects = layer
         .effects
         .items
@@ -427,8 +427,8 @@ pub(crate) fn draft_of(layer: &Layer, light: f32, mode: photocraft_color::ColorM
 }
 
 /// Colour channel names of a document mode, as Blending Options lists them (Channels, Blend If).
-pub fn channel_names(mode: photocraft_color::ColorMode) -> Vec<&'static str> {
-    use photocraft_color::ColorMode as M;
+pub fn channel_names(mode: photowaraq_color::ColorMode) -> Vec<&'static str> {
+    use photowaraq_color::ColorMode as M;
     match mode {
         M::Rgb | M::Indexed | M::Multichannel => vec!["R", "G", "B"],
         M::Cmyk => vec!["C", "M", "Y", "K"],
@@ -438,7 +438,7 @@ pub fn channel_names(mode: photocraft_color::ColorMode) -> Vec<&'static str> {
 }
 
 /// Reads `layer`'s Blending Options of a `mode` document into `b`.
-pub(crate) fn set_blending_fields(b: &mut Blending, layer: &Layer, mode: photocraft_color::ColorMode) {
+pub(crate) fn set_blending_fields(b: &mut Blending, layer: &Layer, mode: photowaraq_color::ColorMode) {
     let n = channel_names(mode).len();
     let a = &layer.advanced;
     // Blend If entries in the command's form: index 0 is Gray for colour documents; a one-channel
@@ -492,7 +492,7 @@ fn blending_json(b: &Blending, layer: LayerId) -> Value {
 
 /// Opens the Layer Style dialog on the active layer; `select` is a `KINDS` key, `STYLES_PAGE` or
 /// `BLENDING`. `None` when there is no active layer, or when a Free Transform box refuses to apply.
-pub fn open(app: &mut PhotocraftApp, select: Option<&str>) -> Option<DialogId> {
+pub fn open(app: &mut PhotowaraqApp, select: Option<&str>) -> Option<DialogId> {
     // An open Free Transform box is applied first, as in Photoshop (#4821): the canvas shows the
     // box's preview while it is open, so the dialog's preview would not show until Enter.
     if app.ui.transform.is_some() {
@@ -555,7 +555,7 @@ pub fn open(app: &mut PhotocraftApp, select: Option<&str>) -> Option<DialogId> {
 
 /// Double-click on an effect row of the Layers panel: open Layer Style for that row's layer. A
 /// row of another layer selects it first, as its right-click menu does (Photoshop does the same).
-pub fn open_for_layer(app: &mut PhotocraftApp, layer: LayerId, select: Option<&str>) -> Option<DialogId> {
+pub fn open_for_layer(app: &mut PhotowaraqApp, layer: LayerId, select: Option<&str>) -> Option<DialogId> {
     let active = app.session.active().is_some_and(|s| s.active_layer == Some(layer));
     if !active {
         app.run("layer.select", json!({"layer": layer.0})).ok()?;
@@ -564,7 +564,7 @@ pub fn open_for_layer(app: &mut PhotocraftApp, layer: LayerId, select: Option<&s
 }
 
 /// The layer the open Layer Style dialog edits; `None` when it is closed or another document is active.
-pub(crate) fn open_layer(app: &PhotocraftApp) -> Option<LayerId> {
+pub(crate) fn open_layer(app: &PhotowaraqApp) -> Option<LayerId> {
     let (id, doc, layer) = app.layer_style_target?;
     app.framework.dialogs.get_by_id::<HostedLayerStyle>(id)?;
     (app.session.active()?.doc.id == doc).then_some(layer)
@@ -576,16 +576,16 @@ pub(crate) fn open_layer(app: &PhotocraftApp) -> Option<LayerId> {
 const STARTS_FROM_LAST: &[EffectKind] = &[EffectKind::DropShadow, EffectKind::InnerGlow];
 
 /// Where the last committed values of `kind` are kept (the framework's saved memory, so they survive a restart).
-fn last_committed_key(kind: EffectKind) -> craft::ui::runtime::memory::SaveKey {
-    craft::ui::runtime::memory::SaveKey::named(format!("photocraft.layerStyle.lastCommitted.{}", kind.key()))
+fn last_committed_key(kind: EffectKind) -> waraq::ui::runtime::memory::SaveKey {
+    waraq::ui::runtime::memory::SaveKey::named(format!("photowaraq.layerStyle.lastCommitted.{}", kind.key()))
 }
 
 /// A new instance of the [`STARTS_FROM_LAST`] kinds starts from the last committed values over the usual defaults; an
 /// effect lit by the shared light keeps the document's light angle. Reset to Default still writes the Make Default (or
 /// factory) values, which it reads from the engine.
-fn start_from_last_committed(app: &PhotocraftApp, specs: &mut [EffectSpec], light: f32) {
+fn start_from_last_committed(app: &PhotowaraqApp, specs: &mut [EffectSpec], light: f32) {
     for spec in specs.iter_mut().filter(|s| STARTS_FROM_LAST.contains(&s.kind)) {
-        let Some(last) = craft::ui::runtime::memory::saved_value::<Option<Value>>(app.ctx(), &last_committed_key(spec.kind)) else { continue };
+        let Some(last) = waraq::ui::runtime::memory::saved_value::<Option<Value>>(app.ctx(), &last_committed_key(spec.kind)) else { continue };
         let mut values = style_params_json(&spec.defaults);
         if let (Some(o), Some(l)) = (values.as_object_mut(), last.as_object()) {
             o.extend(l.iter().map(|(k, v)| (k.clone(), v.clone())));
@@ -598,20 +598,20 @@ fn start_from_last_committed(app: &PhotocraftApp, specs: &mut [EffectSpec], ligh
 }
 
 /// After an OK: keeps the values of the committed style's last instance of each [`STARTS_FROM_LAST`] kind.
-fn keep_last_committed(app: &PhotocraftApp, style: &LayerStyle) {
+fn keep_last_committed(app: &PhotowaraqApp, style: &LayerStyle) {
     for kind in STARTS_FROM_LAST {
         if let Some(e) = style.effects.iter().rev().find(|e| e.kind == *kind) {
-            craft::ui::runtime::memory::set_saved_value::<Option<Value>>(app.ctx(), &last_committed_key(*kind), Some(style_params_json(&e.params)));
+            waraq::ui::runtime::memory::set_saved_value::<Option<Value>>(app.ctx(), &last_committed_key(*kind), Some(style_params_json(&e.params)));
         }
     }
 }
 
 /// The starting values of a new Outer Glow live only in this app session (#14945).
-const OUTER_GLOW_SESSION: SaveKey = SaveKey::new("photocraft.layerStyle.outerGlow.session");
+const OUTER_GLOW_SESSION: SaveKey = SaveKey::new("photowaraq.layerStyle.outerGlow.session");
 
 /// Remember the last enabled glow added or edited by this confirmation, in the units shown by
 /// the page. The original snapshot distinguishes an edit from an unchanged layer effect.
-fn keep_outer_glow(app: &PhotocraftApp, layer: LayerId, style: &LayerStyle) {
+fn keep_outer_glow(app: &PhotowaraqApp, layer: LayerId, style: &LayerStyle) {
     let Some(layer) = app.session.active().and_then(|state| state.doc.layer(layer)) else { return };
     let light = style.global_light;
     let last = style.effects.iter().zip(&layer.effects.items).rev().find_map(|(draft, applied)| {
@@ -655,20 +655,20 @@ fn specs(keys: &HashMap<String, String>, user: &Map<String, Value>, light: f32) 
 /// The blend modes of the dialog's selects: Photoshop's, plus the layer's own Paint.NET mode when
 /// it has one (an imported .pdn).
 fn blend_modes(layer: &Layer) -> Vec<Entry<String>> {
-    let own = photocraft_color::BlendMode::PAINT_NET_MODES.into_iter().find(|m| m.label() == layer.blend.label());
+    let own = photowaraq_color::BlendMode::PAINT_NET_MODES.into_iter().find(|m| m.label() == layer.blend.label());
     let modes: Vec<_> =
-        photocraft_color::BlendMode::LAYER_MODES.into_iter().chain(own).map(|mode| crate::panels::blend_entry(mode.label().to_string(), mode)).collect();
+        photowaraq_color::BlendMode::LAYER_MODES.into_iter().chain(own).map(|mode| crate::panels::blend_entry(mode.label().to_string(), mode)).collect();
     blend_entries(&modes, |mode| Label::from(tl!(mode.key.as_str()).to_string()))
 }
 
 /// English blend-mode name to the app's key: PhotoWaraq keys modes by their label.
 fn blend_keys() -> HashMap<String, String> {
-    photocraft_color::BlendMode::LAYER_MODES.into_iter().map(|m| (m.label().to_string(), m.label().to_string())).collect()
+    photowaraq_color::BlendMode::LAYER_MODES.into_iter().map(|m| (m.label().to_string(), m.label().to_string())).collect()
 }
 
 /// The patterns the Pattern field offers (the document's, then the library's, deduplicated by id), as the session
 /// holds them: a reference, so the same pattern names both its row and its swatch.
-fn picker_patterns(app: &PhotocraftApp) -> Vec<&photocraft_doc::Pattern> {
+fn picker_patterns(app: &PhotowaraqApp) -> Vec<&photowaraq_doc::Pattern> {
     let mut seen = HashSet::new();
     let doc_pats = app.session.active().map(|d| d.doc.patterns.as_slice()).unwrap_or_default();
     doc_pats.iter().chain(app.session.patterns.items.iter()).filter(|p| seen.insert(&p.id)).collect()
@@ -677,7 +677,7 @@ fn picker_patterns(app: &PhotocraftApp) -> Vec<&photocraft_doc::Pattern> {
 /// What the Pattern field's picker shows: the library's folders with their patterns, the patterns in no folder after
 /// them, and the swatch each pattern paints. Taken when the dialog opens, like the rest of what it opens with: a
 /// library edited while the dialog is open shows at the next opening.
-#[derive(craft::ui::contract::MemoProps)]
+#[derive(waraq::ui::contract::MemoProps)]
 pub(crate) struct PatternPresets {
     folders: Vec<Folder>,
     loose: Vec<(String, String)>,
@@ -701,7 +701,7 @@ impl PatternPresets {
 /// The key of a pattern's thumbnail face: its id, the generation of its pixels, and the scratch read-error
 /// generation, so a pattern replaced under its id keys a new picture and one that failed to read keys again once it
 /// reads (`crate::scratch_reads`, as the preview swatch's own key does).
-fn pattern_face_key(pattern: &photocraft_doc::Pattern) -> u64 {
+fn pattern_face_key(pattern: &photowaraq_doc::Pattern) -> u64 {
     let mut hasher = DefaultHasher::new();
     (&pattern.id, pattern.surface.generation(), crate::scratch_reads::generation()).hash(&mut hasher);
     hasher.finish()
@@ -710,10 +710,10 @@ fn pattern_face_key(pattern: &photocraft_doc::Pattern) -> u64 {
 /// The presets of the Pattern field, its swatches loaded on `ctx` while the dialog opens (as the Pattern Fill
 /// dialog loads its own): each folder of the library that holds one of those patterns and the patterns it holds, then
 /// the patterns in no folder, in the same order as the list.
-pub(crate) fn pattern_presets(app: &PhotocraftApp, ctx: &egui::Context) -> PatternPresets {
+pub(crate) fn pattern_presets(app: &PhotowaraqApp, ctx: &egui::Context) -> PatternPresets {
     let patterns = picker_patterns(app);
     let groups = &app.session.presets().pattern_groups;
-    let shown = |pattern: &&photocraft_doc::Pattern| (pattern.id.clone(), pattern.display_name().to_string());
+    let shown = |pattern: &&photowaraq_doc::Pattern| (pattern.id.clone(), pattern.display_name().to_string());
     let folders: Vec<Folder> = groups
         .iter()
         .map(|group| Folder {
@@ -775,7 +775,7 @@ fn pattern_row(id: &str, name: &str, depth: usize, inputs: &PatternPresets) -> P
 }
 
 /// The Gradients panel's presets resolved with the tool colours, for the Gradient field's select.
-fn gradient_presets(app: &PhotocraftApp) -> Vec<(String, GradientStops)> {
+fn gradient_presets(app: &PhotowaraqApp) -> Vec<(String, GradientStops)> {
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     app.session
         .presets()
@@ -791,14 +791,14 @@ fn gradient_presets(app: &PhotocraftApp) -> Vec<(String, GradientStops)> {
 
 /// What the Styles page's presets are built from: each style group's name and its styles' names, and the library the
 /// thumbnails draw from, as the app held them when the dialog opened.
-#[derive(craft::ui::contract::MemoProps)]
+#[derive(waraq::ui::contract::MemoProps)]
 struct StylePresets {
     groups: Vec<(String, Vec<String>)>,
     library: std::sync::Arc<Tracked<StyleLibrary>>,
 }
 
 /// The Styles page's presets.
-fn style_presets(app: &mut PhotocraftApp) -> PresetSource<'static, String> {
+fn style_presets(app: &mut PhotowaraqApp) -> PresetSource<'static, String> {
     let groups = app.session.presets().styles.iter().map(|group| (group.name.clone(), group.items.iter().map(|st| st.name.clone()).collect())).collect();
     let inputs = StylePresets { groups, library: StyleLibrary::held(app) };
     PresetSource::new(inputs, PresetFns::new(style_rows).thumb(style_thumb))
@@ -832,7 +832,7 @@ fn swatch_key(draft: &LayerStyleDraft) -> (&'static str, u64, u64) {
 }
 
 /// Paints the preview swatch: the draft's style on a sample square, rebuilt when its render hash changes.
-fn preview_thumb(app: &PhotocraftApp) -> impl Fn(&ContentPainterCx, Rect, &LayerStyleDraft) + Send + Sync + 'static {
+fn preview_thumb(app: &PhotowaraqApp) -> impl Fn(&ContentPainterCx, Rect, &LayerStyleDraft) + Send + Sync + 'static {
     let patterns = app.session.patterns.clone();
     move |cx, rect, draft| {
         paint_picture(cx, rect, swatch_key(draft), || {
@@ -963,22 +963,22 @@ pub(crate) enum Child {
         /// The contour request key.
         key: String,
         /// The contour it opened with.
-        initial: craft::imaging::layer_style::Contour,
+        initial: waraq::imaging::layer_style::Contour,
     },
 }
 
 /// The child of the Layer Style dialog `parent`.
-fn child_of(app: &PhotocraftApp, parent: DialogId) -> Option<&Child> {
+fn child_of(app: &PhotowaraqApp, parent: DialogId) -> Option<&Child> {
     app.layer_style_child.as_ref().filter(|(p, _)| *p == parent).map(|(_, c)| c)
 }
 
 /// Takes the child record of `parent`.
-fn take_child(app: &mut PhotocraftApp, parent: DialogId) -> Option<Child> {
+fn take_child(app: &mut PhotowaraqApp, parent: DialogId) -> Option<Child> {
     if app.layer_style_child.as_ref().is_some_and(|(p, _)| *p == parent) { app.layer_style_child.take().map(|(_, c)| c) } else { None }
 }
 
 /// The Layer Style dialog `parent` closed: its child goes with it.
-fn discard_child(app: &mut PhotocraftApp, parent: DialogId) {
+fn discard_child(app: &mut PhotowaraqApp, parent: DialogId) {
     match take_child(app, parent) {
         Some(Child::Picker { id, .. }) => drop(app.framework.dialogs.take_by_id::<ColorPickerDialog>(id)),
         Some(Child::Editor { id, .. }) => drop(app.framework.dialogs.take_by_id::<ContourEditorDialog>(id)),
@@ -986,14 +986,14 @@ fn discard_child(app: &mut PhotocraftApp, parent: DialogId) {
     }
 }
 
-fn fail(app: &mut PhotocraftApp, error: String) {
+fn fail(app: &mut PhotowaraqApp, error: String) {
     app.ui.status = error;
     app.ui.status_error = true;
 }
 
 /// Once per pass, after the host ran: the dialog's result (OK applies the style) or, while it is
 /// open, its asks and its children's answers.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let Some((id, doc, layer)) = app.layer_style_target else { return };
     if let Some(result) = app.framework.dialogs.take_by_id::<HostedLayerStyle>(id) {
         app.layer_style_target = None;
@@ -1049,7 +1049,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// OK: replaces the layer's effects with the style's, as one history step.
-fn finish(app: &mut PhotocraftApp, doc: photocraft_doc::DocId, layer: LayerId, style: &LayerStyle) {
+fn finish(app: &mut PhotowaraqApp, doc: photowaraq_doc::DocId, layer: LayerId, style: &LayerStyle) {
     let Some(light) = app.session.active().filter(|s| s.doc.id == doc).map(|s| f64::from(s.doc.global_light.angle)) else {
         return fail(app, "Layer Style target document changed".into());
     };
@@ -1062,8 +1062,8 @@ fn finish(app: &mut PhotocraftApp, doc: photocraft_doc::DocId, layer: LayerId, s
 
 /// Applies a style preset to the draft without touching the document: Cancel leaves the document
 /// untouched, OK commits.
-fn apply_style_preset(app: &mut PhotocraftApp, dialog: DialogId, name: &str) {
-    let Ok(style) = photocraft_engine::presets::styles::find_style(&app.session, &json!({"preset": name}), "apply_style_preset") else { return };
+fn apply_style_preset(app: &mut PhotowaraqApp, dialog: DialogId, name: &str) {
+    let Ok(style) = photowaraq_engine::presets::styles::find_style(&app.session, &json!({"preset": name}), "apply_style_preset") else { return };
     let Some(dialog) = app.framework.dialogs.get_mut_by_id::<HostedLayerStyle>(dialog) else { return };
     let light = dialog.draft().style.global_light;
     let effects =
@@ -1082,7 +1082,7 @@ fn apply_style_preset(app: &mut PhotocraftApp, dialog: DialogId, name: &str) {
 }
 
 /// Saves the draft's enabled instances and blending page as a style preset.
-fn save_new_style(app: &mut PhotocraftApp, dialog: DialogId, layer: LayerId) {
+fn save_new_style(app: &mut PhotowaraqApp, dialog: DialogId, layer: LayerId) {
     let Some(style) = app.framework.dialogs.get_by_id::<HostedLayerStyle>(dialog).map(|d| d.draft().style.clone()) else { return };
     let entries: Vec<Value> =
         style.effects.iter().filter(|e| e.on).map(|e| json!([e.kind.key(), with_defaults(e.kind.key(), &style_params_json(&e.params))])).collect();
@@ -1097,7 +1097,7 @@ fn save_new_style(app: &mut PhotocraftApp, dialog: DialogId, layer: LayerId) {
 /// An effect lit by the shared light takes the dialog's light angle, not the default's own `angle`
 /// (120 for the factory): the same seeding [`fresh_params`] and the draft's `add_instance` apply to a
 /// new instance, so Reset to Default leaves a globally lit effect at the shared angle (#14843).
-fn reset_to_default(app: &mut PhotocraftApp, dialog: DialogId, instance: EffectId) {
+fn reset_to_default(app: &mut PhotowaraqApp, dialog: DialogId, instance: EffectId) {
     let Some((kind, light)) = app
         .framework
         .dialogs
@@ -1131,7 +1131,7 @@ fn reset_to_default(app: &mut PhotocraftApp, dialog: DialogId, instance: EffectI
 /// The style the canvas shows for document `idx` with its memo key: the draft's style (an open
 /// picker's colour laid over it) while Preview is on; `None` for another document, with Preview off
 /// or while the box is held to compare. Key: the style's render hash mixed with the revision.
-fn preview_source(app: &PhotocraftApp, idx: usize) -> Option<(LayerStyle, LayerId, u64)> {
+fn preview_source(app: &PhotowaraqApp, idx: usize) -> Option<(LayerStyle, LayerId, u64)> {
     let (id, doc, layer) = app.layer_style_target?;
     if app.session.active_index() != Some(idx) {
         return None;
@@ -1150,7 +1150,7 @@ fn preview_source(app: &PhotocraftApp, idx: usize) -> Option<(LayerStyle, LayerI
 }
 
 /// The active document with `style` applied, run on a scratch session (no history).
-fn build_preview(app: &PhotocraftApp, style: &LayerStyle, layer: LayerId) -> Result<Document, String> {
+fn build_preview(app: &PhotowaraqApp, style: &LayerStyle, layer: LayerId) -> Result<Document, String> {
     let st = app.session.active().ok_or("no active document")?;
     let light = f64::from(st.doc.global_light.angle);
     let mut s = Session::new();
@@ -1162,14 +1162,14 @@ fn build_preview(app: &PhotocraftApp, style: &LayerStyle, layer: LayerId) -> Res
 
 #[cfg(test)]
 /// The preview of the open dialog's style on the active document, built afresh, with its key.
-pub(crate) fn preview_document(app: &PhotocraftApp) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn preview_document(app: &PhotowaraqApp) -> Option<(Arc<Document>, u64)> {
     let (style, layer, key) = preview_source(app, app.session.active_index()?)?;
     build_preview(app, &style, layer).ok().map(|doc| (Arc::new(doc), key))
 }
 
 /// The Layer Style step of `canvas::display_doc`: the preview for document `idx`, built once per
 /// key into `app.style_preview` (the only writer); `None` shows the document.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut PhotowaraqApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     let Some((style, layer, key)) = preview_source(app, idx) else {
         app.style_preview = None;
         return None;
@@ -1203,12 +1203,12 @@ pub(crate) fn pending_style(patterns: &PatternLibrary, style: &LayerStyle) -> Op
 }
 
 /// The width and height of the layer a Gradient Overlay's offset is a fraction of
-/// (`photocraft_compose::layer_bounds`, what the renderer paints against): `None` once that layer
+/// (`photowaraq_compose::layer_bounds`, what the renderer paints against): `None` once that layer
 /// is gone or while it is empty (a gradient paints nothing there), when a drag on the image has
 /// nothing to move and the Hand tool pans.
 pub(crate) fn gradient_layer_bounds(session: &Session, layer: LayerId) -> Option<[f64; 2]> {
     let st = session.active()?;
-    let b = photocraft_compose::layer_bounds(st.doc.layer(layer)?, st.doc.bounds());
+    let b = photowaraq_compose::layer_bounds(st.doc.layer(layer)?, st.doc.bounds());
     let [w, h] = [f64::from(b.width()), f64::from(b.height())];
     (w > 0.0 && h > 0.0).then_some([w, h])
 }

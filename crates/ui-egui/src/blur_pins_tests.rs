@@ -1,16 +1,16 @@
 //! Blur Gallery glue: the bounds a dialog opens with, and the engine's pin payload per kind.
 
-use craft::imaging::ui::{BlurKind, BlurPin, BlurPins, IrisShape, TiltBand};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog};
+use waraq::imaging::ui::{BlurKind, BlurPin, BlurPins, IrisShape, TiltBand};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog};
 use serde_json::json;
 
-use photocraft_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
+use photowaraq_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::blur_pins::{COMMAND, IRIS, SPIN, document_bounds, initial, kind_of, object_space, pins_of, seed_saved_space, write_pins};
 
-fn app_with(selection: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(selection: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     if selection {
         app.run("select.rect", json!({"x": 100, "y": 50, "width": 200, "height": 100})).unwrap();
@@ -78,7 +78,7 @@ fn each_kind_writes_the_engines_pin_payload() {
 }
 
 /// A smart object over the (100,50)-(300,150) block of a 400x300 document, left as the active layer.
-fn make_object(app: &mut PhotocraftApp) {
+fn make_object(app: &mut PhotowaraqApp) {
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 50, "width": 200, "height": 100})).unwrap();
     app.run("edit.fill", json!({"contents": "black"})).unwrap();
@@ -130,10 +130,10 @@ fn the_object_bounds_follow_the_object_after_an_edit() {
 }
 
 /// Changes the smart object of the active layer, as an earlier version left its filter or its source.
-fn edit_smart<T>(app: &mut PhotocraftApp, change: impl FnOnce(&mut photocraft_doc::SmartObject) -> T) -> T {
+fn edit_smart<T>(app: &mut PhotowaraqApp, change: impl FnOnce(&mut photowaraq_doc::SmartObject) -> T) -> T {
     app.session
         .edit("test setup", |doc, active| match &mut doc.layer_mut(active.unwrap()).unwrap().content {
-            photocraft_doc::LayerContent::Smart(sm) => Ok(change(sm)),
+            photowaraq_doc::LayerContent::Smart(sm) => Ok(change(sm)),
             _ => panic!("a smart object"),
         })
         .unwrap()
@@ -165,18 +165,18 @@ fn editing_an_old_blur_gallery_filter_keeps_it_canvas_relative() {
 fn bounds_that_could_not_be_worked_out_are_asked_again() {
     let mut app = app_with(false);
     make_object(&mut app);
-    let source = photocraft_doc::Document::with_background(
+    let source = photowaraq_doc::Document::with_background(
         "source",
-        photocraft_geom::Size::new(40, 20),
-        photocraft_doc::ColorMode::Rgb,
-        photocraft_doc::SampleType::U8,
-        photocraft_color::Color::rgb(1.0, 0.0, 0.0),
+        photowaraq_geom::Size::new(40, 20),
+        photowaraq_doc::ColorMode::Rgb,
+        photowaraq_doc::SampleType::U8,
+        photowaraq_color::Color::rgb(1.0, 0.0, 0.0),
     );
-    let path = std::env::temp_dir().join(format!("pcraft-pins-{}-{}.pcraft", std::process::id(), source.id.0));
+    let path = std::env::temp_dir().join(format!("pwaraq-pins-{}-{}.pwaraq", std::process::id(), source.id.0));
     let _ = std::fs::remove_file(&path);
-    edit_smart(&mut app, |sm| sm.source = photocraft_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
+    edit_smart(&mut app, |sm| sm.source = photowaraq_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
     assert_eq!(initial(&mut app, COMMAND).unwrap().1, [0.0, 0.0, 400.0, 300.0], "no file yet: the canvas");
-    std::fs::write(&path, photocraft_engine::smart_cmds::encode_source(&source).unwrap()).unwrap();
+    std::fs::write(&path, photowaraq_engine::smart_cmds::encode_source(&source).unwrap()).unwrap();
     let found = initial(&mut app, COMMAND).unwrap().1;
     let _ = std::fs::remove_file(&path);
     assert_ne!(found, [0.0, 0.0, 400.0, 300.0], "the file is there now, with no edit in between: the object");
@@ -189,28 +189,28 @@ fn bounds_that_could_not_be_worked_out_are_asked_again() {
 fn bounds_of_a_transparent_object_are_kept_for_the_revision() {
     let mut app = app_with(false);
     make_object(&mut app);
-    let size = photocraft_geom::Size::new(40, 20);
-    let transparent = photocraft_doc::Document::new("source", size, photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-    let red = photocraft_doc::Document::with_background(
+    let size = photowaraq_geom::Size::new(40, 20);
+    let transparent = photowaraq_doc::Document::new("source", size, photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
+    let red = photowaraq_doc::Document::with_background(
         "source",
         size,
-        photocraft_doc::ColorMode::Rgb,
-        photocraft_doc::SampleType::U8,
-        photocraft_color::Color::rgb(1.0, 0.0, 0.0),
+        photowaraq_doc::ColorMode::Rgb,
+        photowaraq_doc::SampleType::U8,
+        photowaraq_color::Color::rgb(1.0, 0.0, 0.0),
     );
-    let path = std::env::temp_dir().join(format!("pcraft-pins-clear-{}-{}.pcraft", std::process::id(), red.id.0));
-    std::fs::write(&path, photocraft_engine::smart_cmds::encode_source(&transparent).unwrap()).unwrap();
-    edit_smart(&mut app, |sm| sm.source = photocraft_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
+    let path = std::env::temp_dir().join(format!("pwaraq-pins-clear-{}-{}.pwaraq", std::process::id(), red.id.0));
+    std::fs::write(&path, photowaraq_engine::smart_cmds::encode_source(&transparent).unwrap()).unwrap();
+    edit_smart(&mut app, |sm| sm.source = photowaraq_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
     let canvas = rect_of(&mut app);
     assert_eq!(initial(&mut app, COMMAND).unwrap().1, canvas, "nothing to bound: the canvas");
-    std::fs::write(&path, photocraft_engine::smart_cmds::encode_source(&red).unwrap()).unwrap();
+    std::fs::write(&path, photowaraq_engine::smart_cmds::encode_source(&red).unwrap()).unwrap();
     let again = initial(&mut app, COMMAND).unwrap().1;
     let _ = std::fs::remove_file(&path);
     assert_eq!(again, canvas, "the answer is kept until the document changes");
 }
 
 /// The canvas of the active document, as the dialog's bounds name it.
-fn rect_of(app: &mut PhotocraftApp) -> [f64; 4] {
+fn rect_of(app: &mut PhotowaraqApp) -> [f64; 4] {
     let b = app.session.active().unwrap().doc.bounds();
     [f64::from(b.x0), f64::from(b.y0), f64::from(b.x1), f64::from(b.y1)]
 }

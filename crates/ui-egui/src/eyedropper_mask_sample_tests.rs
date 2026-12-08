@@ -1,22 +1,22 @@
-use craft::color_ui::ui::{SampleSize, SampleSource};
+use waraq::color_ui::ui::{SampleSize, SampleSource};
 use egui::Modifiers;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
 
 /// Select the Eyedropper and target a fully revealed mask on a red pixel layer or an Invert adjustment above it.
-fn app_with_mask(adjustment: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app_with_mask(adjustment: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "transparent"})).unwrap();
     app.session
         .edit("Paint red", |doc, _| {
             let surface = doc.layers[0].surface_mut().unwrap();
-            surface.fill_rect(Rect::new(0, 0, 8, 8), &photocraft_raster::from_rgba(&surface.format(), RED));
+            surface.fill_rect(Rect::new(0, 0, 8, 8), &photowaraq_raster::from_rgba(&surface.format(), RED));
             Ok(())
         })
         .unwrap();
@@ -28,11 +28,11 @@ fn app_with_mask(adjustment: bool) -> Box<PhotocraftApp> {
 }
 
 /// Set the Sample setting from its `sampleLayer` id.
-fn set_source(app: &mut PhotocraftApp, id: &str) {
+fn set_source(app: &mut PhotowaraqApp, id: &str) {
     app.ui.tool_options.eyedropper.source = SampleSource::from_id(id).unwrap();
 }
 
-fn paint_mask(app: &mut PhotocraftApp, rect: Rect, gray: f32) {
+fn paint_mask(app: &mut PhotowaraqApp, rect: Rect, gray: f32) {
     let layer = app.session.active().unwrap().active_layer.unwrap();
     app.session
         .edit("Paint mask", |doc, _| {
@@ -42,7 +42,7 @@ fn paint_mask(app: &mut PhotocraftApp, rect: Rect, gray: f32) {
         .unwrap();
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) {
+fn click(app: &mut PhotowaraqApp, x: f64, y: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
@@ -91,7 +91,7 @@ fn composite_modes_and_pixel_targets_still_sample_the_image() {
         let sample = app.run("document.sampleColor", json!({"x": 4.5, "y": 4.5, "sampleLayer": mode})).unwrap();
         let [r, g, b, _]: [f32; 4] = serde_json::from_value(sample).unwrap();
         click(&mut app, 4.5, 4.5, Modifiers::NONE);
-        assert_eq!(app.session.tools.foreground, gray(photocraft_color::convert::rgb_to_gray([r, g, b])), "{mode}");
+        assert_eq!(app.session.tools.foreground, gray(photowaraq_color::convert::rgb_to_gray([r, g, b])), "{mode}");
     }
     // An adjustment's content thumbnail can still route painting to its mask. That is not an
     // explicit Eyedropper target.
@@ -114,7 +114,7 @@ fn composite_modes_and_pixel_targets_still_sample_the_image() {
 /// A white raster mask beside another selected target cannot take over that target's sample.
 #[test]
 fn vector_alpha_quick_mask_and_temporary_samples_keep_their_source() {
-    let red_gray = gray(photocraft_color::convert::rgb_to_gray([1.0, 0.0, 0.0]));
+    let red_gray = gray(photowaraq_color::convert::rgb_to_gray([1.0, 0.0, 0.0]));
     let mut app = app_with_mask(false);
     set_source(&mut app, "current");
     app.ui.tool = Tool::Brush;
@@ -154,7 +154,7 @@ fn filter_mask_target_keeps_the_image_based_sample() {
     set_source(&mut app, "current");
     let sample = app.run("document.sampleColor", json!({"x": 4.5, "y": 4.5, "sampleLayer": "current"})).unwrap();
     let [r, g, b, a]: [f32; 4] = serde_json::from_value(sample).unwrap();
-    let want = gray(photocraft_color::convert::rgb_to_gray([r, g, b]));
+    let want = gray(photowaraq_color::convert::rgb_to_gray([r, g, b]));
     assert!(a > 0.0 && want != gray(1.0), "the image and layer mask are distinct");
     click(&mut app, 4.5, 4.5, Modifiers::NONE);
     assert_eq!(app.session.tools.foreground, want);
@@ -167,7 +167,7 @@ fn invalid_mask_samples_leave_both_swatches_unchanged() {
     set_source(&mut app, "current");
     app.run("tools.setColors", json!({"foreground": [0.2, 0.2, 0.2, 1.0], "background": [0.8, 0.8, 0.8, 1.0]})).unwrap();
     let before = (app.session.tools.foreground, app.session.tools.background);
-    let assert_unchanged = |app: &PhotocraftApp| assert_eq!((app.session.tools.foreground, app.session.tools.background), before);
+    let assert_unchanged = |app: &PhotowaraqApp| assert_eq!((app.session.tools.foreground, app.session.tools.background), before);
     for (x, y) in [(-0.1, 1.0), (1.0, 8.0)] {
         for mods in [Modifiers::NONE, Modifiers::ALT] {
             click(&mut app, x, y, mods);
@@ -187,7 +187,7 @@ fn inactive_shown_mask_obeys_sample_source() {
     let mut app = app_with_mask(false);
     paint_mask(&mut app, Rect::new(2, 2, 3, 3), 0.5);
     let layer = app.session.active().unwrap().active_layer.unwrap();
-    app.run(photocraft_engine::mask_view_cmds::ID, json!({"layer": layer.0, "mode": "gray"})).unwrap();
+    app.run(photowaraq_engine::mask_view_cmds::ID, json!({"layer": layer.0, "mode": "gray"})).unwrap();
     for mode in ["current", "currentAndBelow"] {
         set_source(&mut app, mode);
         let (rgb, inks) = super::inactive_pick(&app, 0, [2.5, 2.5]).unwrap();
@@ -198,7 +198,7 @@ fn inactive_shown_mask_obeys_sample_source() {
         set_source(&mut app, mode);
         let sampled = app.run("document.sampleColor", json!({"x": 2.5, "y": 2.5, "sampleLayer": mode})).unwrap();
         let [r, g, b, _]: [f32; 4] = serde_json::from_value(sampled).unwrap();
-        let expected = photocraft_color::convert::rgb_to_gray([r, g, b]);
+        let expected = photowaraq_color::convert::rgb_to_gray([r, g, b]);
         let (rgb, inks) = super::inactive_pick(&app, 0, [2.5, 2.5]).unwrap();
         assert!((rgb[0] - expected).abs() < 0.01 && rgb[0] == rgb[1] && rgb[1] == rgb[2], "{mode}: {rgb:?} expected {expected}");
         assert!(inks.is_none());

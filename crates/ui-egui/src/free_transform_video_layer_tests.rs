@@ -2,44 +2,44 @@
 
 use std::sync::Arc;
 
-use craft::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
+use waraq::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::{Layer, LayerContent, SmartSource};
+use photowaraq_doc::{Layer, LayerContent, SmartSource};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::{alerts, video_transform_prompt};
 
-fn add_video(app: &mut PhotocraftApp) {
+fn add_video(app: &mut PhotowaraqApp) {
     app.run("layer.videoLayers.newBlankVideoLayer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#2950b3"})).unwrap();
     assert!(active_layer(app).video.is_some());
 }
 
-fn video_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn video_app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 48, "height": 32})).unwrap();
     add_video(&mut app);
     app
 }
 
-fn active_layer(app: &PhotocraftApp) -> &Layer {
+fn active_layer(app: &PhotowaraqApp) -> &Layer {
     let state = app.session.active().unwrap();
     state.doc.layer(state.active_layer.unwrap()).unwrap()
 }
 
-fn invoke(app: &mut PhotocraftApp, command: &str) -> Value {
+fn invoke(app: &mut PhotowaraqApp, command: &str) -> Value {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, json!({})).unwrap()
 }
 
-fn question(app: &PhotocraftApp) -> Option<DialogId> {
+fn question(app: &PhotowaraqApp) -> Option<DialogId> {
     alerts::prompt_tagged::<video_transform_prompt::VideoTransform>(app)
 }
 
-fn answer(app: &mut PhotocraftApp, choice: &str, skip: bool) {
+fn answer(app: &mut PhotowaraqApp, choice: &str, skip: bool) {
     let ctx = app.ctx().clone();
     let id = question(app).unwrap();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
@@ -47,7 +47,7 @@ fn answer(app: &mut PhotocraftApp, choice: &str, skip: bool) {
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -58,8 +58,8 @@ fn video_transform_prompts_with_convert_as_default_and_cancel_changes_nothing() 
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1000.0, 700.0))
         .with_max_steps(64)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&harness.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&harness.ctx, Default::default());
     let id = active_layer(harness.state()).id;
     let before = history(harness.state());
 
@@ -92,7 +92,7 @@ fn canceling_the_video_transform_warning_leaves_the_moved_selection_floating() {
     let state = app.session.active().unwrap();
     let document = state.doc.clone();
     let video = state.active_layer.unwrap();
-    let piece = photocraft_engine::float_cmds::floating(state).unwrap().clone();
+    let piece = photowaraq_engine::float_cmds::floating(state).unwrap().clone();
     let before = history(&app);
     assert_eq!((piece.layer, piece.offset), (video, (4, 2)));
 
@@ -102,7 +102,7 @@ fn canceling_the_video_transform_warning_leaves_the_moved_selection_floating() {
     answer(&mut app, "cancel", false);
 
     let state = app.session.active().unwrap();
-    let remaining = photocraft_engine::float_cmds::floating(state).unwrap();
+    let remaining = photowaraq_engine::float_cmds::floating(state).unwrap();
     assert!(Arc::ptr_eq(&state.doc, &document));
     assert!(Arc::ptr_eq(&remaining.parts, &piece.parts));
     assert_eq!((remaining.layer, remaining.offset), (video, (4, 2)));
@@ -120,7 +120,7 @@ fn converting_a_video_starts_the_transform_and_the_warning_preference_can_be_res
     assert_eq!(history(&app), before + 1, "only the conversion adds a History step");
     let LayerContent::Smart(smart) = &active_layer(&app).content else { panic!("the active layer is a Smart Object") };
     let SmartSource::Embedded { file_name, bytes } = &smart.source else { panic!("the source is embedded") };
-    let embedded = photocraft_engine::smart_cmds::decode_source(file_name, bytes).unwrap();
+    let embedded = photowaraq_engine::smart_cmds::decode_source(file_name, bytes).unwrap();
     assert!(embedded.layers.iter().any(|layer| layer.video.as_ref().is_some_and(|video| !video.is_empty())));
     assert!(app.ui.transform.is_some());
 
@@ -131,7 +131,7 @@ fn converting_a_video_starts_the_transform_and_the_warning_preference_can_be_res
     assert!(matches!(&active_layer(&app).content, LayerContent::Smart(_)) && app.ui.transform.is_some());
 
     crate::transform_tool::cancel(&mut app);
-    app.run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    app.run(photowaraq_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     add_video(&mut app);
     invoke(&mut app, "edit.transform.warp");
     assert!(question(&app).is_some() && app.ui.transform.is_none());

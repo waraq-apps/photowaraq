@@ -2,10 +2,10 @@
 //! `ddsCompression` and `ddsMipmaps` that skip it, and action recording and playback (#1327).
 use super::jpeg_tests::{fields, parked, set_field, steps};
 use super::*;
-use craft::automation::actions::ActionStep;
-use craft::host::{Picked, ScriptedFiles};
+use waraq::automation::actions::ActionStep;
+use waraq::host::{Picked, ScriptedFiles};
 use egui_kittest::kittest::Queryable;
-use photocraft_io::{DdsCompression, DdsOptions};
+use photowaraq_io::{DdsCompression, DdsOptions};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 /// Each write: the path, and the DDS options the export was asked for.
@@ -35,8 +35,8 @@ fn dds_app(to: &str) -> (Prompted, Writes) {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
-    craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Windows);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    waraq::ui::testing::windows::set_os(&h.ctx, waraq::host::target::Os::Windows);
     (h, writes)
 }
 

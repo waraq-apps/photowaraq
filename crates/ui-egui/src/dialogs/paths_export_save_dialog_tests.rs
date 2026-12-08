@@ -4,25 +4,25 @@
 //! service's, from the request's suggested extension.
 
 use super::*;
-use craft::host::{PickKind, PickRequest, Picked, ScriptedFiles};
-use craft::ui::dialog::DialogId;
+use waraq::host::{PickKind, PickRequest, Picked, ScriptedFiles};
+use waraq::ui::dialog::DialogId;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 const COMMAND: &str = "file.export.pathsToIllustrator";
 
 /// A document `name` with the saved path `Rect A`, whose file dialogs stay open until the test answers them.
-fn app(name: &str) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app(name: &str) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 300, "height": 200, "name": name})).unwrap();
     app.run("path.set", json!({"name": "Rect A", "path": {"subpaths": [{"closed": true, "knots": [[10.0, 10.0], [60.0, 10.0], [60.0, 40.0]]}]}})).unwrap();
     (app, files)
 }
 
 /// Opens the dialog as the menu item does and lets it show once.
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut PhotowaraqApp) -> DialogId {
     let ctx = app.ctx().clone();
     let r = crate::dialogs::file_ui::invoke(app, &ctx, COMMAND, &json!({})).unwrap().unwrap();
     let id = serde_json::from_value(r["dialog"].clone()).expect("the menu opened the dialog");
@@ -31,7 +31,7 @@ fn open(app: &mut PhotocraftApp) -> DialogId {
 }
 
 /// Presses OK on the open dialog `id`.
-fn ok(app: &mut PhotocraftApp, id: DialogId) {
+fn ok(app: &mut PhotowaraqApp, id: DialogId) {
     crate::dialogs::testing::confirm(app, id).unwrap();
 }
 
@@ -43,7 +43,7 @@ fn asked(files: &ScriptedFiles) -> PickRequest {
     request
 }
 
-fn answer(app: &mut PhotocraftApp, files: &ScriptedFiles, picked: Picked) {
+fn answer(app: &mut PhotowaraqApp, files: &ScriptedFiles, picked: Picked) {
     files.answer(picked).expect("a dialog is open");
     app.poll_file_dialog();
 }

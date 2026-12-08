@@ -4,8 +4,8 @@
 
 #[test]
 fn the_fill_passes_only_pixels_at_least_half_selected() {
-    use photocraft_algo::selection::wand_region_within;
-    use photocraft_geom::Rect;
+    use photowaraq_algo::selection::wand_region_within;
+    use photowaraq_geom::Rect;
     // One flat grey row of four pixels; only the coverage limit decides the region.
     let img = [[128u8, 128, 128, 255]; 4];
     let area = Rect::new(0, 0, 4, 1);

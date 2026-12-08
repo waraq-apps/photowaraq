@@ -1,6 +1,6 @@
 //! The shared Layer Style selector receives grouped entries and stable blend-mode keys.
 use super::{blend_modes, tests::app_with_layer};
-use photocraft_color::BlendMode;
+use photowaraq_color::BlendMode;
 
 #[test]
 fn separates_the_five_blend_groups_and_keeps_the_layers_paint_net_mode() {

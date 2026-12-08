@@ -1,9 +1,9 @@
 //! #18662: in CMYK the Gradient tool blends on the inks (`v = 1 − ink`, all four channels), not
 //! through RGB and a new separation.
 
-use photocraft_color::blend::{blend_channel, blend_rgb};
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_raster::Surface;
+use photowaraq_color::blend::{blend_channel, blend_rgb};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_raster::Surface;
 
 use super::{BlendMode, FillMode, GradientShape, Rect, paint_gradient};
 

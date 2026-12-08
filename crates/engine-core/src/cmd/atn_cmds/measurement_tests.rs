@@ -37,7 +37,7 @@ fn load(items: Vec<AtnItem>) -> (Session, Value) {
         ..Default::default()
     };
     let mut s = crate::session();
-    let r = s.execute("actions.load", json!({"data": photocraft_paint::tile::b64_encode(&atn::write(&file).unwrap())})).unwrap();
+    let r = s.execute("actions.load", json!({"data": photowaraq_paint::tile::b64_encode(&atn::write(&file).unwrap())})).unwrap();
     (s, r)
 }
 
@@ -45,7 +45,7 @@ fn load(items: Vec<AtnItem>) -> (Session, Value) {
 fn saved(s: &mut Session) -> Vec<AtnItem> {
     let r = s.execute("actions.save", json!({"action": "A"})).unwrap();
     assert_eq!(r["skipped"], json!([]), "{r}");
-    atn::parse(&photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap().actions.remove(0).items
+    atn::parse(&photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap().actions.remove(0).items
 }
 
 /// The recorded step loads as a custom scale and saves back byte for byte, whatever class its

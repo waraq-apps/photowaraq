@@ -1,18 +1,18 @@
 //! #16874: the Star shares the shape tools' canvas menu in Shape mode.
 
-use craft::draw::ui::VectorMode;
+use waraq::draw::ui::VectorMode;
 use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::{LayerContent, LiveShape};
+use photowaraq_doc::{LayerContent, LiveShape};
 
 use super::line_menu_tests::{greyed, menu, shown};
 use super::rectangle_menu_tests::{EMPTY, INSIDE, check_pixel_layer_menu, entries_at, opens_nothing, pixel_layer, with_tool, work_path};
 use super::tests::harness;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-fn star_layer() -> Box<PhotocraftApp> {
+fn star_layer() -> Box<PhotowaraqApp> {
     let mut app = pixel_layer(Tool::Star);
     app.ui.tool_options.shape_fill = true;
     app.ui.tool_options.stroke_width = 2.0;

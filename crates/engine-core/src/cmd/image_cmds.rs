@@ -4,11 +4,11 @@
 use std::collections::HashSet;
 use std::convert::Infallible;
 
-use photocraft_algo::resample::{Resample, crop_surface, largest_resize_rect, resize_surface_in_canvas, scaled_rect, translate_surface};
-use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Adjustment, Document, Effect, Effects, FxPaint, Layer, LayerContent, LayerId, Size};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_algo::resample::{Resample, crop_surface, largest_resize_rect, resize_surface_in_canvas, scaled_rect, translate_surface};
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Adjustment, Document, Effect, Effects, FxPaint, Layer, LayerContent, LayerId, Size};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -109,7 +109,7 @@ pub(crate) fn reidentify_copied_layers(doc: &mut Document) {
         ids.insert(previous, layer.id);
     });
 
-    let remap = |comp: &mut photocraft_doc::LayerComp| {
+    let remap = |comp: &mut photowaraq_doc::LayerComp| {
         for state in &mut comp.states {
             if let Some(&new_id) = ids.get(&state.layer) {
                 state.layer = new_id;
@@ -239,7 +239,7 @@ fn scale_effects_with(fx: &mut Effects, k: f32, clamp: bool) {
 /// Scale a style's pattern scale; with `clamp`, kept within the 1..1000 % the Layer Style dialog
 /// and the reference application allow (a 10 % pattern reduced to 5 % stays at 1 %).
 fn scale_pattern(scale: &mut f32, k: f32, clamp: bool) {
-    let (min, max) = photocraft_doc::effects::PATTERN_SCALE_RANGE;
+    let (min, max) = photowaraq_doc::effects::PATTERN_SCALE_RANGE;
     let v = *scale * k;
     if !v.is_nan() {
         *scale = if clamp { v.clamp(min, max) } else { v };
@@ -359,7 +359,7 @@ fn image_size(s: &mut Session, p: &Value) -> Result<Value> {
         crate::memory_gate::ensure(&format!("resize the image to {nw} x {nh} px"), crate::memory_gate::image_size_need(&d.doc, nw, nh))?;
         // Color Sampler points scale with the pixels (same map `transform_geometry` applies).
         let (sx, sy) = (f64::from(nw) / f64::from(ow.max(1)), f64::from(nh) / f64::from(oh.max(1)));
-        s.set_sampler_map(photocraft_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] });
+        s.set_sampler_map(photowaraq_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] });
     }
     s.edit("Image Size", |doc, _| {
         if let Some(r) = dpi {
@@ -453,7 +453,7 @@ fn resample_doc_with_styles(doc: &mut Document, cmd: &str, nw: u32, nh: u32, fil
         doc.selection = Some(resize_surface_in_canvas(sel, sx, sy, Resample::Bilinear, canvas));
     }
     // Vector geometry, guides and marks scale with the pixels; vectors re-render sharp.
-    crate::canvas_geom::transform_geometry(doc, &photocraft_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] });
+    crate::canvas_geom::transform_geometry(doc, &photowaraq_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] });
     doc.size = Size::new(nw, nh);
     crate::canvas_geom::refresh(doc, crate::canvas_geom::Refresh::All);
     let Ok(()) = crate::smart_cmds::restore_unrendered(doc, taken, |c| Ok::<_, Infallible>(resize_surface_in_canvas(c, sx, sy, filter, canvas)));
@@ -534,8 +534,8 @@ fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
 }
 
 /// The flattened document, or an error when the canvas is over the compositor's render cap
-/// ([`photocraft_compose::MAX_RENDER_PIXELS`]; `flatten` returns an empty buffer then).
-fn flatten_whole(doc: &Document, cmd: &str) -> Result<photocraft_compose::Buffer> {
+/// ([`photowaraq_compose::MAX_RENDER_PIXELS`]; `flatten` returns an empty buffer then).
+fn flatten_whole(doc: &Document, cmd: &str) -> Result<photowaraq_compose::Buffer> {
     let (w, h) = (doc.size.width, doc.size.height);
     let count = u64::from(w) * u64::from(h);
     let operation = if cmd == "image.trim" {
@@ -546,11 +546,11 @@ fn flatten_whole(doc: &Document, cmd: &str) -> Result<photocraft_compose::Buffer
         "flatten"
     };
     let too_large =
-        || bad(cmd, format!("the document ({w} x {h} px) is too large to {operation} (flatten limit {} pixels)", photocraft_compose::MAX_RENDER_PIXELS));
-    if count > photocraft_compose::MAX_RENDER_PIXELS {
+        || bad(cmd, format!("the document ({w} x {h} px) is too large to {operation} (flatten limit {} pixels)", photowaraq_compose::MAX_RENDER_PIXELS));
+    if count > photowaraq_compose::MAX_RENDER_PIXELS {
         return Err(too_large());
     }
-    let buf = photocraft_compose::flatten(doc);
+    let buf = photowaraq_compose::flatten(doc);
     if buf.px.len() as u64 != count {
         return Err(too_large());
     }
@@ -586,7 +586,7 @@ pub(crate) fn translate_doc(doc: &mut Document, cmd: &str, dx: i32, dy: i32) -> 
     }
     // Type, shapes, smart objects, vector masks, paths, guides, slices, notes… (caches above
     // are already translated exactly, so nothing needs re-rendering for the move itself).
-    crate::canvas_geom::transform_geometry(doc, &photocraft_geom::Affine::translate(f64::from(dx), f64::from(dy)));
+    crate::canvas_geom::transform_geometry(doc, &photowaraq_geom::Affine::translate(f64::from(dx), f64::from(dy)));
     Ok(())
 }
 
@@ -657,7 +657,7 @@ pub(crate) fn crop_doc(doc: &mut Document, cmd: &str, r: Rect, delete_pixels: bo
         && let LayerContent::Raster(surf) = &mut bg.content
     {
         let old = old_canvas.translate(dx, dy);
-        let mut px = photocraft_raster::from_rgba(&surf.format(), [extension[0], extension[1], extension[2], 1.0]);
+        let mut px = photowaraq_raster::from_rgba(&surf.format(), [extension[0], extension[1], extension[2], 1.0]);
         // A Bitmap image holds only black and white: the colour's grey is thresholded at 50 % (#17679).
         if bitmap && let Some(grey) = px.first_mut() {
             *grey = if *grey < 0.5 { 0.0 } else { 1.0 };
@@ -752,7 +752,7 @@ fn extension_color(s: &Session, p: &Value) -> [f32; 4] {
             let v = 128.0 / 255.0;
             let v = match s.active().map(|d| (d.doc.mode, d.doc.depth)) {
                 Some((mode @ (ColorMode::Rgb | ColorMode::Grayscale), SampleType::F32)) => {
-                    photocraft_compose::adjust::Transfer::for_document(mode, SampleType::U8).decode(v)
+                    photowaraq_compose::adjust::Transfer::for_document(mode, SampleType::U8).decode(v)
                 }
                 _ => v,
             };
@@ -808,7 +808,7 @@ fn canvas_size(s: &mut Session, p: &Value) -> Result<Value> {
     let dx = ((nw as f64 - ow) * ax).trunc() as i32;
     let dy = ((nh as f64 - oh) * ay).trunc() as i32;
     let ext = extension_color(s, p);
-    s.set_sampler_map(photocraft_geom::Affine::translate(f64::from(dx), f64::from(dy)));
+    s.set_sampler_map(photowaraq_geom::Affine::translate(f64::from(dx), f64::from(dy)));
     s.edit("Canvas Size", |doc, _| {
         crate::canvas_geom::keeping_count_points(doc, |doc| translate_doc(doc, "image.canvasSize", dx, dy))?;
         // The reference application drops the selection when the canvas size changes (#14539);
@@ -837,7 +837,7 @@ fn canvas_size(s: &mut Session, p: &Value) -> Result<Value> {
             && let Some(bg) = doc.background_mut()
             && let LayerContent::Raster(surf) = &mut bg.content
         {
-            let px = photocraft_raster::from_rgba(&surf.format(), ext);
+            let px = photowaraq_raster::from_rgba(&surf.format(), ext);
             fill_background_extension(surf, canvas, old, &px);
         }
         Ok(())
@@ -993,12 +993,12 @@ impl CropTarget {
 
     /// Where Color Sampler points go: shifted by the crop's origin, then scaled with the pixels
     /// when [`Self::apply`] resamples the cropped area `r` (as Image Size scales them).
-    fn sampler_map(&self, r: Rect) -> photocraft_geom::Affine {
-        let shift = photocraft_geom::Affine::translate(-f64::from(r.x0), -f64::from(r.y0));
+    fn sampler_map(&self, r: Rect) -> photowaraq_geom::Affine {
+        let shift = photowaraq_geom::Affine::translate(-f64::from(r.x0), -f64::from(r.y0));
         match self.size {
             Some((w, h)) if r.width() > 0 && r.height() > 0 => {
                 let (sx, sy) = (f64::from(w) / f64::from(r.width()), f64::from(h) / f64::from(r.height()));
-                shift.then(&photocraft_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] })
+                shift.then(&photowaraq_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] })
             }
             _ => shift,
         }
@@ -1267,7 +1267,7 @@ fn trim(s: &mut Session, p: &Value) -> Result<Value> {
         if side("right") { b.x1 } else { canvas.x1 },
         if side("bottom") { b.y1 } else { canvas.y1 },
     );
-    s.set_sampler_map(photocraft_geom::Affine::translate(-f64::from(r.x0), -f64::from(r.y0)));
+    s.set_sampler_map(photowaraq_geom::Affine::translate(-f64::from(r.x0), -f64::from(r.y0)));
     let extension = s.tools.background;
     s.edit("Trim", |doc, _| crop_doc(doc, "image.trim", r, true, extension))?;
     Ok(json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() }))
@@ -1370,15 +1370,15 @@ fn render_vibrance_backdrop(doc: &Document, layers: &[Layer], isolated: bool) ->
     };
     crate::color_cmds::prepare_profile_smart_layers(&mut source, false)?;
     let area = crate::pixels::layer_composite_bounds_uncropped(&source);
-    if u64::from(area.width()) * u64::from(area.height()) > photocraft_compose::MAX_RENDER_PIXELS {
+    if u64::from(area.width()) * u64::from(area.height()) > photowaraq_compose::MAX_RENDER_PIXELS {
         return Err(EngineError::BadParams { cmd: "image.mode.bits32".into(), msg: "the Vibrance backdrop is too large to merge".into() });
     }
 
     // Avoid a second 8-bit quantization. change_depth still decodes the original encoded
     // colours to linear light alongside the untouched layers.
     let mut pixels = Surface::new(PixelFormat::RGBA32F);
-    photocraft_compose::try_render_bands(&source, area, 0, |band| pixels.try_write_region(band.rect, band.px.as_flattened())).map_err(|error| {
-        let (photocraft_compose::RenderBandsError::Allocation(error) | photocraft_compose::RenderBandsError::Sink(error)) = error;
+    photowaraq_compose::try_render_bands(&source, area, 0, |band| pixels.try_write_region(band.rect, band.px.as_flattened())).map_err(|error| {
+        let (photowaraq_compose::RenderBandsError::Allocation(error) | photowaraq_compose::RenderBandsError::Sink(error)) = error;
         EngineError::Other(format!("could not merge the Vibrance backdrop: {error}"))
     })?;
     pixels.prune();
@@ -1449,22 +1449,22 @@ fn convert_depth(s: &mut Session, depth: SampleType, p: &Value) -> Result<Value>
 
 enum DepthTone {
     None,
-    DefaultTransfer(photocraft_compose::adjust::Transfer),
-    DecodeCurve(craft_cms::Curve),
-    Transform(Box<craft_cms::Transform>),
+    DefaultTransfer(photowaraq_compose::adjust::Transfer),
+    DecodeCurve(waraq_cms::Curve),
+    Transform(Box<waraq_cms::Transform>),
 }
 
 /// Plans the tone-curve operation and resulting ICC profile when `doc` crosses 32-bit float
 /// depth, so exports and canvas display agree with the stored samples (#16562).
 fn plan_depth_crossing(doc: &Document, current: SampleType, depth: SampleType) -> (DepthTone, Option<std::sync::Arc<Vec<u8>>>) {
-    use craft_cms::{Builtin, ColorSpace, Curve, Intent, Profile, Transform};
+    use waraq_cms::{Builtin, ColorSpace, Curve, Intent, Profile, Transform};
 
     let crosses = (current == SampleType::F32) != (depth == SampleType::F32) && matches!(doc.mode, ColorMode::Rgb | ColorMode::Grayscale);
     if !crosses {
         return (DepthTone::None, None);
     }
     let to_linear = depth == SampleType::F32;
-    let default_transfer = photocraft_compose::adjust::Transfer::for_document(doc.mode, if to_linear { current } else { depth });
+    let default_transfer = photowaraq_compose::adjust::Transfer::for_document(doc.mode, if to_linear { current } else { depth });
     match doc.mode {
         ColorMode::Rgb => {
             let own = doc.icc_profile.as_ref().and_then(|b| Profile::parse(b).ok()).filter(|p| p.color_space == ColorSpace::Rgb);
@@ -1504,7 +1504,7 @@ fn plan_depth_crossing(doc: &Document, current: SampleType, depth: SampleType) -
                         (DepthTone::DefaultTransfer(default_transfer), Some(Builtin::Srgb.profile().to_bytes()))
                     }
                     Some(ref p) if is_linear(p) => {
-                        let c = craft_cms::curve::srgb_trc();
+                        let c = waraq_cms::curve::srgb_trc();
                         let mut q = p.clone();
                         q.trc = Some([c.clone(), c.clone(), c]);
                         let base = p.description.strip_suffix(" (Linear)").unwrap_or(&p.description);
@@ -1525,7 +1525,7 @@ fn plan_depth_crossing(doc: &Document, current: SampleType, depth: SampleType) -
         }
         ColorMode::Grayscale => {
             let own = doc.icc_profile.as_ref().and_then(|b| Profile::parse(b).ok()).filter(|p| p.color_space == ColorSpace::Gray);
-            let is_linear = |p: &Profile| p.same_colors(craft_cms::builtin::linear_gray()) || p.gray_trc.as_ref().is_some_and(Curve::is_identity);
+            let is_linear = |p: &Profile| p.same_colors(waraq_cms::builtin::linear_gray()) || p.gray_trc.as_ref().is_some_and(Curve::is_identity);
             if to_linear {
                 match own {
                     Some(ref p) if is_linear(p) => (DepthTone::None, None),
@@ -1534,9 +1534,9 @@ fn plan_depth_crossing(doc: &Document, current: SampleType, depth: SampleType) -
                             Some(c) => DepthTone::DecodeCurve(c.clone()),
                             None => DepthTone::DefaultTransfer(default_transfer),
                         };
-                        (tone, Some(craft_cms::builtin::linear_gray().to_bytes()))
+                        (tone, Some(waraq_cms::builtin::linear_gray().to_bytes()))
                     }
-                    None => (DepthTone::DefaultTransfer(default_transfer), Some(craft_cms::builtin::linear_gray().to_bytes())),
+                    None => (DepthTone::DefaultTransfer(default_transfer), Some(waraq_cms::builtin::linear_gray().to_bytes())),
                 }
             } else {
                 match own {
@@ -1597,13 +1597,13 @@ fn duplicate(s: &mut Session, p: &Value) -> Result<Value> {
     // As Photoshop: the copy starts without a selection (the source keeps its own); alpha
     // channels, guides and paths are copied.
     doc.selection = None;
-    doc.id = photocraft_doc::DocId::fresh();
+    doc.id = photowaraq_doc::DocId::fresh();
     doc.name = p.get("name").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| format!("{} copy", d.doc.name));
     if p.get("mergedOnly").and_then(Value::as_bool).unwrap_or(false) {
         let buf = flatten_whole(&doc, "image.duplicate")?;
         let fmt = doc.pixel_format();
         let mut surf = Surface::new(fmt);
-        let vals: Vec<f32> = buf.px.iter().flat_map(|q| photocraft_raster::from_rgba(&fmt, *q)).collect();
+        let vals: Vec<f32> = buf.px.iter().flat_map(|q| photowaraq_raster::from_rgba(&fmt, *q)).collect();
         surf.write_region(doc.bounds(), &vals);
         surf.prune();
         // As Photoshop: a source with a Background gives one (opaque, locked); otherwise a plain
@@ -1620,7 +1620,7 @@ fn duplicate(s: &mut Session, p: &Value) -> Result<Value> {
         doc.last_document_state = None;
         // Likewise, variables drove template layers that no longer exist: drop the whole
         // binding set (defs, data sets and the active index) on the flattened copy.
-        doc.variables = photocraft_doc::Variables::default();
+        doc.variables = photowaraq_doc::Variables::default();
     }
     reidentify_copied_layers(&mut doc);
     let name = doc.name.clone();

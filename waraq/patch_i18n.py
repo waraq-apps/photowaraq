@@ -1,6 +1,5 @@
-"""Apply the PhotoWaraq names to a craft-i18n checkout before the build (argument: its folder)."""
+"""Add the PhotoWaraq rows to a waraq-i18n checkout before the build (argument: its folder)."""
 import pathlib
-import re
 import sys
 
 ABOUT = "PhotoWaraq, the Waraq image editor."
@@ -13,16 +12,22 @@ ADDED = {
         (ABOUT, "PhotoWaraq، محرر الصور من ورق."),
     ],
 }
+# The old brand written in other scripts, still present in some catalogs.
+SPELLINGS = [
+    ("আর্টক্রাফট", "Waraq"),
+    ("ক্রাফট", "Waraq"),
+    ("ஆர்ட்கிராப்ட்", "Waraq"),
+    ("போட்டோகிராப்ட்", "PhotoWaraq"),
+]
 
 root = pathlib.Path(sys.argv[1]) / "locales"
 changed = 0
 for path in sorted(root.glob("*/*.tsv")):
-    if path.name not in ("common.tsv", "photocraft.tsv"):
-        continue
     text = path.read_text(encoding="utf-8")
-    new = re.sub(r"PhotoCraft(?=Data|[^A-Za-z]|$)", "PhotoWaraq", text)
-    new = new.replace("VectorCraft", "VectorWaraq").replace("ArtCraft Launcher", "Waraq Hub")
-    if path.name == "photocraft.tsv":
+    new = text
+    for old, replacement in SPELLINGS:
+        new = new.replace(old, replacement)
+    if path.name == "photowaraq.tsv":
         rows = ADDED.get(path.parent.name, [])
         if rows:
             new = new.rstrip("\n") + "\n" + "".join(f"\t{en}\t{tr}\n" for en, tr in rows)
@@ -30,6 +35,6 @@ for path in sorted(root.glob("*/*.tsv")):
         path.write_bytes(new.encode("utf-8"))
         changed += 1
 
-if not changed or not (root / "ar" / "photocraft.tsv").is_file():
-    sys.exit("patch_i18n: nothing changed; is this a craft-i18n checkout?")
+if not changed or not (root / "ar" / "photowaraq.tsv").is_file():
+    sys.exit("patch_i18n: nothing changed; is this a waraq-i18n checkout?")
 print(f"patch_i18n: {changed} catalogs updated")

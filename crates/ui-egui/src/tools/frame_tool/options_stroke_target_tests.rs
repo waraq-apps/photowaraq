@@ -8,8 +8,8 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
 /// A document with a new 100 × 70 frame, selected.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 400, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -23,9 +23,9 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(app: Box<PhotowaraqApp>) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h =
-        Harness::builder().with_size(egui::vec2(1400.0, 180.0)).with_context_setup(|ctx| PhotocraftApp::setup_context(ctx, Default::default())).build_ui_state(
+        Harness::builder().with_size(egui::vec2(1400.0, 180.0)).with_context_setup(|ctx| PhotowaraqApp::setup_context(ctx, Default::default())).build_ui_state(
             |ui, app| {
                 let _language = crate::i18n::language_scope(Lang::EN);
                 ui.horizontal(|ui| super::options_bar(app, ui, Tool::Frame));
@@ -36,15 +36,15 @@ fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn entries(app: &PhotocraftApp) -> Vec<String> {
+fn entries(app: &PhotowaraqApp) -> Vec<String> {
     app.session.active().unwrap().history.entries()
 }
 
-fn frame_stroke(app: &PhotocraftApp) -> Option<photocraft_doc::ShapeStroke> {
+fn frame_stroke(app: &PhotowaraqApp) -> Option<photowaraq_doc::ShapeStroke> {
     selected(app).and_then(|l| l.frame.as_ref()).unwrap().stroke.clone()
 }
 
-fn type_width(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn type_width(h: &mut Harness<'static, Box<PhotowaraqApp>>, text: &str) {
     h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some("Set Frame stroke width")).expect("the width field").click();
     h.run_steps(2);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -73,7 +73,7 @@ fn a_frame_with_its_own_stroke_selected_keeps_it_and_the_bar_edits_the_tools() {
     app.run("layer.frame.set", json!({"layer": id.0, "stroke": {"color": [0.0, 0.0, 1.0, 1.0], "width": 6.0, "align": "inside"}})).unwrap();
     let mut h = bar(app);
     type_width(&mut h, "2");
-    assert_eq!(frame_stroke(h.state()).map(|s| (s.width, s.align)), Some((6.0, photocraft_doc::StrokeAlign::Inside)), "the frame's own stroke");
+    assert_eq!(frame_stroke(h.state()).map(|s| (s.width, s.align)), Some((6.0, photowaraq_doc::StrokeAlign::Inside)), "the frame's own stroke");
     assert_eq!(h.state().ui.frame_tool.stroke, None, "the tool's stroke stays off");
     assert_eq!(h.state().ui.frame_tool.stroke_style.width, 2.0, "kept for when a colour turns it on");
 }

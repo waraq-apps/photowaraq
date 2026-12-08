@@ -10,12 +10,12 @@ fn session() -> Session {
     s.execute("file.new", json!({"width": 20, "height": 15, "background": "white"})).unwrap();
     for (name, rect, color) in [("Red", [2, 2, 16, 11], [200u8, 30, 30]), ("Blue Half", [4, 4, 12, 7], [30, 30, 200])] {
         s.execute("layer.new.layer", json!({"name": name})).unwrap();
-        // Painted directly, since Edit › Fill lives in photocraft-engine-paint.
+        // Painted directly, since Edit › Fill lives in photowaraq-engine-paint.
         s.edit("fill", |doc, active| {
             let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
             let [r, g, b] = color.map(|c| f32::from(c) / 255.0);
-            let px = photocraft_raster::from_rgba(&surf.format(), [r, g, b, 1.0]);
-            surf.fill_rect(photocraft_geom::Rect::new(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]), &px);
+            let px = photowaraq_raster::from_rgba(&surf.format(), [r, g, b, 1.0]);
+            surf.fill_rect(photowaraq_geom::Rect::new(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]), &px);
             Ok(())
         })
         .unwrap();
@@ -39,7 +39,7 @@ fn export(s: &Session, params: Value) -> Vec<(String, Vec<u8>)> {
 
 /// The decoded file as 8-bit RGBA rows (alpha 255 where the file has none).
 fn rgba(bytes: &[u8]) -> (usize, Vec<[u8; 4]>, usize) {
-    let img = photocraft_codecs::decode(bytes).unwrap();
+    let img = photowaraq_codecs::decode(bytes).unwrap();
     let n = img.layout().channels();
     let px = img.as_u8().unwrap();
     let pixels = px.chunks(n).map(|c| if n == 4 { [c[0], c[1], c[2], c[3]] } else { [c[0], c[1], c[2], 255] }).collect();
@@ -99,7 +99,7 @@ fn png_and_psd_keep_their_transparency() {
     assert!(px[7 * w + 8][3].abs_diff(128) <= 1, "{:?}", px[7 * w + 8]);
     let files = export(&s, json!({"format": "psd"}));
     let (name, psd) = files.iter().find(|(n, _)| n.contains("Blue")).unwrap();
-    let doc = photocraft_io::import(name, psd).unwrap().document;
+    let doc = photowaraq_io::import(name, psd).unwrap().document;
     let names: Vec<&str> = doc.layers.iter().map(|l| l.name.as_str()).collect();
     assert_eq!(names, ["Blue Half"], "no white layer added");
     assert!((doc.layers[0].opacity - 0.5).abs() < 0.01);

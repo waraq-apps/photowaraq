@@ -3,7 +3,7 @@
 //! The stroke's footprint is the hole. A stroke that closes around an object also removes what it
 //! encloses (`closeLoops`), and the hole grows by [`GROW`] pixels so the object's soft edge and
 //! halo go with it. The hole is completed from a window around the stroke by patch-based
-//! completion with texture features (`photocraft_algo::remove`, `photocraft_algo::nonlocal`). The
+//! completion with texture features (`photowaraq_algo::remove`, `photowaraq_algo::nonlocal`). The
 //! selection, when there is one, limits what changes. Large holes take seconds, so the command
 //! runs as a background job (#210): with progress, cancellable, and the document unchanged until
 //! it applies, in one undo step.
@@ -24,7 +24,7 @@ use super::{
     Document, EngineError, LayerId, PixelFormat, Rect, Region, Result, SampleLayers, Session, Stroke, Surface, Value, alpha_index, bad, clamp_samples,
     composite_region, damage_json, flag, json, parse_brush, reject_huge_stroke, targets_pixels,
 };
-use photocraft_doc::{Layer, LayerContent};
+use photowaraq_doc::{Layer, LayerContent};
 
 const CMD: &str = "paint.remove";
 
@@ -213,9 +213,9 @@ fn hole(plan: &Plan, sel: Option<&Surface>) -> Result<Vec<bool>> {
     let mut m = vec![false; w * h];
     stamp_footprints(&win, w, &plan.strokes, &mut m)?;
     if plan.close_loops {
-        m = photocraft_algo::remove::close_loops(w, h, &m);
+        m = photowaraq_algo::remove::close_loops(w, h, &m);
     }
-    m = photocraft_algo::remove::dilate(w, h, &m, GROW);
+    m = photowaraq_algo::remove::dilate(w, h, &m, GROW);
     if !plan.subtracts.is_empty() {
         let mut cut = vec![false; w * h];
         stamp_footprints(&win, w, &plan.subtracts, &mut cut)?;
@@ -266,7 +266,7 @@ fn run_remove(doc: &mut Document, plan: &Plan, p: &Value, ctx: &crate::jobs::Job
     }
     let (w, h) = (win.width() as usize, win.height() as usize);
     let mut data = ctx
-        .stage(0.0, 1.0, label, |ctl| photocraft_algo::remove::remove_with(w, h, img.ch, &img.data, &hole, SEED, ctl))
+        .stage(0.0, 1.0, label, |ctl| photowaraq_algo::remove::remove_with(w, h, img.ch, &img.data, &hole, SEED, ctl))
         .map_err(|_| EngineError::Cancelled)?;
     // The fill's seam blending can step slightly past the storable range.
     clamp_samples(&fmt, &mut data);

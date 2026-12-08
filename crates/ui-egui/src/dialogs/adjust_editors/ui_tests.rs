@@ -3,17 +3,17 @@
 //! key input (issue #12: "add an adjustment layer to a new document, edit it, crash"). The
 //! editors' own gestures are the framework's tests; these cover what the app wires around them.
 
-use craft::behavior::dock::Action;
-use craft::color_ui::ui::{ColorPickerDialog, PickedColor};
-use craft::theme::Srgba;
+use waraq::behavior::dock::Action;
+use waraq::color_ui::ui::{ColorPickerDialog, PickedColor};
+use waraq::theme::Srgba;
 use egui::accesskit::{Role, Toggled};
 use egui::{Pos2, Rect, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{Adjustment, LayerContent, LayerId};
+use photowaraq_doc::{Adjustment, LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 #[path = "history_merge_tests.rs"]
 mod history_merge_tests;
@@ -52,23 +52,23 @@ const SLIDER_KINDS: [&str; 11] = [
     "selectiveColor",
 ];
 
-fn app_harness(kind: &str, mode: &str, depth: u32) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness(kind: &str, mode: &str, depth: u32) -> Harness<'static, Box<PhotowaraqApp>> {
     app_harness_with(kind, mode, depth, 1.0 / 60.0, crate::Services::default())
 }
 
 /// [`app_harness`] with the app's `services` (a file source the test scripts).
-fn app_harness_with(kind: &str, mode: &str, depth: u32, step_dt: f32, services: crate::Services) -> Harness<'static, Box<PhotocraftApp>> {
+fn app_harness_with(kind: &str, mode: &str, depth: u32, step_dt: f32, services: crate::Services) -> Harness<'static, Box<PhotowaraqApp>> {
     let (kind, mode) = (kind.to_string(), mode.to_string());
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(step_dt).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut s = photocraft_engine::Session::new();
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut s = photowaraq_engine::Session::new();
         s.execute("file.new", json!({"width": 96, "height": 64, "mode": mode, "depth": depth})).unwrap();
         // Two tones so histograms (and Levels' Auto) have something to work with.
         s.execute("select.rect", json!({"x": 0, "y": 0, "width": 48, "height": 64})).unwrap();
         s.execute("edit.fill", json!({"color": "#6a3020"})).unwrap();
         s.execute("select.deselect", json!({})).unwrap();
         s.execute(&format!("layer.newAdjustmentLayer.{kind}"), json!({})).unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, services);
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, services);
         // The default Properties group gives way to Layers (#147) and scrolls taller editors;
         // these tests drive every control without scrolling, so they size it like a user would.
         crate::panel_docking::apply(&mut app, vec![Action::resize_group("properties".to_owned(), Some(560.0))]).unwrap();
@@ -82,7 +82,7 @@ fn app_harness_with(kind: &str, mode: &str, depth: u32, step_dt: f32, services: 
     h
 }
 
-fn layer(h: &Harness<'_, Box<PhotocraftApp>>) -> (LayerId, Adjustment) {
+fn layer(h: &Harness<'_, Box<PhotowaraqApp>>) -> (LayerId, Adjustment) {
     let st = h.state().session.active().unwrap();
     let id = st.active_layer.unwrap();
     match &st.doc.layer(id).unwrap().content {
@@ -91,11 +91,11 @@ fn layer(h: &Harness<'_, Box<PhotocraftApp>>) -> (LayerId, Adjustment) {
     }
 }
 
-fn history_len(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn history_len(h: &Harness<'_, Box<PhotowaraqApp>>) -> usize {
     h.state().session.active().unwrap().history.past_len()
 }
 
-fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'_, Box<PhotowaraqApp>>, from: Pos2, to: Pos2) {
     h.hover_at(from);
     h.run_steps(1);
     h.drag_at(from);
@@ -109,7 +109,7 @@ fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2) {
     h.run_steps(3);
 }
 
-fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
+fn click(h: &mut Harness<'_, Box<PhotowaraqApp>>, at: Pos2) {
     h.hover_at(at);
     h.run_steps(1);
     h.drag_at(at);
@@ -118,7 +118,7 @@ fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
     h.run_steps(3);
 }
 
-fn label_rect(h: &Harness<'_, Box<PhotocraftApp>>, text: &str) -> Option<Rect> {
+fn label_rect(h: &Harness<'_, Box<PhotowaraqApp>>, text: &str) -> Option<Rect> {
     // The last caption: the Properties header repeats the kind's name above its controls.
     // `get_by_label` hides a caption that names a control, so ask for the label node itself;
     // a checkbox paints its caption as the control, so fall back to the last matching widget.
@@ -129,7 +129,7 @@ fn label_rect(h: &Harness<'_, Box<PhotocraftApp>>, text: &str) -> Option<Rect> {
 }
 
 /// The rectangles of the editor's sliders, top to bottom.
-fn sliders(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<Rect> {
+fn sliders(h: &Harness<'_, Box<PhotowaraqApp>>) -> Vec<Rect> {
     let mut rects: Vec<Rect> = h.query_all_by_role(Role::Slider).map(|n| n.rect()).collect();
     rects.sort_by(|a, b| a.top().total_cmp(&b.top()));
     rects
@@ -214,8 +214,8 @@ mod every_adjustment_layer_edits_through_properties {
 #[test]
 fn cmyk_channel_mixer_is_kept_out_of_the_rgb_editor() {
     use crate::adjust_editors::values::{self, CMYK_MIXER_UNAVAILABLE, ValueCx};
-    use photocraft_doc::ColorMode;
-    use photocraft_engine::adjust_params;
+    use photowaraq_doc::ColorMode;
+    use photowaraq_engine::adjust_params;
 
     // The conversion refuses ink outputs: a CMYK mixer, an imported monochrome one, a CMYK document's defaults.
     let ink = adjust_params::to_params(&adjust_params::default_for("channelMixer", ColorMode::Cmyk).unwrap());
@@ -288,7 +288,7 @@ fn color_lookup_picker_cycles_luts_with_the_mouse_wheel() {
     assert_eq!(h.state().session.active().unwrap().history.past_len(), steps, "cycling remains a preview");
     assert!(h.state().live_adjust.is_some(), "the selected LUT is previewed");
     // The wheel run commits when the wheel gap passes without a notch (the harness steps 1/60 s).
-    h.run_steps((craft::behavior::GESTURE_GAP * 60.0).ceil() as usize + 4);
+    h.run_steps((waraq::behavior::GESTURE_GAP * 60.0).ceil() as usize + 4);
     let (_, after) = layer(&h);
     let Adjustment::ColorLookup { name: after_name, .. } = after else { panic!("Color Lookup layer") };
     assert_ne!(after_name, before_name, "wheel browsing selects a different LUT");
@@ -304,7 +304,7 @@ fn color_balance_of(a: &Adjustment) -> ([f32; 3], [f32; 3], [f32; 3], bool) {
 }
 
 /// The tone radio Color Balance shows as chosen.
-fn shown_tone(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<&'static str> {
+fn shown_tone(h: &Harness<'_, Box<PhotowaraqApp>>) -> Option<&'static str> {
     ["Shadows", "Midtones", "Highlights"].into_iter().find(|name| h.query_all_by_label(name).any(|n| n.accesskit_node().toggled() == Some(Toggled::True)))
 }
 
@@ -329,7 +329,7 @@ fn color_balance_properties_history_and_reset_like_photoshop() {
     h.run_steps(4);
     h.state_mut().session.select_layer(id).unwrap();
     h.run_steps(4);
-    let cb = |h: &Harness<'_, Box<PhotocraftApp>>| color_balance_of(&layer(h).1);
+    let cb = |h: &Harness<'_, Box<PhotowaraqApp>>| color_balance_of(&layer(h).1);
     let track = *sliders(&h).first().expect("the Cyan · Red slider");
     let before = history_len(&h);
     // Two clicks far apart (not a double-click): the second follows the first within one step.
@@ -367,14 +367,14 @@ fn color_balance_properties_history_and_reset_like_photoshop() {
 #[test]
 fn vibrance_properties_edits_merge_and_reset_is_its_own_state() {
     let mut h = app_harness("vibrance", "rgb", 8);
-    let vib = |h: &Harness<'_, Box<PhotocraftApp>>| match layer(h).1 {
+    let vib = |h: &Harness<'_, Box<PhotowaraqApp>>| match layer(h).1 {
         Adjustment::Vibrance { vibrance, saturation } => (vibrance, saturation),
         other => panic!("{other:?}"),
     };
     let start = vib(&h);
     let track = *sliders(&h).first().expect("the Vibrance slider");
     let at = |f: f32| Pos2::new(track.left() + track.width() * f, track.center().y);
-    let entries = |h: &Harness<'_, Box<PhotocraftApp>>| h.state().session.active().unwrap().history.entries();
+    let entries = |h: &Harness<'_, Box<PhotowaraqApp>>| h.state().session.active().unwrap().history.entries();
     let before = history_len(&h);
     click(&mut h, at(0.25));
     let first = vib(&h);
@@ -437,7 +437,7 @@ fn properties_white_point_eyedropper_edits_the_layer() {
         assert!(crate::layer_picker::armed(h.state()).is_some(), "{kind}: armed from the Properties panel");
         // The left half is #6a3020: the white point moves to it, so it composites white.
         let view = crate::canvas::testing::view(h.state()).expect("the canvas has a view");
-        let at = view.to_screen(craft::behavior::kurbo::Point::new(10.0, 10.0));
+        let at = view.to_screen(waraq::behavior::kurbo::Point::new(10.0, 10.0));
         click(&mut h, at);
         let px: Vec<f32> = serde_json::from_value(h.state_mut().run("document.pixel", json!({"x": 10, "y": 10})).unwrap()).unwrap();
         assert!(px.iter().take(3).all(|v| *v > 0.99), "{kind}: {px:?}");
@@ -460,7 +460,7 @@ fn photo_filter_color(a: &Adjustment) -> [f32; 3] {
 }
 
 /// Clicks the colour well labelled `label` and returns the Color Picker it opened.
-fn open_picker(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) -> craft::ui::dialog::DialogId {
+fn open_picker(h: &mut Harness<'_, Box<PhotowaraqApp>>, label: &str) -> waraq::ui::dialog::DialogId {
     // The panel scrolls: bring the well into view before the pointer goes to it.
     h.get_by_role_and_label(Role::ColorWell, label).scroll_to_me();
     h.run_steps(2);
@@ -469,7 +469,7 @@ fn open_picker(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str) -> craft::u
     crate::color_picker_ui::top(h.state()).expect("the colour well opens the Color Picker")
 }
 
-fn show_in_picker(h: &mut Harness<'_, Box<PhotocraftApp>>, picker: craft::ui::dialog::DialogId, hex: &str) {
+fn show_in_picker(h: &mut Harness<'_, Box<PhotowaraqApp>>, picker: waraq::ui::dialog::DialogId, hex: &str) {
     let color = Srgba::from_hex(hex).expect("a hex colour");
     h.state_mut().framework.dialogs.get_mut_by_id::<ColorPickerDialog>(picker).expect("the picker is open").set_color(PickedColor::rgb(color));
     h.run_steps(3);
@@ -558,7 +558,7 @@ fn black_white_auto_button_sets_the_weights() {
             for _ in b.y0..b.y1 {
                 for x in b.x0..b.x1 {
                     let c = if x < b.x1 / 2 { [0.776, 0.2, 0.2, 1.0] } else { [0.29, 0.29, 1.0, 1.0] };
-                    data.extend(photocraft_raster::from_rgba(&fmt, c));
+                    data.extend(photowaraq_raster::from_rgba(&fmt, c));
                 }
             }
             bg.write_region(b, &data);
@@ -574,14 +574,14 @@ fn black_white_auto_button_sets_the_weights() {
     let Adjustment::BlackWhite { weights, .. } = &after else { panic!("{after:?}") };
     let id = layer(&h).0;
     let expected = h.state_mut().run("image.adjustments.blackWhite.auto", json!({"layer": id.0})).unwrap();
-    let want: Vec<f32> = photocraft_engine::adjust_params::HUE_RANGES.iter().map(|k| expected[*k].as_f64().unwrap() as f32).collect();
+    let want: Vec<f32> = photowaraq_engine::adjust_params::HUE_RANGES.iter().map(|k| expected[*k].as_f64().unwrap() as f32).collect();
     assert_eq!(weights.to_vec(), want);
     assert_ne!(after, before, "the red and blue are told apart");
     assert_eq!(history_len(&h), steps + 1);
 }
 
 #[track_caller]
-fn assert_black_white_preset(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) {
+fn assert_black_white_preset(h: &Harness<'_, Box<PhotowaraqApp>>, name: &str) {
     assert_eq!(h.get_by_role_and_label(Role::ComboBox, "Preset").accesskit_node().value().as_deref(), Some(name));
 }
 
@@ -687,7 +687,7 @@ fn black_white_presets_distinguish_manual_edits_from_named_choices() {
     let (id, defaults) = layer(&h);
     let Adjustment::BlackWhite { weights, .. } = &defaults else { panic!("{defaults:?}") };
     let red = weights[0];
-    let type_default = |h: &mut Harness<'_, Box<PhotocraftApp>>| {
+    let type_default = |h: &mut Harness<'_, Box<PhotowaraqApp>>| {
         h.state_mut().run("layer.setAdjustment", json!({"layer": id.0, "reds": red + 7.0})).unwrap();
         h.run_steps(4);
         assert_black_white_preset(h, "Custom");

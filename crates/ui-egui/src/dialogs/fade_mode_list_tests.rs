@@ -1,14 +1,14 @@
 //! #13806: Edit › Fade's Mode list holds the 27 layer blend modes in the reference order and greys the modes a
 //! Grayscale 8-bit, Lab 8-bit or RGB 32-bit document can't fade with.
 
-use craft::ui::patterns::form_dialogs::{Param, ParamKind};
-use craft::ui::runtime::env::Label;
-use photocraft_color::{BlendMode, ColorMode, SampleType};
-use photocraft_engine::fill_cmds::greyed_modes as greyed;
+use waraq::ui::patterns::form_dialogs::{Param, ParamKind};
+use waraq::ui::runtime::env::Label;
+use photowaraq_color::{BlendMode, ColorMode, SampleType};
+use photowaraq_engine::fill_cmds::greyed_modes as greyed;
 use serde_json::json;
 
 use super::{COMMAND, param};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The reference application's Fade Mode list, a group per row.
 const GROUPS: [&[&str]; 6] = [
@@ -20,8 +20,8 @@ const GROUPS: [&[&str]; 6] = [
     &["Hue", "Saturation", "Color", "Luminosity"],
 ];
 
-fn app(mode: &str, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: &str, depth: u32) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12, "mode": mode, "depth": depth})).unwrap();
     app
 }
@@ -32,7 +32,7 @@ fn labels(modes: &[BlendMode]) -> Vec<&'static str> {
 
 /// The `mode` keys of `edit.fade`'s parameter notation.
 fn spec_modes() -> Vec<String> {
-    let spec = photocraft_engine::commands::find(COMMAND).unwrap();
+    let spec = photowaraq_engine::commands::find(COMMAND).unwrap();
     let p = Param::parse_list(spec.params).into_iter().find(|p| p.key == "mode").unwrap();
     let ParamKind::Choice { options, .. } = p.kind else { panic!("mode is not a choice") };
     options.into_iter().map(|(id, _)| id).collect()
@@ -46,7 +46,7 @@ fn the_list_is_the_27_modes_in_the_reference_order() {
 #[test]
 fn the_params_doc_lists_all_27_modes_and_the_old_names_still_work() {
     let options = spec_modes();
-    let modes: Vec<Option<BlendMode>> = options.iter().map(|o| photocraft_engine::commands::parse_blend(o)).collect();
+    let modes: Vec<Option<BlendMode>> = options.iter().map(|o| photowaraq_engine::commands::parse_blend(o)).collect();
     assert_eq!(modes, BlendMode::LAYER_MODES.map(Some).to_vec());
     for old in ["normal", "multiply", "screen", "overlay", "softLight", "hardLight", "darken", "lighten", "difference", "color", "luminosity"] {
         assert!(options.iter().any(|o| o == old), "{old} is still listed");
@@ -57,11 +57,11 @@ fn the_params_doc_lists_all_27_modes_and_the_old_names_still_work() {
 #[test]
 fn every_listed_mode_fades() {
     for key in BlendMode::LAYER_MODES.map(|mode| mode.key().to_string()) {
-        let mut s = photocraft_engine::Session::new();
+        let mut s = photowaraq_engine::Session::new();
         s.execute("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
         s.execute("edit.fill", json!({"color": "#336699"})).unwrap();
         let out = s.execute(COMMAND, json!({"opacity": 50, "mode": key})).unwrap();
-        assert_eq!(out["mode"], json!(photocraft_engine::commands::parse_blend(&key).unwrap().label()), "{key}");
+        assert_eq!(out["mode"], json!(photowaraq_engine::commands::parse_blend(&key).unwrap().label()), "{key}");
     }
 }
 

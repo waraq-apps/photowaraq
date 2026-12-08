@@ -1,11 +1,11 @@
 //! Selecting an EXR part must interpret its linear samples like ordinary File > Open.
 
-use craft_cms::{Builtin, ColorSpace, Intent, Profile, Transform};
-use photocraft_codecs::{self as codecs, ChannelLayout, Format, Image, SampleType as CodecSample};
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::Document;
-use photocraft_io::{ExportOptions, ImportOptions, ImportResult, export, exr_parts, import, import_file};
-use photocraft_raster::Interrupt;
+use waraq_cms::{Builtin, ColorSpace, Intent, Profile, Transform};
+use photowaraq_codecs::{self as codecs, ChannelLayout, Format, Image, SampleType as CodecSample};
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::Document;
+use photowaraq_io::{ExportOptions, ImportOptions, ImportResult, export, exr_parts, import, import_file};
+use photowaraq_raster::Interrupt;
 
 fn exr(layout: ChannelLayout, depth: CodecSample) -> Vec<u8> {
     // Exactly representable in half precision, including negative and HDR luminance.
@@ -41,7 +41,7 @@ fn samples(doc: &Document) -> Vec<f32> {
 fn opened(bytes: &[u8]) -> ImportResult {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("photocraft-exr-part-profile-{}-{n}.exr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("photowaraq-exr-part-profile-{}-{n}.exr", std::process::id()));
     std::fs::write(&path, bytes).unwrap();
     let result = import_file("ordinary.exr", &path, &ImportOptions::default(), &Interrupt::NONE);
     let _ = std::fs::remove_file(&path);
@@ -74,7 +74,7 @@ fn selected_gray_exr_part_keeps_linear_profile_and_float_samples() {
             let mut display = samples(doc);
             transform.apply(&mut display, 4).unwrap();
             for i in [1, 2] {
-                let expected_gray = photocraft_color::convert::linear_to_srgb(expected[i * 4]);
+                let expected_gray = photowaraq_color::convert::linear_to_srgb(expected[i * 4]);
                 for c in 0..3 {
                     assert!((display[i * 4 + c] - expected_gray).abs() < 1e-4, "{layout:?} {depth:?}: display gray");
                 }
@@ -104,7 +104,7 @@ fn selected_gray_exr_part_exports_like_ordinary_import() {
                     assert_eq!(output, original, "linear EXR samples, including negative/HDR and alpha, survive re-export");
                 } else {
                     for i in [1, 2] {
-                        let expected = photocraft_color::convert::linear_to_srgb(original[i * 4]);
+                        let expected = photowaraq_color::convert::linear_to_srgb(original[i * 4]);
                         assert!((output[i * 4] - expected).abs() <= 1.0 / 255.0, "TGA uses display-encoded values");
                         assert!((output[i * 4 + 3] - original[i * 4 + 3]).abs() <= 1.0 / 255.0, "TGA preserves alpha");
                     }

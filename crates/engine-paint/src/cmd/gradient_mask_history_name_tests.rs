@@ -42,7 +42,7 @@ fn a_drag_into_a_layer_mask_is_draw_gradient_on_mask() {
     // The mask took the paint; the layer's own pixels did not.
     let mask = layer.mask.as_ref().expect("a layer mask").surface.pixel(40, 20);
     assert!(mask[0] < 0.5, "the mask is black where the gradient ends: {mask:?}");
-    if let photocraft_doc::LayerContent::Raster(surface) = &layer.content {
+    if let photowaraq_doc::LayerContent::Raster(surface) = &layer.content {
         assert_eq!(surface.pixel(40, 20)[3], 0.0, "the pixels stay transparent");
     }
 }

@@ -1,7 +1,7 @@
 use super::*;
 
 /// A surface of `fmt` whose every sample over `r` differs from its neighbours' (deterministic).
-fn noise(fmt: photocraft_color::PixelFormat, r: Rect, seed: u32) -> Surface {
+fn noise(fmt: photowaraq_color::PixelFormat, r: Rect, seed: u32) -> Surface {
     let n = fmt.channels();
     let mut px = Vec::with_capacity(r.width() as usize * r.height() as usize * n);
     for y in r.y0..r.y1 {
@@ -17,13 +17,13 @@ fn noise(fmt: photocraft_color::PixelFormat, r: Rect, seed: u32) -> Surface {
     s
 }
 
-fn format(mode: photocraft_color::ColorMode, depth: u32, alpha: bool) -> photocraft_color::PixelFormat {
+fn format(mode: photowaraq_color::ColorMode, depth: u32, alpha: bool) -> photowaraq_color::PixelFormat {
     let sample = match depth {
-        8 => photocraft_color::SampleType::U8,
-        16 => photocraft_color::SampleType::U16,
-        _ => photocraft_color::SampleType::F32,
+        8 => photowaraq_color::SampleType::U8,
+        16 => photowaraq_color::SampleType::U16,
+        _ => photowaraq_color::SampleType::F32,
     };
-    photocraft_color::PixelFormat::new(mode, sample, alpha)
+    photowaraq_color::PixelFormat::new(mode, sample, alpha)
 }
 
 /// #9332: Paste into a mask or channel reads the pasted pixels a tile at a time, with the same
@@ -31,14 +31,14 @@ fn format(mode: photocraft_color::ColorMode, depth: u32, alpha: bool) -> photocr
 /// soft limit, over an area that starts and ends inside tiles.
 #[test]
 fn paste_into_mask_per_tile_matches_the_area_buffer_at_every_depth() {
-    use photocraft_color::ColorMode;
+    use photowaraq_color::ColorMode;
     let bounds = Rect::new(0, 0, 700, 520);
     let area = Rect::new(37, 21, 637, 497);
     for depth in [8, 16, 32] {
         let src = noise(format(ColorMode::Rgb, depth, true), bounds, 1);
-        let limit = noise(photocraft_color::PixelFormat::GRAY8, bounds, 2);
+        let limit = noise(photowaraq_color::PixelFormat::GRAY8, bounds, 2);
         // A layer mask is 8-bit gray; an alpha channel or spot channel takes the document's depth.
-        for target in [photocraft_color::PixelFormat::GRAY8, format(ColorMode::Grayscale, depth, false)] {
+        for target in [photowaraq_color::PixelFormat::GRAY8, format(ColorMode::Grayscale, depth, false)] {
             let base = noise(target, bounds, 3);
             for lim in [None, Some(&limit)] {
                 let (mut tiled, mut whole) = (base.clone(), base.clone());
@@ -58,8 +58,8 @@ fn paste_into_mask_per_tile_matches_the_area_buffer_at_every_depth() {
 #[test]
 fn paste_into_mask_needs_no_area_sized_buffer() {
     let area = Rect::new(0, 0, 1024, 768);
-    let src = noise(photocraft_color::PixelFormat::RGBA8, area, 5);
-    let mut mask = noise(photocraft_color::PixelFormat::GRAY8, area, 6);
+    let src = noise(photowaraq_color::PixelFormat::RGBA8, area, 5);
+    let mut mask = noise(photowaraq_color::PixelFormat::GRAY8, area, 6);
     crate::allocation::fail_after_for_test(1);
     let result = composite_over(&mut mask, &src, area, None);
     assert!(result.is_ok(), "a second fallible request (an area-sized buffer): {result:?}");

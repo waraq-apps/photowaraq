@@ -351,7 +351,7 @@ fn a_perspective_box_turns_the_axes_as_the_box_does_at_the_centre() {
     s.execute("paint.transformSymmetry", json!({"rect": rect, "quad": quad})).unwrap();
     let [dx, dy] = s.active().unwrap().symmetry.as_ref().unwrap().preset().unwrap().directions()[0];
     // Where the box takes two points just either side of the centre on the 45° axis.
-    let h = photocraft_algo::transform::Homography::rect_to_quad(rect, quad).unwrap();
+    let h = photowaraq_algo::transform::Homography::rect_to_quad(rect, quad).unwrap();
     let e = 1e-4;
     let (a, b) = (h.apply(50.0 - e, 50.0 - e), h.apply(50.0 + e, 50.0 + e));
     let want = (b.1 - a.1).atan2(b.0 - a.0);

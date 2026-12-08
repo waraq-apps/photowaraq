@@ -15,7 +15,7 @@ fn a_hidden_target_layer() {
     app.run("layer.setProps", json!({"layer": id, "visible": false})).unwrap();
     refused(&mut app, "Could not use the Color Replacement tool because the target layer is hidden.");
     assert!(app.ui.status.is_empty() || !app.ui.status_error, "no status-bar error as well: {:?}", app.ui.status);
-    assert_eq!(photocraft_engine::hidden_target::HIDDEN, "Could not complete your request because the target layer is hidden.", "the shared text is unchanged");
+    assert_eq!(photowaraq_engine::hidden_target::HIDDEN, "Could not complete your request because the target layer is hidden.", "the shared text is unchanged");
 }
 
 /// A targeted layer mask on a hidden layer gets the mask alert, not the hidden one: the target decides first (#17782).

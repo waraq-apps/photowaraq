@@ -4,8 +4,8 @@
 //! Interpolation control, no Preview, and Alt does not turn Cancel into Reset. The command and its
 //! params stay as they are.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
@@ -13,16 +13,16 @@ use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
 use super::rotate_canvas_ui::COMMAND;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The whole app on a 64x32 document with the dialog opened through the menu, drawn a few frames.
 fn dialog() -> (H, DialogId) {
     let mut h = Harness::builder().with_size(vec2(1600.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 64, "height": 32, "background": "white"})).unwrap();
         app
@@ -104,8 +104,8 @@ fn the_controls_are_the_angle_field_two_radios_ok_and_cancel() {
     assert!(!crate::filter_dialog::PREVIEWED.contains(&COMMAND));
     assert!(crate::filter_dialog::has_dialog(COMMAND), "the menu still opens the dialog");
     // The command keeps its param for scripts and recorded actions.
-    let spec = photocraft_engine::commands::find(COMMAND).unwrap();
-    assert!(craft::ui::patterns::form_dialogs::Param::parse_list(spec.params).iter().any(|p| p.key == "interpolation"));
+    let spec = photowaraq_engine::commands::find(COMMAND).unwrap();
+    assert!(waraq::ui::patterns::form_dialogs::Param::parse_list(spec.params).iter().any(|p| p.key == "interpolation"));
 }
 
 #[test]

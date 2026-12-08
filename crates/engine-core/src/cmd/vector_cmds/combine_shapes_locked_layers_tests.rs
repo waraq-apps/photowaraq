@@ -2,8 +2,8 @@
 //! the top layer, with the locks it had. Lock Pixels, Lock Transparent Pixels and a lock inherited from a group were
 //! not measured and follow the same rule. Merge Shape Components was not measured and still refuses.
 
-use photocraft_doc::vector::Path;
-use photocraft_doc::{Document, LayerContent, LayerId, Locks};
+use photowaraq_doc::vector::Path;
+use photowaraq_doc::{Document, LayerContent, LayerId, Locks};
 use serde_json::json;
 
 use crate::Session;

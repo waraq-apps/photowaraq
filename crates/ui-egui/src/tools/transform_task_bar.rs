@@ -2,16 +2,16 @@
 //! Presets edit the open box; Cancel and Done use the existing session actions.
 //! Crop, Warp, Transform Selection, Content-Aware Scale and Frame keep their controls.
 
-use craft::behavior::IconId;
-use craft::draw::ui::transform::TransformPhase;
-use craft::theme::Variant;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::canvas_controls::TaskBar;
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::runtime::env::{Env, ShellEntry};
+use waraq::behavior::IconId;
+use waraq::draw::ui::transform::TransformPhase;
+use waraq::theme::Variant;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::canvas_controls::TaskBar;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::runtime::env::{Env, ShellEntry};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::{FreeTransform, TaskBarContext, Tool};
 
 enum Action {
@@ -30,12 +30,12 @@ fn shown_id() -> egui::Id {
     egui::Id::unique("free-transform-task-bar-rect")
 }
 
-fn chrome_hides_bar(app: &PhotocraftApp) -> bool {
-    let chrome = craft::ui::shell::chrome_state(app.ctx(), egui::ViewportId::ROOT);
+fn chrome_hides_bar(app: &PhotowaraqApp) -> bool {
+    let chrome = waraq::ui::shell::chrome_state(app.ctx(), egui::ViewportId::ROOT);
     chrome.chrome_hidden || chrome.panels_hidden
 }
 
-fn open_box(app: &PhotocraftApp, chrome_hides_bar: bool) -> Option<&FreeTransform> {
+fn open_box(app: &PhotowaraqApp, chrome_hides_bar: bool) -> Option<&FreeTransform> {
     let active = app.session.active()?;
     let preview = app.transform_preview.as_ref()?;
     if !app.ui.panels.context_task_bar
@@ -57,18 +57,18 @@ fn open_box(app: &PhotocraftApp, chrome_hides_bar: bool) -> Option<&FreeTransfor
     })
 }
 
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &PhotowaraqApp) -> bool {
     open_box(app, chrome_hides_bar(app)).is_some()
 }
 
-pub(crate) fn shown_rect(app: &PhotocraftApp, ctx: &egui::Context) -> Option<[f32; 4]> {
+pub(crate) fn shown_rect(app: &PhotowaraqApp, ctx: &egui::Context) -> Option<[f32; 4]> {
     let session = open_box(app, chrome_hides_bar(app))?.id;
     let shown = ctx.data(|data| data.get_temp::<ShownRect>(shown_id()))?;
     (shown.session == session).then_some(shown.rect)
 }
 
 /// Called on the document's primary canvas, where the framework shows its transform.
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
+pub fn show(app: &mut PhotowaraqApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
     // The shell publishes its stored state after the body. While drawing, read the same pass as the dock.
     let shell = Env::of(ui).get::<ShellEntry>().0;
     let hidden = shell.map_or_else(|| chrome_hides_bar(app), |shell| shell.chrome_hidden() || shell.panels_hidden());

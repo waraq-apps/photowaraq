@@ -1,23 +1,23 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use craft::host::{AppInfo, Host};
-use craft::i18n::{Format, I18n};
-use craft::ui::runtime::{access::Role, env::Env};
-use craft::ui::testing::{Fixture, access::NodeKey, focus::AccessActionKind};
+use waraq::host::{AppInfo, Host};
+use waraq::i18n::{Format, I18n};
+use waraq::ui::runtime::{access::Role, env::Env};
+use waraq::ui::testing::{Fixture, access::NodeKey, focus::AccessActionKind};
 use egui::{Key, Modifiers};
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use crate::{PhotocraftApp, state::Tool};
+use crate::{PhotowaraqApp, state::Tool};
 
 #[test]
 fn classic_gradient_commits_and_shows_whole_opacity_in_both_number_formats() {
     for (locale, separator) in [("en-US", "."), ("de-DE", ",")] {
         let (i18n, _) = I18n::from_owned([], &["en"]);
         i18n.set_format(Format::from_tag(locale));
-        let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoWaraq", version: "0" }).i18n(Arc::new(i18n)).build();
+        let host = Host::builder(AppInfo { id: "photowaraq", name: "PhotoWaraq", version: "0" }).i18n(Arc::new(i18n)).build();
 
-        let mut app = PhotocraftApp::new(Session::new(), Default::default());
+        let mut app = PhotowaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.ui.tool = Tool::Gradient;
         app.ui.tool_options.gradient_classic = true;

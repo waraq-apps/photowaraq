@@ -4,12 +4,12 @@
 //! (`marquee_mode_badge_no_selection_tests.rs`). Driven through real egui input on
 //! the real canvas; the assertions read the cursor the tool asked the tool host for.
 
-use craft::behavior::{Cursor, CursorBadge, PaintedCursor};
+use waraq::behavior::{Cursor, CursorBadge, PaintedCursor};
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
@@ -20,7 +20,7 @@ const TOOLS: [Tool; 5] = [Tool::RectMarquee, Tool::EllipseMarquee, Tool::Lasso, 
 
 const KEYS: [Modifiers; 3] = [Modifiers::SHIFT, Modifiers::ALT, Modifiers { shift: true, alt: true, ..Modifiers::NONE }];
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<PhotowaraqApp>>, mods: Modifiers) -> Option<Cursor> {
     hover(h, AT[0], AT[1], mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
@@ -34,7 +34,7 @@ fn badge(cursor: &Option<Cursor>) -> Option<CursorBadge> {
     }
 }
 
-fn select_away(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn select_away(h: &mut Harness<'static, Box<PhotowaraqApp>>) {
     h.state_mut().run("select.rect", json!({"x": 300, "y": 20, "width": 50, "height": 50})).unwrap();
 }
 

@@ -1,6 +1,6 @@
 //! Tests that run paint commands, moved from the engine-core `fx_mode` tests: 4 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 use serde_json::{Value, json};
 

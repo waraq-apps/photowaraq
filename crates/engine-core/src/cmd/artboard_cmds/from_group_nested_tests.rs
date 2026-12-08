@@ -3,7 +3,7 @@
 //! board, in one history step.
 
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 const RED: Rect = Rect { x0: 100, y0: 100, x1: 300, y1: 250 };
 const BLUE: Rect = Rect { x0: 400, y0: 300, x1: 600, y1: 450 };
@@ -12,7 +12,7 @@ const GREEN: Rect = Rect { x0: 650, y0: 50, x1: 750, y1: 150 };
 fn square(doc: &Document, name: &str, r: Rect, rgba: [f32; 4]) -> Layer {
     let fmt = doc.pixel_format();
     let mut l = Layer::raster(name, fmt);
-    l.surface_mut().unwrap().fill_rect(r, &photocraft_raster::from_rgba(&fmt, rgba));
+    l.surface_mut().unwrap().fill_rect(r, &photowaraq_raster::from_rgba(&fmt, rgba));
     l
 }
 
@@ -152,7 +152,7 @@ fn clipped_session(over: Rect, inside: bool) -> (Session, LayerId, LayerId) {
 }
 
 fn px(s: &Session, x: i32, y: i32) -> [f32; 4] {
-    photocraft_compose::flatten(doc(s)).get(x, y)
+    photowaraq_compose::flatten(doc(s)).get(x, y)
 }
 
 fn close(a: [f32; 4], b: [f32; 4]) -> bool {

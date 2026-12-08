@@ -1,7 +1,7 @@
 //! #13644: the Artboards to PDF dialog has a Reverse Page Order checkbox. It is unticked on first
 //! open, reaches the command, and reopens as the last successful run left it.
-use crate::PhotocraftApp;
-use craft::ui::dialog::DialogId;
+use crate::PhotowaraqApp;
+use waraq::ui::dialog::DialogId;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -9,11 +9,11 @@ use serde_json::json;
 
 const COMMAND: &str = "file.export.artboardsToPdf";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A document with two artboards of different sizes, so a page's MediaBox says which board it is.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [0, 0, 200, 150], "name": "Low"})).unwrap();
     app.run("layer.new.artboard", json!({"rect": [250, 0, 100, 100], "name": "High"})).unwrap();
@@ -22,8 +22,8 @@ fn harness() -> H {
         .with_size(egui::vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h
 }
 

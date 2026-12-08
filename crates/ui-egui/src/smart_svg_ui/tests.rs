@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 use super::*;
 use crate::Services;
@@ -30,7 +30,7 @@ impl ExternalSvgSession for NativeTestSession {
     }
 }
 
-fn fixture() -> (Box<PhotocraftApp>, Saves, Calls) {
+fn fixture() -> (Box<PhotowaraqApp>, Saves, Calls) {
     let saves = Saves::default();
     let calls = Calls::default();
     let (queue, launched) = (saves.clone(), calls.clone());
@@ -42,14 +42,14 @@ fn fixture() -> (Box<PhotocraftApp>, Saves, Calls) {
         })),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(Session::new(), services);
+    let mut app = PhotowaraqApp::new(Session::new(), services);
     app.session.execute("file.new", json!({"width":64,"height":64})).unwrap();
-    photocraft_engine::file_cmds::place_bytes(&mut app.session, "Artwork.svg", SVG.as_bytes().to_vec(), None, &json!({"smartObject":true})).unwrap();
+    photowaraq_engine::file_cmds::place_bytes(&mut app.session, "Artwork.svg", SVG.as_bytes().to_vec(), None, &json!({"smartObject":true})).unwrap();
     app.sync_views();
     (app, saves, calls)
 }
 
-fn open(app: &mut PhotocraftApp) {
+fn open(app: &mut PhotowaraqApp) {
     assert!(intercept(app, "layer.smartObjects.editContents", &json!({})).unwrap().unwrap()["deferred"].as_bool().unwrap());
 }
 
@@ -121,7 +121,7 @@ fn routing_keeps_automation_non_svg_and_unrelated_commands_internal() {
     let st = app.session.active_mut().unwrap();
     let layer = st.active_layer.unwrap();
     let LayerContent::Smart(smart) = &mut Arc::make_mut(st.doc_mut()).layer_mut(layer).unwrap().content else { panic!("smart") };
-    smart.source = SmartSource::Embedded { file_name: "Embedded.pcraft".into(), bytes: Arc::new(vec![]) };
+    smart.source = SmartSource::Embedded { file_name: "Embedded.pwaraq".into(), bytes: Arc::new(vec![]) };
     assert!(intercept(&mut app, "layer.smartObjects.editContents", &json!({})).is_none());
     assert!(calls.borrow().is_empty());
 }
@@ -225,7 +225,7 @@ fn missing_external_service_keeps_internal_edit_and_save_back() {
     let st = app.session.active().unwrap();
     let LayerContent::Smart(smart) = &st.doc.layer(layer).unwrap().content else { panic!("smart") };
     let SmartSource::Embedded { file_name, bytes } = &smart.source else { panic!("embedded") };
-    assert!(file_name.ends_with(".pcraft"));
+    assert!(file_name.ends_with(".pwaraq"));
     assert_ne!(&**bytes, SVG.as_bytes());
     assert_eq!(smart.cache.as_ref().unwrap().rgba(32, 32), [0.0, 1.0, 0.0, 1.0]);
     assert_eq!(st.history.past_len(), history + 1);
@@ -304,7 +304,7 @@ fn saved_changes_wait_on_document_switch_and_active_preview() {
     assert!(app.smart_svg.editing.first().unwrap().saved.is_some());
     let index = app.session.documents().iter().position(|st| st.doc.id == parent).unwrap();
     app.session.set_active(index);
-    let open_dialog = app.framework.dialogs.open(craft::ui::dialog::StandardPrompt::custom("Hold on".to_owned()));
+    let open_dialog = app.framework.dialogs.open(waraq::ui::dialog::StandardPrompt::custom("Hold on".to_owned()));
     poll(&mut app, &ctx);
     assert!(app.smart_svg.editing.first().unwrap().saved.is_some());
     app.framework.dialogs.cancel_by_id(&ctx, open_dialog);
@@ -460,10 +460,10 @@ fn saved_changes_wait_on_implicit_mask_then_resume_without_another_save() {
     confirm(&mut app).unwrap();
     let st = app.session.active_mut().unwrap();
     let layer = st.active_layer.unwrap();
-    Arc::make_mut(st.doc_mut()).layer_mut(layer).unwrap().mask = Some(photocraft_doc::LayerMask::reveal_all());
-    st.channel_view.color_hidden = vec![true; photocraft_engine::channel_cmds::color_count(&st.doc)];
+    Arc::make_mut(st.doc_mut()).layer_mut(layer).unwrap().mask = Some(photowaraq_doc::LayerMask::reveal_all());
+    st.channel_view.color_hidden = vec![true; photowaraq_engine::channel_cmds::color_count(&st.doc)];
     st.channel_view.alpha_visible.clear();
-    assert_eq!(st.channel_view.target, photocraft_engine::channel_cmds::ChannelTarget::Composite);
+    assert_eq!(st.channel_view.target, photowaraq_engine::channel_cmds::ChannelTarget::Composite);
     assert!(st.channel_view.layer_mask.is_none());
     let before = st.doc.clone();
     let revision = st.revision;
@@ -539,7 +539,7 @@ fn bounded_sessions_require_reuse_or_closing_a_document() {
     for _ in 0..MAX_SESSIONS {
         open(&mut app);
         confirm(&mut app).unwrap();
-        photocraft_engine::file_cmds::place_bytes(&mut app.session, "Artwork.svg", SVG.as_bytes().to_vec(), None, &json!({"smartObject":true})).unwrap();
+        photowaraq_engine::file_cmds::place_bytes(&mut app.session, "Artwork.svg", SVG.as_bytes().to_vec(), None, &json!({"smartObject":true})).unwrap();
     }
     open(&mut app);
     assert!(confirm(&mut app).unwrap_err().contains("limit: 8"));
@@ -556,7 +556,7 @@ fn embedded_ai_link_table_handoff_preserves_source_until_saved_and_undo_restores
     let original = b"%PDF-1.6\nsynthetic vector".to_vec();
     {
         let doc = Arc::make_mut(app.session.active_mut().unwrap().doc_mut());
-        let payload = photocraft_io::linked::encode_linked_file(&photocraft_io::linked::LinkedFile {
+        let payload = photowaraq_io::linked::encode_linked_file(&photowaraq_io::linked::LinkedFile {
             uuid: "embedded-ai".into(),
             file_name: "Logo.ai".into(),
             bytes: original.clone(),
@@ -568,7 +568,7 @@ fn embedded_ai_link_table_handoff_preserves_source_until_saved_and_undo_restores
     let before = app.session.active().unwrap().doc.clone();
     let queue = saves.clone();
     app.services.open_external_svg = Some(Box::new(move |editor, source| {
-        assert_eq!(editor, ExternalSvgEditor::VectorCraft);
+        assert_eq!(editor, ExternalSvgEditor::VectorWaraq);
         assert_eq!(*source.bytes, original);
         assert_eq!(source.extension, "ai");
         // An empty, same-size preview is admissible and yields a real
@@ -586,7 +586,7 @@ fn embedded_ai_link_table_handoff_preserves_source_until_saved_and_undo_restores
     assert_eq!(app.ui.notices.len(), 1);
     let notice = &app.ui.notices[0];
     assert!(notice.title.contains("Vector"), "{notice:?}");
-    assert_eq!(notice.tone, craft::theme::variant::Tone::Neutral);
+    assert_eq!(notice.tone, waraq::theme::variant::Tone::Neutral);
     assert!(notice.lines.iter().any(|line| line.contains("nothing to draw")));
     let layer = app.session.active().unwrap().doc.layer(id).unwrap();
     assert!(
@@ -612,8 +612,8 @@ fn saved_changes_wait_through_quick_mask_and_resume_without_another_save() {
     poll(&mut app, &ctx);
     assert!(app.smart_svg.editing.first().unwrap().saved.is_none());
     let st = app.session.active().unwrap();
-    let photocraft_doc::LayerContent::Smart(sm) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("smart object") };
-    let photocraft_doc::SmartSource::Embedded { bytes, .. } = &sm.source else { panic!("embedded") };
+    let photowaraq_doc::LayerContent::Smart(sm) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("smart object") };
+    let photowaraq_doc::SmartSource::Embedded { bytes, .. } = &sm.source else { panic!("embedded") };
     assert_eq!(bytes.as_slice(), SVG.replace("red", "blue").as_bytes());
 }
 
@@ -682,7 +682,7 @@ fn external_svg_save_back_reports_omissions_once_and_keeps_silent_updates_quiet(
             assert_eq!(app.ui.notices.len(), 1);
             assert!(app.ui.notices[0].title.contains("SVG"));
             assert!(app.ui.notices[0].lines.iter().any(|line| line.contains("embedded") && line.contains("omitted")));
-            assert_eq!(app.ui.notices[0].tone, craft::theme::variant::Tone::Neutral);
+            assert_eq!(app.ui.notices[0].tone, waraq::theme::variant::Tone::Neutral);
         } else {
             assert!(app.ui.notices.is_empty(), "{:?}", app.ui.notices);
         }

@@ -2,17 +2,17 @@
 //! properties (board rect, background, preset), artboard names and guides in the View menu, and
 //! File › Export › Artboards to Files / to PDF.
 //!
-//! An artboard is a top-level group with [`photocraft_doc::Artboard`] set; the compositor clips
+//! An artboard is a top-level group with [`photowaraq_doc::Artboard`] set; the compositor clips
 //! its children to the board and paints its background. Moving the group (Move tool,
 //! `layer.translate`) moves the board with its contents. The canvas grows to fit every board,
 //! in every direction, like Photoshop's auto-expanding artboard canvas ([`fit_canvas`]).
 
 use std::collections::HashSet;
 
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Artboard, ArtboardBackground, Document, Layer, LayerContent, LayerId, Size};
-use photocraft_geom::{Affine, Rect};
-use photocraft_raster::Surface;
+use photowaraq_color::{Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Artboard, ArtboardBackground, Document, Layer, LayerContent, LayerId, Size};
+use photowaraq_geom::{Affine, Rect};
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, color_param, int, int_i32, parse_hex};
@@ -306,7 +306,7 @@ pub(crate) fn follow_shift(s: &mut Session, (dx, dy): (i32, i32)) {
     for p in &mut st.color_samplers {
         *p = [p[0] + f64::from(dx), p[1] + f64::from(dy)];
     }
-    let a = photocraft_geom::Affine::translate(f64::from(dx), f64::from(dy));
+    let a = photowaraq_geom::Affine::translate(f64::from(dx), f64::from(dy));
     let before = st.symmetry.clone();
     st.symmetry = st.symmetry.take().and_then(|sym| sym.transform(&a));
     st.last_symmetry = st.last_symmetry.take().and_then(|sym| sym.transform(&a));
@@ -468,7 +468,7 @@ fn artboard_from_group(s: &mut Session, p: &Value) -> Result<Value> {
         };
         set_artboard(l, Artboard { rect, background, preset });
         // As in the reference application, the new artboard is Normal at 100 % whatever the group had.
-        l.blend = photocraft_color::BlendMode::Normal;
+        l.blend = photowaraq_color::BlendMode::Normal;
         l.opacity = 1.0;
         let shift = fit_canvas_for_new_board(doc);
         *active = Some(id);
@@ -819,7 +819,7 @@ fn overlapping_boards(doc: &Document, id: LayerId, rect: Rect) -> Vec<Layer> {
         }
         let mut board = l.clone();
         // The board's own shadow or glow is built from all its layers, so they stay whole.
-        let fx = photocraft_compose::effects::has_effects(&board);
+        let fx = photowaraq_compose::effects::has_effects(&board);
         if let LayerContent::Group(g) = &mut board.content {
             g.artboard = None;
             if !fx {
@@ -838,13 +838,13 @@ fn overlapping_boards(doc: &Document, id: LayerId, rect: Rect) -> Vec<Layer> {
         if let (Some(bg), Some(children)) = (bg, group.children_mut()) {
             let fmt = doc.pixel_format();
             let mut surf = Surface::new(fmt);
-            surf.fill_rect(overlap, &photocraft_raster::from_rgba(&fmt, bg));
+            surf.fill_rect(overlap, &photowaraq_raster::from_rgba(&fmt, bg));
             children.insert(0, Layer::new(format!("Background for {}", l.name), LayerContent::Raster(surf)));
         }
         // With the background in place: its pixels widen what the group's layers can reach.
-        let reach = photocraft_compose::change_bounds(&group, doc.bounds());
+        let reach = photowaraq_compose::change_bounds(&group, doc.bounds());
         if reach.is_none_or(|r| !ab.rect.contains_rect(&r)) {
-            let mut mask = photocraft_doc::LayerMask::reveal_all();
+            let mut mask = photowaraq_doc::LayerMask::reveal_all();
             mask.surface = Surface::with_default(PixelFormat::GRAY8, &[0.0]);
             mask.surface.fill_rect(ab.rect, &[1.0]);
             group.mask = Some(mask);
@@ -860,16 +860,16 @@ fn overlapping_boards(doc: &Document, id: LayerId, rect: Rect) -> Vec<Layer> {
 /// with the background), and no effects, masks, opacity, Blend If or other blending options of
 /// its own, nor a mask the board clip would replace.
 fn stacks_like_its_layers(board: &Layer) -> bool {
-    board.blend == photocraft_color::BlendMode::PassThrough
+    board.blend == photowaraq_color::BlendMode::PassThrough
         && board.opacity >= 1.0
         && board.fill_opacity >= 1.0
         && board.mask.is_none()
         && board.vector_mask.is_none()
         && board.frame.is_none()
         && board.excluded_channels == 0
-        && board.blend_if == photocraft_doc::BlendIf::default()
-        && board.advanced == photocraft_doc::AdvancedBlending::default()
-        && !photocraft_compose::effects::has_effects(board)
+        && board.blend_if == photowaraq_doc::BlendIf::default()
+        && board.advanced == photowaraq_doc::AdvancedBlending::default()
+        && !photowaraq_compose::effects::has_effects(board)
 }
 
 /// Cuts the pixel layers in `layers` (and in groups inside them, `depth` levels down so far) to
@@ -880,7 +880,7 @@ fn stacks_like_its_layers(board: &Layer) -> bool {
 fn cut_pixels(layers: &mut [Layer], keep: Rect, depth: usize) {
     const MAX_DEPTH: usize = 64;
     for l in layers {
-        if photocraft_compose::effects::has_effects(l) {
+        if photowaraq_compose::effects::has_effects(l) {
             continue;
         }
         match &mut l.content {
@@ -1024,7 +1024,7 @@ fn add_name_border(one: &mut Document, o: &NameBorder, cmd: &str) -> Result<()> 
     let fmt = one.pixel_format();
     let mut ring = Layer::raster("Canvas Extension", fmt);
     if let Some(surf) = ring.surface_mut() {
-        let px = photocraft_raster::from_rgba(&fmt, o.extension);
+        let px = photowaraq_raster::from_rgba(&fmt, o.extension);
         let (x1, y1) = (nwi - bi, nhi - bi);
         for r in [Rect::new(0, 0, nwi, bi), Rect::new(0, y1, nwi, nhi), Rect::new(0, bi, bi, y1), Rect::new(x1, bi, nwi, y1)] {
             if !r.is_empty() {
@@ -1033,14 +1033,14 @@ fn add_name_border(one: &mut Document, o: &NameBorder, cmd: &str) -> Result<()> 
         }
     }
     one.layers.insert(0, ring);
-    let mut style = photocraft_doc::text::CharStyle::default();
+    let mut style = photowaraq_doc::text::CharStyle::default();
     crate::type_cmds::apply_char_props(&mut style, &o.style);
-    let mut t = photocraft_doc::TextLayer { text: one.name.clone(), ..Default::default() };
-    t.runs = vec![photocraft_doc::text::TextRun { len: t.text.len(), style }];
+    let mut t = photowaraq_doc::TextLayer { text: one.name.clone(), ..Default::default() };
+    t.runs = vec![photowaraq_doc::text::TextRun { len: t.text.len(), style }];
     t.sync_summary();
     let dpi = one.resolution_dpi;
-    let layout = photocraft_text::shared().lock().unwrap_or_else(std::sync::PoisonError::into_inner).layout(&t, dpi);
-    if let Some([x0, y0, _, y1]) = photocraft_text::render::ink_bounds(&layout) {
+    let layout = photowaraq_text::shared().lock().unwrap_or_else(std::sync::PoisonError::into_inner).layout(&t, dpi);
+    if let Some([x0, y0, _, y1]) = photowaraq_text::render::ink_bounds(&layout) {
         let (dx, dy) = ((f64::from(bi) - x0).round(), (f64::from(bi) / 2.0 - (y0 + y1) / 2.0).round());
         if dx.is_finite() && dy.is_finite() {
             t.transform = Affine::translate(dx, dy);
@@ -1064,7 +1064,7 @@ fn add_name_border(one: &mut Document, o: &NameBorder, cmd: &str) -> Result<()> 
 
 /// File types Include Artboard Name leaves as they are: what it does there is not measured.
 fn keeps_layers(format: &str) -> bool {
-    matches!(format, "psd" | "psb" | "pdf" | "pcraft")
+    matches!(format, "psd" | "psb" | "pdf" | "pwaraq")
 }
 
 /// What an Artboards to Files `format` writes (the dialog's File Type list).
@@ -1247,15 +1247,15 @@ pub(crate) struct ScratchGuard<'a> {
 
 impl<'a> ScratchGuard<'a> {
     pub(crate) fn new(doc: &'a Document) -> Result<Self> {
-        photocraft_compose::discard_unreadable_pixel_caches();
+        photowaraq_compose::discard_unreadable_pixel_caches();
         doc.scratch_health().map_err(EngineError::Other)?;
-        Ok(Self { doc, generation: photocraft_raster::spill::read_error_generation() })
+        Ok(Self { doc, generation: photowaraq_raster::spill::read_error_generation() })
     }
 
     /// An error when a scratch read failed since [`ScratchGuard::new`], or the document's own
     /// pixels are unreadable.
     pub(crate) fn check(&self) -> Result<()> {
-        photocraft_raster::spill::check_since(self.generation).and_then(|()| self.doc.scratch_health()).map_err(EngineError::Other)
+        photowaraq_raster::spill::check_since(self.generation).and_then(|()| self.doc.scratch_health()).map_err(EngineError::Other)
     }
 }
 
@@ -1264,14 +1264,14 @@ fn png8(one: &Document, cmd: &str) -> Result<Vec<u8>> {
     use crate::web_cmds::{WebFormat, WebMetadata, WebSettings, optimize, web_document};
     let st = WebSettings {
         format: WebFormat::Png8,
-        dither: photocraft_algo::quantize::Dither::None,
+        dither: photowaraq_algo::quantize::Dither::None,
         matte: None,
         metadata: WebMetadata::None,
         ..WebSettings::default()
     };
     crate::file_cmds::check_flattenable(one, cmd)?;
     let (wdoc, _, _) = web_document(one, &json!({}), &st)?;
-    let buf = photocraft_compose::flatten(&wdoc);
+    let buf = photowaraq_compose::flatten(&wdoc);
     Ok(optimize(&buf.px, wdoc.size.width as usize, wdoc.bounds(), &st, None, None, None, wdoc.resolution_dpi, false)?.bytes)
 }
 
@@ -1308,13 +1308,13 @@ fn jpeg_page(one: &Document, quality: Option<f64>, cmd: &str) -> Result<Vec<u8>>
 /// when `masked`, the page's [`soft_mask`] taken from the composite before it goes over white.
 fn jpeg_page_masked(one: &Document, quality: Option<f64>, zip: bool, masked: bool, cmd: &str) -> Result<(Vec<u8>, Option<Vec<u8>>)> {
     crate::file_cmds::check_flattenable(one, cmd)?;
-    let composite = photocraft_compose::flatten(one);
+    let composite = photowaraq_compose::flatten(one);
     let mask = if masked { soft_mask(&composite.px)? } else { None };
     let buf = composite.over_background([1.0, 1.0, 1.0]);
     let fmt = PixelFormat::new(ColorMode::Rgb, SampleType::U8, true);
     let mut flat = Document::new(&one.name, one.size, ColorMode::Rgb, SampleType::U8);
     let mut surf = Surface::new(fmt);
-    let vals: Vec<f32> = buf.px.iter().flat_map(|px| photocraft_raster::from_rgba(&fmt, *px)).collect();
+    let vals: Vec<f32> = buf.px.iter().flat_map(|px| photowaraq_raster::from_rgba(&fmt, *px)).collect();
     surf.write_region(one.bounds(), &vals);
     if zip {
         // Lossless (#13651): the exact 8-bit RGB samples, alpha dropped, Flate-compressed.

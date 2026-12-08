@@ -8,13 +8,13 @@ use egui_kittest::Harness;
 use super::*;
 use crate::canvas::testing;
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A 400 × 300 document with one step in its history (a new layer), shown at 100 %, with the Perspective Crop tool.
 fn harness() -> App {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("layer.new.layer", json!({"name": "sentinel"})).unwrap();
         app.ui.tool = Tool::PerspectiveCrop;
@@ -108,7 +108,7 @@ fn steps(h: &App) -> usize {
     h.state().session.active().unwrap().history.past_len()
 }
 
-fn size(h: &App) -> photocraft_doc::Size {
+fn size(h: &App) -> photowaraq_doc::Size {
     h.state().session.active().unwrap().doc.size
 }
 

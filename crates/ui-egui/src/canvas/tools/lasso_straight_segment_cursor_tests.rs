@@ -4,18 +4,18 @@
 //! without keys, though closing still replaces the selection. Under Caps Lock the crosshair stays. Driven through real
 //! egui input on the real canvas.
 
-use craft::behavior::{Cursor, CursorBadge, CursorIcon, IconId, PaintedCursor};
-use craft::ui::primitives::ToolIcon;
-use craft::ui::runtime::{cursor, windows::WindowHost};
+use waraq::behavior::{Cursor, CursorBadge, CursorIcon, IconId, PaintedCursor};
+use waraq::ui::primitives::ToolIcon;
+use waraq::ui::runtime::{cursor, windows::WindowHost};
 use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn shown(h: &H) -> Option<Cursor> {
     cursor::current(&h.ctx)

@@ -1,6 +1,6 @@
 //! The canvas Brush refusal follows the targeted alpha channel's eye.
 
-use photocraft_engine::channel_cmds::ChannelTarget;
+use photowaraq_engine::channel_cmds::ChannelTarget;
 use serde_json::json;
 
 use super::Tool;

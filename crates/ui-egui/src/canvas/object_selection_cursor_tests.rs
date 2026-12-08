@@ -4,14 +4,14 @@
 //! through real egui input on the real canvas; the assertions read the cursor the tool asked the
 //! tool host for.
 
-use craft::behavior::{Cursor, CursorBadge, PaintedCursor};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, CursorBadge, PaintedCursor};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
 use super::object_selection_rings;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -21,13 +21,13 @@ const AT: [f32; 2] = [100.0, 150.0];
 const SHIFT_ALT: Modifiers = Modifiers { alt: true, shift: true, ctrl: false, mac_cmd: false, command: false };
 
 /// The cursor the tool host was asked for at `AT` with `mods` held.
-fn cursor_with(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: Modifiers) -> Option<Cursor> {
+fn cursor_with(h: &mut Harness<'static, Box<PhotowaraqApp>>, mods: Modifiers) -> Option<Cursor> {
     hover(h, AT[0], AT[1], mods);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 
 /// `tool` over a document with a selection away from `AT`.
-fn selected(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn selected(tool: Tool) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = harness(tool);
     h.state_mut().run("select.rect", json!({"x": 10, "y": 10, "width": 30, "height": 30})).unwrap();
     h

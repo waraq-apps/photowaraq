@@ -57,5 +57,5 @@ fn lock_transparent_pixels_still_heals() {
 
 #[test]
 fn the_shared_hidden_text_stays() {
-    assert_eq!(photocraft_engine::hidden_target::HIDDEN, "Could not complete your request because the target layer is hidden.");
+    assert_eq!(photowaraq_engine::hidden_target::HIDDEN, "Could not complete your request because the target layer is hidden.");
 }

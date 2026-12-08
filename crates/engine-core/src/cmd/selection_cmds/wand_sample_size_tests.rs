@@ -14,13 +14,13 @@ fn ramp() -> Session {
     let background = s.active().unwrap().doc.layers[0].id;
     for k in 0..10 {
         let v = f32::from(100 + 5 * k as u8) / 255.0;
-        fill(&mut s, background, photocraft_geom::Rect::new(100 + 40 * k, 350, 140 + 40 * k, 450), [v, v, v, 1.0]);
+        fill(&mut s, background, photowaraq_geom::Rect::new(100 + 40 * k, 350, 140 + 40 * k, 450), [v, v, v, 1.0]);
     }
     s
 }
 
 /// Paints `rect` of `layer` with `rgba` (0..1).
-fn fill(s: &mut Session, layer: photocraft_doc::LayerId, rect: photocraft_geom::Rect, rgba: [f32; 4]) {
+fn fill(s: &mut Session, layer: photowaraq_doc::LayerId, rect: photowaraq_geom::Rect, rgba: [f32; 4]) {
     s.edit("paint", |doc, _| {
         doc.layer_mut(layer).unwrap().surface_mut().unwrap().fill_rect(rect, &rgba);
         Ok(())
@@ -32,8 +32,8 @@ fn fill(s: &mut Session, layer: photocraft_doc::LayerId, rect: photocraft_geom::
 /// column in between must be selected too.
 fn selected_row(s: &Session, y: i32) -> Option<(i32, i32)> {
     let doc = &s.active().unwrap().doc;
-    let row = photocraft_geom::Rect::new(0, y, 800, y + 1);
-    let m = photocraft_algo::selection::mask_from_surface(doc.selection.as_ref(), row);
+    let row = photowaraq_geom::Rect::new(0, y, 800, y + 1);
+    let m = photowaraq_algo::selection::mask_from_surface(doc.selection.as_ref(), row);
     let first = m.iter().position(|v| *v >= 0.5)?;
     let last = m.iter().rposition(|v| *v >= 0.5)?;
     assert!(m[first..=last].iter().all(|v| *v >= 0.5), "a hole in the selected run {first}..={last}");
@@ -43,8 +43,8 @@ fn selected_row(s: &Session, y: i32) -> Option<(i32, i32)> {
 /// The rows of column `x` that are at least half selected: (first, end), or `None`.
 fn selected_column(s: &Session, x: i32) -> Option<(i32, i32)> {
     let doc = &s.active().unwrap().doc;
-    let col = photocraft_geom::Rect::new(x, 0, x + 1, 600);
-    let m = photocraft_algo::selection::mask_from_surface(doc.selection.as_ref(), col);
+    let col = photowaraq_geom::Rect::new(x, 0, x + 1, 600);
+    let m = photowaraq_algo::selection::mask_from_surface(doc.selection.as_ref(), col);
     let first = m.iter().position(|v| *v >= 0.5)?;
     let last = m.iter().rposition(|v| *v >= 0.5)?;
     Some((first as i32, last as i32 + 1))
@@ -95,7 +95,7 @@ fn transparent_pixels_do_not_pull_the_average() {
         s.execute("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
         let layer = s.execute("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap();
         let red = [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0];
-        fill(&mut s, photocraft_doc::LayerId(layer), photocraft_geom::Rect::new(100, 100, 300, 250), red);
+        fill(&mut s, photowaraq_doc::LayerId(layer), photowaraq_geom::Rect::new(100, 100, 300, 250), red);
         s.execute("select.magicWand", json!({"x": 102, "y": 170, "tolerance": 32, "sampleSize": size, "sampleAllLayers": false})).unwrap();
         assert_eq!(selected_row(&s, 170), Some((100, 300)), "sample size {size}");
         assert_eq!(selected_column(&s, 102), Some((100, 250)), "sample size {size}");

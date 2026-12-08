@@ -16,8 +16,8 @@ fn a_painted_extent_over_5000_px_is_rejected() {
 }
 
 fn black_png(width: u32) -> String {
-    let img = photocraft_codecs::Image::from_u8(width, 4, photocraft_codecs::ChannelLayout::Gray, vec![0; width as usize * 4]).unwrap();
-    photocraft_paint::tile::b64_encode(&photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap())
+    let img = photowaraq_codecs::Image::from_u8(width, 4, photowaraq_codecs::ChannelLayout::Gray, vec![0; width as usize * 4]).unwrap();
+    photowaraq_paint::tile::b64_encode(&photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &Default::default()).unwrap())
 }
 
 #[test]

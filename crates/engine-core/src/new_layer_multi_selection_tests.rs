@@ -2,7 +2,7 @@
 
 use super::{CMD, FOOTER_ORIGIN};
 use crate::Session;
-use photocraft_doc::{Artboard, Layer, LayerContent, LayerId, PixelFormat, Rect};
+use photowaraq_doc::{Artboard, Layer, LayerContent, LayerId, PixelFormat, Rect};
 use serde_json::{Value, json};
 
 fn pixels(name: &str) -> Layer {

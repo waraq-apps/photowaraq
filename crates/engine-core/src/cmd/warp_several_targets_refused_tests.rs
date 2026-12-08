@@ -29,7 +29,7 @@ fn pixel_layer(s: &mut Session, r: Rect) -> LayerId {
     let id = LayerId(s.execute("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap());
     s.edit("fill", |doc, _| {
         let surface = doc.layer_mut(id).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surface.format(), [1.0, 0.0, 0.0, 1.0]);
+        let px = photowaraq_raster::from_rgba(&surface.format(), [1.0, 0.0, 0.0, 1.0]);
         surface.fill_rect(r, &px);
         Ok(())
     })

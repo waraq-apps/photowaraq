@@ -17,7 +17,7 @@ fn xml_escape(s: &str) -> String {
 }
 
 /// A new document's initial packet. Opening files and later File Info edits never call this.
-pub fn starting_xmp(doc: &photocraft_doc::Document) -> String {
+pub fn starting_xmp(doc: &photowaraq_doc::Document) -> String {
     let now = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string();
     let tool = xml_escape(&format!("PhotoWaraq {}", env!("CARGO_PKG_VERSION")));
     let mut properties = format!(
@@ -26,7 +26,7 @@ pub fn starting_xmp(doc: &photocraft_doc::Document) -> String {
          <dc:format>image/vnd.adobe.photoshop</dc:format>"
     );
     // Other modes and an untagged document are unmeasured; do not invent values or tag it.
-    if doc.mode == photocraft_color::ColorMode::Rgb {
+    if doc.mode == photowaraq_color::ColorMode::Rgb {
         properties.push_str("<photoshop:ColorMode>3</photoshop:ColorMode>");
     }
     if doc.icc_profile.is_some() {
@@ -85,9 +85,9 @@ pub(super) fn find_element<'a>(xmp: &'a str, tag: &str) -> Option<(usize, usize,
     // matched property may come from that character data.
     let mut cdata = Vec::new();
     if xmp.contains("<![CDATA[") {
-        let mut events = craft_xml::Options::default().events(xmp.as_bytes());
+        let mut events = waraq_xml::Options::default().events(xmp.as_bytes());
         while let Ok(Some(event)) = events.next() {
-            if matches!(event, craft_xml::Event::CData(_)) {
+            if matches!(event, waraq_xml::Event::CData(_)) {
                 cdata.push(events.span());
             }
         }
@@ -241,8 +241,8 @@ pub fn read_file_info(xmp: Option<&str>) -> Value {
 fn file_history(xmp: Option<&str>) -> String {
     const HISTORY: &str = "photoshop:History";
     let Some(xmp) = xmp.filter(|xmp| xmp.contains("History")) else { return String::new() };
-    let canonical = craft_xml::Canonical::new(&[("rdf", RDF_NS), ("photoshop", "http://ns.adobe.com/photoshop/1.0/"), ("x", "adobe:ns:meta/")]);
-    let Ok(root) = craft_xml::Options::canonical(&canonical).parse(xmp.trim_start_matches('\u{feff}').as_bytes()) else { return String::new() };
+    let canonical = waraq_xml::Canonical::new(&[("rdf", RDF_NS), ("photoshop", "http://ns.adobe.com/photoshop/1.0/"), ("x", "adobe:ns:meta/")]);
+    let Ok(root) = waraq_xml::Options::canonical(&canonical).parse(xmp.trim_start_matches('\u{feff}').as_bytes()) else { return String::new() };
     let rdf = match root.name.as_str() {
         "rdf:RDF" => Some(&root),
         "x:xmpmeta" | "x:xapmeta" => root.child("rdf:RDF"),
@@ -254,7 +254,7 @@ fn file_history(xmp: Option<&str>) -> String {
             description
                 .child(HISTORY)
                 .filter(|element| element.elements().next().is_none())
-                .map(craft_xml::El::text)
+                .map(waraq_xml::El::text)
                 .or_else(|| description.attr(HISTORY).map(std::borrow::Cow::Borrowed))
         })
         .map_or_else(String::new, std::borrow::Cow::into_owned)
@@ -359,7 +359,7 @@ fn xmp_number(x: &str, prop: &str) -> Option<f64> {
 /// for display. Read from the EXIF block (JPEG APP1, PSD resource 1058, …); properties it lacks
 /// fall back to the XMP `tiff:`/`exif:`/`aux:` copies (files without an EXIF block).
 pub fn camera_data(exif: Option<&[u8]>, xmp: Option<&str>) -> Value {
-    let e = exif.map(photocraft_algo::exif::read).unwrap_or_default();
+    let e = exif.map(photowaraq_algo::exif::read).unwrap_or_default();
     let x = xmp.unwrap_or("");
     let text = |v: Option<String>, props: &[&str]| v.or_else(|| props.iter().find_map(|p| xmp_value(x, p)));
     let num =
@@ -383,7 +383,7 @@ pub fn camera_data(exif: Option<&[u8]>, xmp: Option<&str>) -> Value {
         }
     }
     // Reuse the shared tag reader for the five fields the nine-field compatibility facade lacks.
-    let rows = exif.map(|bytes| photocraft_algo::exif::file_tag_rows(bytes.strip_prefix(b"Exif\0\0").unwrap_or(bytes))).unwrap_or_default();
+    let rows = exif.map(|bytes| photowaraq_algo::exif::file_tag_rows(bytes.strip_prefix(b"Exif\0\0").unwrap_or(bytes))).unwrap_or_default();
     let tag = |tags: &[(&str, u16)]| {
         tags.iter().find_map(|(group, tag)| {
             rows.iter().find(|row| row.group == *group && row.tag == *tag).map(|row| row.value.trim().to_string()).filter(|value| !value.is_empty())

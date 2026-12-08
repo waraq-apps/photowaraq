@@ -2,8 +2,8 @@
 //! menu catalog; the panel greys unavailable ones with the main menus' enablement and runs them as
 //! menu invocations, so dialogs open like in the menu bar.
 
-use photocraft_doc::text::TextShape;
-use photocraft_doc::{ColorMode, LabelColor, Layer, LayerContent};
+use photowaraq_doc::text::TextShape;
+use photowaraq_doc::{ColorMode, LabelColor, Layer, LayerContent};
 
 /// One entry: label, command id. `None` = separator.
 pub type Entry = Option<(&'static str, &'static str)>;
@@ -64,10 +64,10 @@ pub(crate) fn layer_count_label(command: &str, multi: bool) -> Option<&'static s
 }
 
 /// The context menu entries for a layer's row: [`entries`], led on the Background's row
-/// (`background`, [`photocraft_doc::Document::is_background`]) by Layer from Background… and a
+/// (`background`, [`photowaraq_doc::Document::is_background`]) by Layer from Background… and a
 /// separator, the Layer › New entry (#16764), except for Bitmap and Multichannel's short menus
 /// (#18165). A multi-selection keeps the plain entries. The base of a clip group
-/// (`clip_base`, [`photocraft_engine::layer_multi_cmds::merges_clipping_mask`]) reads Merge Clipping Mask in place of
+/// (`clip_base`, [`photowaraq_engine::layer_multi_cmds::merges_clipping_mask`]) reads Merge Clipping Mask in place of
 /// Merge Down (#18481).
 pub fn row_entries(l: &Layer, multi: bool, has_selection: bool, background: bool, clip_base: bool, mode: ColorMode) -> Vec<Entry> {
     // #18165 measured these single Background rows only; other rows and multi-selections

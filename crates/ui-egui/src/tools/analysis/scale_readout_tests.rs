@@ -4,17 +4,17 @@
 
 use std::cell::Cell;
 
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
-use craft::ui::runtime::env::Env;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+use waraq::ui::runtime::env::Env;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::scale_readout;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const COMMAND: &str = "image.analysis.setMeasurementScale";
 
@@ -52,10 +52,10 @@ fn the_readout_reads_pixel_s_and_four_decimals_in_the_decimal_mark() {
 }
 
 fn open() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 64})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).with_context(app.ctx().clone()).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<PhotowaraqApp>| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -64,7 +64,7 @@ fn open() -> H {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     let ctx = h.ctx.clone();
     crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({})).unwrap();
     h.run_steps(6);
@@ -74,7 +74,7 @@ fn open() -> H {
 /// Types `value` into field `key` of the open dialog, as the user would, and lets it draw.
 fn set(h: &mut H, key: &str, value: serde_json::Value) {
     let ctx = h.ctx.clone();
-    let id = h.state().framework.dialogs.get::<HostedParamDialog>().map(craft::ui::dialog::StackDialog::id).expect("the dialog is open");
+    let id = h.state().framework.dialogs.get::<HostedParamDialog>().map(waraq::ui::dialog::StackDialog::id).expect("the dialog is open");
     h.state_mut().framework.dialogs.set_json_field(&ctx, id, key, value).unwrap();
     h.run_steps(6);
 }

@@ -8,8 +8,8 @@ use super::*;
 use crate::control::dialogs::workspace_ui;
 
 /// A 200 × 160 document with a textured layer and a 20 px square selected.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 200, "height": 160, "depth": 8})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.session
@@ -30,14 +30,14 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// One pass of the host with the app's taker, as a frame runs them.
-fn pass(app: &mut PhotocraftApp) {
+fn pass(app: &mut PhotowaraqApp) {
     let ctx = app.ctx().clone();
     crate::canvas::testing::frame(app);
     take(app, &ctx);
 }
 
 /// A `{ui: …}` request to the open workspace, then the passes that report what it queued.
-fn ui(app: &mut PhotocraftApp, request: Value) -> Result<Value, String> {
+fn ui(app: &mut PhotowaraqApp, request: Value) -> Result<Value, String> {
     let ctx = app.ctx().clone();
     let r = workspace_ui(app, &ctx, CMD, &request);
     pass(app);
@@ -45,7 +45,7 @@ fn ui(app: &mut PhotocraftApp, request: Value) -> Result<Value, String> {
     r
 }
 
-fn close_all(app: &mut PhotocraftApp) {
+fn close_all(app: &mut PhotowaraqApp) {
     for _ in 0..20 {
         if app.caf.is_none() {
             return;

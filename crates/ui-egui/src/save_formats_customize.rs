@@ -2,24 +2,24 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, DropOperation, IconId, ItemSource, Selection};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _};
-use craft::ui::dialog::{ButtonPlace, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Icon, Text};
-use craft::ui::list::{List, ListRow, RowInk};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::access::{Politeness, announce};
-use craft::ui::runtime::drag::{DropMark, DropTarget, DropZone, zone_target};
-use craft::ui::runtime::env::Env;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::sections::{DialogRole, FooterButton};
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, DropOperation, IconId, ItemSource, Selection};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _};
+use waraq::ui::dialog::{ButtonPlace, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Icon, Text};
+use waraq::ui::list::{List, ListRow, RowInk};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::access::{Politeness, announce};
+use waraq::ui::runtime::drag::{DropMark, DropTarget, DropZone, zone_target};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::sections::{DialogRole, FooterButton};
 use egui::{Id, Pos2, Rect, Ui};
-use photocraft_engine::prefs::save_formats::{COMMAND, SaveFormats, name, required};
+use photowaraq_engine::prefs::save_formats::{COMMAND, SaveFormats, name, required};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Side {
@@ -161,7 +161,7 @@ fn show_list(ui: &mut Ui, side: Side, formats: &[String], selected: &mut Selecti
     let mut picked = false;
     for event in list.events {
         match event {
-            CollectionEvent::LeadMoved { key, by: craft::ui::contract::LeadSource::Keys } if focus::is_focused(ui.ctx(), list.response.id) => {
+            CollectionEvent::LeadMoved { key, by: waraq::ui::contract::LeadSource::Keys } if focus::is_focused(ui.ctx(), list.response.id) => {
                 *selected = Selection::single(key);
                 picked = true;
             }
@@ -201,7 +201,7 @@ impl StackDialog for Customize {
     type Result = SaveFormats;
 
     fn id(&self) -> DialogId {
-        dialog_id("photocraft.customizeSaveFormats")
+        dialog_id("photowaraq.customizeSaveFormats")
     }
 
     fn show(&mut self, ui: &mut Ui, _stack: &DialogStack) -> Option<DialogResult<SaveFormats>> {
@@ -362,11 +362,11 @@ fn keyboard_move(
     movement
 }
 
-pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open(app: &mut PhotowaraqApp) -> DialogId {
     app.framework.dialogs.open(Customize::new(app.session.prefs().save_formats.clone()))
 }
 
-pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(super) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     if let Some(DialogResult::Ok(orders)) = app.framework.dialogs.take::<Customize>()
         && let Err(error) = crate::menus::invoke(app, ctx, COMMAND, json!(orders))
     {

@@ -109,7 +109,7 @@ impl Desktop {
     }
 }
 
-type App = Harness<'static, Box<PhotocraftApp>>;
+type App = Harness<'static, Box<PhotowaraqApp>>;
 
 fn steps(h: &mut App, desktop: &RefCell<Desktop>, count: usize) {
     for _ in 0..count {
@@ -135,12 +135,12 @@ fn floating_pair() -> (App, Rc<RefCell<Desktop>>) {
     let shared = desktop.clone();
     egui::Context::set_immediate_viewport_renderer(move |ctx, viewport| Desktop::render(&shared, ctx, viewport));
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind};
-        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+        use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind};
+        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-        PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+        PhotowaraqApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
         cc.egui_ctx.set_embed_viewports(false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 1200, "height": 800, "name": "big"})).unwrap();
         app.run("file.new", json!({"width": 400, "height": 300, "name": "small"})).unwrap();

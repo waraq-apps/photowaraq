@@ -5,7 +5,7 @@
 //! Options › Automatically Create First Snapshot off there is no open snapshot, and the default
 //! stays the oldest state held; deleting the open snapshot also leaves no source until one is set.
 //!
-//! A state source is kept by state, not by index ([`photocraft_ops::History::set_brush_source`]),
+//! A state source is kept by state, not by index ([`photowaraq_ops::History::set_brush_source`]),
 //! so it stays on its state while older states fall off, and that state is kept when it would fall
 //! off the history itself. A snapshot source is kept by snapshot id ([`HistorySource::Snapshot`]),
 //! a separate namespace from the states. Once the source state or snapshot is deleted, or a redo
@@ -21,7 +21,7 @@
 
 use std::sync::Arc;
 
-use photocraft_doc::Document;
+use photowaraq_doc::Document;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -37,7 +37,7 @@ fn bad(msg: impl Into<String>) -> EngineError {
 /// are separate, so snapshot 1 and state row 1 never stand for each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HistorySource {
-    /// A History panel row ([`photocraft_ops::History::row_id`]).
+    /// A History panel row ([`photowaraq_ops::History::row_id`]).
     State(usize),
     /// A History panel snapshot ([`crate::history_cmds::Snapshot::id`]).
     Snapshot(u64),
@@ -53,7 +53,7 @@ pub fn source(st: &DocState) -> Option<HistorySource> {
     }
     // A state set in the panel is kept by its state id: it stays the source while older states fall
     // off and is gone once it is deleted or discarded (#2966). ops'
-    // [`photocraft_ops::History::brush_source`] reads row 0 both for such a set state and for "none
+    // [`photowaraq_ops::History::brush_source`] reads row 0 both for such a set state and for "none
     // set", so the choice is recorded here in `source_state_id` (#12845). While a state source is
     // set, ops keeps the answer: Clear History holds it back until its undo, and an action folding
     // its steps can rename the row (#3536).

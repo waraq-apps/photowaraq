@@ -1,7 +1,7 @@
 //! #17803: A visible Background still supplies its own pixels to History after it absorbs the visible stack.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::{EngineError, Result, Session, channel_cmds, history_source_cmds};

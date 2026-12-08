@@ -8,10 +8,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::BuildApp as _;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const CATEGORIES: [(&str, &str); 12] = [
     ("basic", "Basic"),
@@ -86,13 +86,13 @@ fn extra_camera_exif() -> Vec<u8> {
 }
 
 fn harness(size: egui::Vec2, camera: bool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48, "name": "first.psd"})).unwrap();
     if camera {
         app.session
             .edit("Metadata fixture", |doc, _| {
                 doc.metadata.xmp = Some(PACKET.into());
-                doc.metadata.exif = Some(Arc::new(photocraft_algo::exif::build(&photocraft_algo::exif::CameraInfo {
+                doc.metadata.exif = Some(Arc::new(photowaraq_algo::exif::build(&photowaraq_algo::exif::CameraInfo {
                     make: Some("Fixture make".into()),
                     model: Some("Fixture model".into()),
                     lens: Some("Fixture lens".into()),
@@ -114,7 +114,7 @@ fn harness(size: egui::Vec2, camera: bool) -> H {
         .with_step_dt(1.0 / 30.0)
         .with_max_steps(64)
         .build_app(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
@@ -454,7 +454,7 @@ fn command_control_held_ok_keeps_captured_document_and_retries_after_both_author
     assert_eq!(dialog(&mut h)["fields"]["title"], "Captured title");
     h.state_mut().services.automation_command = None;
     h.state_mut().services.automation_authorize =
-        Some(|id, _| if id == "file.fileInfo" { Err(photocraft_engine::EngineError::Other("engine denied".into())) } else { Ok(()) });
+        Some(|id, _| if id == "file.fileInfo" { Err(photowaraq_engine::EngineError::Other("engine denied".into())) } else { Ok(()) });
     let failed = call(&mut h, "ui.dialog.confirm", json!({"dialog":"top"}));
     assert_eq!(failed["ok"], false, "{failed}");
     assert_eq!(dialog(&mut h)["fields"]["title"], "Captured title");
@@ -473,7 +473,7 @@ fn command_control_held_ok_keeps_captured_document_and_retries_after_both_author
     let captured = h.state().session.documents().iter().find(|state| state.doc.id == first).unwrap();
     assert_eq!(captured.history.entries().len(), before[0].2.len() + 1);
     assert_eq!(h.state().session.journal[from..].iter().filter(|(id, _)| id == "file.fileInfo").count(), 1);
-    let info = photocraft_engine::file_cmds::read_file_info(captured.doc.metadata.xmp.as_deref());
+    let info = photowaraq_engine::file_cmds::read_file_info(captured.doc.metadata.xmp.as_deref());
     assert_eq!(info["title"], "Captured title");
     assert_eq!(info["author"], "A; B");
     assert_eq!(info["keywords"], json!(["A", "B", "C"]));
@@ -515,7 +515,7 @@ fn xmp_attribute_forms_supply_camera_and_basic_values_and_preserve_unrelated_con
         let packet = format!(
             r#"<?fixture aux:OwnerName='pi-owner' tiff:Make='pi-make'?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><!-- aux:OwnerName={quote}comment-decoy{quote} --><rdf:Description rdf:about="" xmlns:aux="http://ns.adobe.com/exif/1.0/aux/" xmlns:tiff="http://ns.adobe.com/tiff/1.0/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/" xmlns:fixture="https://example.invalid/metadata-fixture/" {note}{before}aux:OwnerName{around}={around}{quote}Ada &amp; Co{quote}{before}tiff:Make{around}={around}{quote}Fixture make{quote}{before}photoshop:AuthorsPosition{around}={around}{quote}Old role{quote}{before}xmpRights:Marked{around}={around}{quote}True{quote} fixture:opaque="preserve-me"/></rdf:RDF></x:xmpmeta>"#
         );
-        let mut session = photocraft_engine::Session::new();
+        let mut session = photowaraq_engine::Session::new();
         session.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
         session
             .edit("XMP attribute fixture", |doc, _| {
@@ -543,7 +543,7 @@ fn xmp_attribute_forms_supply_camera_and_basic_values_and_preserve_unrelated_con
     }
     // The pre-existing Marked scanner also reads PI pseudo-attributes. Basic reuse keeps
     // that policy; Camera fallbacks still exclude the processing-instruction decoys above.
-    let marked = photocraft_engine::file_cmds::read_file_info(Some(
+    let marked = photowaraq_engine::file_cmds::read_file_info(Some(
         r#"<?fixture xmpRights:Marked='False'?><rdf:Description xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/" xmpRights:Marked="True"/>"#,
     ));
     assert_eq!(marked["copyrightStatus"], "publicDomain", "keep pre-PR Marked behavior");

@@ -5,8 +5,8 @@
 //! click on a triangle sends, stay view changes with no step, as does an all-collapse over a
 //! tree that is already closed.
 
-use photocraft_doc::{LayerContent, LayerId};
-use photocraft_engine::Session;
+use photowaraq_doc::{LayerContent, LayerId};
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn expanded(s: &Session, id: LayerId) -> bool {

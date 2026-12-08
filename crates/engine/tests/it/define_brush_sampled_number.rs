@@ -1,11 +1,11 @@
-//! #18228 (Edit › Define Brush Preset runs the brush command of `photocraft-engine-paint`, so this runs here): Define Brush Preset's "Sampled Brush N" default counts the defaults stored in this session. Deleting or
+//! #18228 (Edit › Define Brush Preset runs the brush command of `photowaraq-engine-paint`, so this runs here): Define Brush Preset's "Sampled Brush N" default counts the defaults stored in this session. Deleting or
 //! renaming presets does not lower N, and a preset with such a name from elsewhere (a typed name, an imported set) does
 //! not raise it, but N skips a number such a preset already uses instead of replacing that preset. A call that stores
 //! nothing leaves N as it is.
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 const DEFINE: &str = "edit.defineBrushPreset";
 
@@ -14,7 +14,7 @@ fn new_document(s: &mut Session) {
     s.execute("file.new", json!({"width": 40, "height": 30, "background": "#ffffff"})).unwrap();
     s.execute("layer.new.layer", json!({})).unwrap();
     s.edit("BrushSrc", |doc, active| {
-        doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(5, 5, 20, 15), &[0.0, 0.0, 0.0, 1.0]);
+        doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(5, 5, 20, 15), &[0.0, 0.0, 0.0, 1.0]);
         Ok(())
     })
     .unwrap();

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, OpenOptions};
-use photocraft_format::atomic::RenameRetry;
+use photowaraq_format::atomic::RenameRetry;
 use serde_json::Value;
 
 use crate::AutomationError;
@@ -103,8 +103,8 @@ impl AuthorizedWorkspace {
         Ok((bytes, save_path))
     }
 
-    /// Where the file or `.pcraft` folder that `path` names is on disk: below the first read
-    /// root that holds it (the root `read` and `open_pcraft` pick), as that root was configured
+    /// Where the file or `.pwaraq` folder that `path` names is on disk: below the first read
+    /// root that holds it (the root `read` and `open_pwaraq` pick), as that root was configured
     /// at launch. Open Recent lists this, since the person reopens the file outside automation,
     /// where a root-relative request path names nothing. It grants no access.
     pub fn location(&self, path: &str) -> Option<PathBuf> {
@@ -134,11 +134,11 @@ impl AuthorizedWorkspace {
         }
     }
 
-    /// Load one `.pcraft` document in directory form — the native on-disk layout — below the
+    /// Load one `.pwaraq` document in directory form — the native on-disk layout — below the
     /// first matching read root. Directory opens never establish an implicit save target.
     /// `read` serves regular files only (the zip form), so a regular file at the
     /// path is reported as `Ok(None)` for the caller to fall back to.
-    pub fn open_pcraft(&self, path: &str) -> Result<Option<photocraft_doc::Document>, AutomationError> {
+    pub fn open_pwaraq(&self, path: &str) -> Result<Option<photowaraq_doc::Document>, AutomationError> {
         if self.read.is_empty() {
             return Err(AutomationError::BadRequest(format!("{DENIED}: read authority is absent")));
         }
@@ -155,7 +155,7 @@ impl AuthorizedWorkspace {
                 Err(error) => return Err(file_error("read", path, error)),
             };
             let source = DirHandle { dir };
-            return Ok(Some(photocraft_format::load_bytes_source(&source, &photocraft_format::LoadOptions::default())?));
+            return Ok(Some(photowaraq_format::load_bytes_source(&source, &photowaraq_format::LoadOptions::default())?));
         }
         match not_found {
             Some(error) => Err(file_error("read", path, error)),
@@ -165,12 +165,12 @@ impl AuthorizedWorkspace {
 
     /// Create or replace one file below the configured write root, crash-safely: the bytes go to
     /// a temporary file beside the target, which is synced and renamed over it (the same steps
-    /// as [`photocraft_format::atomic_write`], through the directory capability). On failure
+    /// as [`photowaraq_format::atomic_write`], through the directory capability). On failure
     /// the previous file is untouched and the temporary file is removed.
     ///
     /// Replacing a file carries its extended attributes — macOS Finder tags, Linux `user.*` —
     /// onto the file that takes its place (#7095), through the two open descriptors rather than
-    /// their paths. The rest of what [`photocraft_format::atomic_write`] preserves does not
+    /// their paths. The rest of what [`photowaraq_format::atomic_write`] preserves does not
     /// follow: its permission step is tracked in #4963, and the Windows `ReplaceFileW` swap is
     /// path-based, which this path may not use.
     ///
@@ -191,7 +191,7 @@ impl AuthorizedWorkspace {
     /// [`Self::write`] with the file's bytes produced by `write` straight into the temporary
     /// file (it may seek back to patch lengths), so a large PSD/PSB is never held in memory
     /// whole (#5333). The same refusals, the same atomic replace.
-    pub fn write_stream(&self, path: &str, write: &mut photocraft_format::atomic::StreamWriter<'_>) -> Result<(), AutomationError> {
+    pub fn write_stream(&self, path: &str, write: &mut photowaraq_format::atomic::StreamWriter<'_>) -> Result<(), AutomationError> {
         let relative = request_path(path, self.write.as_ref())?;
         let root = self.write.as_ref().ok_or_else(|| AutomationError::BadRequest(format!("{DENIED}: write authority is absent")))?;
         let leaf = relative.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -212,7 +212,7 @@ impl AuthorizedWorkspace {
             )));
         }
         let parent = relative.parent().map(Path::to_path_buf).unwrap_or_default();
-        let tmp = parent.join(photocraft_format::atomic::temp_name(&leaf));
+        let tmp = parent.join(photowaraq_format::atomic::temp_name(&leaf));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         let opened = root.dir.open_with(&tmp, &options);
@@ -229,15 +229,15 @@ impl AuthorizedWorkspace {
                 // succeeds for a document whose Finder tag could not come along.
                 if let Ok(old) = root.dir.open(&relative) {
                     let old = old.into_std();
-                    let _ = photocraft_format::atomic::meta::copy_xattrs(old.as_fd(), file.as_fd());
+                    let _ = photowaraq_format::atomic::meta::copy_xattrs(old.as_fd(), file.as_fd());
                     // The creation time too (#9388), through the same handles.
-                    let _ = photocraft_format::atomic::meta::copy_created_file(&old, &file);
+                    let _ = photowaraq_format::atomic::meta::copy_created_file(&old, &file);
                 }
             }
             // Falls back to a plain fsync on shares that refuse a full flush (#1336).
-            photocraft_format::atomic::sync_file(&file)
+            photowaraq_format::atomic::sync_file(&file)
         });
-        let renamed = written.and_then(|()| photocraft_format::atomic::retry_rename(RenameRetry::platform(), || rename_in(root, &tmp, &relative)));
+        let renamed = written.and_then(|()| photowaraq_format::atomic::retry_rename(RenameRetry::platform(), || rename_in(root, &tmp, &relative)));
         if let Err(e) = renamed {
             return Err(file_error("write", path, e));
         }
@@ -247,7 +247,7 @@ impl AuthorizedWorkspace {
         {
             let dir = if parent.as_os_str().is_empty() { PathBuf::from(".") } else { parent };
             if let Ok(d) = root.dir.open(&dir) {
-                let _ = photocraft_format::atomic::sync_file(&d.into_std());
+                let _ = photowaraq_format::atomic::sync_file(&d.into_std());
             }
         }
         Ok(())
@@ -271,13 +271,13 @@ impl Drop for TempRemoval<'_> {
 }
 
 /// Whether `name`'s extension is one of the formats PhotoWaraq saves or exports. Only the
-/// `photocraft_formats` entries with a raster codec count: that registry also names text and office
+/// `photowaraq_formats` entries with a raster codec count: that registry also names text and office
 /// files PhotoWaraq only reads (`txt`, `md`, `csv`, `rtf`…), and notes must never be replaced
 /// (#14355). A codec counts only if this build writes it: PCX, XPM, DICOM and HEIF are read-only.
 fn written_kind(name: &str) -> bool {
     let Some((_, ext)) = name.rsplit_once('.') else { return false };
     let ext = ext.to_ascii_lowercase();
-    ["psd", "psb", "ora", "pdf", photocraft_format::EXTENSION].contains(&ext.as_str()) || exported_codec(&ext)
+    ["psd", "psb", "ora", "pdf", photowaraq_format::EXTENSION].contains(&ext.as_str()) || exported_codec(&ext)
 }
 
 /// Whether `name`'s extension names an image format PhotoWaraq opens: a codec's or a camera raw's.
@@ -285,14 +285,14 @@ fn written_kind(name: &str) -> bool {
 /// raw (`.dng`, `.nef`) starts like a TIFF and is not written.
 fn opened_kind(name: &str) -> bool {
     let Some((_, ext)) = name.rsplit_once('.') else { return false };
-    matches!(photocraft_formats::from_extension(ext), Some(photocraft_formats::Format::Raw)) || photocraft_codecs::from_extension(ext).is_some()
+    matches!(photowaraq_formats::from_extension(ext), Some(photowaraq_formats::Format::Raw)) || photowaraq_codecs::from_extension(ext).is_some()
 }
 
 /// Whether export writes files with extension `ext` through an image codec. Export looks the
-/// extension up in `photocraft_formats` and takes that format's raster codec, so a codec the
+/// extension up in `photowaraq_formats` and takes that format's raster codec, so a codec the
 /// registry has no entry for is not written even when the codec can encode it.
 fn exported_codec(ext: &str) -> bool {
-    photocraft_formats::from_extension(ext).and_then(photocraft_formats::Format::raster_codec).is_some_and(|format| format.caps().write)
+    photowaraq_formats::from_extension(ext).and_then(photowaraq_formats::Format::raster_codec).is_some_and(|format| format.caps().write)
 }
 
 /// Whether the file at `relative` starts like an image PhotoWaraq writes (PSD/PSB or a written
@@ -306,11 +306,11 @@ fn holds_image(dir: &Dir, relative: &Path) -> bool {
     if (&mut file).take(64).read_to_end(&mut head).is_err() {
         return false;
     }
-    if photocraft_io::is_psd(&head) {
+    if photowaraq_io::is_psd(&head) {
         return true;
     }
-    let format = match photocraft_codecs::detect(&head) {
-        Some(photocraft_codecs::Format::Jpeg) => jpeg_frame_format(&mut file),
+    let format = match photowaraq_codecs::detect(&head) {
+        Some(photowaraq_codecs::Format::Jpeg) => jpeg_frame_format(&mut file),
         format => format,
     };
     format.is_some_and(|format| format.extensions().iter().any(|ext| exported_codec(ext)))
@@ -322,7 +322,7 @@ fn holds_image(dir: &Dir, relative: &Path) -> bool {
 /// decoders skip them. `None` when the frame marker is missing, a scan, the end of the image or
 /// a broken marker comes first, a marker has more than [`MAX_JPEG_PADDING`] stray and fill bytes
 /// ahead of it, or more than [`MAX_JPEG_SEGMENTS`] markers come before it.
-fn jpeg_frame_format(file: &mut BufReader<impl Read + Seek>) -> Option<photocraft_codecs::Format> {
+fn jpeg_frame_format(file: &mut BufReader<impl Read + Seek>) -> Option<photowaraq_codecs::Format> {
     file.seek(SeekFrom::Start(2)).ok()?;
     let mut byte = [0u8; 1];
     for _ in 0..=MAX_JPEG_SEGMENTS {
@@ -344,8 +344,8 @@ fn jpeg_frame_format(file: &mut BufReader<impl Read + Seek>) -> Option<photocraf
             file.read_exact(&mut byte).ok()?;
         }
         match byte[0] {
-            0xF7 => return Some(photocraft_codecs::Format::JpegLs),
-            0xC0..=0xCF if !matches!(byte[0], 0xC4 | 0xC8 | 0xCC) => return Some(photocraft_codecs::Format::Jpeg),
+            0xF7 => return Some(photowaraq_codecs::Format::JpegLs),
+            0xC0..=0xCF if !matches!(byte[0], 0xC4 | 0xC8 | 0xCC) => return Some(photowaraq_codecs::Format::Jpeg),
             0x01 | 0xD0..=0xD7 => {}
             0x00 | 0xD8 | 0xD9 | 0xDA => return None,
             _ => {
@@ -694,21 +694,21 @@ fn path_error(path: &str, reason: &str) -> AutomationError {
     AutomationError::BadRequest(format!("automation path rejected: {reason}: `{path}`"))
 }
 
-/// A `.pcraft` directory behind the read-root capability: bounded reads, no ambient paths.
+/// A `.pwaraq` directory behind the read-root capability: bounded reads, no ambient paths.
 struct DirHandle {
     dir: Dir,
 }
 
-impl photocraft_format::ByteSource for DirHandle {
-    fn get(&self, path: &str, max: usize) -> photocraft_format::Result<Vec<u8>> {
-        let missing = || photocraft_format::FormatError::Corrupt(format!("missing `{path}`"));
+impl photowaraq_format::ByteSource for DirHandle {
+    fn get(&self, path: &str, max: usize) -> photowaraq_format::Result<Vec<u8>> {
+        let missing = || photowaraq_format::FormatError::Corrupt(format!("missing `{path}`"));
         let mut file = self.dir.open(path).map_err(|_| missing())?;
         let metadata = file.metadata().map_err(|_| missing())?;
         if !metadata.is_file() {
             // A FIFO or device would block the open and stream without end.
-            return Err(photocraft_format::FormatError::Corrupt(format!("`{path}` is not a regular file")));
+            return Err(photowaraq_format::FormatError::Corrupt(format!("`{path}` is not a regular file")));
         }
-        photocraft_format::read_entry(&mut file, metadata.len(), max, path)
+        photowaraq_format::read_entry(&mut file, metadata.len(), max, path)
     }
 }
 
@@ -786,15 +786,15 @@ pub fn authorize_desktop_engine_command(id: &str, params: &Value) -> Result<(), 
     Ok(())
 }
 
-/// [`authorize_engine_command`] as the function pointer [`photocraft_engine::Session::authorize`]
+/// [`authorize_engine_command`] as the function pointer [`photowaraq_engine::Session::authorize`]
 /// stores. `actions.play` calls it for every nested step.
-pub fn authorize_engine_step(id: &str, params: &Value) -> photocraft_engine::Result<()> {
-    authorize_engine_command(id, params).map_err(|e| photocraft_engine::EngineError::Other(e.to_string()))
+pub fn authorize_engine_step(id: &str, params: &Value) -> photowaraq_engine::Result<()> {
+    authorize_engine_command(id, params).map_err(|e| photowaraq_engine::EngineError::Other(e.to_string()))
 }
 
-/// [`authorize_desktop_engine_command`] as a [`photocraft_engine::Session::authorize`] hook.
-pub fn authorize_desktop_engine_step(id: &str, params: &Value) -> photocraft_engine::Result<()> {
-    authorize_desktop_engine_command(id, params).map_err(|e| photocraft_engine::EngineError::Other(e.to_string()))
+/// [`authorize_desktop_engine_command`] as a [`photowaraq_engine::Session::authorize`] hook.
+pub fn authorize_desktop_engine_step(id: &str, params: &Value) -> photowaraq_engine::Result<()> {
+    authorize_desktop_engine_command(id, params).map_err(|e| photowaraq_engine::EngineError::Other(e.to_string()))
 }
 
 fn params_contain_ambient_path(id: &str, params: &Value) -> bool {

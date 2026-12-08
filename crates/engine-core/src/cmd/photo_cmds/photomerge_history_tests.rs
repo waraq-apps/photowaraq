@@ -23,7 +23,7 @@ fn exposed_tiles(t2_exposure: f32) -> Session {
         for (i, o) in data.chunks_exact_mut(fmt.channels()).enumerate() {
             let [r, g, b, a] = scene_pixel(x0 + i % 300, i / 300);
             let e = if k == 1 { t2_exposure } else { 1.0 };
-            photocraft_raster::from_rgba_into(&fmt, [r * e, g * e, b * e, a], o);
+            photowaraq_raster::from_rgba_into(&fmt, [r * e, g * e, b * e, a], o);
         }
         let mut surf = Surface::new(fmt);
         surf.write_region(Rect::new(0, 0, 300, 300), &data);

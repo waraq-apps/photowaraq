@@ -12,13 +12,13 @@
 //! ([`MAGIC_ERASER_INDEXED_ERROR`] and [`MAGIC_ERASER_BITMAP_ERROR`], #12032), before it samples
 //! anything, so a refused click leaves the document exactly as it was.
 
-use photocraft_algo::selection as sel;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId};
-use photocraft_geom::Rect;
-use photocraft_paint::Stroke;
-use photocraft_paint::bg_erase::{BgEraseSettings, apply_background_eraser, background_eraser_effect, background_eraser_stroke};
-use photocraft_paint::replace::{Limits, Sampling};
+use photowaraq_algo::selection as sel;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, LayerId};
+use photowaraq_geom::Rect;
+use photowaraq_paint::Stroke;
+use photowaraq_paint::bg_erase::{BgEraseSettings, apply_background_eraser, background_eraser_effect, background_eraser_stroke};
+use photowaraq_paint::replace::{Limits, Sampling};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -153,7 +153,7 @@ fn magic_eraser(s: &mut Session, p: &Value) -> Result<Value> {
     }
     /// The bounding rectangle of a selection whose pixels are all fully selected or not selected, on the canvas.
     /// `None` for one with partly selected pixels (feathered, anti-aliased), and for an empty one.
-    fn hard_bounds(selection: &photocraft_raster::Surface, canvas: Rect) -> Option<Rect> {
+    fn hard_bounds(selection: &photowaraq_raster::Surface, canvas: Rect) -> Option<Rect> {
         let bounds = selection.content_bounds();
         if bounds.is_empty() || selection.default_pixel().first().is_some_and(|v| *v > 0.0) {
             return None;
@@ -178,7 +178,7 @@ fn magic_eraser(s: &mut Session, p: &Value) -> Result<Value> {
         let (area, img) = if sample_all {
             let d = s.active().ok_or(EngineError::NoDocument)?;
             let area = d.doc.bounds();
-            let img = photocraft_compose::render(&d.doc, area).px.iter().copied().map(sel::float_rgb_levels_pixel).collect::<Vec<_>>();
+            let img = photowaraq_compose::render(&d.doc, area).px.iter().copied().map(sel::float_rgb_levels_pixel).collect::<Vec<_>>();
             (area, img)
         } else {
             let d = s.active().ok_or(EngineError::NoDocument)?;
@@ -218,13 +218,13 @@ fn magic_eraser(s: &mut Session, p: &Value) -> Result<Value> {
         let surf = l.surface_mut().ok_or_else(|| bad(CMD, "not a pixel layer"))?;
         let fmt = surf.format();
         // Locked transparency: paint the background colour instead (Photoshop).
-        let lock_color = lock.then(|| photocraft_raster::from_rgba(&fmt, [bg[0], bg[1], bg[2], 1.0]));
+        let lock_color = lock.then(|| photowaraq_raster::from_rgba(&fmt, [bg[0], bg[1], bg[2], 1.0]));
         // #18069: the percent becomes the strength the layer's mode and depth give it (255 steps in 8-bit RGB).
         // Painting toward the background colour with Sample All Layers, or from a fully transparent seed, is not
         // measured and keeps Opacity / 100.
         let unmeasured = lock && (sample_all || surf.rgba(x, y)[3] <= 0.0);
-        let opacity = if unmeasured { percent / 100.0 } else { photocraft_algo::erase::opacity_strength(percent, fmt.mode, fmt.sample) };
-        Ok(photocraft_algo::erase::magic_erase(surf, &region, opacity, selection.as_ref(), lock_color.as_deref()))
+        let opacity = if unmeasured { percent / 100.0 } else { photowaraq_algo::erase::opacity_strength(percent, fmt.mode, fmt.sample) };
+        Ok(photowaraq_algo::erase::magic_erase(surf, &region, opacity, selection.as_ref(), lock_color.as_deref()))
     })?;
     Ok(damage(s, dmg, true))
 }
@@ -343,7 +343,7 @@ fn background_eraser(s: &mut Session, p: &Value) -> Result<Value> {
         let surf = l.surface_mut().ok_or_else(|| bad(CMD, "not a pixel layer"))?;
         if let Some(colors) = colors {
             let effect = selected_background_effect(surf, &bs, colors, bg);
-            photocraft_paint::retouch::apply_dab_stroke(surf, &background_eraser_stroke(&stroke), selection.as_ref(), false, 0, effect)
+            photowaraq_paint::retouch::apply_dab_stroke(surf, &background_eraser_stroke(&stroke), selection.as_ref(), false, 0, effect)
                 .map_err(|e| bad(CMD, e.to_string()))
         } else {
             apply_background_eraser(surf, &stroke, &bs, selection.as_ref()).map_err(|e| bad(CMD, e.to_string()))
@@ -353,22 +353,22 @@ fn background_eraser(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn selected_background_effect(
-    pre: &photocraft_raster::Surface,
+    pre: &photowaraq_raster::Surface,
     bs: &BgEraseSettings,
     colors: crate::color_channels::ColorChannels,
     bg: [f32; 4],
 ) -> crate::retouch_cmds::DabEffect {
     let fmt = pre.format();
     let alpha = fmt.mode.color_channels();
-    let background = photocraft_raster::from_rgba(&fmt, [bg[0], bg[1], bg[2], 1.0]);
+    let background = photowaraq_raster::from_rgba(&fmt, [bg[0], bg[1], bg[2], 1.0]);
     // Opaque Backgrounds have no alpha sample. The matching algorithm uses a temporary opaque
     // alpha to calculate erased coverage; the real layer keeps its original format and identity.
-    let opaque = pre.convert(photocraft_color::PixelFormat::new(fmt.mode, fmt.sample, true));
+    let opaque = pre.convert(photowaraq_color::PixelFormat::new(fmt.mode, fmt.sample, true));
     let Some(mut effect) = background_eraser_effect(&opaque, bs) else {
         return Box::new(|_, _| {});
     };
     Box::new(move |region, footprint| {
-        use photocraft_paint::retouch::Region;
+        use photowaraq_paint::retouch::Region;
         let count = region.ch.max(1);
         let before = region.data.clone();
         let mut work = Region::new(region.rect, alpha + 1);
@@ -399,7 +399,7 @@ fn selected_background_effect(
 pub fn live_background_eraser(s: &Session, p: &Value) -> Result<crate::retouch_cmds::LiveDab> {
     const CMD: &str = "paint.backgroundEraser";
     // Session admission applies this check to a committed stroke. The preview bypasses admission.
-    if let Some(why) = photocraft_engine_core::hidden_target::refusal(s, CMD, p) {
+    if let Some(why) = photowaraq_engine_core::hidden_target::refusal(s, CMD, p) {
         return Err(EngineError::Other(why.into()));
     }
     let (stroke, bs, id, colors) = background_eraser_setup(s, p)?;
@@ -425,7 +425,7 @@ pub fn live_background_eraser(s: &Session, p: &Value) -> Result<crate::retouch_c
     let mut live = crate::retouch_cmds::LiveDab::with_effect_on(doc, CMD, &json!({}), stroke, Some(id), 0, |pre| match background_eraser_effect(pre, &bs) {
         Some(effect) => Box::new(effect),
         // No alpha: the commit erases nothing either.
-        None => Box::new(|_: &mut photocraft_paint::retouch::Region, _: &photocraft_paint::retouch::Footprint| {}),
+        None => Box::new(|_: &mut photowaraq_paint::retouch::Region, _: &photowaraq_paint::retouch::Footprint| {}),
     })?
     .unlocked();
     live.push(&points)?;

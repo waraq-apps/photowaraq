@@ -2,7 +2,7 @@
 //! (`⌊255·v^(1/2.2) + 0.5⌋`) and does not clamp values above 1.0. 8-bit and 16-bit documents keep
 //! their existing stored levels.
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

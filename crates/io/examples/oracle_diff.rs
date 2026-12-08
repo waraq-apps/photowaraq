@@ -1,16 +1,16 @@
 //! Compare our composite with Photoshop's merged image for one PSD (rendering-fidelity work).
 //!
 //! ```sh
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd [N]          # layers + first N pixels
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 png out.png # ours | Photoshop | diff heatmap
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 col [x]     # column samples
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 row y x0 x1 # row samples
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 worst [n]   # n worst pixels
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 grid x0 y0 x1 y1 [ch] # value grids
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 layerpx x y  # each layer's pixel
-//! cargo run --release -p photocraft-io --example oracle_diff -- corpus/psd             # every file: max err, bad %, PASS/DIFF
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 dump prefix # raw f32 planes for offline fitting
-//! cargo run --release -p photocraft-io --example oracle_diff -- file.psd 0 bylayer    # max error around each layer
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd [N]          # layers + first N pixels
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 png out.png # ours | Photoshop | diff heatmap
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 col [x]     # column samples
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 row y x0 x1 # row samples
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 worst [n]   # n worst pixels
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 grid x0 y0 x1 y1 [ch] # value grids
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 layerpx x y  # each layer's pixel
+//! cargo run --release -p photowaraq-io --example oracle_diff -- corpus/psd             # every file: max err, bad %, PASS/DIFF
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 dump prefix # raw f32 planes for offline fitting
+//! cargo run --release -p photowaraq-io --example oracle_diff -- file.psd 0 bylayer    # max error around each layer
 //! SCALE=4 …                                                                         # upscale the png
 //! HIDE_ADJ=1 …                                                                        # adjustment layers hidden
 //! ONLY="name,name" …                                                                  # only these top-level layers (+ the bottom one)
@@ -27,19 +27,19 @@ fn main() {
 
 fn run_file(path: &str) {
     let bytes = std::fs::read(path).unwrap();
-    let file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
-    let mut imp = photocraft_io::import(path, &bytes).unwrap();
+    let file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
+    let mut imp = photowaraq_io::import(path, &bytes).unwrap();
     configure_visibility(&mut imp.document.layers);
     let doc = &imp.document;
     println!("mode {:?} depth {:?} layers {} warnings {:?} light {:?}", doc.mode, doc.depth, doc.layer_count(), imp.warnings, doc.global_light);
     print_layer_details(doc);
     dump_filter_effects(&file);
-    let ours = photocraft_compose::flatten(doc).into_px();
-    let merged = photocraft_io::merged_composite(&file).unwrap();
+    let ours = photowaraq_compose::flatten(doc).into_px();
+    let merged = photowaraq_io::merged_composite(&file).unwrap();
     compare_modes(doc, &ours, &merged);
 }
 
-fn compare_modes(doc: &photocraft_doc::Document, ours: &[[f32; 4]], merged: &[[f32; 4]]) {
+fn compare_modes(doc: &photowaraq_doc::Document, ours: &[[f32; 4]], merged: &[[f32; 4]]) {
     if std::env::args().nth(3).as_deref() == Some("png") {
         write_comparison_png(doc, ours, merged);
         return;
@@ -65,8 +65,8 @@ fn compare_modes(doc: &photocraft_doc::Document, ours: &[[f32; 4]], merged: &[[f
         wr(format!("{out}_ps.f32"), merged);
         let mut meta = format!("{} {}\n", doc.size.width, doc.size.height);
         for (i, l) in doc.layers.iter().enumerate() {
-            let b = photocraft_compose::surface_to_buffer(
-                l.surface().unwrap_or(&photocraft_raster::Surface::new(photocraft_color::PixelFormat::RGBA8)),
+            let b = photowaraq_compose::surface_to_buffer(
+                l.surface().unwrap_or(&photowaraq_raster::Surface::new(photowaraq_color::PixelFormat::RGBA8)),
                 doc.bounds(),
             );
             wr(format!("{out}_L{i}.f32"), &b.px);
@@ -113,20 +113,20 @@ fn compare_modes(doc: &photocraft_doc::Document, ours: &[[f32; 4]], merged: &[[f
         for (_, _, l) in doc.walk() {
             let Some(sf) = l.surface() else { continue };
             let cb = sf.content_bounds();
-            let mut b = photocraft_geom::Rect::new(i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+            let mut b = photowaraq_geom::Rect::new(i32::MAX, i32::MAX, i32::MIN, i32::MIN);
             for y in cb.y0..cb.y1 {
                 for x in cb.x0..cb.x1 {
                     let p = sf.pixel(x, y);
                     if p[p.len() - 1] > 0.0 {
-                        b = photocraft_geom::Rect::new(b.x0.min(x), b.y0.min(y), b.x1.max(x + 1), b.y1.max(y + 1));
+                        b = photowaraq_geom::Rect::new(b.x0.min(x), b.y0.min(y), b.x1.max(x + 1), b.y1.max(y + 1));
                     }
                 }
             }
             if b.x0 > b.x1 {
                 continue;
             }
-            let m = photocraft_compose::effects::margin(l);
-            let r = photocraft_geom::Rect::new((b.x0 - m).max(0), (b.y0 - m).max(0), (b.x1 + m).min(w), (b.y1 + m).min(h));
+            let m = photowaraq_compose::effects::margin(l);
+            let r = photowaraq_geom::Rect::new((b.x0 - m).max(0), (b.y0 - m).max(0), (b.x1 + m).min(w), (b.y1 + m).min(h));
             let (mut worst, mut at, mut bad) = (0.0f32, (0, 0), 0usize);
             for y in r.y0..r.y1 {
                 for x in r.x0..r.x1 {
@@ -182,9 +182,9 @@ fn compare_modes(doc: &photocraft_doc::Document, ours: &[[f32; 4]], merged: &[[f
         let a: Vec<i32> = (5..9).map(|i| std::env::args().nth(i).and_then(|s| s.parse().ok()).unwrap_or(0)).collect();
         let w = doc.size.width as usize;
         let l = doc.walk().into_iter().map(|t| t.2).find(|l| l.name == name).expect("layer");
-        let r = photocraft_geom::Rect::new(a[0], a[1], a[2], a[3]);
+        let r = photowaraq_geom::Rect::new(a[0], a[1], a[2], a[3]);
         let cov = match &l.content {
-            photocraft_doc::LayerContent::Shape(sh) => photocraft_vector::path_coverage(&sh.path, r),
+            photowaraq_doc::LayerContent::Shape(sh) => photowaraq_vector::path_coverage(&sh.path, r),
             _ => vec![0.0; r.width() as usize * r.height() as usize],
         };
         for y in r.y0..r.y1 {
@@ -227,7 +227,7 @@ fn compare_modes(doc: &photocraft_doc::Document, ours: &[[f32; 4]], merged: &[[f
     }
 }
 
-fn write_comparison_png(doc: &photocraft_doc::Document, ours: &[[f32; 4]], merged: &[[f32; 4]]) {
+fn write_comparison_png(doc: &photowaraq_doc::Document, ours: &[[f32; 4]], merged: &[[f32; 4]]) {
     // ours | photoshop | diff heatmap, side by side (over white).
     let out = std::env::args().nth(4).expect("out.png");
     let (w, h) = (doc.size.width as usize, doc.size.height as usize);
@@ -262,20 +262,20 @@ fn write_comparison_png(doc: &photocraft_doc::Document, ours: &[[f32; 4]], merge
         (img, w, h)
     };
     let image =
-        photocraft_codecs::Image::from_raw((w * 3) as u32, h as u32, photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8, img).unwrap();
-    std::fs::write(&out, photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
+        photowaraq_codecs::Image::from_raw((w * 3) as u32, h as u32, photowaraq_codecs::ChannelLayout::Rgba, photowaraq_codecs::SampleType::U8, img).unwrap();
+    std::fs::write(&out, photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
     println!("wrote {out}");
 }
 
-fn configure_visibility(layers: &mut [photocraft_doc::Layer]) {
+fn configure_visibility(layers: &mut [photowaraq_doc::Layer]) {
     if std::env::var_os("HIDE_ADJ").is_some() {
         // Composite without adjustment layers (their input, for fitting transfer curves).
-        fn hide(ls: &mut [photocraft_doc::Layer]) {
+        fn hide(ls: &mut [photowaraq_doc::Layer]) {
             for l in ls {
-                if matches!(l.content, photocraft_doc::LayerContent::Adjustment(_)) {
+                if matches!(l.content, photowaraq_doc::LayerContent::Adjustment(_)) {
                     l.visible = false;
                 }
-                if let photocraft_doc::LayerContent::Group(g) = &mut l.content {
+                if let photowaraq_doc::LayerContent::Group(g) = &mut l.content {
                     hide(&mut g.children);
                 }
             }
@@ -292,7 +292,7 @@ fn configure_visibility(layers: &mut [photocraft_doc::Layer]) {
     }
 }
 
-fn print_layer_details(doc: &photocraft_doc::Document) {
+fn print_layer_details(doc: &photowaraq_doc::Document) {
     for l in doc.walk() {
         let l = l.2;
         println!(
@@ -305,10 +305,10 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
             l.fill_cache.is_some(),
             l.visible
         );
-        if let photocraft_doc::LayerContent::Adjustment(a) = &l.content {
+        if let photowaraq_doc::LayerContent::Adjustment(a) = &l.content {
             println!("    {}", format!("{a:?}").chars().take(800).collect::<String>());
         }
-        if let photocraft_doc::LayerContent::Fill(f) = &l.content {
+        if let photowaraq_doc::LayerContent::Fill(f) = &l.content {
             println!("    {f:?}");
         }
         if let Some(m) = &l.mask {
@@ -333,7 +333,7 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
             }
             println!("    alpha bounds ({x0},{y0})-({x1},{y1})");
         }
-        if let photocraft_doc::LayerContent::Shape(sh) = &l.content {
+        if let photowaraq_doc::LayerContent::Shape(sh) = &l.content {
             println!(
                 "    shape path bounds {:?} subpaths {} rule {:?} inverted {} fill {} stroke {} outline {}",
                 sh.path.control_bounds(),
@@ -342,7 +342,7 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
                 sh.path.inverted,
                 sh.fill.is_some(),
                 sh.stroke.is_some(),
-                photocraft_compose::effect_outline(l).is_some()
+                photowaraq_compose::effect_outline(l).is_some()
             );
             if std::env::var_os("PATHS").is_some() {
                 for s in &sh.path.subpaths {
@@ -353,9 +353,9 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
         if let Some(vm) = &l.vector_mask {
             println!("    vector mask bounds {:?}", vm.path.control_bounds());
         }
-        println!("    clipped {} frame {:?} bounds {:?}", l.clipped, photocraft_compose::fill_frame(l, doc.bounds()), l.surface().map(|s| s.content_bounds()));
+        println!("    clipped {} frame {:?} bounds {:?}", l.clipped, photowaraq_compose::fill_frame(l, doc.bounds()), l.surface().map(|s| s.content_bounds()));
         for e in &l.effects.items {
-            if let photocraft_doc::Effect::GradientOverlay { common, gradient, .. } = e
+            if let photowaraq_doc::Effect::GradientOverlay { common, gradient, .. } = e
                 && common.enabled
             {
                 let g = format!("{gradient:?}");
@@ -368,15 +368,15 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
         for (k, v) in &l.psd_blocks {
             if k == b"lfx2" || k == b"lmfx" {
                 // Recursively list descriptor keys (effects), skipping colour stop lists.
-                fn walk(d: &craft_psd::descriptor::Descriptor, depth: usize, out: &mut Vec<String>) {
+                fn walk(d: &waraq_psd::descriptor::Descriptor, depth: usize, out: &mut Vec<String>) {
                     for (k, v) in &d.items {
                         let key = match k {
-                            craft_psd::descriptor::Id::Code(c) => String::from_utf8_lossy(c).to_string(),
+                            waraq_psd::descriptor::Id::Code(c) => String::from_utf8_lossy(c).to_string(),
                             other => String::from_utf8_lossy(other.as_bytes()).to_string(),
                         };
                         let vs = format!("{v:?}");
                         match v {
-                            craft_psd::descriptor::Value::Descriptor(sub) => {
+                            waraq_psd::descriptor::Value::Descriptor(sub) => {
                                 out.push(format!("{}{key}:", "  ".repeat(depth)));
                                 walk(sub, depth + 1, out);
                             }
@@ -384,7 +384,7 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
                         }
                     }
                 }
-                if let Ok((vd, _)) = craft_psd::descriptor::VersionedDescriptor::parse_prefix(&v[4..]) {
+                if let Ok((vd, _)) = waraq_psd::descriptor::VersionedDescriptor::parse_prefix(&v[4..]) {
                     let mut out = Vec::new();
                     walk(&vd.descriptor, 3, &mut out);
                     for l in out.iter().filter(|l| !l.trim_start().starts_with("Clrs") && !l.trim_start().starts_with("Trns")) {
@@ -393,13 +393,13 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
                 }
             }
             if k == b"TySh"
-                && let Some(Ok((vd, _))) = v.get(52..).map(craft_psd::descriptor::VersionedDescriptor::parse_prefix)
+                && let Some(Ok((vd, _))) = v.get(52..).map(waraq_psd::descriptor::VersionedDescriptor::parse_prefix)
             {
                 // Text bounds (text space) and the transform.
                 let t: Vec<f64> = (0..6).map(|i| f64::from_be_bytes(v[2 + i * 8..10 + i * 8].try_into().unwrap())).collect();
                 println!("    TySh transform {t:?}");
                 for key in ["bounds", "boundingBox"] {
-                    if let Some(craft_psd::descriptor::Value::Descriptor(d)) = vd.descriptor.get(key) {
+                    if let Some(waraq_psd::descriptor::Value::Descriptor(d)) = vd.descriptor.get(key) {
                         let n: Vec<String> = d.items.iter().map(|(k, v)| format!("{}={v:?}", String::from_utf8_lossy(k.as_bytes()))).collect();
                         println!("    TySh {key}: {}", n.join(" "));
                     }
@@ -407,7 +407,7 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
             }
             if k == b"GdFl" {
                 // Skip the 4-byte version before the descriptor.
-                if let Ok((vd, _)) = craft_psd::descriptor::VersionedDescriptor::parse_prefix(v) {
+                if let Ok((vd, _)) = waraq_psd::descriptor::VersionedDescriptor::parse_prefix(v) {
                     println!(
                         "    GdFl keys: {:?}",
                         vd.descriptor
@@ -417,7 +417,7 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
                             .map(|(k, v)| format!(
                                 "{:?}={}",
                                 match k {
-                                    craft_psd::descriptor::Id::Code(c) => String::from_utf8_lossy(c).to_string(),
+                                    waraq_psd::descriptor::Id::Code(c) => String::from_utf8_lossy(c).to_string(),
                                     other => format!("{other:?}"),
                                 },
                                 format!("{v:?}").chars().take(120).collect::<String>()
@@ -430,24 +430,24 @@ fn print_layer_details(doc: &photocraft_doc::Document) {
     }
 }
 
-fn dump_filter_effects(file: &craft_psd::PsdFile) {
+fn dump_filter_effects(file: &waraq_psd::PsdFile) {
     if std::env::var_os("DUMP_FX").is_some() {
-        fn walk(d: &craft_psd::descriptor::Descriptor, depth: usize) {
+        fn walk(d: &waraq_psd::descriptor::Descriptor, depth: usize) {
             for (k, v) in &d.items {
                 let key = String::from_utf8_lossy(k.as_bytes()).to_string();
                 if key == "Clrs" || key == "Trns" {
                     continue;
                 }
                 match v {
-                    craft_psd::descriptor::Value::Descriptor(sub) => {
+                    waraq_psd::descriptor::Value::Descriptor(sub) => {
                         println!("{}{key}:", "  ".repeat(depth));
                         walk(sub, depth + 1);
                     }
-                    craft_psd::descriptor::Value::Text(t) => println!("{}{key} = {:?}", "  ".repeat(depth), t.to_string_lossy()),
-                    craft_psd::descriptor::Value::List(items) if items.iter().all(|i| matches!(i, craft_psd::descriptor::Value::Descriptor(_))) => {
+                    waraq_psd::descriptor::Value::Text(t) => println!("{}{key} = {:?}", "  ".repeat(depth), t.to_string_lossy()),
+                    waraq_psd::descriptor::Value::List(items) if items.iter().all(|i| matches!(i, waraq_psd::descriptor::Value::Descriptor(_))) => {
                         println!("{}{key} = [{} items]", "  ".repeat(depth), items.len());
                         for (i, it) in items.iter().enumerate() {
-                            if let craft_psd::descriptor::Value::Descriptor(sub) = it {
+                            if let waraq_psd::descriptor::Value::Descriptor(sub) = it {
                                 println!("{}[{i}]:", "  ".repeat(depth + 1));
                                 walk(sub, depth + 2);
                             }
@@ -460,7 +460,7 @@ fn dump_filter_effects(file: &craft_psd::PsdFile) {
         for rec in file.layers() {
             println!("-- layer {:?} rect {:?}", String::from_utf8_lossy(&rec.name), rec.rect);
             if let Some(b) = rec.block(b"lmfx").or(rec.block(b"lfx2")).or(rec.block(b"lfxs"))
-                && let Ok((vd, _)) = craft_psd::descriptor::VersionedDescriptor::parse_prefix(&b.data[4..])
+                && let Ok((vd, _)) = waraq_psd::descriptor::VersionedDescriptor::parse_prefix(&b.data[4..])
             {
                 walk(&vd.descriptor, 1);
             }
@@ -491,13 +491,13 @@ fn corpus_summary(root: &std::path::Path) {
     let row = |p: &std::path::PathBuf| -> Row {
         let name = p.strip_prefix(root).unwrap_or(p).display().to_string();
         let Ok(bytes) = std::fs::read(p) else { return (name, None) };
-        let Ok(file) = craft_psd::PsdFile::from_bytes(&bytes) else { return (name, None) };
-        let Ok(imp) = photocraft_io::import(&name, &bytes) else { return (name, None) };
+        let Ok(file) = waraq_psd::PsdFile::from_bytes(&bytes) else { return (name, None) };
+        let Ok(imp) = photowaraq_io::import(&name, &bytes) else { return (name, None) };
         if file.has_real_merged_data() == Some(false) || file.layers().is_empty() {
             return (name, None);
         }
-        let Ok(merged) = photocraft_io::merged_composite(&file) else { return (name, None) };
-        let ours = photocraft_compose::flatten(&imp.document).into_px();
+        let Ok(merged) = photowaraq_io::merged_composite(&file) else { return (name, None) };
+        let ours = photowaraq_compose::flatten(&imp.document).into_px();
         let mut m = 0.0f32;
         let mut bad = 0usize;
         for (a, b) in ours.iter().zip(merged) {

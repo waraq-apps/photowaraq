@@ -1,12 +1,12 @@
-use craft::ui::shell::ScreenMode;
-use photocraft_engine::artboard_cmds::SHOW_NAMES_COMMAND;
-use photocraft_engine::prefs::FontPreview;
+use waraq::ui::shell::ScreenMode;
+use photowaraq_engine::artboard_cmds::SHOW_NAMES_COMMAND;
+use photowaraq_engine::prefs::FontPreview;
 
 use super::arrange::{arrange, command as arrange_command, layout_checked};
 use super::dialogs::front;
 use super::options::{pixel_aspect_ratio, show_slot, snap_slot};
 use super::screen_mode_names;
-use super::{LANGUAGE, PIXEL_ASPECTS, PhotocraftApp, SCREEN_MODES, Show, SnapTo, Value, json};
+use super::{LANGUAGE, PIXEL_ASPECTS, PhotowaraqApp, SCREEN_MODES, Show, SnapTo, Value, json};
 
 /// The ids `panel_docking::command` runs for Window › panels and the Type menu's Character and Paragraph.
 const PANEL_IDS: [&str; 27] = [
@@ -89,12 +89,12 @@ pub fn handles(id: &str) -> bool {
         )
 }
 
-pub fn is_enabled(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub fn is_enabled(app: &PhotowaraqApp, id: &str) -> Option<bool> {
     is_enabled_with_engine(app, id, || app.session.is_enabled(id))
 }
 
 /// Keep picker enablement testable with the engine's native filesystem check disabled.
-pub(super) fn is_enabled_with_engine(app: &PhotocraftApp, id: &str, engine_enabled: impl FnOnce() -> bool) -> Option<bool> {
+pub(super) fn is_enabled_with_engine(app: &PhotowaraqApp, id: &str, engine_enabled: impl FnOnce() -> bool) -> Option<bool> {
     if !handles(id) && !wraps(id) {
         return None;
     }
@@ -131,13 +131,13 @@ pub(super) fn is_enabled_with_engine(app: &PhotocraftApp, id: &str, engine_enabl
 /// A full screen mode with no document left (the last one closed) goes back to Standard Screen
 /// Mode, rather than showing the start screen on the full screen pasteboard (#9349). The shell
 /// brings the window to the mode it binds.
-pub fn leave_full_screen_without_document(app: &mut PhotocraftApp) {
+pub fn leave_full_screen_without_document(app: &mut PhotowaraqApp) {
     if app.ui.view.screen_mode != ScreenMode::Standard && app.session.documents().is_empty() {
         app.ui.view.screen_mode = ScreenMode::Standard;
     }
 }
 
-pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &PhotowaraqApp, id: &str) -> Option<bool> {
     if id == SHOW_NAMES_COMMAND {
         return Some(!app.session.prefs().artboard_names_hidden);
     }
@@ -201,21 +201,21 @@ pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
 /// options bar and Properties show: the one being edited, else the active or a selected type layer.
 /// Anti-aliasing and orientation stay check items (`Some(false)`) without a type layer: a native
 /// menu can't change an item's kind in place.
-fn type_checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+fn type_checked(app: &PhotowaraqApp, id: &str) -> Option<bool> {
     let t = crate::type_tool::target_text(app);
     if let Some(k) = id.strip_prefix("type.antiAlias.") {
-        return Some(t.is_some_and(|t| photocraft_engine::type_extra_cmds::aa_name(t.antialias) == k));
+        return Some(t.is_some_and(|t| photowaraq_engine::type_extra_cmds::aa_name(t.antialias) == k));
     }
     if let Some(k) = id.strip_prefix("type.orientation.") {
-        return Some(t.is_some_and(|t| (t.orientation == photocraft_doc::text::Orientation::Vertical) == (k == "vertical")));
+        return Some(t.is_some_and(|t| (t.orientation == photowaraq_doc::text::Orientation::Vertical) == (k == "vertical")));
     }
     let t = t?;
     // The style where the menu reads: the selection start while editing a range (as the Character
     // panel shows it), else the layer's first run.
     let start = crate::type_tool::target(app).and_then(|(_, range)| range).map_or(0, |r| r[0]);
     if let Some(key) = id.strip_prefix("type.openType.numerals.") {
-        let want = photocraft_engine::type_extra_cmds::NumeralsStyle::from_id(key)?;
-        return Some(photocraft_engine::type_extra_cmds::numerals_style_at(t, start) == Some(want));
+        let want = photowaraq_engine::type_extra_cmds::NumeralsStyle::from_id(key)?;
+        return Some(photowaraq_engine::type_extra_cmds::numerals_style_at(t, start) == Some(want));
     }
     let tag = match id.strip_prefix("type.openType.")? {
         "standardLigatures" => "liga",
@@ -230,7 +230,7 @@ fn type_checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
         "fractions" => "frac",
         set => stylistic_set_tag(set.strip_prefix("stylisticSets.set")?)?,
     };
-    Some(photocraft_engine::type_extra_cmds::feature_on_at(t, start, tag))
+    Some(photowaraq_engine::type_extra_cmds::feature_on_at(t, start, tag))
 }
 
 /// `ss01`..`ss20` for the digits of a Stylistic Sets item id (`1`..`20`, no leading zeros).
@@ -238,7 +238,7 @@ fn stylistic_set_tag(n: &str) -> Option<&'static str> {
     if n.starts_with('0') || !n.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    photocraft_engine::type_extra_cmds::STYLISTIC_SET_TAGS.get(n.parse::<usize>().ok()?.checked_sub(1)?).copied()
+    photowaraq_engine::type_extra_cmds::STYLISTIC_SET_TAGS.get(n.parse::<usize>().ok()?.checked_sub(1)?).copied()
 }
 
 /// Engine commands that get a dialog or file picker here when invoked without parameters.
@@ -292,7 +292,7 @@ pub(super) fn no_params(p: &Value) -> bool {
 
 /// Run a View/Window/Type shell command, or front an engine command with its dialog. `None` when
 /// `id` isn't ours.
-pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn invoke(app: &mut PhotowaraqApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "view.actualSize" {
         return Some(super::actual_size::invoke(app, ctx, params));
     }
@@ -314,7 +314,7 @@ pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &V
 /// A View › Screen Mode command from a menu, the toolbar's list or automation: fired to the window's shell, as its
 /// key fires it, which applies it in its next pass. Refused where the menu greys it: Full Screen Mode shows a
 /// document (#9349).
-fn screen_mode(app: &PhotocraftApp, ctx: &egui::Context, id: &str) -> Result<Value, String> {
+fn screen_mode(app: &PhotowaraqApp, ctx: &egui::Context, id: &str) -> Result<Value, String> {
     if is_enabled(app, id) == Some(false) {
         return Err(if app.session.documents().is_empty() { "Full Screen Mode needs an open document".into() } else { format!("{id} is not available now") });
     }
@@ -328,7 +328,7 @@ fn flag_param(p: &Value, cur: bool) -> bool {
     p.get("on").and_then(Value::as_bool).unwrap_or(!cur)
 }
 
-fn run(app: &mut PhotocraftApp, id: &str, p: &Value) -> Result<Value, String> {
+fn run(app: &mut PhotowaraqApp, id: &str, p: &Value) -> Result<Value, String> {
     if id == "view.rotateView" {
         return rotate_command(app, p);
     }
@@ -437,7 +437,7 @@ fn run(app: &mut PhotocraftApp, id: &str, p: &Value) -> Result<Value, String> {
 }
 
 /// `view.rotateView`: set or add degrees on the active document's camera.
-fn rotate_command(app: &mut PhotocraftApp, p: &Value) -> Result<Value, String> {
+fn rotate_command(app: &mut PhotowaraqApp, p: &Value) -> Result<Value, String> {
     let i = app.session.active_index().ok_or("no document open")?;
     let current = app.ui.views.get(i).map(|v| v.rotation).ok_or("no document open")?;
     let rotation = apply_params(current, p)?;

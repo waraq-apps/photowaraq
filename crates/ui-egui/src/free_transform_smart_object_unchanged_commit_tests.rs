@@ -6,16 +6,16 @@ use egui::{Key, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services, Tool};
+use crate::{PhotowaraqApp, Services, Tool};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A 400 × 300 document with a 200 × 150 layer at 100, 100 (the maintainer's test layer), as a smart object when
 /// `smart`, under the Move tool.
 fn harness(smart: bool) -> H {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_pixels_per_point(1.0).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("layer.new.layer", json!({"name": "L"})).unwrap();
         app.run("select.rect", json!({"x": 100, "y": 100, "width": 200, "height": 150})).unwrap();
@@ -50,7 +50,7 @@ fn steps(h: &H) -> Vec<String> {
 }
 
 /// The layer as the document holds it: what any step may not change.
-fn layer(h: &H) -> photocraft_doc::Layer {
+fn layer(h: &H) -> photowaraq_doc::Layer {
     let st = h.state().session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().clone()
 }

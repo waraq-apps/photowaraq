@@ -1,7 +1,7 @@
 //! #19680: importing or replacing a frame image through Place Embedded.
 
-use photocraft_codecs::{ChannelLayout, Format, Image, encode};
-use photocraft_doc::SmartSource;
+use photowaraq_codecs::{ChannelLayout, Format, Image, encode};
+use photowaraq_doc::SmartSource;
 
 use super::{LayerContent, LayerId, Session, Value, json, place_bytes};
 use crate::jobs::{JobOutcome, Started};
@@ -93,7 +93,7 @@ fn larger_embedded_images_still_cover_and_are_clipped_by_the_frame() {
     let placed = place_bytes(&mut session, "large.png", image, None, &json!({})).unwrap();
     assert_placement(&placed, 80.0, [40.0, 30.0, 360.0, 270.0]);
     let doc = &session.active().unwrap().doc;
-    let pixels = photocraft_compose::render(doc, doc.bounds());
+    let pixels = photowaraq_compose::render(doc, doc.bounds());
     let inside = pixels.get(150, 55);
     let outside = pixels.get(150, 40);
     assert!(inside[0] < 0.05 && inside[2] > 0.95, "image fills the frame: {inside:?}");

@@ -1,11 +1,11 @@
 use super::document_display::{CanvasHost, active_view};
 use super::*;
-use craft::behavior::CanvasView;
+use waraq::behavior::CanvasView;
 
 /// Document points on the shown view land on device pixels.
 fn assert_pixel_edges(view: &CanvasView, ppp: f32) {
     for [x, y] in [[0.0, 0.0], [1.0, 1.0], [17.0, 29.0], [1500.0, 1000.0]] {
-        let p = view.to_screen(craft::behavior::kurbo::Point::new(x, y)) * ppp;
+        let p = view.to_screen(waraq::behavior::kurbo::Point::new(x, y)) * ppp;
         assert!((p.x - p.x.round()).abs() < 0.001, "x edge: {p:?}, ppp {ppp}");
         assert!((p.y - p.y.round()).abs() < 0.001, "y edge: {p:?}, ppp {ppp}");
     }
@@ -15,7 +15,7 @@ fn assert_pixel_edges(view: &CanvasView, ppp: f32) {
 /// centre, as the canvas shows it; Classic Crop moves the frame and keeps the alignment.
 #[test]
 fn crop_image_movement_keeps_its_continuous_camera_mapping() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", serde_json::json!({"width": 3000, "height": 2000})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Crop;

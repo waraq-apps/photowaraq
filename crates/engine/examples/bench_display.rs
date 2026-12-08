@@ -1,7 +1,7 @@
 //! Colour-managed canvas display cost on a 36 MP document (#46).
 //!
 //! ```sh
-//! cargo run --release -p photocraft-engine --example bench_display -- [--size 7360x4912] [--reps 5]
+//! cargo run --release -p photowaraq-engine --example bench_display -- [--size 7360x4912] [--reps 5]
 //! ```
 //!
 //! Times, per profile: the composite (shared by every path), the CPU canvas conversion before
@@ -9,13 +9,13 @@
 //! per-frame display lookup (`display_signature`, what the GPU canvas checks each frame) and
 //! building the 33³ GPU display LUT (once per profile/monitor change).
 
-use photocraft_engine::color_cmds::ColorExt;
+use photowaraq_engine::color_cmds::ColorExt;
 use std::time::Instant;
 
-use craft_cms::Builtin;
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Document, Size};
-use photocraft_engine::Session;
+use waraq_cms::Builtin;
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, Size};
+use photowaraq_engine::Session;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
@@ -55,7 +55,7 @@ fn main() {
         d.icc_profile = profile.map(|b| b.profile().to_bytes());
         let s = Session::new();
         let mut buf = None;
-        let composite = time(reps, || buf = Some(photocraft_compose::flatten(&d)));
+        let composite = time(reps, || buf = Some(photowaraq_compose::flatten(&d)));
         let buf = buf.expect("composited");
         let before = time(reps, || {
             std::hint::black_box(buf.to_rgba8());

@@ -302,7 +302,7 @@ fn copy_paste_between_documents() {
 /// The luminosity of `src`'s pixel at (`x`, `y`): what a paste into a mask writes there.
 fn luminosity(s: &Session, src: LayerId, x: i32, y: i32) -> f32 {
     let p = s.active().unwrap().doc.layer(src).unwrap().surface().unwrap().rgba(x, y);
-    photocraft_color::convert::rgb_to_gray([p[0], p[1], p[2]])
+    photowaraq_color::convert::rgb_to_gray([p[0], p[1], p[2]])
 }
 
 fn mask_at(s: &Session, id: LayerId, x: i32, y: i32) -> f32 {
@@ -338,9 +338,9 @@ fn paste_between_different_color_modes() {
     s.execute("file.new", json!({"width": 120, "height": 120, "mode": "gray"})).unwrap();
     s.execute("edit.paste", json!({})).unwrap();
     let d = &s.active().unwrap().doc;
-    assert_eq!(d.mode, photocraft_doc::ColorMode::Grayscale);
+    assert_eq!(d.mode, photowaraq_doc::ColorMode::Grayscale);
     let pasted = d.layers.last().unwrap().surface().unwrap();
-    assert_eq!(pasted.format().mode, photocraft_color::ColorMode::Grayscale, "pasted layer is grayscale");
+    assert_eq!(pasted.format().mode, photowaraq_color::ColorMode::Grayscale, "pasted layer is grayscale");
     assert!(!pasted.content_bounds().is_empty(), "pasted content exists");
 }
 
@@ -393,7 +393,7 @@ fn layer_via_copy_of_a_background_keeps_colour_and_partial_selection() {
         let mut s = crate::session();
         s.execute("file.new", json!({"width": 40, "height": 30, "depth": depth, "background": "#336699"})).unwrap();
         s.edit("partial selection", |doc, _| {
-            let mut m = photocraft_raster::Surface::new(PixelFormat::GRAY8);
+            let mut m = photowaraq_raster::Surface::new(PixelFormat::GRAY8);
             m.fill_rect(Rect::new(5, 5, 15, 15), &[1.0]);
             m.fill_rect(Rect::new(15, 5, 20, 15), &[0.5]);
             doc.selection = Some(m);
@@ -786,9 +786,9 @@ fn paste_keeps_a_psd_embedded_smart_object_openable() {
         let LayerContent::Smart(sm) = &mut doc.layer_mut(outer).ok_or(EngineError::NoDocument)?.content else {
             return Err(EngineError::Other("not a smart object".into()));
         };
-        sm.source = photocraft_doc::SmartSource::Linked { path: "uuid-1".into() };
-        let linked = photocraft_io::linked::LinkedFile { uuid: "uuid-1".into(), file_name: "in.png".into(), bytes: vec![1, 2, 3, 4] };
-        doc.metadata.psd_global_blocks.push((*b"8BIM", *b"lnk2", Arc::new(photocraft_io::linked::encode_linked_file(&linked))));
+        sm.source = photowaraq_doc::SmartSource::Linked { path: "uuid-1".into() };
+        let linked = photowaraq_io::linked::LinkedFile { uuid: "uuid-1".into(), file_name: "in.png".into(), bytes: vec![1, 2, 3, 4] };
+        doc.metadata.psd_global_blocks.push((*b"8BIM", *b"lnk2", Arc::new(photowaraq_io::linked::encode_linked_file(&linked))));
         Ok(())
     })
     .unwrap();
@@ -873,7 +873,7 @@ fn cross_document_group_paste_renders_shapes_on_destination_canvas() {
             assert_eq!(cache.format().sample, st.doc.depth);
             assert!(!cache.content_bounds().is_empty(), "destination cache must not be clipped to source canvas");
             assert!(cache.content_bounds().x0 > 100);
-            let fresh = photocraft_vector::render_shape(shape, st.doc.pixel_format(), st.doc.bounds());
+            let fresh = photowaraq_vector::render_shape(shape, st.doc.pixel_format(), st.doc.bounds());
             assert_eq!(cache, &fresh);
         }
         let before = st.doc.clone();
@@ -899,15 +899,15 @@ fn paste_repairs_uncached_shapes_before_transform_and_effect_rendering() {
     let LayerContent::Shape(sh) = &layer.content else { panic!("shape") };
     assert!(sh.cache.is_some());
     assert!(!crate::transform_cmds::transform_bounds(&st.doc, layer).is_empty());
-    let expected = photocraft_vector::render_shape(sh, st.doc.pixel_format(), st.doc.bounds());
+    let expected = photowaraq_vector::render_shape(sh, st.doc.pixel_format(), st.doc.bounds());
     assert_eq!(sh.cache.as_ref().unwrap(), &expected);
-    let rendered = photocraft_compose::render_layer_in(&st.doc, layer, st.doc.bounds());
+    let rendered = photowaraq_compose::render_layer_in(&st.doc, layer, st.doc.bounds());
     let mut fresh_doc = (*st.doc).clone();
     let snapshot = fresh_doc.clone();
     if let LayerContent::Shape(shape) = &mut fresh_doc.layer_mut(layer.id).unwrap().content {
         crate::vector_cmds::refresh_shape(&snapshot, shape);
     }
-    let fresh = photocraft_compose::render_layer_in(&fresh_doc, fresh_doc.layer(layer.id).unwrap(), fresh_doc.bounds());
+    let fresh = photowaraq_compose::render_layer_in(&fresh_doc, fresh_doc.layer(layer.id).unwrap(), fresh_doc.bounds());
     assert_eq!(rendered.px, fresh.px, "pasted effects match a freshly rebuilt shape");
     assert!(s.undo());
     assert!(s.redo());
@@ -1380,10 +1380,10 @@ fn bad_guide_positions_are_refused_without_a_guide() {
     assert_eq!(s.active().unwrap().history.can_undo(), undo_before, "a refused guide records no history step");
 }
 
-/// Guides keep their exact place (#2918): 1 cm at 300 ppi through New Guide and .pcraft, and
+/// Guides keep their exact place (#2918): 1 cm at 300 ppi through New Guide and .pwaraq, and
 /// a 1/32 px PSD position past 2^19 px, where f32 has no 1/32 steps left.
 #[test]
-fn guides_keep_sub_pixel_positions_through_pcraft_and_psd() {
+fn guides_keep_sub_pixel_positions_through_pwaraq_and_psd() {
     let (cm, far) = (300.0 / 2.54, 600_000.031_25);
     let mut s = session();
     s.execute("view.newGuide", json!({"orientation": "horizontal", "position": cm})).unwrap();
@@ -1391,13 +1391,13 @@ fn guides_keep_sub_pixel_positions_through_pcraft_and_psd() {
     fn wide(v: impl Into<f64>) -> f64 {
         v.into()
     }
-    let exact = |g: &photocraft_doc::Guides| (wide(g.horizontal[0]), wide(g.vertical[0]));
+    let exact = |g: &photowaraq_doc::Guides| (wide(g.horizontal[0]), wide(g.vertical[0]));
     let doc = &s.active().unwrap().doc;
     assert_eq!(exact(&doc.guides), (cm, far));
-    let pcraft = photocraft_format::save_to_bytes(doc, &Default::default()).unwrap();
-    assert_eq!(exact(&photocraft_format::load_from_bytes(&pcraft).unwrap().guides), (cm, far));
-    let psd = photocraft_io::export(doc, "psd", &Default::default()).unwrap().bytes;
-    let back = photocraft_io::import("g.psd", &psd).unwrap().document.guides;
+    let pwaraq = photowaraq_format::save_to_bytes(doc, &Default::default()).unwrap();
+    assert_eq!(exact(&photowaraq_format::load_from_bytes(&pwaraq).unwrap().guides), (cm, far));
+    let psd = photowaraq_io::export(doc, "psd", &Default::default()).unwrap().bytes;
+    let back = photowaraq_io::import("g.psd", &psd).unwrap().document.guides;
     assert_eq!(wide(back.vertical[0]), far, "1032 stores 1/32 px");
 }
 
@@ -1451,7 +1451,7 @@ fn assert_same_clip(a: &Clip, b: &Clip, what: &str) {
 /// the tile grid, and for content reaching past the canvas.
 #[test]
 fn tiled_lift_matches_the_whole_area_lift() {
-    use photocraft_color::{ColorMode, SampleType};
+    use photowaraq_color::{ColorMode, SampleType};
     let canvas = Rect::new(0, 0, 700, 600);
     for sample in [SampleType::U8, SampleType::U16, SampleType::F32] {
         for alpha in [true, false] {
@@ -1711,7 +1711,7 @@ fn paste_onto_a_smaller_artboard_keeps_the_offset_and_the_board_clips_the_rest()
     assert_eq!(r["offset"], json!([290, 10]), "S's origin minus A's");
     assert_eq!(board_of_active(&s), Some(small));
     assert_eq!(active_bounds(&s), Rect::new(300, 20, 320, 40), "the layer keeps all its pixels");
-    let px = |x: i32, y: i32| photocraft_compose::render(&s.active().unwrap().doc, Rect::new(x, y, x + 1, y + 1)).px[0];
+    let px = |x: i32, y: i32| photowaraq_compose::render(&s.active().unwrap().doc, Rect::new(x, y, x + 1, y + 1)).px[0];
     assert!(px(305, 25)[0] > 0.99 && px(305, 25)[1] < 0.01, "shown inside S");
     assert!(!(px(315, 35)[0] > 0.99 && px(315, 35)[1] < 0.01), "clipped past S's edge");
 }
@@ -1784,7 +1784,7 @@ fn a_paste_from_off_the_boards_beside_a_layer_on_a_board_stays_visible() {
     let top: Vec<LayerId> = st.doc.layers.iter().map(|l| l.id).collect();
     let at = |id: LayerId| top.iter().position(|x| *x == id);
     assert_eq!(at(st.active_layer.unwrap()), at(b).map(|i| i + 1), "directly above B");
-    let px = photocraft_compose::render(&st.doc, Rect::new(65, 65, 66, 66)).px[0];
+    let px = photowaraq_compose::render(&st.doc, Rect::new(65, 65, 66, 66)).px[0];
     assert!(px[0] > 0.99 && px[1] < 0.01, "the paste shows");
     // Centred on B, it lands inside B, beside the selected layer.
     s.execute("layer.select", json!({"layer": on_b.0})).unwrap();

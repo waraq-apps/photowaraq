@@ -1,8 +1,8 @@
 //! Tests that run paint commands, moved from the engine-core `artboard_cmds` tests: 9 test(s).
 
 mod pdf_include_background_tests {
-    use photocraft_doc::{ArtboardBackground, LayerId};
-    use photocraft_engine::Session;
+    use photowaraq_doc::{ArtboardBackground, LayerId};
+    use photowaraq_engine::Session;
     use serde_json::{Value, json};
 
     /// The issue's document at `depth` bits. Returns the session and the ids of Red, Blue and Empty
@@ -29,7 +29,7 @@ mod pdf_include_background_tests {
 
     /// Runs the export into a fresh temp file and returns the PDF's bytes.
     fn export(s: &mut Session, tag: &str, params: Value) -> Vec<u8> {
-        let path = std::env::temp_dir().join(format!("photocraft-abpdf-bg-{}-{tag}.pdf", std::process::id()));
+        let path = std::env::temp_dir().join(format!("photowaraq-abpdf-bg-{}-{tag}.pdf", std::process::id()));
         let mut p = params;
         p["path"] = json!(path.to_string_lossy());
         // Artboard Content Only unless a test says otherwise: Red and Blue Board overlap, and Include Overlapping Areas
@@ -76,8 +76,8 @@ mod pdf_include_background_tests {
 
     /// A page's colour image decoded to 8-bit RGBA, row by row.
     fn colours(img: &Image) -> (u32, u32, Vec<[u8; 4]>) {
-        let doc = photocraft_io::import("page.jpg", &img.data).unwrap().document;
-        let px = photocraft_compose::flatten(&doc).px.iter().map(|p| p.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8)).collect();
+        let doc = photowaraq_io::import("page.jpg", &img.data).unwrap().document;
+        let px = photowaraq_compose::flatten(&doc).px.iter().map(|p| p.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8)).collect();
         (doc.size.width, doc.size.height, px)
     }
 
@@ -253,11 +253,11 @@ mod tests {
     /// Mirrors `artboard_cmds::GAP`.
     const GAP: i32 = 100;
 
-    use photocraft_doc::{Document, Layer, LayerId};
-    use photocraft_engine::Session;
+    use photowaraq_doc::{Document, Layer, LayerId};
+    use photowaraq_engine::Session;
     use serde_json::json;
 
-    use photocraft_geom::Rect;
+    use photowaraq_geom::Rect;
 
     fn session(depth: u32) -> Session {
         let mut s = Session::new();
@@ -273,7 +273,7 @@ mod tests {
         s.edit("sq", |doc, active| {
             let fmt = doc.pixel_format();
             let mut l = Layer::raster(doc.next_layer_name("Layer"), fmt);
-            l.surface_mut().unwrap().fill_rect(r, &photocraft_raster::from_rgba(&fmt, rgba));
+            l.surface_mut().unwrap().fill_rect(r, &photowaraq_raster::from_rgba(&fmt, rgba));
             let id = doc.insert_above(None, l);
             *active = Some(id);
             Ok(id)
@@ -295,7 +295,7 @@ mod tests {
     }
 
     fn red_at(s: &Session, x: i32, y: i32) -> bool {
-        let px = photocraft_compose::render(doc(s), Rect::new(x, y, x + 1, y + 1)).px[0];
+        let px = photowaraq_compose::render(doc(s), Rect::new(x, y, x + 1, y + 1)).px[0];
         px[0] > 0.99 && px[1] < 0.01 && px[3] > 0.99
     }
 
@@ -375,7 +375,7 @@ mod tests {
             let sq = add_square(&mut s, Rect::new(60, 10, 80, 30), [1.0, 0.0, 0.0, 1.0]);
             s.execute("view.colorSamplers.add", json!({"x": 65, "y": 15})).unwrap();
             if multi {
-                photocraft_engine::layer_multi_cmds::set_selection(&mut s, vec![gid, sq], Some(gid), Some(gid)).unwrap();
+                photowaraq_engine::layer_multi_cmds::set_selection(&mut s, vec![gid, sq], Some(gid), Some(gid)).unwrap();
                 s.execute("layer.duplicate", json!({})).unwrap();
             } else {
                 s.execute("layer.duplicate", json!({"layer": gid.0})).unwrap();

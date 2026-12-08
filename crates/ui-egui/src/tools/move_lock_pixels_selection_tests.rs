@@ -3,17 +3,17 @@
 //! selection and the arrow-key nudge of the selected pixels are not measured and keep moving the pixels.
 
 use egui::Modifiers;
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use super::MESSAGE;
 use super::move_lock_test_util::{alerts, move_app, set_locks};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// An 80×60 transparent document with one layer painted over (10..30)², (10..30)² selected, the Move tool picked
 /// with Auto-Select and snapping off.
-fn painted() -> (Box<PhotocraftApp>, LayerId) {
+fn painted() -> (Box<PhotowaraqApp>, LayerId) {
     let mut app = move_app(json!({"width": 80, "height": 60, "background": "transparent"}));
     let id = app.session.active().unwrap().active_layer.unwrap();
     app.session
@@ -27,7 +27,7 @@ fn painted() -> (Box<PhotocraftApp>, LayerId) {
 }
 
 /// A Move-tool press inside the selection, a release at `to`, and the alerts it opens.
-fn drag_to(app: &mut PhotocraftApp, to: [f64; 2]) -> Vec<String> {
+fn drag_to(app: &mut PhotowaraqApp, to: [f64; 2]) -> Vec<String> {
     use crate::canvas::{ToolEvent, tool_event};
     tool_event(app, ToolEvent::Down { x: 20.0, y: 20.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
@@ -35,20 +35,20 @@ fn drag_to(app: &mut PhotocraftApp, to: [f64; 2]) -> Vec<String> {
     alerts(app)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn bounds(app: &PhotocraftApp, id: LayerId) -> Option<[f64; 4]> {
+fn bounds(app: &PhotowaraqApp, id: LayerId) -> Option<[f64; 4]> {
     crate::snap_ui::tree_rect(&app.session.active().unwrap().doc, id)
 }
 
-fn alpha(app: &PhotocraftApp, id: LayerId, x: i32, y: i32) -> f32 {
+fn alpha(app: &PhotowaraqApp, id: LayerId, x: i32, y: i32) -> f32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().rgba(x, y)[3]
 }
 
-fn floating_offset(app: &PhotocraftApp) -> Option<(i32, i32)> {
-    photocraft_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset)
+fn floating_offset(app: &PhotowaraqApp) -> Option<(i32, i32)> {
+    photowaraq_engine::float_cmds::floating(app.session.active().unwrap()).map(|f| f.offset)
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn a_pixel_locked_layer_without_a_selection_still_moves_as_a_whole() {
 }
 
 /// Sets `id`'s locks without a history step: a piece floating over the document stays valid.
-fn lock_under_float(app: &mut PhotocraftApp, id: LayerId, f: impl Fn(&mut photocraft_doc::Locks)) {
+fn lock_under_float(app: &mut PhotowaraqApp, id: LayerId, f: impl Fn(&mut photowaraq_doc::Locks)) {
     let st = app.session.active_mut().unwrap();
     f(&mut std::sync::Arc::make_mut(st.doc_mut()).layer_mut(id).unwrap().locks);
     assert!(floating_offset(app).is_some(), "the piece still floats");
@@ -95,7 +95,7 @@ fn a_drag_of_a_floating_piece_on_a_pixel_locked_layer_is_refused_with_the_alert(
     let (mut app, id) = painted();
     set_locks(&mut app, id, |l| l.pixels = true);
     // The arrow-key nudge floats the selected pixels whatever the lock says.
-    let mods = craft::keymap::Mods::from_egui(&Modifiers::NONE, craft::keymap::Platform::current());
+    let mods = waraq::keymap::Mods::from_egui(&Modifiers::NONE, waraq::keymap::Platform::current());
     assert!(crate::move_mods::arrow_key(&mut app, egui::vec2(1.0, 0.0), mods, 0.0, false));
     let floated = floating_offset(&app);
     assert!(floated.is_some());
@@ -125,7 +125,7 @@ fn transparency_lock_with_a_selection_and_the_arrow_nudge_keep_moving_the_pixels
 
     let (mut app, id) = painted();
     set_locks(&mut app, id, |l| l.pixels = true);
-    let mods = craft::keymap::Mods::from_egui(&Modifiers::NONE, craft::keymap::Platform::current());
+    let mods = waraq::keymap::Mods::from_egui(&Modifiers::NONE, waraq::keymap::Platform::current());
     assert!(crate::move_mods::arrow_key(&mut app, egui::vec2(1.0, 0.0), mods, 0.0, false));
     assert!(alerts(&mut app).is_empty());
     assert!(floating_offset(&app).is_some_and(|o| o.0 > 0), "the nudge floats the selected pixels as before");

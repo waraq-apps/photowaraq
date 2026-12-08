@@ -1,10 +1,10 @@
 //! Tests that run paint commands, moved from the engine-core `actions_record` tests: 2 test(s).
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 fn session() -> Session {
     let mut s = Session::new();
@@ -39,7 +39,7 @@ fn frame_action_keeps_the_layer_it_wraps() {
     assert!(played.get("failed").is_none(), "{played}");
     assert!(
         s.active().unwrap().doc.walk().iter().any(
-            |(_, _, layer)| matches!(&layer.content, photocraft_doc::LayerContent::Group(group) if group.children.iter().any(|child| child.id.0 == target))
+            |(_, _, layer)| matches!(&layer.content, photowaraq_doc::LayerContent::Group(group) if group.children.iter().any(|child| child.id.0 == target))
         ),
         "the replayed frame wraps Picture"
     );
@@ -74,7 +74,7 @@ fn a_recording_replays_on_a_document_with_other_layer_ids() {
     let shade = d.walk().into_iter().find(|(_, _, l)| l.name == "Shade").map(|(_, _, l)| l).unwrap();
     assert_eq!(shade.opacity, 0.5, "the new layer, not the one of the first document, got the opacity");
     let text = d.walk().into_iter().find_map(|(_, _, l)| match &l.content {
-        photocraft_doc::LayerContent::Text(t) => Some(t.text.clone()),
+        photowaraq_doc::LayerContent::Text(t) => Some(t.text.clone()),
         _ => None,
     });
     assert_eq!(text.as_deref(), Some("Hi"), "the typed text replayed as one step");

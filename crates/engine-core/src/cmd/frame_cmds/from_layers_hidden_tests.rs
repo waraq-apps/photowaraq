@@ -2,8 +2,8 @@
 //! pixels, so its content comes out as a visible, unlocked smart object.
 
 use super::*;
-use photocraft_doc::{Layer, LayerContent};
-use photocraft_geom::Rect;
+use photowaraq_doc::{Layer, LayerContent};
+use photowaraq_geom::Rect;
 
 /// A 300 x 220 document with one red pixel layer covering 50,50..150,130.
 fn session_with_layer(name: &str, visible: bool, locked: bool) -> (Session, LayerId) {
@@ -13,7 +13,7 @@ fn session_with_layer(name: &str, visible: bool, locked: bool) -> (Session, Laye
         .edit("setup", |doc, _| {
             let fmt = doc.pixel_format();
             let mut l = Layer::raster(name, fmt);
-            l.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            l.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
             l.visible = visible;
             l.locks.all = locked;
             let id = l.id;
@@ -55,10 +55,10 @@ fn session_with_visible_and_hidden() -> (Session, LayerId, LayerId) {
         .edit("setup", |doc, _| {
             let fmt = doc.pixel_format();
             let mut hidden = Layer::raster("Red", fmt);
-            hidden.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            hidden.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
             hidden.visible = false;
             let mut shown = Layer::raster("Blue", fmt);
-            shown.surface_mut().unwrap().fill_rect(Rect::new(20, 20, 60, 60), &photocraft_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
+            shown.surface_mut().unwrap().fill_rect(Rect::new(20, 20, 60, 60), &photowaraq_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
             let ids = (hidden.id, shown.id);
             doc.layers.push(hidden);
             doc.layers.push(shown);
@@ -94,10 +94,10 @@ fn two_hidden_layers_frame_into_one_visible_smart_object() {
         .edit("setup", |doc, _| {
             let fmt = doc.pixel_format();
             let mut red = Layer::raster("Red", fmt);
-            red.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            red.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
             red.visible = false;
             let mut blue = Layer::raster("Blue", fmt);
-            blue.surface_mut().unwrap().fill_rect(Rect::new(180, 100, 260, 180), &photocraft_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
+            blue.surface_mut().unwrap().fill_rect(Rect::new(180, 100, 260, 180), &photowaraq_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
             blue.visible = false;
             let ids = (red.id, blue.id);
             doc.layers.push(red);

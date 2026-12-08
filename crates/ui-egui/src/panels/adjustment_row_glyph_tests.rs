@@ -3,18 +3,18 @@
 
 use std::collections::HashSet;
 
-use craft::layers::ui::tree::LayerTree;
-use photocraft_doc::{Adjustment, Layer, LayerContent};
+use waraq::layers::ui::tree::LayerTree;
+use photowaraq_doc::{Adjustment, Layer, LayerContent};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 #[test]
 fn every_new_adjustment_layer_row_shows_its_own_glyph() {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     let mut layers = Vec::new();
-    for spec in photocraft_engine::command_specs().iter().filter(|c| c.id.starts_with("layer.newAdjustmentLayer.")) {
+    for spec in photowaraq_engine::command_specs().iter().filter(|c| c.id.starts_with("layer.newAdjustmentLayer.")) {
         s.execute(spec.id, json!({})).unwrap();
         layers.push((spec.id, s.active().unwrap().active_layer().unwrap()));
     }
@@ -26,7 +26,7 @@ fn every_new_adjustment_layer_row_shows_its_own_glyph() {
         Ok(())
     })
     .unwrap();
-    let app = PhotocraftApp::new(s, crate::Services::default());
+    let app = PhotowaraqApp::new(s, crate::Services::default());
     let tree = super::layers_tree::PhotoLayers::new(&app, app.session.active().unwrap(), &Default::default(), false, None);
     let mut seen = HashSet::new();
     for (command, id) in layers {

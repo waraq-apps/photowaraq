@@ -1,7 +1,7 @@
 //! #17312: own synthetic strokes must not leave the old radius-floor dots after Size Fade.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use crate::{BrushSettings, Control, Dynamic, Stroke, StrokePoint, dabs, render_stroke};
 

@@ -1,6 +1,6 @@
 //! #18669: at 50% opacity a gradient covers 128/255 of a layer mask.
 
-use photocraft_raster::Surface;
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::Session;

@@ -5,7 +5,7 @@
 //! measured* there and keep today's continuous chain.
 
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// One Photoshop level as a sample.
 fn level(v: u32) -> f32 {

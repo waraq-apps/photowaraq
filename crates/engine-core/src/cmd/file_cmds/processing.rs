@@ -348,9 +348,9 @@ pub(super) fn load_files_into_stack(s: &mut Session, p: &Value) -> Result<Value>
     let doc_name = untitled_name("Untitled", |n| s.documents().iter().any(|d| d.doc.name == n) || s.held_open_named(n));
     // A 16-bit file raises an 8-bit stack to 16 bits/channel, as the reference does (#13997); a
     // 32-bit file doesn't, and a 16- or 32-bit base keeps its depth.
-    let raise = base.depth == photocraft_color::SampleType::U8 && docs.iter().any(|(_, d)| d.depth == photocraft_color::SampleType::U16);
-    let depth = if raise { photocraft_color::SampleType::U16 } else { base.depth };
-    let mut stack = Document::new(doc_name, photocraft_doc::Size::new(w, h), base.mode, depth);
+    let raise = base.depth == photowaraq_color::SampleType::U8 && docs.iter().any(|(_, d)| d.depth == photowaraq_color::SampleType::U16);
+    let depth = if raise { photowaraq_color::SampleType::U16 } else { base.depth };
+    let mut stack = Document::new(doc_name, photowaraq_doc::Size::new(w, h), base.mode, depth);
     stack.resolution_dpi = base.resolution_dpi;
     stack.icc_profile = base.icc_profile.clone();
     let fmt = stack.pixel_format();
@@ -401,7 +401,7 @@ pub(super) fn load_files_into_stack(s: &mut Session, p: &Value) -> Result<Value>
 
 /// The smart object of Load Files into Stack (Create Smart Object) is named exactly like the top
 /// layer inside it, extension included, as the reference names it (#13998); its contents take
-/// the same text (`<name>.pcraft`).
+/// the same text (`<name>.pwaraq`).
 fn top_layer_name(layers: &[Layer]) -> String {
     layers.last().map(|l| l.name.clone()).unwrap_or_default()
 }
@@ -420,7 +420,7 @@ fn bake(doc: &Document, l: &Layer, keep_effects: bool, apply_mask: bool) -> Surf
     let canvas = doc.bounds();
     let mut tmp = l.clone();
     tmp.opacity = 1.0;
-    tmp.blend = photocraft_color::BlendMode::Normal;
+    tmp.blend = photowaraq_color::BlendMode::Normal;
     tmp.visible = true;
     tmp.clipped = false;
     if !keep_effects {
@@ -434,7 +434,7 @@ fn bake(doc: &Document, l: &Layer, keep_effects: bool, apply_mask: bool) -> Surf
     // Render over the union of the canvas and the content so off-canvas pixels survive.
     let area = l.surface().map_or(canvas, |s| s.content_bounds().union(&canvas));
     let area = if keep_effects { area.inflate(256) } else { area };
-    buffer_surface(&photocraft_compose::render_layer_in(doc, &tmp, area), doc.pixel_format())
+    buffer_surface(&photowaraq_compose::render_layer_in(doc, &tmp, area), doc.pixel_format())
 }
 
 fn walk_ids(doc: &Document) -> Vec<LayerId> {

@@ -3,16 +3,16 @@
 //! them. The Layers panel's New Layer button makes a layer without asking, and ⌥-click opens the
 //! dialog, as in Photoshop.
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::value_drag::SliderScale;
-use photocraft_doc::{BlendMode, Document, LabelColor};
-use photocraft_engine::new_layer::neutral_color;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::value_drag::SliderScale;
+use photowaraq_doc::{BlendMode, Document, LabelColor};
+use photowaraq_engine::new_layer::neutral_color;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::params;
 
 /// The command the dialog stands for; it is also the dialog's key.
@@ -42,19 +42,19 @@ pub(crate) fn layer_opacity_param() -> Param {
 
 pub(crate) fn layer_mode_param(doc: &Document) -> Param {
     super::blend_options::blend_param("mode", tl!("Mode:"), false, BlendMode::Normal)
-        .disabled_options(photocraft_engine::new_layer::greyed_modes(doc).iter().map(|mode| mode.key()))
+        .disabled_options(photowaraq_engine::new_layer::greyed_modes(doc).iter().map(|mode| mode.key()))
         .beside_next()
 }
 
 /// Open the dialog for the active document, with the name the layer would get.
-pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub fn open(app: &mut PhotowaraqApp) -> Result<DialogId, String> {
     open_with_origin(app, Value::Null)
 }
 
-/// The Alt-footer markers (with Ctrl held too, [`photocraft_engine::new_layer::FOOTER_CTRL`]) are
+/// The Alt-footer markers (with Ctrl held too, [`photowaraq_engine::new_layer::FOOTER_CTRL`]) are
 /// per-open captured state, never remembered dialog fields.
 pub(crate) fn from_footer_request(p: &Value) -> bool {
-    use photocraft_engine::new_layer::{FOOTER_CTRL, FOOTER_ORIGIN};
+    use photowaraq_engine::new_layer::{FOOTER_CTRL, FOOTER_ORIGIN};
     p.as_object().is_some_and(|fields| {
         fields.get(FOOTER_ORIGIN).and_then(Value::as_bool) == Some(true)
             && fields.iter().all(|(k, v)| (k == FOOTER_ORIGIN || k == FOOTER_CTRL) && v.as_bool() == Some(true))
@@ -63,11 +63,11 @@ pub(crate) fn from_footer_request(p: &Value) -> bool {
 
 /// Opens the dialog for the footer's Alt+click `request` (see [`from_footer_request`]); OK runs
 /// the command with its markers.
-pub(crate) fn open_from_footer(app: &mut PhotocraftApp, request: &Value) -> Result<DialogId, String> {
+pub(crate) fn open_from_footer(app: &mut PhotowaraqApp, request: &Value) -> Result<DialogId, String> {
     open_with_origin(app, request.clone())
 }
 
-fn open_with_origin(app: &mut PhotocraftApp, origin: Value) -> Result<DialogId, String> {
+fn open_with_origin(app: &mut PhotowaraqApp, origin: Value) -> Result<DialogId, String> {
     let doc = &app.session.active().ok_or("no document open")?.doc;
     let name = doc.next_layer_suggestion();
     let mode_row = layer_mode_param(doc);
@@ -89,7 +89,7 @@ fn open_with_origin(app: &mut PhotocraftApp, origin: Value) -> Result<DialogId, 
 }
 
 /// OK: makes the layer the values describe.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut PhotowaraqApp, _ctx: &egui::Context, result: ParamResult) {
     let mut p = params(&result.fields);
     if let Value::Object(origin) = params::captured(app, COMMAND) {
         for (k, v) in origin {
@@ -102,7 +102,7 @@ pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamRe
 }
 
 fn mode(f: &DialogFields) -> BlendMode {
-    f.text("mode").and_then(photocraft_engine::commands::parse_blend).filter(|m| *m != BlendMode::PassThrough).unwrap_or(BlendMode::Normal)
+    f.text("mode").and_then(photowaraq_engine::commands::parse_blend).filter(|m| *m != BlendMode::PassThrough).unwrap_or(BlendMode::Normal)
 }
 
 fn flag(f: &DialogFields, k: &str) -> bool {
@@ -142,24 +142,24 @@ pub fn neutral_label(mode: BlendMode) -> String {
 /// Helpers the tests of the hosted dialogs share.
 #[cfg(test)]
 pub(crate) mod testing {
-    use craft::ui::dialog::DialogId;
-    use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+    use waraq::ui::dialog::DialogId;
+    use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
     use serde_json::Value;
 
-    use crate::PhotocraftApp;
+    use crate::PhotowaraqApp;
 
     /// The dialog on top of the stack.
-    pub(crate) fn top(app: &PhotocraftApp) -> DialogId {
+    pub(crate) fn top(app: &PhotowaraqApp) -> DialogId {
         app.framework.dialogs.stack().top().expect("a dialog is open")
     }
 
     /// The values of the open hosted dialog `id`.
-    pub(crate) fn fields(app: &PhotocraftApp, id: DialogId) -> &DialogFields {
+    pub(crate) fn fields(app: &PhotowaraqApp, id: DialogId) -> &DialogFields {
         app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog").fields()
     }
 
     /// Sets `field` as the control surface would.
-    pub(crate) fn set(app: &mut PhotocraftApp, id: DialogId, field: &str, value: Value) -> Result<(), String> {
+    pub(crate) fn set(app: &mut PhotowaraqApp, id: DialogId, field: &str, value: Value) -> Result<(), String> {
         let ctx = app.ctx().clone();
         app.framework.dialogs.set_json_field(&ctx, id, field, value)
     }
@@ -184,13 +184,13 @@ mod tests {
     use super::testing::{fields, set, top};
     use super::*;
 
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
         app
     }
 
-    fn top_layer(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+    fn top_layer(app: &PhotowaraqApp) -> &photowaraq_doc::Layer {
         app.session.active().unwrap().doc.layers.last().unwrap()
     }
 
@@ -231,8 +231,8 @@ mod tests {
             .with_size(egui::vec2(1280.0, 800.0))
             .with_max_steps(64)
             .with_context(ctx)
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-        PhotocraftApp::setup_context(&h.ctx, Default::default());
+            .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+        PhotowaraqApp::setup_context(&h.ctx, Default::default());
         h.run_steps(4);
         let mode = h.query_all_by_role(Role::ComboBox).find(|n| n.accesskit_node().label().as_deref() == Some("Mode")).expect("Mode").rect();
         let opacity = h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some("Opacity")).expect("Opacity").rect();

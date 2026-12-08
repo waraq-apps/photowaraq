@@ -3,7 +3,7 @@
 mod canvas_size_center_offset_tests {
     use serde_json::{Value, json};
 
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
 
     /// The issue's document: 400 x 300 px with a 50 x 50 layer at 175,125.
     fn doc() -> Session {
@@ -78,9 +78,9 @@ mod canvas_size_center_offset_tests {
 }
 
 mod tests {
-    use photocraft_doc::{Document, Size};
-    use photocraft_engine::Session;
-    use photocraft_geom::Rect;
+    use photowaraq_doc::{Document, Size};
+    use photowaraq_engine::Session;
+    use photowaraq_geom::Rect;
     use serde_json::json;
 
     fn doc(s: &Session) -> &Document {
@@ -345,7 +345,7 @@ mod tests {
 mod canvas_size_gray_tests {
     use serde_json::{Value, json};
 
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
 
     /// A 400 x 300 document at `depth` with a white Background and an empty layer "Top" above it.
     fn doc(depth: u32) -> Session {

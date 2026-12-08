@@ -1,22 +1,22 @@
 //! #13771: Export Paths to File's dropdown starts with Document Bounds, and in a document
 //! without paths it holds only Document Bounds, selected.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{HostedParamDialog, ParamKind};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{HostedParamDialog, ParamKind};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const COMMAND: &str = "file.export.pathsToIllustrator";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app
 }
 
 /// Opens the dialog as the menu item does and returns the dropdown's entries and selection.
-fn open(app: &mut PhotocraftApp) -> (Vec<String>, Value) {
+fn open(app: &mut PhotowaraqApp) -> (Vec<String>, Value) {
     let ctx = app.ctx().clone();
     let r = super::file_ui::invoke(app, &ctx, COMMAND, &json!({})).unwrap().unwrap();
     let id: DialogId = serde_json::from_value(r["dialog"].clone()).expect("the menu opened the dialog");

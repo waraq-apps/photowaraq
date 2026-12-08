@@ -10,23 +10,23 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use craft::behavior::geometry::CropBox;
-use craft::behavior::kurbo::Rect as DocRect;
+use waraq::behavior::geometry::CropBox;
+use waraq::behavior::kurbo::Rect as DocRect;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::theme::AppTheme;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The real app window with one document, every panel on.
 fn app_window() -> AppHarness {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 400, "height": 300, "name": "tab check.png"})).unwrap();
     let theme = AppTheme::pro();
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, theme.clone());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.save_theme(&theme).unwrap();
         app
     });

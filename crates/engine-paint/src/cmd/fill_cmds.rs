@@ -7,13 +7,13 @@
 //! snaps to its nearest entry and opacity is a threshold at 50 % (Dissolve keeps its odds).
 //! Every parameter is validated: a bad one is an error, never a panic.
 
-use photocraft_algo::content_aware::FillOptions;
-use photocraft_color::{BlendMode, ColorMode, SampleType};
-use photocraft_geom::Rect;
+use photowaraq_algo::content_aware::FillOptions;
+use photowaraq_color::{BlendMode, ColorMode, SampleType};
+use photowaraq_geom::Rect;
 #[cfg(test)]
-use photocraft_geom::TILE_SIZE;
+use photowaraq_geom::TILE_SIZE;
 #[cfg(test)]
-use photocraft_raster::Surface;
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::color_cmds::swatch_in_doc;
@@ -98,7 +98,7 @@ fn flag(p: &Value, k: &str, d: bool) -> Result<bool> {
 }
 
 /// A Multichannel image whose pixels live in the ink channels, including its empty Background row.
-fn inks_only(doc: &photocraft_doc::Document) -> bool {
+fn inks_only(doc: &photowaraq_doc::Document) -> bool {
     doc.is_multichannel_inks_only()
 }
 
@@ -202,13 +202,13 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
             // Where a pattern fill layer and a Pattern Overlay paint the pattern through the grey
             // profile (an 8- or 16-bit Grayscale document in the default grey space), so does
             // Edit › Fill (#14975).
-            let space = photocraft_compose::pattern::PatternSpace::of_pixels(&st.doc);
-            let tile = photocraft_compose::pattern::Tile::new_in(&pat, space).ok_or_else(|| bad("the pattern is empty or too large to paint"))?;
+            let space = photowaraq_compose::pattern::PatternSpace::of_pixels(&st.doc);
+            let tile = photowaraq_compose::pattern::Tile::new_in(&pat, space).ok_or_else(|| bad("the pattern is empty or too large to paint"))?;
             out["pattern"] = json!(pat.id);
             // With a script the pattern is laid out tile by tile instead of repeated.
             if let Some(script) = script(p)? {
                 out["script"] = json!(script);
-                use photocraft_compose::scripted_pattern::{needs_path, path_lines, uses_path};
+                use photowaraq_compose::scripted_pattern::{needs_path, path_lines, uses_path};
                 let path = if needs_path(script) {
                     Some(path_lines(&selected_path(s, p)?))
                 } else if uses_path(script) {
@@ -220,12 +220,12 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
                 // centre without one.
                 let centre = sel.as_ref().map_or(doc_bounds, |m| m.content_bounds());
                 let centre = ((f64::from(centre.x0) + f64::from(centre.x1)) / 2.0, (f64::from(centre.y0) + f64::from(centre.y1)) / 2.0);
-                let place = photocraft_compose::scripted_pattern::Area { rect: area, canvas: doc_bounds, centre, path: path.as_deref() };
+                let place = photowaraq_compose::scripted_pattern::Area { rect: area, canvas: doc_bounds, centre, path: path.as_deref() };
                 Source::Pixels(area, scripted(p, script, &tile, &pat, place)?)
             } else {
                 // Photoshop's Fill uses the canvas origin.
-                let place = photocraft_compose::pattern::Placement::new(Rect::EMPTY, false, (0.0, 0.0), scale, angle);
-                Source::Pixels(area, photocraft_compose::pattern::render(&tile, &place, area))
+                let place = photowaraq_compose::pattern::Placement::new(Rect::EMPTY, false, (0.0, 0.0), scale, angle);
+                Source::Pixels(area, photowaraq_compose::pattern::render(&tile, &place, area))
             }
         }
         "history" => {
@@ -263,7 +263,7 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
             let surf = st.doc.layer(lid).and_then(|l| l.surface()).ok_or_else(|| EngineError::Other("Content-Aware fill needs a pixel layer".into()))?;
             let seed = p.get("seed").and_then(Value::as_u64).unwrap_or(1);
             // The native Boolean enables quarter-turn candidates, within the existing mosaic cap.
-            let rotations = if rotate { photocraft_algo::content_aware::rotation_level("full") } else { Vec::new() };
+            let rotations = if rotate { photowaraq_algo::content_aware::rotation_level("full") } else { Vec::new() };
             let options = FillOptions { rotations, scale, mirror, ..content_aware_options(adapt, seed) };
             content_aware(surf, sel, doc_bounds, &options)?
         }
@@ -291,14 +291,14 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
     if !area.is_empty() {
         // The document's own CMYK profile converts the fill colour, like the compositor and brush.
         let cmyk = crate::brush_cmds::doc_cmyk_space(s);
-        photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+        photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || {
             s.edit("Fill", |doc, _| {
                 let sel = doc.selection.clone();
                 if inks {
                     let blend = Blend { mode, opacity, keep_alpha: false, restore, threshold: false };
                     // A pattern reaches the first ink only; the others come out white, as the reference fills them.
                     let white = Source::Color([1.0; 4]);
-                    for (k, surf) in photocraft_engine_core::multichannel_cmds::inks_mut(doc).enumerate() {
+                    for (k, surf) in photowaraq_engine_core::multichannel_cmds::inks_mut(doc).enumerate() {
                         let src = if k > 0 && matches!(source, Source::Pixels(..)) { &white } else { &source };
                         ink_fill(surf, area, src, sel.as_ref(), blend)?;
                     }
@@ -328,16 +328,16 @@ pub fn fill(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The colour table a fill on `p`'s target must stay inside: an Indexed Color document's, when the
 /// target is layer pixels (masks and channels are gray, not indexed).
-fn indexed_table(doc: &photocraft_doc::Document, p: &Value) -> Option<photocraft_doc::ColorTable> {
+fn indexed_table(doc: &photowaraq_doc::Document, p: &Value) -> Option<photowaraq_doc::ColorTable> {
     let pixels = crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels;
     doc.color_table.clone().filter(|t| pixels && doc.mode == ColorMode::Indexed && !t.colors.is_empty())
 }
 
 /// `c`'s colour as its nearest entry of `table`, keeping `c`'s alpha: Dissolve takes it as its odds,
 /// and the per-pixel table step maps what a partly transparent colour blends to.
-fn table_color(table: &photocraft_doc::ColorTable, c: [f32; 4]) -> [f32; 4] {
+fn table_color(table: &photowaraq_doc::ColorTable, c: [f32; 4]) -> [f32; 4] {
     let mut px = [[c[0], c[1], c[2], 1.0]];
-    photocraft_algo::quantize::quantize(&mut px, 1, &table.colors, photocraft_algo::quantize::Dither::None, 0.0, table.transparent.map(usize::from));
+    photowaraq_algo::quantize::quantize(&mut px, 1, &table.colors, photowaraq_algo::quantize::Dither::None, 0.0, table.transparent.map(usize::from));
     let [[r, g, b, _]] = px;
     [r, g, b, c[3]]
 }
@@ -347,9 +347,9 @@ fn table_color(table: &photocraft_doc::ColorTable, c: [f32; 4]) -> [f32; 4] {
 /// A failed conversion keeps the colour.
 fn multichannel_grey(s: &Session, c: [f32; 4]) -> [f32; 4] {
     use crate::color_cmds::ColorExt;
-    let dst = std::sync::Arc::new(craft_cms::Builtin::GrayGamma22.profile().clone());
-    let opts = craft_cms::TransformOptions { intent: craft_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
-    let Ok(t) = craft_cms::cached(&s.color().working(ColorMode::Rgb), &dst, opts) else { return c };
+    let dst = std::sync::Arc::new(waraq_cms::Builtin::GrayGamma22.profile().clone());
+    let opts = waraq_cms::TransformOptions { intent: waraq_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
+    let Ok(t) = waraq_cms::cached(&s.color().working(ColorMode::Rgb), &dst, opts) else { return c };
     let mut out = [0.0f32; 16];
     if t.eval(&[c[0], c[1], c[2]], &mut out).is_err() || !out[0].is_finite() {
         return c;
@@ -361,7 +361,7 @@ fn multichannel_grey(s: &Session, c: [f32; 4]) -> [f32; 4] {
 /// Blends `src` into an ink channel, which stores density, as if over its tone. Normal blends linearly, so the
 /// source is turned into density instead and the channel is filled as it is, solid tiles shared. Other modes turn
 /// the channel into tone and back one tile at a time.
-fn ink_fill(surf: &mut photocraft_raster::Surface, area: Rect, src: &Source, sel: Option<&photocraft_raster::Surface>, blend: Blend) -> Result<()> {
+fn ink_fill(surf: &mut photowaraq_raster::Surface, area: Rect, src: &Source, sel: Option<&photowaraq_raster::Surface>, blend: Blend) -> Result<()> {
     let density = |c: [f32; 4]| [1.0 - c[0], 1.0 - c[1], 1.0 - c[2], c[3]];
     match src {
         Source::Color(c) if blend.mode == BlendMode::Normal => blend_into(surf, area, &Source::Color(density(*c)), sel, blend),
@@ -381,7 +381,7 @@ fn ink_fill(surf: &mut photocraft_raster::Surface, area: Rect, src: &Source, sel
 }
 
 /// Inverts `area` of a channel (density to tone and back).
-fn invert(surf: &mut photocraft_raster::Surface, area: Rect) -> Result<()> {
+fn invert(surf: &mut photowaraq_raster::Surface, area: Rect) -> Result<()> {
     let mut v = crate::allocation::read_region(surf, area, "filling a Multichannel channel")?;
     v.iter_mut().for_each(|x| *x = 1.0 - *x);
     surf.try_write_region(area, &v)?;
@@ -406,9 +406,9 @@ fn remembered_color(s: &Session, p: &Value, source: &Source) -> Option<Value> {
     Some(entry)
 }
 
-/// The `script` param of a pattern fill: a [`SCRIPTS`](photocraft_compose::scripted_pattern::SCRIPTS) key, or none.
+/// The `script` param of a pattern fill: a [`SCRIPTS`](photowaraq_compose::scripted_pattern::SCRIPTS) key, or none.
 fn script(p: &Value) -> Result<Option<&'static str>> {
-    use photocraft_compose::scripted_pattern::{SCRIPTS, script_key};
+    use photowaraq_compose::scripted_pattern::{SCRIPTS, script_key};
     match p.get("script") {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(name)) => {
@@ -424,11 +424,11 @@ fn script(p: &Value) -> Result<Option<&'static str>> {
 fn scripted(
     p: &Value,
     script: &str,
-    tile: &photocraft_compose::pattern::Tile,
-    pat: &photocraft_doc::pattern::Pattern,
-    area: photocraft_compose::scripted_pattern::Area,
+    tile: &photowaraq_compose::pattern::Tile,
+    pat: &photowaraq_doc::pattern::Pattern,
+    area: photowaraq_compose::scripted_pattern::Area,
 ) -> Result<Vec<[f32; 4]>> {
-    use photocraft_compose::scripted_pattern::{MAX_PATH_TILES, SUPPORTED, ScriptError, controls, render};
+    use photowaraq_compose::scripted_pattern::{MAX_PATH_TILES, SUPPORTED, ScriptError, controls, render};
     let unsupported = || bad(format!("the `{script}` script is not supported yet; only {} paint today", SUPPORTED.join(", ")));
     let controls = controls(script, pat.width, pat.height).ok_or_else(unsupported)?;
     let mut values = std::collections::HashMap::new();
@@ -457,12 +457,12 @@ fn scripted(
 
 /// The `path` param of a script that keeps to the selected path: the Paths panel's selection by name (`work`, `layer`
 /// or a saved path's name), flattened; none without one.
-fn script_path(s: &Session, p: &Value) -> Result<Option<Vec<photocraft_compose::scripted_pattern::Polyline>>> {
+fn script_path(s: &Session, p: &Value) -> Result<Option<Vec<photowaraq_compose::scripted_pattern::Polyline>>> {
     match p.get("path") {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(name)) => {
-            let path = photocraft_engine_core::actions_edit_cmds::selected_recording_path(s, name).map_err(|_| bad(format!("no path named `{name}`")))?;
-            Ok(Some(photocraft_compose::scripted_pattern::path_lines(path)))
+            let path = photowaraq_engine_core::actions_edit_cmds::selected_recording_path(s, name).map_err(|_| bad(format!("no path named `{name}`")))?;
+            Ok(Some(photowaraq_compose::scripted_pattern::path_lines(path)))
         }
         Some(v) => Err(bad(format!("`path` must be a path name, not {v}"))),
     }
@@ -470,7 +470,7 @@ fn script_path(s: &Session, p: &Value) -> Result<Option<Vec<photocraft_compose::
 
 /// The path Place Along Path follows: the one `path` names, as the Paths panel selected it ("work", "layer" for the
 /// active layer's shape path or vector mask, or a saved path's name). Without one nothing is filled.
-fn selected_path(s: &Session, p: &Value) -> Result<photocraft_doc::Path> {
+fn selected_path(s: &Session, p: &Value) -> Result<photowaraq_doc::Path> {
     const NONE: &str = "No path selected. Please select at least one path";
     let name = match p.get("path") {
         // A plain message, as it is the user's to act on: the reference application's alert names no parameter.
@@ -482,7 +482,7 @@ fn selected_path(s: &Session, p: &Value) -> Result<photocraft_doc::Path> {
     let path = match name {
         "work" => st.doc.work_path.as_ref(),
         "layer" => st.active_layer.and_then(|id| st.doc.layer(id)).and_then(|l| match &l.content {
-            photocraft_doc::LayerContent::Shape(shape) => Some(&shape.path),
+            photowaraq_doc::LayerContent::Shape(shape) => Some(&shape.path),
             _ => l.vector_mask.as_ref().map(|v| &v.path),
         }),
         name => st.doc.paths.iter().find(|q| q.name == name).map(|q| &q.path),

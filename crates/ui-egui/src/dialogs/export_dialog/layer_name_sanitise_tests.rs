@@ -5,7 +5,7 @@
 //! export's `export_name`.
 
 use super::*;
-use craft::host::{PickKind, ScriptedFiles};
+use waraq::host::{PickKind, ScriptedFiles};
 
 /// The file name Layer › Quick Export as PNG suggests for a layer named `name` (the Save dialog
 /// stays open), and the whole save request as text.
@@ -16,7 +16,7 @@ fn suggested_for(name: &str) -> (String, String) {
 fn suggested_for_selection(name: &str, include_empty: bool) -> (String, String) {
     let files = Arc::new(ScriptedFiles::held());
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 20, "height": 20})).unwrap();
     app.run("layer.new.layer", json!({"name": "Empty"})).unwrap();
     let empty = app.session.active().unwrap().active_layer.unwrap();

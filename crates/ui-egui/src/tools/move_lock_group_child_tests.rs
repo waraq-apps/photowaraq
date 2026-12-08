@@ -3,17 +3,17 @@
 //! the Background in the selection, keeps the "layer is locked" alert.
 
 use egui::Modifiers;
-use photocraft_doc::{Group, Layer, LayerContent, LayerId};
+use photowaraq_doc::{Group, Layer, LayerContent, LayerId};
 use serde_json::json;
 
 use super::move_lock_test_util::{alerts, move_app, set_locks};
 use super::{GROUP_MESSAGE, MESSAGE};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A document with a Background and a group G of two layers, G1 and G2, the Move tool picked and G selected.
-fn group_of_two() -> (Box<PhotocraftApp>, LayerId, LayerId) {
+fn group_of_two() -> (Box<PhotowaraqApp>, LayerId, LayerId) {
     let mut app = move_app(json!({"width": 80, "height": 60}));
-    let new_layer = |app: &mut PhotocraftApp| {
+    let new_layer = |app: &mut PhotowaraqApp| {
         app.run("layer.new.layer", json!({})).unwrap();
         app.session.active().unwrap().active_layer.unwrap()
     };
@@ -31,7 +31,7 @@ fn group_of_two() -> (Box<PhotocraftApp>, LayerId, LayerId) {
 }
 
 /// A Move-tool drag across the canvas and the alerts it opens.
-fn drag_alerts(app: &mut PhotocraftApp) -> Vec<String> {
+fn drag_alerts(app: &mut PhotowaraqApp) -> Vec<String> {
     use crate::canvas::{ToolEvent, tool_event};
     tool_event(app, ToolEvent::Down { x: 20.0, y: 20.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: 40.0, y: 30.0, pressure: 1.0 }, Modifiers::NONE);
@@ -40,19 +40,19 @@ fn drag_alerts(app: &mut PhotocraftApp) -> Vec<String> {
 }
 
 /// A → press with the Move tool and the alerts it opens.
-fn nudge_alerts(app: &mut PhotocraftApp) -> Vec<String> {
-    let mods = craft::keymap::Mods::from_egui(&Modifiers::NONE, craft::keymap::Platform::current());
+fn nudge_alerts(app: &mut PhotowaraqApp) -> Vec<String> {
+    let mods = waraq::keymap::Mods::from_egui(&Modifiers::NONE, waraq::keymap::Platform::current());
     assert!(crate::move_mods::arrow_key(app, egui::vec2(1.0, 0.0), mods, 0.0, false));
     alerts(app)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 #[test]
 fn a_group_with_a_locked_layer_inside_refuses_a_drag_and_a_nudge_with_its_own_alert() {
-    for gesture in [drag_alerts as fn(&mut PhotocraftApp) -> Vec<String>, nudge_alerts] {
+    for gesture in [drag_alerts as fn(&mut PhotowaraqApp) -> Vec<String>, nudge_alerts] {
         let (mut app, _, g2) = group_of_two();
         let before = steps(&app);
         assert!(gesture(&mut app).is_empty(), "with nothing locked the group moves");
@@ -85,12 +85,12 @@ fn an_all_locked_group_or_the_background_keeps_the_layer_is_locked_alert() {
 /// nudge of the board.
 #[test]
 fn an_artboard_holding_a_locked_layer_still_moves_by_a_drag_and_a_nudge() {
-    for gesture in [drag_alerts as fn(&mut PhotocraftApp) -> Vec<String>, nudge_alerts] {
+    for gesture in [drag_alerts as fn(&mut PhotowaraqApp) -> Vec<String>, nudge_alerts] {
         let (mut app, board, child) = group_of_two();
         app.session
             .edit("board", |doc, _| {
                 let LayerContent::Group(g) = &mut doc.layer_mut(board).unwrap().content else { panic!("the board is a group") };
-                g.artboard = Some(photocraft_doc::Artboard::new(photocraft_doc::Rect::new(0, 0, 80, 60)));
+                g.artboard = Some(photowaraq_doc::Artboard::new(photowaraq_doc::Rect::new(0, 0, 80, 60)));
                 Ok(())
             })
             .unwrap();

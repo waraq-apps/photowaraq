@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use photocraft_doc::Timeline;
+use photowaraq_doc::Timeline;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -31,7 +31,7 @@ fn has_timeline(s: &Session) -> std::result::Result<(), String> {
 /// Mutate the document timeline without a history step (navigation / metadata).
 fn with_timeline(s: &mut Session, f: impl FnOnce(&mut Option<Timeline>)) -> Result<Value> {
     let st = s.active_mut().ok_or(EngineError::NoDocument)?;
-    let generation = photocraft_raster::spill::read_error_generation();
+    let generation = photowaraq_raster::spill::read_error_generation();
     let mut doc = (*st.doc).clone();
     crate::video_cmds::store(&mut doc);
     f(&mut doc.timeline);
@@ -40,7 +40,7 @@ fn with_timeline(s: &mut Session, f: impl FnOnce(&mut Option<Timeline>)) -> Resu
     }
     crate::video_cmds::sync(&mut doc);
     // Storing and syncing video frames bypasses edit_with: apply the same scratch guard.
-    photocraft_raster::spill::check_since(generation).and_then(|()| doc.scratch_health()).map_err(EngineError::Other)?;
+    photowaraq_raster::spill::check_since(generation).and_then(|()| doc.scratch_health()).map_err(EngineError::Other)?;
     *st.doc_mut() = Arc::new(doc);
     st.revision += 1;
     st.record_unknown_damage();
@@ -137,8 +137,8 @@ fn info(s: &mut Session) -> Result<Value> {
 
 /// The timeline's tracks top to bottom, as the panel lists them: a video track per layer (the
 /// Background left out) with its clip, then the empty audio track.
-fn tracks(doc: &photocraft_doc::Document) -> Vec<Value> {
-    let video = photocraft_doc::layer_tracks(doc)
+fn tracks(doc: &photowaraq_doc::Document) -> Vec<Value> {
+    let video = photowaraq_doc::layer_tracks(doc)
         .into_iter()
         .map(|t| json!({"kind": "video", "name": t.name, "layer": t.layer.0, "clip": {"start": t.clip_start, "length": t.clip_len}}));
     video.chain([json!({"kind": "audio", "name": AUDIO_TRACK, "layer": null, "clip": null})]).collect()

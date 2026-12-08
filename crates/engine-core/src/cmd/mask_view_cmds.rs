@@ -11,7 +11,7 @@
 //! With `"mask":"filter"` the same view shows a smart object's filter mask (⌥-click the filter
 //! mask thumbnail on its Smart Filters row), and painting while it's shown paints that mask.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -24,7 +24,7 @@ pub const ID: &str = "view.layerMask";
 pub const OVERLAY_ID: &str = "layer.toggleMaskOverlay";
 
 /// How a shown layer mask is drawn.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum MaskViewMode {
     /// The mask alone, as a grayscale image (⌥-click).
@@ -34,7 +34,7 @@ pub enum MaskViewMode {
 }
 
 /// Which layer's mask is shown, and how.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, waraq_ui_macros::PlainData)]
 pub struct LayerMaskView {
     pub layer: LayerId,
     pub mode: MaskViewMode,
@@ -43,12 +43,12 @@ pub struct LayerMaskView {
 }
 
 /// The mask a view of `l` shows: its layer mask, or (`filter`) its smart filter mask.
-pub fn viewed_mask(l: &photocraft_doc::Layer, filter: bool) -> Option<&photocraft_doc::LayerMask> {
+pub fn viewed_mask(l: &photowaraq_doc::Layer, filter: bool) -> Option<&photowaraq_doc::LayerMask> {
     if !filter {
         return l.mask.as_ref();
     }
     match &l.content {
-        photocraft_doc::LayerContent::Smart(sm) => sm.filter_mask.as_ref(),
+        photowaraq_doc::LayerContent::Smart(sm) => sm.filter_mask.as_ref(),
         _ => None,
     }
 }
@@ -170,7 +170,7 @@ fn set_view(s: &mut Session, p: &Value) -> Result<Value> {
         if clean {
             st.saved_revision = st.revision;
         }
-        st.last_damage = Some(photocraft_geom::Rect::EMPTY);
+        st.last_damage = Some(photowaraq_geom::Rect::EMPTY);
         st.record_damage();
     }
     let v = current(st);

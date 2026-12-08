@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use craft_psd::PsdFile;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, SmartObject, SmartSource, VectorPreview};
-use photocraft_geom::{Affine, Size};
-use photocraft_io::{ExportOptions, export, import, linked, smart_map, vector_preview};
-use photocraft_raster::Surface;
+use waraq_psd::PsdFile;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, SmartObject, SmartSource, VectorPreview};
+use photowaraq_geom::{Affine, Size};
+use photowaraq_io::{ExportOptions, export, import, linked, smart_map, vector_preview};
+use photowaraq_raster::Surface;
 
 const PDF: &[u8] = b"%PDF-1.7\nopaque native source bytes\n%%EOF\n";
 const EPS: &[u8] = b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 8 6\n1 0 0 setrgbcolor 0 0 8 6 rectfill\nshowpage\n%%EOF\n";
@@ -16,7 +16,7 @@ const SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height=
 fn fixture(name: &str, source: &[u8]) -> Document {
     let mut doc = Document::new("native", Size::new(20, 20), ColorMode::Rgb, SampleType::U8);
     let mut cache = Surface::new(doc.pixel_format());
-    cache.fill_rect(photocraft_geom::Rect::new(2, 3, 18, 15), &[1.0, 0.0, 0.0, 1.0]);
+    cache.fill_rect(photowaraq_geom::Rect::new(2, 3, 18, 15), &[1.0, 0.0, 0.0, 1.0]);
     let mut sm = SmartObject::new(
         SmartSource::Embedded { file_name: name.into(), bytes: Arc::new(source.to_vec()) },
         Affine { m: [2.0, 0.0, 0.0, 2.0, 2.0, 3.0] },
@@ -89,17 +89,17 @@ fn replacing_native_source_cannot_export_a_stale_preview() {
 fn native_preview_supplies_unfiltered_pixels_for_psd_smart_filter_masks() {
     let mut doc = fixture("Artwork.ai", PDF);
     let LayerContent::Smart(sm) = &mut doc.layers[0].content else { unreachable!() };
-    sm.smart_filters.push(photocraft_doc::SmartFilter {
+    sm.smart_filters.push(photowaraq_doc::SmartFilter {
         command: "filter.blur.gaussianBlur".into(),
         params: serde_json::json!({"radius": 1.0}),
-        blend: photocraft_color::BlendMode::Normal,
+        blend: photowaraq_color::BlendMode::Normal,
         opacity: 1.0,
         visible: true,
     });
-    let mut mask = photocraft_doc::LayerMask::reveal_all();
+    let mut mask = photowaraq_doc::LayerMask::reveal_all();
     // All-white masks intentionally reopen as None. Use an actual masked region to prove
     // native-preview source pixels keep a nontrivial mask through PSD serialization.
-    mask.surface.fill_rect(photocraft_geom::Rect::new(4, 4, 8, 8), &[0.0]);
+    mask.surface.fill_rect(photowaraq_geom::Rect::new(4, 4, 8, 8), &[0.0]);
     sm.filter_mask = Some(mask);
     let out = export(&doc, "psd", &Default::default()).unwrap();
     assert!(!out.warnings.iter().any(|warning| warning.contains("smart filter mask was not written")), "{:?}", out.warnings);
@@ -128,26 +128,26 @@ fn smart_filter_mask_switches_survive_white_and_nonwhite_psd_resaves() {
                         Affine::IDENTITY,
                         Some(cache),
                     );
-                    sm.smart_filters.push(photocraft_doc::SmartFilter {
+                    sm.smart_filters.push(photowaraq_doc::SmartFilter {
                         command: "filter.blur.gaussianBlur".into(),
                         params: serde_json::json!({"radius": 1.0}),
-                        blend: photocraft_color::BlendMode::Normal,
+                        blend: photowaraq_color::BlendMode::Normal,
                         opacity: 1.0,
                         visible: true,
                     });
-                    let mut mask = photocraft_doc::LayerMask::reveal_all();
+                    let mut mask = photowaraq_doc::LayerMask::reveal_all();
                     mask.enabled = enabled;
                     mask.linked = linked;
                     if nonwhite {
-                        mask.surface.fill_rect(photocraft_geom::Rect::new(2, 2, 4, 4), &[0.0]);
+                        mask.surface.fill_rect(photowaraq_geom::Rect::new(2, 2, 4, 4), &[0.0]);
                     }
                     sm.filter_mask = Some(mask);
                     doc.layers.push(Layer::new("smart", LayerContent::Smart(sm)));
                     for save in 0..2 {
                         let output = export(&doc, extension, &ExportOptions { tiff_layers: true, ..Default::default() }).unwrap();
                         let (records, globals) = if extension == "tif" {
-                            let (_, data) = photocraft_codecs::tiff_photoshop_tags(&output.bytes);
-                            let (isd, warnings) = craft_psd::tiff::ImageSourceData::from_bytes(data.unwrap()).unwrap();
+                            let (_, data) = photowaraq_codecs::tiff_photoshop_tags(&output.bytes);
+                            let (isd, warnings) = waraq_psd::tiff::ImageSourceData::from_bytes(data.unwrap()).unwrap();
                             assert!(warnings.is_empty(), "{warnings:?}");
                             (isd.layer_info.unwrap().layers, isd.global_blocks)
                         } else {
@@ -158,7 +158,7 @@ fn smart_filter_mask_switches_survive_white_and_nonwhite_psd_resaves() {
                         let stack = placed.stack.unwrap();
                         assert_eq!((stack.mask_enabled, stack.mask_linked), (enabled, linked), "{extension} {sample:?} save {save}");
                         let effects = globals.iter().find(|block| &block.key == b"FEid").unwrap();
-                        let effects = craft_psd::filter_effects::FilterEffects::parse(&effects.data).unwrap();
+                        let effects = waraq_psd::filter_effects::FilterEffects::parse(&effects.data).unwrap();
                         let decoded = smart_map::mask_from_item(&effects.items[0], sample, &stack).unwrap();
                         assert_eq!(decoded.is_some(), nonwhite, "the public decoder keeps all-white masks implicit");
                         doc = import(extension, &output.bytes).unwrap().document;

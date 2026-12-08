@@ -2,7 +2,7 @@
 //! `view.setRulerOrigin` nor `view.resetRulerOrigin` adds a History step, and Undo right after
 //! one undoes the step before it.
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn history_len(s: &Session) -> usize {

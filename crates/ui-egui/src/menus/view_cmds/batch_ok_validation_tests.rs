@@ -4,14 +4,14 @@
 //! nothing runs. The same holds for a
 //! confirm through the control channel.
 
-use craft::automation::actions::{Action, ActionStep};
-use craft::automation::ui::actions::ActionSelection;
-use craft::ui::dialog::DialogId;
-use photocraft_engine::actions_cmds::ActionsExt;
+use waraq::automation::actions::{Action, ActionStep};
+use waraq::automation::ui::actions::ActionSelection;
+use waraq::ui::dialog::DialogId;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
 use super::{NO_DESTINATION_FOLDER, NO_SOURCE_FOLDER};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::control::{ControlRequest, Reply, handle};
 
 const BATCH: &str = "file.automate.batch";
@@ -19,8 +19,8 @@ const BATCH: &str = "file.automate.batch";
 /// The Batch dialog, opened from its menu over a 2 × 1 document with the action Invert selected
 /// in the Actions panel, after the frame that loads its defaults; `input` and `output` set to the
 /// given paths.
-fn batch(input: &str, output: &str) -> (Box<PhotocraftApp>, egui::Context, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn batch(input: &str, output: &str) -> (Box<PhotowaraqApp>, egui::Context, DialogId) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 2, "height": 1})).unwrap();
     app.session.actions_mut().list.push(Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))])).unwrap();
     app.ui.actions.panel.selected = Some(ActionSelection::Action(0));
@@ -40,17 +40,17 @@ fn batch(input: &str, output: &str) -> (Box<PhotocraftApp>, egui::Context, Dialo
 }
 
 /// Sets the dialog's field `key` as automation does.
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut PhotowaraqApp, ctx: &egui::Context, id: DialogId, key: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
 /// The values the open dialog `id` lists; `None` once it closed.
-fn fields(app: &PhotocraftApp, id: DialogId) -> Option<Value> {
+fn fields(app: &PhotowaraqApp, id: DialogId) -> Option<Value> {
     app.framework.dialogs.open_dialogs().into_iter().find(|open| open.id == id).and_then(|open| open.fields)
 }
 
 /// The messages of the alerts the host has open (`HostedAlert`'s key is "alert").
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &PhotowaraqApp) -> Vec<String> {
     let open = app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert"));
     open.filter_map(|d| Some(d.fields.as_ref()?["message"].as_str()?.to_string())).collect()
 }
@@ -59,7 +59,7 @@ fn alerts(app: &PhotocraftApp) -> Vec<String> {
 fn image_folder() -> (tempfile::TempDir, String, String) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir(dir.path().join("in")).unwrap();
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.execute("file.new", json!({"width": 2, "height": 1})).unwrap();
     session.execute("file.saveACopy", json!({"path": dir.path().join("in/a.png").to_string_lossy()})).unwrap();
     let input = dir.path().join("in").to_string_lossy().into_owned();

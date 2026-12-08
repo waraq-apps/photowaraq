@@ -1,6 +1,6 @@
 //! The painting cursor of the brush tools, over the framework's `BrushCursor`.
 //!
-//! The app keeps one [`BrushTip`] for the brush (`PhotocraftApp::brush_tip`), rebuilt by [`sync_tip`] only when
+//! The app keeps one [`BrushTip`] for the brush (`PhotowaraqApp::brush_tip`), rebuilt by [`sync_tip`] only when
 //! a field the outline depends on changes, so the framework reuses its cursor image while the pointer moves.
 //! The Pencil and the Eraser in Pencil or Block mode have no held tip: their pixel cell follows the pointer, so
 //! [`cursor`] builds it per call.
@@ -8,16 +8,16 @@
 //! The ring is black over a light backdrop and white over a dark one ([`ring_tone`]), read from the displayed
 //! composite around the pointer.
 
-use craft::behavior::kurbo::Rect;
-use craft::behavior::{Cursor, CursorIcon, OutlineWeight, PaintedCursor, PointerSample, RingTone};
-use craft::keymap::Mods;
-use craft::ui::canvas::ToolContext;
-use craft::ui::canvas_controls::brush::{BrushCursor, BrushCursorOptions, BrushTip, BrushTipOutline, PaintingCursor, TipPose, TipRings};
-use photocraft_engine::prefs::{BrushTipOutlineWeight, PaintingCursor as PaintingPref};
-use photocraft_paint::brush::{BrushSettings, Control, TipShape};
-use photocraft_paint::dynamics::{StepInput, apply_pose, control_angle};
+use waraq::behavior::kurbo::Rect;
+use waraq::behavior::{Cursor, CursorIcon, OutlineWeight, PaintedCursor, PointerSample, RingTone};
+use waraq::keymap::Mods;
+use waraq::ui::canvas::ToolContext;
+use waraq::ui::canvas_controls::brush::{BrushCursor, BrushCursorOptions, BrushTip, BrushTipOutline, PaintingCursor, TipPose, TipRings};
+use photowaraq_engine::prefs::{BrushTipOutlineWeight, PaintingCursor as PaintingPref};
+use photowaraq_paint::brush::{BrushSettings, Control, TipShape};
+use photowaraq_paint::dynamics::{StepInput, apply_pose, control_angle};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// The brush fields a tip's outline depends on. The size is part of it only for a plain round tip, whose radii
@@ -55,7 +55,7 @@ fn is_plain(b: &BrushSettings) -> bool {
 
 /// The size and kind of the aliased cursor tip the `tool` has: the Pencil's, the Eraser's in Pencil mode, and the
 /// Eraser's square Block (`true`), which takes the block size.
-fn aliased(app: &PhotocraftApp, tool: Tool) -> Option<(f32, bool)> {
+fn aliased(app: &PhotowaraqApp, tool: Tool) -> Option<(f32, bool)> {
     if crate::eraser_ui::block_mode(app, tool) {
         return Some((crate::eraser_ui::block_size(app), true));
     }
@@ -64,7 +64,7 @@ fn aliased(app: &PhotocraftApp, tool: Tool) -> Option<(f32, bool)> {
 
 /// Builds the held tip for the active brush when its outline changed; a size change alone only updates the
 /// diameter. Runs once per pass before the tool host, so [`cursor`] only reads.
-pub(crate) fn sync_tip(app: &mut PhotocraftApp) {
+pub(crate) fn sync_tip(app: &mut PhotowaraqApp) {
     if aliased(app, app.ui.tool).is_some() {
         return;
     }
@@ -85,7 +85,7 @@ pub(crate) fn sync_tip(app: &mut PhotocraftApp) {
 fn build(brush: &BrushSettings) -> BrushTip {
     let size = f64::from(brush.size);
     if !is_plain(brush)
-        && let (Some(normal), Some(full)) = (photocraft_paint::outline::tip_outline(brush, false), photocraft_paint::outline::tip_outline(brush, true))
+        && let (Some(normal), Some(full)) = (photowaraq_paint::outline::tip_outline(brush, false), photowaraq_paint::outline::tip_outline(brush, true))
     {
         return BrushTip::new(size, BrushTipOutline::traced(TipRings::new(normal), TipRings::new(full)));
     }
@@ -108,7 +108,7 @@ pub(crate) fn pose(brush: &BrushSettings, pen: Option<PointerSample>) -> TipPose
     let pen = pen.sanitized();
     let point = apply_pose(
         brush,
-        photocraft_paint::StrokePoint {
+        photowaraq_paint::StrokePoint {
             pressure: pen.pressure.clamp(0.0, 1.0),
             tilt_x: pen.tilt[0].to_degrees(),
             tilt_y: pen.tilt[1].to_degrees(),
@@ -194,11 +194,11 @@ fn luma([r, g, b]: [f32; 3]) -> f32 {
 /// The ring's look for the `side` by `side` pixel square at `shown` of `doc`: black when more than half of its
 /// pixels are light. Composites the square, which on a layer with effects can take seconds (their maps are built over
 /// the whole layer), so it never runs on the UI thread.
-fn read_tone(doc: &photocraft_doc::Document, shown: photocraft_geom::Rect, side: i64, clear: f32) -> RingTone {
+fn read_tone(doc: &photowaraq_doc::Document, shown: photowaraq_geom::Rect, side: i64, clear: f32) -> RingTone {
     let light = if shown.is_empty() {
         0
     } else {
-        photocraft_compose::render(doc, shown)
+        photowaraq_compose::render(doc, shown)
             .px
             .iter()
             .filter(|[r, g, b, a]| {
@@ -218,7 +218,7 @@ fn read_tone(doc: &photocraft_doc::Document, shown: photocraft_geom::Rect, side:
 /// so a move within one pixel composites nothing. The composite runs on a worker thread (a layer with effects can
 /// take seconds to build its maps after each stroke): until it arrives the ring keeps the look it had, and the canvas
 /// runs again every [`READ_POLL_SECONDS`] to take it.
-pub(crate) fn ring_tone(app: &mut PhotocraftApp, cx: &ToolContext<'_>, stroking: bool) -> RingTone {
+pub(crate) fn ring_tone(app: &mut PhotowaraqApp, cx: &ToolContext<'_>, stroking: bool) -> RingTone {
     // A finished read is taken first, whichever pixel it was for: it is the newest answer there is.
     let done = app
         .ring_backdrop
@@ -258,12 +258,12 @@ pub(crate) fn ring_tone(app: &mut PhotocraftApp, cx: &ToolContext<'_>, stroking:
     }
     // One read at a time: the look stays as it was until the running one arrives.
     if app.ring_backdrop.pending.is_some() {
-        craft::ui::runtime::frame::request_repaint_after(app.ctx(), READ_POLL_SECONDS);
+        waraq::ui::runtime::frame::request_repaint_after(app.ctx(), READ_POLL_SECONDS);
         return held;
     }
     let side = i64::from(reach) * 2 + 1;
     let clamp = |v: i64| v.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-    let area = photocraft_geom::Rect::new(
+    let area = photowaraq_geom::Rect::new(
         clamp(pixel[0].saturating_sub(i64::from(reach))),
         clamp(pixel[1].saturating_sub(i64::from(reach))),
         clamp(pixel[0].saturating_add(i64::from(reach) + 1)),
@@ -290,7 +290,7 @@ pub(crate) fn ring_tone(app: &mut PhotocraftApp, cx: &ToolContext<'_>, stroking:
         return tone;
     }
     app.ring_backdrop.pending = Some((key, result));
-    craft::ui::runtime::frame::request_repaint_after(app.ctx(), READ_POLL_SECONDS);
+    waraq::ui::runtime::frame::request_repaint_after(app.ctx(), READ_POLL_SECONDS);
     held
 }
 
@@ -306,7 +306,7 @@ fn outline_weight(pref: BrushTipOutlineWeight) -> OutlineWeight {
 
 /// The cursor of the active painting tool over the canvas. Reads the tip [`sync_tip`] built; with no view or no
 /// tip it is the system arrow. The ring takes the [`ring_tone`] of the backdrop, held while `painting`.
-pub(crate) fn cursor(app: &mut PhotocraftApp, cx: &ToolContext<'_>, painting: bool) -> Cursor {
+pub(crate) fn cursor(app: &mut PhotowaraqApp, cx: &ToolContext<'_>, painting: bool) -> Cursor {
     let arrow = Cursor::System(CursorIcon::Default);
     let Some(space) = cx.space() else { return arrow };
     let tool = app.ui.tool;
@@ -335,7 +335,7 @@ pub(crate) fn cursor(app: &mut PhotocraftApp, cx: &ToolContext<'_>, painting: bo
         let Some(pointer) = cx.pointer.as_ref() else { return arrow };
         let at = space.view.to_doc(pointer.pos);
         // The Block's square is the one it erases around the pointer (#17667).
-        let square = if block { photocraft_engine::paint::block_square } else { photocraft_engine::paint::grid_square };
+        let square = if block { photowaraq_engine::paint::block_square } else { photowaraq_engine::paint::grid_square };
         let [x0, y0, x1, y1] = square(at.x, at.y, size);
 
         let round = !block && crate::canvas::cursor_policy::pencil_tip_is_round(size);

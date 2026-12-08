@@ -41,15 +41,15 @@ fn satin_keeps_the_values_reopened_from_psd_when_they_are_unchanged() {
     s.edit("Set stored Satin", |doc, _| {
         let layer = doc.layer_mut(id).unwrap();
         let orange = [1.0, 128.0 / 255.0, 0.0, 1.0];
-        layer.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::from_xywh(5, 7, 17, 15), &orange);
+        layer.surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::from_xywh(5, 7, 17, 15), &orange);
         let [Effect::Satin(satin)] = layer.effects.items.as_mut_slice() else { panic!("expected one Satin") };
         (satin.angle, satin.distance, satin.size) = (-400.0, 300.0, 310.0);
         Ok(())
     })
     .unwrap();
 
-    let bytes = photocraft_io::export(&s.active().unwrap().doc, "satin.psd", &Default::default()).unwrap().bytes;
-    let reopened = photocraft_io::import("satin.psd", &bytes).unwrap().document;
+    let bytes = photowaraq_io::export(&s.active().unwrap().doc, "satin.psd", &Default::default()).unwrap().bytes;
+    let reopened = photowaraq_io::import("satin.psd", &bytes).unwrap().document;
     let imported = reopened
         .layers
         .iter()
@@ -57,21 +57,21 @@ fn satin_keeps_the_values_reopened_from_psd_when_they_are_unchanged() {
         .find_map(|fx| if let Effect::Satin(satin) = fx { Some(satin) } else { None })
         .expect("the PSD still carries the Satin");
     assert_eq!(values(imported), (-400.0, 300.0, 310.0));
-    let rendered = photocraft_compose::render(&reopened, reopened.bounds());
+    let rendered = photowaraq_compose::render(&reopened, reopened.bounds());
     assert_eq!(rendered.px.len(), 32 * 32);
     assert!(rendered.px.iter().any(|pixel| pixel[3] > 0.0));
     let snapshot = serde_json::to_value(Effect::Satin(imported.clone())).unwrap();
     s.execute("layer.layerStyle.replace", json!({"effects": [{"kind": "satin", "fx": &snapshot, "params": {}}]})).unwrap();
     let before = {
         let doc = &s.active().unwrap().doc;
-        photocraft_compose::render(doc, doc.bounds())
+        photowaraq_compose::render(doc, doc.bounds())
     };
 
     s.execute("layer.layerStyle.replace", json!({"effects": [{"kind": "satin", "fx": &snapshot, "params": {"angle": -400, "distance": 300, "size": 310}}]}))
         .unwrap();
     assert_eq!(values(satin(&s)), values(imported));
     let doc = &s.active().unwrap().doc;
-    assert_eq!(photocraft_compose::render(doc, doc.bounds()).px.as_slice(), before.px.as_slice());
+    assert_eq!(photowaraq_compose::render(doc, doc.bounds()).px.as_slice(), before.px.as_slice());
 
     s.execute("layer.layerStyle.replace", json!({"effects": [{"kind": "satin", "fx": snapshot, "params": {"distance": 301}}]})).unwrap();
     assert_eq!(values(satin(&s)), (-400.0, 250.0, 310.0));

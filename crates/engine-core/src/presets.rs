@@ -40,7 +40,7 @@ mod tests;
 
 use std::collections::BTreeMap;
 
-use craft_tracked::Tracked;
+use waraq_tracked::Tracked;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -48,7 +48,7 @@ use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
 
 /// A named folder of presets.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct Group<T> {
     pub name: String,
     pub items: Vec<T>,
@@ -76,7 +76,7 @@ impl Named for String {
 }
 
 /// All preset sets plus the panel state the engine needs.
-#[derive(Clone, Debug, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, waraq_ui_macros::PlainData)]
 pub struct PresetState {
     pub gradients: Vec<Group<gradients::GradientPreset>>,
     /// The Gradient tool's current gradient (Gradients panel selection / gradient picker).
@@ -100,10 +100,10 @@ pub struct PresetState {
     #[plain_data(assume = "JSON values: plain data")]
     pub layer_defaults: BTreeMap<String, Value>,
     /// Swatches panel library.
-    #[plain_data(assume = "craft-color-ui swatch groups: plain values and strings")]
+    #[plain_data(assume = "waraq-color-ui swatch groups: plain values and strings")]
     pub swatches: Vec<swatches::SwatchGroup>,
     /// The user contour library of the Layer Style dialog (`layer.layerStyle.contours.*`).
-    pub contours: Vec<photocraft_doc::Contour>,
+    pub contours: Vec<photowaraq_doc::Contour>,
     /// The curve presets the Curves dialog saved or loaded (`curves.presets.*`, #14379).
     pub curves_presets: Vec<curves::CurvePreset>,
     /// The curve preset the Curves dialog has selected; `None` is the Default curve.
@@ -125,7 +125,7 @@ impl Default for PresetState {
             export_presets: Vec::new(),
             clone: Default::default(),
             layer_defaults: BTreeMap::new(),
-            swatches: craft::color_ui::palette::default_swatches(),
+            swatches: waraq::color_ui::palette::default_swatches(),
             contours: Vec::new(),
             curves_presets: Vec::new(),
             curves_preset: None,

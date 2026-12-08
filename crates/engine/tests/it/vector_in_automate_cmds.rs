@@ -1,11 +1,11 @@
 //! Tests that run vector commands, moved from the engine-core `automate_cmds` tests: 2 test(s).
 
-use photocraft_doc::{Layer, LayerContent};
-use photocraft_engine::{EngineError, Session};
+use photowaraq_doc::{Layer, LayerContent};
+use photowaraq_engine::{EngineError, Session};
 use serde_json::json;
 
 pub(super) fn tmp(name: &str) -> String {
-    let d = std::env::temp_dir().join(format!("photocraft-automate-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("photowaraq-automate-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d.to_string_lossy().into_owned()
@@ -22,16 +22,16 @@ fn stacked_smart_object_holds_the_loaded_layers_at_its_top_level() {
         let surf = doc.layer_mut(active.ok_or(EngineError::NoDocument)?).and_then(Layer::surface_mut).ok_or(EngineError::NoDocument)?;
         for k in 0..40 {
             let (x, y, v) = ((k * 37) % 88, (k * 23) % 66, (k % 7) as f32 / 6.0);
-            surf.fill_rect(photocraft_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
+            surf.fill_rect(photowaraq_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
         }
         Ok(())
     })
     .unwrap();
-    let source = photocraft_compose::flatten(&s.active().unwrap().doc);
+    let source = photowaraq_compose::flatten(&s.active().unwrap().doc);
     let files: Vec<String> = (0..3)
         .map(|i| {
             let path = format!("{dir}/img{i}.png");
-            photocraft_engine::file_cmds::save_doc(&s.active().unwrap().doc, &path, None).unwrap();
+            photowaraq_engine::file_cmds::save_doc(&s.active().unwrap().doc, &path, None).unwrap();
             path
         })
         .collect();
@@ -40,12 +40,12 @@ fn stacked_smart_object_holds_the_loaded_layers_at_its_top_level() {
         s.execute("file.scripts.statistics", json!({"mode": "median", "input": files, "align": align})).unwrap();
         let d = &s.active().unwrap().doc;
         let LayerContent::Smart(so) = &d.layers[0].content else { panic!("not a smart object") };
-        let photocraft_doc::SmartSource::Embedded { file_name, bytes } = &so.source else { panic!("not embedded") };
-        let inner = photocraft_engine::smart_cmds::decode_source(file_name, bytes).unwrap();
+        let photowaraq_doc::SmartSource::Embedded { file_name, bytes } = &so.source else { panic!("not embedded") };
+        let inner = photowaraq_engine::smart_cmds::decode_source(file_name, bytes).unwrap();
         let names: Vec<&str> = inner.layers.iter().map(|l| l.name.as_str()).collect();
         // Stored bottom first: the first file is the top layer, as Load Layers stacks them (#13995).
         assert_eq!(names, ["img2.png", "img1.png", "img0.png"], "align {align}");
-        assert_eq!(photocraft_compose::flatten(d).px, source.px, "align {align}");
+        assert_eq!(photowaraq_compose::flatten(d).px, source.px, "align {align}");
     }
 }
 
@@ -61,7 +61,7 @@ fn load_files_into_stack_aligns_before_the_smart_object() {
         let surf = doc.layer_mut(active.ok_or(EngineError::NoDocument)?).and_then(Layer::surface_mut).ok_or(EngineError::NoDocument)?;
         for k in 0..40 {
             let (x, y, v) = ((k * 37) % 88, (k * 23) % 66, (k % 7) as f32 / 6.0);
-            surf.fill_rect(photocraft_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
+            surf.fill_rect(photowaraq_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
         }
         Ok(())
     })
@@ -69,7 +69,7 @@ fn load_files_into_stack_aligns_before_the_smart_object() {
     let files: Vec<String> = (0..2)
         .map(|i| {
             let path = format!("{dir}/img{i}.png");
-            photocraft_engine::file_cmds::save_doc(&s.active().unwrap().doc, &path, None).unwrap();
+            photowaraq_engine::file_cmds::save_doc(&s.active().unwrap().doc, &path, None).unwrap();
             path
         })
         .collect();

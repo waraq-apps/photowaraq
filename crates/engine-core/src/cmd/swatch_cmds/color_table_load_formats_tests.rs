@@ -17,7 +17,7 @@ fn aco(colors: &[[u8; 3]]) -> Vec<u8> {
     write_swatches(&[SwatchGroup { name: "t".into(), entries }], SwatchFormat::Aco).unwrap().0
 }
 
-/// A RIFF palette of `colors`. Its format rules are tested with the reader in craft-palette.
+/// A RIFF palette of `colors`. Its format rules are tested with the reader in waraq-palette.
 fn pal(colors: &[[u8; 3]]) -> Vec<u8> {
     let mut data = vec![0x00, 0x03];
     data.extend_from_slice(&(colors.len() as u16).to_le_bytes());

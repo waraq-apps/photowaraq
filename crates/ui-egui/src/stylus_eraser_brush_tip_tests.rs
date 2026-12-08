@@ -1,17 +1,17 @@
 //! #19007: synthetic pen-end switching projects geometry without changing either tool's brush.
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 use crate::stylus::{PenSample, Stylus};
 use egui::Modifiers;
-use photocraft_engine::BrushSettings;
-use photocraft_paint::{GrayTile, TipShape};
+use photowaraq_engine::BrushSettings;
+use photowaraq_paint::{GrayTile, TipShape};
 use serde_json::{Value, json};
 
 const PATH: &str = "tools.eraseWithBrushTipOnStylusEraser";
 
-fn app(enabled: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(enabled: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 96, "height": 96, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -26,26 +26,26 @@ fn app(enabled: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn end(app: &mut PhotocraftApp, eraser: bool) {
+fn end(app: &mut PhotowaraqApp, eraser: bool) {
     app.stylus.feed.set(Some(PenSample { eraser, pressure: 0.4, ..Default::default() }));
     Stylus::sync_eraser_tool(app);
     crate::paint_mouse::sync_tool_brush(app);
 }
 
-fn resolved(app: &PhotocraftApp) -> BrushSettings {
+fn resolved(app: &PhotowaraqApp) -> BrushSettings {
     let patch = Stylus::eraser_tip_params(app).unwrap();
-    photocraft_engine::brush_cmds::resolve_brush(&app.session, &json!({"brush": patch, "points": [[20,20,0.4]]}), "paint.stroke").unwrap()
+    photowaraq_engine::brush_cmds::resolve_brush(&app.session, &json!({"brush": patch, "points": [[20,20,0.4]]}), "paint.stroke").unwrap()
 }
 
 #[test]
 fn new_and_legacy_preferences_default_off_and_round_trip_through_commands() {
-    assert!(!photocraft_engine::prefs::Tools::default().erase_with_brush_tip_on_stylus_eraser);
-    assert!(!serde_json::from_value::<photocraft_engine::prefs::Tools>(json!({"useTabletPressure": false})).unwrap().erase_with_brush_tip_on_stylus_eraser);
+    assert!(!photowaraq_engine::prefs::Tools::default().erase_with_brush_tip_on_stylus_eraser);
+    assert!(!serde_json::from_value::<photowaraq_engine::prefs::Tools>(json!({"useTabletPressure": false})).unwrap().erase_with_brush_tip_on_stylus_eraser);
     let mut app = app(false);
     assert_eq!(app.run("prefs.get", json!({"path": PATH})).unwrap(), json!(false));
     app.run("prefs.set", json!({"path": PATH, "value": true})).unwrap();
     let saved = serde_json::to_value(&app.session.prefs().tools).unwrap();
-    assert!(serde_json::from_value::<photocraft_engine::prefs::Tools>(saved).unwrap().erase_with_brush_tip_on_stylus_eraser);
+    assert!(serde_json::from_value::<photowaraq_engine::prefs::Tools>(saved).unwrap().erase_with_brush_tip_on_stylus_eraser);
     app.run("prefs.reset", json!({"path": PATH})).unwrap();
     assert_eq!(app.run("prefs.get", json!({"path": PATH})).unwrap(), json!(false));
 }
@@ -155,8 +155,8 @@ fn tools_page_exposes_the_default_off_preference_and_cancel_keeps_it_off() {
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT as _, Queryable};
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 1200.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Default::default());
         app.background_jobs = false;
         crate::prefs_ui::open_preferences(&mut app, "tools");
         app

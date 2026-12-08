@@ -3,13 +3,13 @@
 //! scope strip, the floating scope and the clipping overlay; nothing here draws.
 //!
 //! One [`ScopeData`] is built per develop and kept with its result, so a pass only reads it.
-use craft::cms::Transform;
-use craft::imaging::scopes::{ChannelMask, ClippingMask};
-use craft::imaging::ui::histogram::ChannelColor;
-use craft::imaging::ui::scopes::{ClippingFrame, HistogramSet, ScopeChannel, ScopeFrame, ScopeReadout, VectorscopeFrame};
-use craft::ui::primitives::Revision;
-use photocraft_algo::histogram::RgbHistogram;
-use photocraft_algo::vectorscope::{HUES, SATURATIONS, Vectorscope, hue_saturation};
+use waraq::cms::Transform;
+use waraq::imaging::scopes::{ChannelMask, ClippingMask};
+use waraq::imaging::ui::histogram::ChannelColor;
+use waraq::imaging::ui::scopes::{ClippingFrame, HistogramSet, ScopeChannel, ScopeFrame, ScopeReadout, VectorscopeFrame};
+use waraq::ui::primitives::Revision;
+use photowaraq_algo::histogram::RgbHistogram;
+use photowaraq_algo::vectorscope::{HUES, SATURATIONS, Vectorscope, hue_saturation};
 use std::sync::Arc;
 
 /// Vectorscope analysis samples at most this many proxy pixels.
@@ -199,8 +199,8 @@ mod tests {
     use super::*;
 
     fn srgb() -> Arc<Transform> {
-        let profile = craft::cms::Builtin::Srgb.profile();
-        craft::cms::cached(profile, profile, Default::default()).unwrap()
+        let profile = waraq::cms::Builtin::Srgb.profile();
+        waraq::cms::cached(profile, profile, Default::default()).unwrap()
     }
 
     /// Before is all red, After all blue; the selection covers the left half of a 4 x 2 frame.

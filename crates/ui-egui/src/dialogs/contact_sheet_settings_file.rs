@@ -19,7 +19,7 @@
 
 use serde_json::{Map, Value, json};
 
-use photocraft_engine::prefs::Unit;
+use photowaraq_engine::prefs::Unit;
 
 use super::{MODES, UNITS, unit_of};
 
@@ -37,7 +37,7 @@ const RES_MAX: f64 = 10_000.0;
 
 /// The dialog's defaults in the command's shape, under the values Save… writes.
 fn defaults() -> Value {
-    json!({"input": "", "units": "inches", "width": 8.0, "height": 10.0, "resolution": 300.0, "mode": "rgb", "depth": 8, "columns": 5, "rows": 6, "placeAcrossFirst": true, "autoSpacing": true, "rotateForBestFit": false, "caption": true, "font": photocraft_text::fonts::DEFAULT_FAMILY, "fontSize": 12.0, "flatten": false, "includeSubfolders": true, "groupByFolder": false})
+    json!({"input": "", "units": "inches", "width": 8.0, "height": 10.0, "resolution": 300.0, "mode": "rgb", "depth": 8, "columns": 5, "rows": 6, "placeAcrossFirst": true, "autoSpacing": true, "rotateForBestFit": false, "caption": true, "font": photowaraq_text::fonts::DEFAULT_FAMILY, "fontSize": 12.0, "flatten": false, "includeSubfolders": true, "groupByFolder": false})
 }
 
 fn text(f: &Map<String, Value>, key: &str, d: &str) -> String {
@@ -263,7 +263,7 @@ fn profile(mode: &str) -> &'static str {
 /// The PostScript name of `family`'s upright face nearest regular weight; the family itself when
 /// none is installed.
 fn postscript_name(family: &str) -> String {
-    let mut text = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+    let mut text = photowaraq_text::shared().lock().unwrap_or_else(|e| e.into_inner());
     let faces = text.fonts.faces(family);
     let regular = faces.iter().filter(|f| f.postscript_name.is_some()).min_by_key(|f| (f.italic, (f.weight - 400.0).abs() as u32));
     regular.and_then(|f| f.postscript_name.clone()).unwrap_or_else(|| family.to_string())
@@ -272,13 +272,13 @@ fn postscript_name(family: &str) -> String {
 /// The family a stored font name stands for: an installed family of that name, or the family of
 /// the face with that PostScript name. `None` when neither is installed.
 fn family_of(name: &str) -> Option<String> {
-    let mut text = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+    let mut text = photowaraq_text::shared().lock().unwrap_or_else(|e| e.into_inner());
     if text.fonts.has_family(name) {
         return Some(name.to_string());
     }
     // Only the families the name's guessed family starts with: `resolve_postscript` would read
     // every installed family on an unknown name, on the UI thread.
-    let guess = photocraft_text::fonts::guess_from_postscript(name).family.replace(' ', "").to_lowercase();
+    let guess = photowaraq_text::fonts::guess_from_postscript(name).family.replace(' ', "").to_lowercase();
     let mut candidates = text.fonts.families().into_iter().filter(|f| !guess.is_empty() && f.replace(' ', "").to_lowercase().starts_with(&guess));
     candidates.find(|family| text.fonts.faces(family).iter().any(|face| face.postscript_name.as_deref() == Some(name)))
 }

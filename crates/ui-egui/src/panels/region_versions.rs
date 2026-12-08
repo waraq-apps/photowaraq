@@ -15,9 +15,9 @@
 
 use std::hash::{Hash, Hasher};
 
-use craft::ui::contract::{MemoKey, MemoProps, MemoView};
+use waraq::ui::contract::{MemoKey, MemoProps, MemoView};
 
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 use crate::color_picker_ui::PickWindow;
 use crate::state::Tool;
 
@@ -27,15 +27,15 @@ struct PanelBody<'a> {
     id: &'a str,
     version: u64,
     #[memo_props(covered_by = "version", reason = "the panel's version holds everything its body shows of the app")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut PhotowaraqApp,
 }
 
 /// Panel `id`'s body, replaying while [`panel`]'s version holds.
-pub(crate) fn show_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: &str) {
+pub(crate) fn show_panel(app: &mut PhotowaraqApp, ui: &mut egui::Ui, id: &str) {
     let version = panel(app, id);
     let body = PanelBody { id, version, app };
     let _ =
-        MemoView::new(("photocraft.panel", id), body, |body: &mut PanelBody<'_>, ui: &mut egui::Ui| super::panel_docking::body(body.app, ui, body.id)).show(ui);
+        MemoView::new(("photowaraq.panel", id), body, |body: &mut PanelBody<'_>, ui: &mut egui::Ui| super::panel_docking::body(body.app, ui, body.id)).show(ui);
 }
 
 /// The version of the options bar: every tool option (`app.ui.tool_options`, all of which the bar shows; keys, the
@@ -48,7 +48,7 @@ pub(crate) fn show_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: &str) {
 /// app hides (#12892), which a Pen drawing click by click changes with no History step (#12890). Which path is
 /// selected is already in [`version`]; the hidden path is held as its document's place, since its content can only
 /// change with the document's revision, which `version` holds too.
-pub(crate) fn options_bar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn options_bar(app: &PhotowaraqApp) -> u64 {
     let sessions =
         (crate::transform_tool::bar_key(app), crate::puppet_ui::bar_key(app), crate::perspective_ui::bar_key(app), crate::crop_ui::bar::bar_key(app));
     let shown = (app.ui.tool_options.revision(), super::options_bar::edit_key(app), text_target(app), crate::type_tool::families_key());
@@ -70,7 +70,7 @@ pub(crate) fn options_bar(app: &PhotocraftApp) -> u64 {
 /// render-path note, and the background redraw's and the job's progress. The readout's document values follow the
 /// active document and its revision and name the tool, which every version holds; the language its labels are in
 /// reaches the slot's view through its place.
-pub(crate) fn status_bar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn status_bar(app: &PhotowaraqApp) -> u64 {
     let item = MemoKey::of(&super::chrome_ui::status_item(&app.ui.chrome));
     let zoom = crate::canvas::active_view(app).map(|view| view.zoom.to_bits());
     let message = (&app.ui.status, app.ui.status_error);
@@ -83,7 +83,7 @@ pub(crate) fn status_bar(app: &PhotocraftApp) -> u64 {
 /// view reads. The footer's "Add or generate images" flyout greys its entry exactly while File > Place Embedded... is
 /// greyed, which the active document and the file service decide (#16880): a document closed or a service released
 /// runs no command, so those two inputs are in the version and not only in the footer's own read.
-pub(crate) fn toolbar_footer(app: &PhotocraftApp) -> u64 {
+pub(crate) fn toolbar_footer(app: &PhotowaraqApp) -> u64 {
     let quick_mask = super::toolbar::QuickMaskState::of(app);
     let place = (app.session.active().is_some(), app.services.files.is_some(), crate::menus::is_enabled(app, super::toolbar::PLACE_IMAGE));
     chrome(app, (colours(app), quick_mask, app.ui.view.screen_mode, place))
@@ -92,7 +92,7 @@ pub(crate) fn toolbar_footer(app: &PhotocraftApp) -> u64 {
 /// The version of the toolbar's group view, which the dock keys the toolbar's column by: the rail's slots (in the
 /// preferences, which [`chrome`] holds with the tool), the tools its groups remember, and what the
 /// footer shows ([`toolbar_footer`]).
-pub(crate) fn toolbar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn toolbar(app: &PhotowaraqApp) -> u64 {
     chrome(app, (toolbar_footer(app), &app.ui.group_tools))
 }
 
@@ -106,10 +106,10 @@ pub(crate) fn toolbar(app: &PhotocraftApp) -> u64 {
 /// labels) come from the menu model, which is built only when the bar runs, so the commands run and the active
 /// document's revision join the version then: a command that arrives with no input at the bar (the control channel,
 /// action playback, a finishing job) runs the bar and refreshes the rows.
-pub(crate) fn title_bar(app: &PhotocraftApp) -> u64 {
+pub(crate) fn title_bar(app: &PhotowaraqApp) -> u64 {
     let (gate, _) = crate::menus::menu_gate(app);
     let keys = (gate.modal, gate.recording_shortcut);
-    let rows = craft::ui::menu::bar::is_open(app.ctx()).then(|| (app.commands_run, app.session.active().map(|st| st.revision)));
+    let rows = waraq::ui::menu::bar::is_open(app.ctx()).then(|| (app.commands_run, app.session.active().map(|st| st.revision)));
     chrome(
         app,
         (
@@ -138,7 +138,7 @@ pub(crate) fn title_bar(app: &PhotocraftApp) -> u64 {
 /// Character and Paragraph show the type defaults, and they and Properties the values at the caret or selection of the
 /// type being edited, which Glyphs inserts at; Character, Properties and Glyphs list the font families
 /// ([`families_key`](crate::type_tool::families_key)). Every other panel shows only what every version holds.
-pub(crate) fn panel(app: &PhotocraftApp, id: &str) -> u64 {
+pub(crate) fn panel(app: &PhotowaraqApp, id: &str) -> u64 {
     match id {
         "navigator" => version(app, (view(app), adjustment_preview(app))),
         "layers" => {
@@ -172,7 +172,7 @@ pub(crate) fn panel(app: &PhotocraftApp, id: &str) -> u64 {
 }
 
 /// The version of a panel in the dock whose body does not show: its title and icon, which every version holds.
-pub(crate) fn hidden_panel(app: &PhotocraftApp) -> u64 {
+pub(crate) fn hidden_panel(app: &PhotowaraqApp) -> u64 {
     chrome(app, ())
 }
 
@@ -181,7 +181,7 @@ pub(crate) fn hidden_panel(app: &PhotocraftApp) -> u64 {
 /// panel and the options bar through [`view`] and [`bar_view`], the status bar in its own props), so it need not count as a command run
 /// and run every panel body in the next frame (#15493). While an action is recorded it counts: the Actions panel lists
 /// the step it records.
-pub(crate) fn changes_only_the_view(app: &PhotocraftApp, id: &str) -> bool {
+pub(crate) fn changes_only_the_view(app: &PhotowaraqApp, id: &str) -> bool {
     crate::shortcut_dispatch::is_view_command(id) && app.session.recording.target.is_none()
 }
 
@@ -190,14 +190,14 @@ pub(crate) fn changes_only_the_view(app: &PhotocraftApp, id: &str) -> bool {
 /// the vector mask, a filter mask, the selected path; the Layers, Channels, Paths and Properties panels and the canvas
 /// set it without a command), the tool and the preferences (Preferences' Apply and OK and other writers change them
 /// through the engine or `prefs.edit`, not as a counted command: units, the language, toolbar slots).
-fn version(app: &PhotocraftApp, extra: impl Hash) -> u64 {
+fn version(app: &PhotowaraqApp, extra: impl Hash) -> u64 {
     chrome(app, (app.commands_run, app.session.active().map(|st| st.revision), extra))
 }
 
 /// What [`version`] holds less the commands run and the active document's revision, joined with `extra`: the version of
 /// a region that shows nothing a command changes in the document (the title bar, the toolbar, a panel whose body does
 /// not show), so it replays while commands edit the document, such as one per step of an opacity scrub.
-fn chrome(app: &PhotocraftApp, extra: impl Hash) -> u64 {
+fn chrome(app: &PhotowaraqApp, extra: impl Hash) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     app.session.prefs.settings_rev().hash(&mut hasher);
     app.session.active_generation().hash(&mut hasher);
@@ -228,36 +228,36 @@ fn serialized(value: &impl serde::Serialize) -> u64 {
 }
 
 /// The brush and its presets, for the options bar: their revisions move with every change of either.
-fn brush(app: &PhotocraftApp) -> (u64, u64) {
+fn brush(app: &PhotowaraqApp) -> (u64, u64) {
     (app.session.tools.brush_rev, app.session.tools.presets_rev)
 }
 
 /// The Type tool's defaults for new type, for the panels that show them with no type target: an edit in one of them
 /// with nothing targeted changes the defaults and runs no command.
-fn type_defaults(app: &PhotocraftApp) -> impl Hash + '_ {
+fn type_defaults(app: &PhotowaraqApp) -> impl Hash + '_ {
     let o = &app.ui.tool_options;
     (&o.type_font, &o.type_style, o.type_size.to_bits(), &o.type_aa, &o.type_align, &o.type_direction, &o.type_style_defaults)
 }
 
 /// The adjustment preview the Histogram counts while it shows: an adjustment layer's Properties drag (its proposed
 /// values) or an Image › Adjustments dialog's preview. Both change on every move with no command until the release.
-fn adjustment_preview(app: &PhotocraftApp) -> impl Hash + '_ {
+fn adjustment_preview(app: &PhotowaraqApp) -> impl Hash + '_ {
     (app.live_adjust.as_ref(), crate::adjust_preview::shown_key(app))
 }
 
 /// The histograms the Histogram panel shows, by when each landed: a worker lands one with no command or revision.
-fn histograms(app: &PhotocraftApp) -> [Option<u64>; 2] {
+fn histograms(app: &PhotowaraqApp) -> [Option<u64>; 2] {
     [app.doc_hist.as_ref().map(|h| h.at.to_bits()), app.doc_hist_preview.as_ref().map(|h| h.at.to_bits())]
 }
 
 /// The caret and selection of the type being edited: the type members show the values there, and a click, a drag or an
 /// arrow key on the canvas moves them without a command.
-fn text_target(app: &PhotocraftApp) -> Option<(u64, Option<u64>, usize, usize)> {
+fn text_target(app: &PhotowaraqApp) -> Option<(u64, Option<u64>, usize, usize)> {
     app.ui.text_edit.as_ref().map(|edit| (edit.layer, edit.document, edit.caret, edit.anchor))
 }
 
 /// The foreground and background colours, for the bars and panels that show them.
-fn colours(app: &PhotocraftApp) -> [u32; 8] {
+fn colours(app: &PhotowaraqApp) -> [u32; 8] {
     let tools = &app.session.tools;
     let mut bits = [0; 8];
     for (bit, channel) in bits.iter_mut().zip(tools.foreground.iter().chain(&tools.background)) {
@@ -268,7 +268,7 @@ fn colours(app: &PhotocraftApp) -> [u32; 8] {
 
 /// The part of the active document's view the options bar shows: the Zoom tool's bar the zoom, the Rotate View tool's
 /// the rotation, every other tool's none (the Hand tool's bar has no view field).
-fn bar_view(app: &PhotocraftApp) -> Option<u64> {
+fn bar_view(app: &PhotowaraqApp) -> Option<u64> {
     let view = crate::canvas::active_view(app)?;
     match app.ui.tool {
         Tool::Zoom => Some(view.zoom.to_bits()),
@@ -278,7 +278,7 @@ fn bar_view(app: &PhotocraftApp) -> Option<u64> {
 }
 
 /// The active document's view as the canvas showed it: its zoom, centre and turn.
-fn view(app: &PhotocraftApp) -> Option<[u64; 5]> {
+fn view(app: &PhotowaraqApp) -> Option<[u64; 5]> {
     crate::canvas::active_view(app)
         .map(|view| [view.zoom.to_bits(), view.center.x.to_bits(), view.center.y.to_bits(), view.rotation.to_bits(), u64::from(view.flip_x)])
 }
@@ -288,21 +288,21 @@ fn view(app: &PhotocraftApp) -> Option<[u64; 5]> {
 struct CanvasSlot<'a> {
     version: u64,
     #[memo_props(covered_by = "version", reason = "the canvas version holds everything the document area shows of the app")]
-    app: &'a mut PhotocraftApp,
+    app: &'a mut PhotowaraqApp,
     #[memo_props(covered_by = "version", reason = "the document area's one drawing function, the same in every pass")]
-    show: fn(&mut PhotocraftApp, &mut egui::Ui),
+    show: fn(&mut PhotowaraqApp, &mut egui::Ui),
 }
 
 /// The document area's tabs and documents in `ui`, replaying while [`canvas`] holds. `show` draws them; the per-pass
 /// work around them runs before, outside the view (`canvas::document_area`).
-pub(crate) fn show_canvas(app: &mut PhotocraftApp, ui: &mut egui::Ui, show: fn(&mut PhotocraftApp, &mut egui::Ui)) {
+pub(crate) fn show_canvas(app: &mut PhotowaraqApp, ui: &mut egui::Ui, show: fn(&mut PhotowaraqApp, &mut egui::Ui)) {
     let version = canvas(app);
-    let _ = MemoView::new("photocraft.canvas", CanvasSlot { version, app, show }, |slot: &mut CanvasSlot<'_>, ui: &mut egui::Ui| (slot.show)(slot.app, ui))
+    let _ = MemoView::new("photowaraq.canvas", CanvasSlot { version, app, show }, |slot: &mut CanvasSlot<'_>, ui: &mut egui::Ui| (slot.show)(slot.app, ui))
         .show(ui);
 }
 
 /// The dock's document group includes the status bar, but its memoized tabs and canvas do not.
-pub(crate) fn canvas_dock(app: &PhotocraftApp) -> u64 {
+pub(crate) fn canvas_dock(app: &PhotowaraqApp) -> u64 {
     let status = (app.ui.panels.status_bar && !super::status_bar::uses_shell_slot(app)).then(|| status_bar(app));
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     (canvas(app), status).hash(&mut hasher);
@@ -321,7 +321,7 @@ pub(crate) fn canvas_dock(app: &PhotocraftApp) -> u64 {
 /// and their progress; the Batch input shown in place of the documents; the display the window is on; and the blocks a background redraw has landed
 /// (`background_redraw::poll`). A run that waits for work of its own (a preview worker, a tile stream) asks for its
 /// next pass through the framework, which runs the view then.
-pub(crate) fn canvas(app: &PhotocraftApp) -> u64 {
+pub(crate) fn canvas(app: &PhotowaraqApp) -> u64 {
     let ui = &app.ui;
     let documents: Vec<(u64, u64, bool)> = app.session.documents().iter().map(|st| (st.doc.id.0, st.revision, st.is_dirty())).collect();
     let views: Vec<_> = ui.views.iter().chain(ui.window_views.values()).map(view_key).collect();
@@ -401,8 +401,8 @@ mod tests {
     /// edits one leaves the rest replaying; a version that missed one would replay a stale bar or panel.
     #[test]
     fn what_a_region_shows_moves_only_its_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
-        let regions = |app: &PhotocraftApp| -> Vec<(&'static str, u64)> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
+        let regions = |app: &PhotowaraqApp| -> Vec<(&'static str, u64)> {
             let mut all: Vec<(&'static str, u64)> = [
                 "layers",
                 "history",
@@ -426,7 +426,7 @@ mod tests {
             all.extend([("optionsBar", options_bar(app)), ("titleBar", title_bar(app)), ("statusBar", status_bar(app))]);
             all
         };
-        let moved = |app: &mut PhotocraftApp, change: &dyn Fn(&mut PhotocraftApp)| -> Vec<&'static str> {
+        let moved = |app: &mut PhotowaraqApp, change: &dyn Fn(&mut PhotowaraqApp)| -> Vec<&'static str> {
             let before = regions(app);
             change(app);
             regions(app).into_iter().zip(before).filter(|((_, now), (_, was))| now != was).map(|((id, _), _)| id).collect()
@@ -442,22 +442,22 @@ mod tests {
         assert_eq!(colours, ["properties", "character", "color", "swatches", "gradients", "gradientEditor", "optionsBar"], "the colours");
         assert_eq!(moved(&mut app, &|app| app.ui.tool_options.type_size += 1.0), ["character", "paragraph", "optionsBar"], "the type defaults");
         app.ui.tool = Tool::Crop;
-        let ratio = moved(&mut app, &|app| app.ui.tool_options.crop.ratio = craft::draw::ui::crop::CROP_RATIOS[1]);
+        let ratio = moved(&mut app, &|app| app.ui.tool_options.crop.ratio = waraq::draw::ui::crop::CROP_RATIOS[1]);
         assert_eq!(ratio, ["optionsBar"], "a crop ratio picked in the task bar");
         assert_eq!(moved(&mut app, &|app| crate::crop_ui::toggle_straighten(app)), ["optionsBar"], "Straighten pressed in the task bar");
         assert_eq!(moved(&mut app, &|app| app.ui.tool_options.fill_opacity = 50.0), ["optionsBar"], "a tool option a key sets");
-        let sample = moved(&mut app, &|app| app.ui.tool_options.eyedropper.size = craft::color_ui::ui::SampleSize::Avg5);
+        let sample = moved(&mut app, &|app| app.ui.tool_options.eyedropper.size = waraq::color_ui::ui::SampleSize::Avg5);
         assert_eq!(sample, ["info", "optionsBar"], "the Sample Size the canvas menu picks");
         app.ui.tool = Tool::Type;
         let edit = |caret| crate::state::TextEdit { layer: 1, document: None, caret, anchor: 0, session: String::new(), created: false, mask: false };
         app.ui.text_edit = Some(edit(0));
         let caret = moved(&mut app, &|app| app.ui.text_edit = Some(edit(2)));
         assert_eq!(caret, ["properties", "character", "paragraph", "glyphs", "optionsBar"], "the caret moved in the type being edited");
-        assert_eq!(moved(&mut app, &|app| app.canvas_hover_layer = Some(photocraft_doc::LayerId(1))), ["layers"], "the Move tool's rollover on the canvas");
-        let preview = moved(&mut app, &|app| app.live_adjust = Some((photocraft_doc::LayerId(1), serde_json::json!({"brightness": 10}))));
+        assert_eq!(moved(&mut app, &|app| app.canvas_hover_layer = Some(photowaraq_doc::LayerId(1))), ["layers"], "the Move tool's rollover on the canvas");
+        let preview = moved(&mut app, &|app| app.live_adjust = Some((photowaraq_doc::LayerId(1), serde_json::json!({"brightness": 10}))));
         assert_eq!(preview, ["navigator", "histogram"], "an adjustment layer's live preview");
         let landed = moved(&mut app, &|app| {
-            let key = crate::histogram_panel::HistKey { doc: photocraft_doc::DocId(1), revision: 0, source: 0, preview: 0, max_level: 0 };
+            let key = crate::histogram_panel::HistKey { doc: photowaraq_doc::DocId(1), revision: 0, source: 0, preview: 0, max_level: 0 };
             app.doc_hist = Some(crate::histogram_panel::PanelHist { key, at: 30.0, hist: Default::default() });
         });
         assert_eq!(landed, ["histogram"], "a histogram the worker landed");
@@ -468,7 +468,7 @@ mod tests {
     /// the engine runs directly is no counted command: the Layers panel's version still moves, so it shows the new rows.
     #[test]
     fn a_disclosure_toggle_moves_the_layers_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", serde_json::json!({"width": 100, "height": 100})).unwrap();
         let layer = app.session.execute("layer.new.layer", serde_json::json!({})).unwrap()["layer"].as_u64().unwrap();
         app.session.execute("layer.layerStyle.dropShadow", serde_json::json!({"layer": layer})).unwrap();
@@ -481,9 +481,9 @@ mod tests {
     /// canvas set them without a command).
     #[test]
     fn the_tool_and_the_target_move_every_version() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
-        let all = |app: &PhotocraftApp| (options_bar(app), panel(app, "layers"), title_bar(app));
-        let every = |app: &mut PhotocraftApp, name: &str, change: &dyn Fn(&mut PhotocraftApp)| {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
+        let all = |app: &PhotowaraqApp| (options_bar(app), panel(app, "layers"), title_bar(app));
+        let every = |app: &mut PhotowaraqApp, name: &str, change: &dyn Fn(&mut PhotowaraqApp)| {
             let before = all(app);
             change(app);
             let after = all(app);
@@ -493,7 +493,7 @@ mod tests {
         every(&mut app, "the layer mask targeted", &|app| app.ui.mask_target = true);
         every(&mut app, "a path selected", &|app| app.ui.selected_path = Some("work".into()));
         every(&mut app, "a preference written", &|app| {
-            app.session.prefs.edit(|p| p.general.image_interpolation = photocraft_engine::prefs::Interpolation::Nearest)
+            app.session.prefs.edit(|p| p.general.image_interpolation = photowaraq_engine::prefs::Interpolation::Nearest)
         });
     }
 
@@ -502,24 +502,24 @@ mod tests {
     /// versions (#15493). While an action is recorded it is one, because the Actions panel lists the step.
     #[test]
     fn a_view_command_is_no_command_run_unless_an_action_is_recorded() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
         let ctx = egui::Context::default();
         let before = (app.commands_run, panel(&app, "layers"), panel(&app, "history"));
-        let fired = crate::blend_keys::test_fired(craft::ui::canvas::ViewCommands::ZoomIn.into());
+        let fired = crate::blend_keys::test_fired(waraq::ui::canvas::ViewCommands::ZoomIn.into());
         crate::shortcut_dispatch::run_fired(&mut app, &ctx, &[fired]);
         let _ = crate::menus::invoke(&mut app, &ctx, "view.fitOnScreen", serde_json::json!({}));
         assert_eq!((app.commands_run, panel(&app, "layers"), panel(&app, "history")), before, "a zoom key and Fit on Screen run no panel");
         app.session.recording.target = Some((0, 0));
         let _ = crate::menus::invoke(&mut app, &ctx, "view.fitOnScreen", serde_json::json!({}));
         assert_eq!(app.commands_run, before.0 + 1, "recorded, Fit on Screen is a command run");
-        let fired = crate::blend_keys::test_fired(craft::ui::canvas::ViewCommands::ZoomIn.into());
+        let fired = crate::blend_keys::test_fired(waraq::ui::canvas::ViewCommands::ZoomIn.into());
         crate::shortcut_dispatch::run_fired(&mut app, &ctx, &[fired]);
         assert_eq!(app.commands_run, before.0 + 2, "recorded, a zoom key is a command run");
     }
 
     #[test]
     fn the_language_moves_the_title_bar() {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
         if crate::i18n::needs_catalogs() {
             let before = title_bar(&app);
             let fr = crate::i18n::Lang::from_code("fr").expect("registered language");
@@ -533,9 +533,9 @@ mod tests {
     /// toolbar show none of what a command changes in the document, so they keep their versions.
     #[test]
     fn a_fired_command_moves_every_version_that_shows_the_document() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
         let before = (options_bar(&app), panel(&app, "layers"), title_bar(&app), toolbar(&app));
-        let fired = crate::blend_keys::test_fired(craft::draw::ui::artboard::ArtboardCommand::AddNew.into());
+        let fired = crate::blend_keys::test_fired(waraq::draw::ui::artboard::ArtboardCommand::AddNew.into());
         crate::shortcut_dispatch::run_fired(&mut app, &egui::Context::default(), &[fired]);
         assert!(app.ui.artboard_tool.adding, "Add New Artboard ran");
         let after = (options_bar(&app), panel(&app, "layers"), title_bar(&app), toolbar(&app));

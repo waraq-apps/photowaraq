@@ -1,7 +1,7 @@
 //! #18166: the New Layer modes greyed in Grayscale (8, 16 and 32-bit) and Lab 16-bit documents, measured in the
 //! reference application; Fill, Stroke and Fade keep their own lists.
 
-use photocraft_doc::BlendMode;
+use photowaraq_doc::BlendMode;
 use serde_json::json;
 
 use crate::Session;
@@ -30,7 +30,7 @@ fn document(mode: &str, depth: u32) -> Session {
 }
 
 /// What a refused command must leave alone.
-fn snapshot(s: &Session) -> (usize, usize, Option<photocraft_doc::LayerId>) {
+fn snapshot(s: &Session) -> (usize, usize, Option<photowaraq_doc::LayerId>) {
     let st = s.active().unwrap();
     (st.doc.layers.len(), st.history.past_len(), st.active_layer)
 }

@@ -8,8 +8,8 @@
 //! one call. RGB, Grayscale, CMYK and Lab keep making type layers, and Duotone, which was not
 //! measured, keeps today's behaviour.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Document, LayerContent, Size};
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, LayerContent, Size};
 use serde_json::{Value, json};
 
 use crate::actions_cmds::{Action, ActionStep, ActionsExt};

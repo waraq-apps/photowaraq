@@ -18,7 +18,7 @@ fn select(s: &mut Session, ids: &[LayerId], active: LayerId) {
 }
 
 /// Everything a refused command must leave alone: the layer tree, the selection and the history.
-fn snapshot(s: &Session) -> (photocraft_doc::layer_tree::LayerTree, Vec<LayerId>, Option<LayerId>, Vec<String>) {
+fn snapshot(s: &Session) -> (photowaraq_doc::layer_tree::LayerTree, Vec<LayerId>, Option<LayerId>, Vec<String>) {
     let d = s.active().unwrap();
     (d.doc.layers.clone(), d.selected_layers().to_vec(), d.active_layer, d.history.entries())
 }

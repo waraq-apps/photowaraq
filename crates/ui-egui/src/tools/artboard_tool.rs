@@ -11,24 +11,24 @@
 //! [`AddBesideHandles`]; the pasteboard gestures are the framework's [`ArtboardTool`]. Both report
 //! [`ArtboardEvent`]s, which [`apply`] turns into engine commands, so each gesture is one undo step.
 
-// PLAN: the `craft::draw::ui::{artboard, add_beside}`, `craft::keymap::CommandRef` and
-// `craft::ui::runtime::commands::CommandState` facade paths are assumed from the other `craft::` paths in this crate.
+// PLAN: the `waraq::draw::ui::{artboard, add_beside}`, `waraq::keymap::CommandRef` and
+// `waraq::ui::runtime::commands::CommandState` facade paths are assumed from the other `waraq::` paths in this crate.
 
-use craft::behavior::kurbo::{Rect as DocRect, Size};
-use craft::behavior::{EditEvent, GesturePhase};
-use craft::draw::ui::add_beside::{AddBesideHandles, AddSide};
-use craft::draw::ui::artboard::{ArtboardBackground as Shown, ArtboardCommand, ArtboardEvent, ArtboardItem, ArtboardOverlay, ArtboardRules, ArtboardTool};
-use craft::keymap::CommandRef;
-use craft::theme::Srgba;
-use craft::ui::canvas::ToolHostResponse;
-use craft::ui::contract::Show as _;
+use waraq::behavior::kurbo::{Rect as DocRect, Size};
+use waraq::behavior::{EditEvent, GesturePhase};
+use waraq::draw::ui::add_beside::{AddBesideHandles, AddSide};
+use waraq::draw::ui::artboard::{ArtboardBackground as Shown, ArtboardCommand, ArtboardEvent, ArtboardItem, ArtboardOverlay, ArtboardRules, ArtboardTool};
+use waraq::keymap::CommandRef;
+use waraq::theme::Srgba;
+use waraq::ui::canvas::ToolHostResponse;
+use waraq::ui::contract::Show as _;
 
-use craft::ui::runtime::commands::CommandState;
-use photocraft_doc::{ArtboardBackground, Layer, LayerContent, LayerId};
+use waraq::ui::runtime::commands::CommandState;
+use photowaraq_doc::{ArtboardBackground, Layer, LayerContent, LayerId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tools::move_tool::MoveTool;
 use crate::canvas::tools::{FamilyTool, ToolScope};
@@ -74,7 +74,7 @@ impl Default for ArtboardToolUi {
     }
 }
 
-fn edges(r: photocraft_geom::Rect) -> [i64; 4] {
+fn edges(r: photowaraq_geom::Rect) -> [i64; 4] {
     [i64::from(r.x0), i64::from(r.y0), i64::from(r.x1), i64::from(r.y1)]
 }
 
@@ -89,13 +89,13 @@ fn pixel_edges(r: DocRect) -> [i64; 4] {
 }
 
 /// The selected board: the active layer's artboard, with its edges.
-fn active_board(app: &PhotocraftApp) -> Option<(LayerId, [i64; 4])> {
+fn active_board(app: &PhotowaraqApp) -> Option<(LayerId, [i64; 4])> {
     let st = app.session.active()?;
     let id = st.doc.artboard_of(st.active_layer?)?;
     Some((id, edges(st.doc.layer(id).and_then(Layer::artboard)?.rect)))
 }
 
-fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
+fn report(app: &mut PhotowaraqApp, r: Result<Value, String>) {
     if let Err(e) = r {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -127,7 +127,7 @@ fn shown_of(b: ArtboardBackground) -> Shown {
 }
 
 /// The boards, rebuilt from the document each pass.
-pub(crate) fn items(app: &PhotocraftApp) -> Boards {
+pub(crate) fn items(app: &PhotowaraqApp) -> Boards {
     let mut out = Boards::default();
     let Some(st) = app.session.active() else { return out };
     let active = active_board(app).map(|b| b.0);
@@ -151,7 +151,7 @@ pub(crate) fn items(app: &PhotocraftApp) -> Boards {
 /// Where board `id` has content: the whole bounds of each visible layer in it, whatever a pixel selection holds of it,
 /// a group by its layers, in document pixels. A Fill layer without bounds of its own fills the whole board, unless a
 /// Hide All mask hides it. A press there moves the board; a press on the rest of the board goes to the Move tool.
-fn content_rects(doc: &photocraft_doc::Document, id: LayerId) -> Vec<DocRect> {
+fn content_rects(doc: &photowaraq_doc::Document, id: LayerId) -> Vec<DocRect> {
     let mut out = Vec::new();
     let board = doc.layer(id).and_then(Layer::artboard).map(|a| a.rect);
     let mut stack: Vec<&Layer> = doc.layer(id).and_then(Layer::children).unwrap_or_default().iter().collect();
@@ -161,7 +161,7 @@ fn content_rects(doc: &photocraft_doc::Document, id: LayerId) -> Vec<DocRect> {
         }
         if let Some(children) = layer.children() {
             stack.extend(children);
-        } else if let Some([x0, y0, x1, y1]) = photocraft_engine::snap::target_rect_of(doc, layer) {
+        } else if let Some([x0, y0, x1, y1]) = photowaraq_engine::snap::target_rect_of(doc, layer) {
             out.push(DocRect::new(x0, y0, x1, y1));
         } else if !hidden_by_mask(layer)
             && let (LayerContent::Fill(_), Some(r)) = (&layer.content, board)
@@ -183,7 +183,7 @@ fn hidden_by_mask(layer: &Layer) -> bool {
 }
 
 /// The size a click places while Add New Artboard's mode is on.
-fn placing_size(app: &PhotocraftApp) -> Option<Size> {
+fn placing_size(app: &PhotowaraqApp) -> Option<Size> {
     app.ui.artboard_tool.adding.then(|| {
         let [w, h] = bar::bar_size(app);
         Size::new(w as f64, h as f64)
@@ -205,7 +205,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut ArtboardTool, _h
 /// Takes the tool's events after the host ran. A press on an empty part of a board selects the Move tool and hands it
 /// the press: the host keeps the press open, so the Move tool takes its drag from the next pass (#19827). A press the
 /// host already ended in the same pass (a quick click) leaves the Move tool nothing to take.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut ArtboardTool, mover: &mut MoveTool, response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut PhotowaraqApp, state: &mut ArtboardTool, mover: &mut MoveTool, response: &ToolHostResponse) {
     let mut events = state.take_events();
     let ended = matches!(response.gesture, Some(GesturePhase::Commit | GesturePhase::Cancel));
     events.retain(|event| match event {
@@ -225,7 +225,7 @@ pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut ArtboardTool, mover: &m
 /// runs. Its events are applied here; a "+" answer goes to the tool, which reports it with the tool's own events, and
 /// so do the snap lines of a board being moved, which the tool host draws as smart guides (#19826). The overlay
 /// outlines the boards a move lines up with in the Smart Guides colour.
-pub(crate) fn show_overlay(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(crate) fn show_overlay(app: &mut PhotowaraqApp, ui: &mut egui::Ui, rect: egui::Rect) {
     if app.ui.tool != Tool::Artboard || app.session.active().is_none() {
         return;
     }
@@ -269,7 +269,7 @@ fn finished<T: Copy>(event: &EditEvent<T>) -> Option<T> {
 }
 
 /// Turns the framework's events into engine commands, one undo step each.
-pub(crate) fn apply(app: &mut PhotocraftApp, events: Vec<ArtboardEvent>) {
+pub(crate) fn apply(app: &mut PhotowaraqApp, events: Vec<ArtboardEvent>) {
     for event in events {
         let boards = items(app);
         let id_of = |i: usize| boards.ids.get(i).copied();
@@ -341,21 +341,21 @@ pub(crate) fn apply(app: &mut PhotocraftApp, events: Vec<ArtboardEvent>) {
 }
 
 /// The states of the Artboard tool's commands: Add New Artboard is checked while the placing mode is on.
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &PhotowaraqApp) -> Vec<(CommandRef, CommandState)> {
     // PLAN: assumed `From<ArtboardCommand> for CommandRef` (the command derive).
     let state = CommandState::new().enabled(app.session.active().is_some()).checked(app.ui.artboard_tool.adding);
     vec![(ArtboardCommand::AddNew.into(), state)]
 }
 
 /// [`command_states`], derived from what it reads: whether a document is open, and the placing mode.
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &PhotowaraqApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     let facts = (app.session.active().is_some(), app.ui.artboard_tool.adding);
     crate::app::framework::derived_states(app, name, &facts, || command_states(app))
 }
 
 /// Runs a fired Artboard command: Add New Artboard flips the placing mode and adds no board. `ctx` is the shape every
 /// command source takes.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut PhotowaraqApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
     let add_new: CommandRef = ArtboardCommand::AddNew.into();
     if *command != add_new {
         return false;
@@ -366,7 +366,7 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, _ctx: &egui::Context, command: 
 
 /// The Artboard tool's options bar: the bar's members, then the gear menu. Add New Artboard and the Align menu are
 /// members of the framework bar.
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub fn options_bar(app: &mut PhotowaraqApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     if tool != Tool::Artboard {
         return false;
     }
@@ -387,8 +387,8 @@ mod tests {
     use super::*;
     use crate::canvas::{ToolEvent, tool_event};
 
-    fn app() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.sync_views();
         app.ui.extras.snap = false;
@@ -397,7 +397,7 @@ mod tests {
         app
     }
 
-    fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+    fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2]) {
         let m = egui::Modifiers::NONE;
         tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
         tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, m);
@@ -405,11 +405,11 @@ mod tests {
         tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, m);
     }
 
-    fn boards(app: &PhotocraftApp) -> Vec<photocraft_geom::Rect> {
+    fn boards(app: &PhotowaraqApp) -> Vec<photowaraq_geom::Rect> {
         app.session.active().unwrap().doc.artboards().iter().map(|b| b.2.rect).collect()
     }
 
-    fn steps(app: &PhotocraftApp) -> usize {
+    fn steps(app: &PhotowaraqApp) -> usize {
         app.session.active().unwrap().history.past_len()
     }
 
@@ -420,20 +420,20 @@ mod tests {
         let mut app = app();
         let s0 = steps(&app);
         drag(&mut app, [20.0, 30.0], [120.0, 110.0]);
-        assert_eq!(boards(&app), vec![photocraft_geom::Rect::new(20, 30, 120, 110)]);
+        assert_eq!(boards(&app), vec![photowaraq_geom::Rect::new(20, 30, 120, 110)]);
         assert_eq!(steps(&app), s0 + 1);
         let st = app.session.active().unwrap();
         assert_eq!(st.active_layer, Some(st.doc.artboards()[0].0));
         // The right edge's handle.
         drag(&mut app, [120.0, 70.0], [160.0, 75.0]);
-        assert_eq!(boards(&app), vec![photocraft_geom::Rect::new(20, 30, 160, 110)]);
+        assert_eq!(boards(&app), vec![photowaraq_geom::Rect::new(20, 30, 160, 110)]);
         assert_eq!(steps(&app), s0 + 2);
         app.run("edit.undo", json!({})).unwrap();
-        assert_eq!(boards(&app), vec![photocraft_geom::Rect::new(20, 30, 120, 110)]);
+        assert_eq!(boards(&app), vec![photowaraq_geom::Rect::new(20, 30, 120, 110)]);
         // From inside, on its content (the white background the board took in): the board moves. A press on an empty
         // part of a board goes to the Move tool (`artboard_press_inside_tests`, #19827).
         drag(&mut app, [60.0, 60.0], [70.0, 50.0]);
-        assert_eq!(boards(&app), vec![photocraft_geom::Rect::new(30, 20, 130, 100)]);
+        assert_eq!(boards(&app), vec![photowaraq_geom::Rect::new(30, 20, 130, 100)]);
         // A click on empty canvas draws nothing.
         drag(&mut app, [300.0, 250.0], [300.0, 250.0]);
         assert_eq!(boards(&app).len(), 1);
@@ -450,7 +450,7 @@ mod tests {
         let events = app.canvas_tools.artboard.take_events();
         let s0 = steps(&app);
         apply(&mut app, events);
-        assert_eq!(boards(&app), vec![photocraft_geom::Rect::new(20, 30, 120, 80), photocraft_geom::Rect::new(220, 30, 320, 80)]);
+        assert_eq!(boards(&app), vec![photowaraq_geom::Rect::new(20, 30, 120, 80), photowaraq_geom::Rect::new(220, 30, 320, 80)]);
         assert_eq!(steps(&app), s0 + 1);
         app.run("edit.undo", json!({})).unwrap();
         assert_eq!(boards(&app).len(), 1);

@@ -3,8 +3,8 @@
 //! composite does not change, and clipped pixels outside the base are gone. Other layers, and the cases the issue did
 //! not measure, keep Merge Down.
 
-use photocraft_doc::{BlendMode, LayerId};
-use photocraft_geom::Rect;
+use photowaraq_doc::{BlendMode, LayerId};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;
@@ -35,7 +35,7 @@ fn names(s: &Session) -> Vec<String> {
 }
 
 fn flat(s: &Session) -> Vec<[f32; 4]> {
-    photocraft_compose::flatten(&s.active().unwrap().doc).into_px()
+    photowaraq_compose::flatten(&s.active().unwrap().doc).into_px()
 }
 
 fn max_diff(a: &[[f32; 4]], b: &[[f32; 4]]) -> f32 {
@@ -125,10 +125,10 @@ fn a_base_with_a_layer_mask_or_inside_a_group_keeps_merge_down() {
 /// Down, so the composite is never changed by Merge Clipping Mask.
 #[test]
 fn a_base_with_settings_the_result_cannot_carry_keeps_merge_down() {
-    type Set = fn(&mut photocraft_doc::Layer);
+    type Set = fn(&mut photowaraq_doc::Layer);
     let cases: [(&str, Set); 4] = [
         ("Fill 50 %", |l| l.fill_opacity = 0.5),
-        ("Blend If", |l| l.blend_if.ranges = vec![[photocraft_doc::BlendRange { black: [0, 0], white: [128, 128] }, photocraft_doc::BlendRange::FULL]]),
+        ("Blend If", |l| l.blend_if.ranges = vec![[photowaraq_doc::BlendRange { black: [0, 0], white: [128, 128] }, photowaraq_doc::BlendRange::FULL]]),
         ("Blend Clipped Layers as Group off", |l| l.advanced.blend_clipped = false),
         ("an excluded channel", |l| l.excluded_channels = 1),
     ];

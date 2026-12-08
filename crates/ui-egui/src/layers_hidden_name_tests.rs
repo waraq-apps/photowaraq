@@ -1,20 +1,20 @@
 //! Hidden layers keep their normal Layers row ink.
 
-use craft::layers::ui::tree::{LayerInfo, LayerTree};
-use photocraft_doc::LayerId;
+use waraq::layers::ui::tree::{LayerInfo, LayerTree};
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 use super::PhotoLayers;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-fn row(app: &PhotocraftApp, layer: LayerId) -> LayerInfo {
+fn row(app: &PhotowaraqApp, layer: LayerId) -> LayerInfo {
     let st = app.session.active().expect("open document");
     PhotoLayers::new(app, st, &Default::default(), false, None).info(&layer)
 }
 
 #[test]
 fn hidden_layer_names_keep_normal_ink_including_under_a_hidden_group() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     let leaf = app.run("layer.new.layer", json!({"name": "Artwork"})).unwrap();
     let leaf = LayerId(leaf["layer"].as_u64().expect("new layer id"));

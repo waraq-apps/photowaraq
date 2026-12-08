@@ -1,18 +1,18 @@
 //! Fuzz every command with adversarial params; a command must return `Err`, never panic or hang.
 //! (Rule 9 in AGENTS.md.) Panics are counted by a hook and reported with the command; a hang is
 //! ended by nextest's slow-timeout and the last `panic_hunt:` line on stderr names it. Opt-in (slow):
-//! `cargo test -p photocraft-engine --test panic_hunt -- --ignored`.
-use photocraft_engine::print_cmds::PrintExt;
-use photocraft_engine::{Session, command_specs};
+//! `cargo test -p photowaraq-engine --test panic_hunt -- --ignored`.
+use photowaraq_engine::print_cmds::PrintExt;
+use photowaraq_engine::{Session, command_specs};
 use serde_json::{Value, json};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, Once, PoisonError};
 
 fn fresh() -> Session {
-    // Belt and braces with CI's PHOTOCRAFT_NO_PRINT: nothing in this process may reach a printer
+    // Belt and braces with CI's PHOTOWARAQ_NO_PRINT: nothing in this process may reach a printer
     // or its driver (file.print.page refuses to ask one, so a hung driver can't hold SPOOLER).
-    photocraft_engine::print_cmds::disable_printing();
+    photowaraq_engine::print_cmds::disable_printing();
     let mut s = Session::new();
     // `file.printers` and `file.print.printers` list no printers and do not ask the spooler.
     *s.printer_source_mut() = Some(std::sync::Arc::new(Vec::new));

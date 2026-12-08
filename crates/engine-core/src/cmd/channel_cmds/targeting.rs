@@ -3,7 +3,7 @@ use super::planes::{GraySurface, color_count, materialize};
 use super::refs::{ChanRef, bad, parse_ref};
 use super::view::{ChannelTarget, color_names, display_mode, touch};
 use super::{ColorMode, Document, EngineError, Layer, LayerId, Rect, Result, Session, Surface, Value, from_rgba, json, list};
-use photocraft_paint::BrushSettings;
+use photowaraq_paint::BrushSettings;
 
 #[cfg(test)]
 #[path = "../../eraser_selected_areas_channel_tests.rs"]

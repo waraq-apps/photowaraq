@@ -3,8 +3,8 @@
 //! Pixels and the Background in the selection do not block it. Not measured, so held as they were: the menu state
 //! with Lock All, and a locked layer together with a pixel selection.
 
-use photocraft_doc::{Document, LayerId, Locks};
-use photocraft_geom::Rect;
+use photowaraq_doc::{Document, LayerId, Locks};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

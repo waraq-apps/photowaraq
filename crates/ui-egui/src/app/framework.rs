@@ -1,47 +1,47 @@
-//! The craft framework's runtime on PhotoWaraq's context, hosted through `craft::ui::shell::embed`
-//! (craft-libs docs/craft-framework.md 2.2, "Host the runtime from your own eframe `App`"):
+//! The waraq framework's runtime on PhotoWaraq's context, hosted through `waraq::ui::shell::embed`
+//! (waraq-libs docs/waraq-framework.md 2.2, "Host the runtime from your own eframe `App`"):
 //! installed once with PhotoWaraq's fonts, then given PhotoWaraq's preferences before each frame.
 //!
 //! eframe's `ui` calls `embed::before_ui` first, which hands the runtime the native window (on
 //! Windows the runtime answers its hit test: resize edges, the title bar's move area, snap
 //! layouts) and fits the window to its monitor once.
 //!
-//! The `craft` facade features PhotoWaraq enables for this: `text`, `text-font-picker`,
+//! The `waraq` facade features PhotoWaraq enables for this: `text`, `text-font-picker`,
 //! `font-manager`, `menu`, `timeline` and `print`, plus `dialogs` on native targets.
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use craft::host::target::{Backend, ShellInfo};
-use craft::host::{AppInfo, Files, Host, SectionStore};
-use craft::i18n::Direction;
-use craft::keymap::Overrides;
-use craft::theme::{AppDefaults, AppSizes, ComponentSet, ModeChoice, Size, SuiteChoice, ThemeId, ThemePair, resolve_sized};
-use craft::theme_store::{SelectionChange, SuiteClient};
-use craft::ui::contract::{MemoProps, Tracked};
-use craft::ui::dialog::DialogHost;
-use craft::ui::fonts::UiFonts;
-use craft::ui::runtime::commands::{AppCatalog, CommandInput, CommandRef, CommandSet as _, CommandState, CommandStates, Fired, NavCommand};
-use craft::ui::runtime::env::{PointSize, RootEnv, Scale, SystemReader};
-use craft::ui::runtime::focus::TabReach;
-use craft::ui::runtime::frame::{FrameInput, FrameOutput};
-use craft::ui::runtime::install::WheelModifiers;
-use craft::ui::runtime::{InstallError, InstallSpec};
-use craft::ui::shell::embed;
-use craft::window::policy::Decision;
+use waraq::host::target::{Backend, ShellInfo};
+use waraq::host::{AppInfo, Files, Host, SectionStore};
+use waraq::i18n::Direction;
+use waraq::keymap::Overrides;
+use waraq::theme::{AppDefaults, AppSizes, ComponentSet, ModeChoice, Size, SuiteChoice, ThemeId, ThemePair, resolve_sized};
+use waraq::theme_store::{SelectionChange, SuiteClient};
+use waraq::ui::contract::{MemoProps, Tracked};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::fonts::UiFonts;
+use waraq::ui::runtime::commands::{AppCatalog, CommandInput, CommandRef, CommandSet as _, CommandState, CommandStates, Fired, NavCommand};
+use waraq::ui::runtime::env::{PointSize, RootEnv, Scale, SystemReader};
+use waraq::ui::runtime::focus::TabReach;
+use waraq::ui::runtime::frame::{FrameInput, FrameOutput};
+use waraq::ui::runtime::install::WheelModifiers;
+use waraq::ui::runtime::{InstallError, InstallSpec};
+use waraq::ui::shell::embed;
+use waraq::window::policy::Decision;
 // Tests run headless: the desktop pointer and mouse buttons Windows tells are those of the machine running them, not
 // the test's, so tests see no desktop services on any platform, as on Linux.
 #[cfg(test)]
-use craft::window::system::NoWindows as Desktop;
+use waraq::window::system::NoWindows as Desktop;
 #[cfg(not(test))]
-use craft::window::system::SystemWindows as Desktop;
-use craft::window::system::{NoWindows, WindowSystem};
-use photocraft_engine::Session;
-use photocraft_engine::prefs::{AppearanceMode, Preferences, UiDensity};
+use waraq::window::system::SystemWindows as Desktop;
+use waraq::window::system::{NoWindows, WindowSystem};
+use photowaraq_engine::Session;
+use photowaraq_engine::prefs::{AppearanceMode, Preferences, UiDensity};
 use serde_json::Value;
 
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 use crate::i18n;
 use crate::state::Tool;
 use crate::theme::AppTheme;
@@ -49,10 +49,10 @@ use crate::theme::AppTheme;
 /// The store the dialogs that open their own window (RAW Develop, Vanishing Point) keep their size and place in:
 /// `window.json` in the settings folder `settings`. Without a settings folder (tests, the web) there is none, and those
 /// windows open at their default size each time.
-pub(crate) fn placement_store(settings: Option<&std::path::Path>) -> Option<Arc<Mutex<craft::window::restore::Store>>> {
+pub(crate) fn placement_store(settings: Option<&std::path::Path>) -> Option<Arc<Mutex<waraq::window::restore::Store>>> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        settings.map(|dir| Arc::new(Mutex::new(craft::window::restore::Store::at(&dir.join(craft::window::restore::FILE_NAME)))))
+        settings.map(|dir| Arc::new(Mutex::new(waraq::window::restore::Store::at(&dir.join(waraq::window::restore::FILE_NAME)))))
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -98,12 +98,12 @@ pub(crate) fn install(ctx: &egui::Context, fonts: &UiFonts<'_>, frame: Option<De
             crate::testing::announce_modifiers(ctx);
         }
         Err(InstallError::AlreadyInstalled) => {}
-        Err(error) => log::error!("the craft runtime could not be installed: {error}"),
+        Err(error) => log::error!("the waraq runtime could not be installed: {error}"),
     }
 }
 
 #[cfg(test)]
-type TestBody = Box<dyn FnMut(&mut egui::Ui, &mut PhotocraftApp)>;
+type TestBody = Box<dyn FnMut(&mut egui::Ui, &mut PhotowaraqApp)>;
 
 /// What PhotoWaraq keeps for the framework: the `Host` its components read services from, and
 /// the host of the framework dialogs it opens.
@@ -133,7 +133,7 @@ pub struct Framework {
     /// were last read at, and the catalog's generation: the runtime rebuilds its keymap when the generation changes,
     /// so it advances only when the names change. The revision is the fast check; it assumes the list is edited in
     /// place or through `ActionList::replace`, which keep it moving forward.
-    catalog_rows: Vec<craft::keymap::CommandDef>,
+    catalog_rows: Vec<waraq::keymap::CommandDef>,
     catalog_actions: Vec<String>,
     catalog_rows_rev: Option<u64>,
     catalog_generation: u64,
@@ -154,7 +154,7 @@ pub struct Framework {
     pub(crate) refused: bool,
     /// The commands the runtime's components ran since the last frame, for the action recorder in `logic`.
     pub(crate) delivered: Vec<Fired>,
-    /// The suite's theme selection, shared with the other Craft apps.
+    /// The suite's theme selection, shared with the other Waraq apps.
     suite: SuiteClient,
     /// The theme slots and mode as PhotoWaraq's preferences and the suite last agreed on them.
     synced: Option<ThemePrefs>,
@@ -261,9 +261,9 @@ fn suite_size(density: UiDensity) -> Size {
 }
 
 /// PhotoWaraq's theme in the dark mode when nobody chose one: Pro (Medium Gray).
-const DEFAULT_DARK: &str = "craft.artcraft";
+const DEFAULT_DARK: &str = "waraq.waraq";
 /// PhotoWaraq's theme in the light mode when nobody chose one: Pro (Light).
-const DEFAULT_LIGHT: &str = "craft.pro";
+const DEFAULT_LIGHT: &str = "waraq.pro";
 
 /// What PhotoWaraq shows for each suite field nobody has chosen: Pro (Medium Gray) in the dark
 /// mode, Pro in the light, and the dark mode, with the Creative component set.
@@ -300,9 +300,9 @@ fn base_root() -> RootEnv {
     root.dialog_tab = TabReach::Root;
     // The title bar keeps the arrow, also over the menu titles on it, as an OS title bar does: the default open hand
     // shows as Windows' four-way Move cursor (#16993).
-    root.values.set(craft::ui::contract::MoveBandCursor::Arrow);
+    root.values.set(waraq::ui::contract::MoveBandCursor::Arrow);
     // File > New's preset cards: line-art sheets on flat cards, a clipboard on the Clipboard card (#18413).
-    root.values.set(craft::ui::patterns::form_dialogs::PresetCardLook::Glyph);
+    root.values.set(waraq::ui::patterns::form_dialogs::PresetCardLook::Glyph);
     root
 }
 
@@ -314,10 +314,10 @@ impl Default for Framework {
 
 fn build_host(sections: &Arc<PrefSections>, lang: &str, files: Option<&Arc<dyn Files>>) -> Host {
     let i18n = i18n::framework_i18n();
-    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "PhotoWaraq", version: env!("CARGO_PKG_VERSION") })
+    let mut builder = Host::builder(AppInfo { id: "photowaraq", name: "PhotoWaraq", version: env!("CARGO_PKG_VERSION") })
         .i18n(Arc::clone(i18n))
         .settings(Arc::clone(sections) as Arc<dyn SectionStore>)
-        .jobs(craft::host::default_jobs());
+        .jobs(waraq::host::default_jobs());
     if let Some(files) = files {
         builder = builder.files(Arc::clone(files));
     }
@@ -393,8 +393,8 @@ impl Framework {
         session: &mut Session,
         ctx: &egui::Context,
         theme: &AppTheme,
-        gate: craft::ui::runtime::commands::CommandGate,
-        latched: craft::keymap::Mods,
+        gate: waraq::ui::runtime::commands::CommandGate,
+        latched: waraq::keymap::Mods,
     ) -> FrameInput {
         self.sections.sync(session);
         let lang = i18n::current().code();
@@ -416,12 +416,12 @@ impl Framework {
         root.canvas_pattern = session.prefs().interface.show_canvas_dots;
         // Framework tooltips do not consult the egui style delay used by legacy controls.
         root.tooltips = session.prefs().interface.show_tooltips && session.prefs().tools.show_tooltips;
-        root.values.set(craft::ui::canvas::ShowReadouts(session.prefs().tools.show_transformation_values));
+        root.values.set(waraq::ui::canvas::ShowReadouts(session.prefs().tools.show_transformation_values));
         // Length fields read the Point/Pica size from the root; each passes its document's pixels
         // per inch in its own `LengthUnits`.
         root.values.set(match session.prefs().units_and_rulers.point_size {
-            photocraft_engine::prefs::PointSize::PostScript => PointSize::PostScript,
-            photocraft_engine::prefs::PointSize::Traditional => PointSize::Traditional,
+            photowaraq_engine::prefs::PointSize::PostScript => PointSize::PostScript,
+            photowaraq_engine::prefs::PointSize::Traditional => PointSize::Traditional,
         });
         let mut commands = CommandInput::new().states(&self.held_states.states);
         if let Some(catalog) = &self.catalog {
@@ -431,7 +431,7 @@ impl Framework {
         FrameInput::new(root).host(Arc::clone(&self.host)).commands(commands).latched(latched)
     }
 
-    /// Opens the suite folder this machine shares with the other Craft apps, in place of the
+    /// Opens the suite folder this machine shares with the other Waraq apps, in place of the
     /// in-memory suite the app starts with.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn open_suite(&mut self, ctx: &egui::Context) {
@@ -439,9 +439,9 @@ impl Framework {
         if !crate::os_window::stable_services_allowed() {
             return;
         }
-        use craft::theme_store::{StoreOptions, SuiteDir, SuiteWatch};
+        use waraq::theme_store::{StoreOptions, SuiteDir, SuiteWatch};
         let ctx = ctx.clone();
-        let options = StoreOptions::new(concat!("photocraft ", env!("CARGO_PKG_VERSION")));
+        let options = StoreOptions::new(concat!("photowaraq ", env!("CARGO_PKG_VERSION")));
         self.suite = SuiteClient::new(SuiteWatch::open(&SuiteDir::resolve(false), options, move || ctx.request_repaint()));
         self.synced = None;
         self.synced_rev = None;
@@ -580,13 +580,13 @@ impl Framework {
     }
 
     /// The catalog's rows when they were built at actions list revision `actions_rev`, else `None`.
-    pub(crate) fn catalog_rows_at(&self, actions_rev: u64) -> Option<&[craft::keymap::CommandDef]> {
+    pub(crate) fn catalog_rows_at(&self, actions_rev: u64) -> Option<&[waraq::keymap::CommandDef]> {
         (self.catalog_rows_rev == Some(actions_rev)).then_some(self.catalog_rows.as_slice())
     }
 
     /// Takes `rows`, built from the action names `actions` at actions list revision `actions_rev`, as the catalog's
     /// rows: a new catalog generation.
-    fn set_catalog(&mut self, actions_rev: u64, actions: Vec<String>, rows: Vec<craft::keymap::CommandDef>) {
+    fn set_catalog(&mut self, actions_rev: u64, actions: Vec<String>, rows: Vec<waraq::keymap::CommandDef>) {
         self.catalog_generation += 1;
         self.catalog = crate::shortcut_dispatch::catalog(rows.clone(), self.catalog_generation);
         self.catalog_rows = rows;
@@ -624,23 +624,23 @@ pub(crate) type SourceStates = Vec<(CommandRef, CommandState)>;
 
 /// The id a command source's states are derived under.
 pub(crate) fn states_id(source: &'static str) -> egui::Id {
-    egui::Id::unique(("photocraft-states", source))
+    egui::Id::unique(("photowaraq-states", source))
 }
 
 /// `build`'s states for `source`, derived from `facts`: the kept `Arc` while the facts are unchanged, else a new build.
 /// The facts can hold only checked inputs, but nothing checks that they hold everything `build` reads: a read they
 /// leave out keeps stale states, which the held-equals-fresh trial catches.
-pub(crate) fn derived_states<K: MemoProps>(app: &PhotocraftApp, source: &'static str, facts: &K, build: impl FnOnce() -> SourceStates) -> Arc<SourceStates> {
-    craft::ui::runtime::derived::derived(app.ctx(), states_id(source), facts, build)
+pub(crate) fn derived_states<K: MemoProps>(app: &PhotowaraqApp, source: &'static str, facts: &K, build: impl FnOnce() -> SourceStates) -> Arc<SourceStates> {
+    waraq::ui::runtime::derived::derived(app.ctx(), states_id(source), facts, build)
 }
 
 /// The states of a source that has no command states: one shared empty list, whatever the source's name.
-pub(crate) fn no_states(app: &PhotocraftApp, _name: &'static str) -> Arc<SourceStates> {
+pub(crate) fn no_states(app: &PhotowaraqApp, _name: &'static str) -> Arc<SourceStates> {
     derived_states(app, "none", &(), Vec::new)
 }
 
 /// A source's states for the coming frame, derived under the source's name ([`states_id`]) from what they read.
-pub(crate) type StatesOf = fn(&PhotocraftApp, &'static str) -> Arc<SourceStates>;
+pub(crate) type StatesOf = fn(&PhotowaraqApp, &'static str) -> Arc<SourceStates>;
 
 /// One user of the framework's command sets: the states its commands show and the runner of the
 /// ones it fires.
@@ -650,7 +650,7 @@ pub(crate) struct CommandSource {
     /// The states of the source's commands.
     pub(crate) states: StatesOf,
     /// Runs `command` when it is this source's; whether it was.
-    run: fn(&mut PhotocraftApp, &egui::Context, &CommandRef) -> bool,
+    run: fn(&mut PhotowaraqApp, &egui::Context, &CommandRef) -> bool,
 }
 
 /// Every command source besides the panels' ([`crate::panels::registry::PANELS`], one source each), in the order
@@ -676,7 +676,7 @@ pub(crate) fn sources() -> impl Iterator<Item = (&'static str, StatesOf)> {
 }
 
 /// Every source's states, in [`sources`]' order.
-fn source_states(app: &PhotocraftApp) -> impl Iterator<Item = Arc<SourceStates>> + '_ {
+fn source_states(app: &PhotowaraqApp) -> impl Iterator<Item = Arc<SourceStates>> + '_ {
     sources().map(move |(name, states)| states(app, name))
 }
 
@@ -690,18 +690,18 @@ pub(crate) struct HeldStates {
 }
 
 /// The tool commands: the current tool's row is checked.
-fn build_tool_states(app: &PhotocraftApp) -> SourceStates {
+fn build_tool_states(app: &PhotowaraqApp) -> SourceStates {
     Tool::ALL.iter().map(|&tool| (CommandRef::from(crate::panels::tool_commands::command_of(tool)), CommandState::new().checked(app.ui.tool == tool))).collect()
 }
 
 /// [`build_tool_states`], derived from the tool.
-fn tool_states(app: &PhotocraftApp, name: &'static str) -> Arc<SourceStates> {
+fn tool_states(app: &PhotowaraqApp, name: &'static str) -> Arc<SourceStates> {
     derived_states(app, name, &(app.ui.tool as u64), || build_tool_states(app))
 }
 
 /// Brings the held states up to date for the coming frame. A source whose states are the `Arc` it last gave costs a
 /// pointer compare; the held list is written only when a source's states differ by value from the ones it last gave.
-fn command_states(app: &PhotocraftApp, held: &mut HeldStates) {
+fn command_states(app: &PhotowaraqApp, held: &mut HeldStates) {
     let mut changed = false;
     for (at, states) in source_states(app).enumerate() {
         match held.kept.get_mut(at) {
@@ -729,7 +729,7 @@ fn command_states(app: &PhotocraftApp, held: &mut HeldStates) {
 mod catalog_tests;
 
 /// Selects the tool a tool command names.
-fn run_tool(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
+fn run_tool(app: &mut PhotowaraqApp, _ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(command) = crate::panels::tool_commands::ToolCommand::from_ref(command) else {
         return false;
     };
@@ -738,11 +738,11 @@ fn run_tool(app: &mut PhotocraftApp, _ctx: &egui::Context, command: &CommandRef)
 }
 
 /// Runs `command` through the first source that owns it, the panels first; whether one did.
-pub(crate) fn run_command(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_command(app: &mut PhotowaraqApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     crate::panels::registry::run_fired(app, ctx, command) || COMMAND_SOURCES.iter().any(|source| (source.run)(app, ctx, command))
 }
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// Before each frame (`raw_input_hook`): the runtime's output of the last frame, and its
     /// input for this one. Of the output, PhotoWaraq keeps the fired commands (`shortcuts::handle`
     /// runs them), the commands the canvas ran (`record_view_commands`, in `logic`) and whether a
@@ -798,7 +798,7 @@ impl PhotocraftApp {
     }
 
     /// The id of the top open dialog.
-    pub fn top_dialog(&self) -> Option<craft::ui::dialog::DialogId> {
+    pub fn top_dialog(&self) -> Option<waraq::ui::dialog::DialogId> {
         self.framework.dialogs.stack().top()
     }
 }
@@ -881,9 +881,9 @@ impl SectionStore for PrefSections {
 /// One frame with the runtime installed on a fresh context, running only the root window's close
 /// path with PhotoWaraq's decision, as `logic` does.
 #[cfg(test)]
-pub(crate) fn close_path_frame(app: &mut PhotocraftApp, input: egui::RawInput) -> egui::FullOutput {
+pub(crate) fn close_path_frame(app: &mut PhotowaraqApp, input: egui::RawInput) -> egui::FullOutput {
     let ctx = app.ctx().clone();
-    install(&ctx, &UiFonts::new(&craft::ui::fonts::I18nScripts), None, None);
+    install(&ctx, &UiFonts::new(&waraq::ui::fonts::I18nScripts), None, None);
     ctx.run_ui(input, |ui| embed::logic(ui.ctx(), || crate::discard_ui::close_decision(app)))
 }
 
@@ -894,18 +894,18 @@ pub(crate) fn close_path_frame(app: &mut PhotocraftApp, input: egui::RawInput) -
 pub(crate) trait BuildApp {
     fn build_app(
         self,
-        body: impl FnMut(&mut egui::Ui, &mut PhotocraftApp) + 'static,
-        app: Box<PhotocraftApp>,
-    ) -> egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+        body: impl FnMut(&mut egui::Ui, &mut PhotowaraqApp) + 'static,
+        app: Box<PhotowaraqApp>,
+    ) -> egui_kittest::Harness<'static, Box<PhotowaraqApp>>;
 }
 
 #[cfg(test)]
-impl BuildApp for egui_kittest::HarnessBuilder<Box<PhotocraftApp>> {
+impl BuildApp for egui_kittest::HarnessBuilder<Box<PhotowaraqApp>> {
     fn build_app(
         self,
-        body: impl FnMut(&mut egui::Ui, &mut PhotocraftApp) + 'static,
-        mut app: Box<PhotocraftApp>,
-    ) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+        body: impl FnMut(&mut egui::Ui, &mut PhotowaraqApp) + 'static,
+        mut app: Box<PhotowaraqApp>,
+    ) -> egui_kittest::Harness<'static, Box<PhotowaraqApp>> {
         app.framework.test_body = Some(Box::new(body));
         let ctx = app.ctx().clone();
         self.with_context(ctx).build_eframe(move |_| app)
@@ -917,7 +917,7 @@ impl BuildApp for egui_kittest::HarnessBuilder<Box<PhotocraftApp>> {
 /// the pass's keys fired go to `shortcuts::handle` in the same frame, as `raw_input_hook` and
 /// `logic` hand them over in the next one.
 #[cfg(test)]
-pub(crate) fn keys_pass(app: &mut PhotocraftApp, ctx: &egui::Context, input: egui::RawInput, body: impl FnMut(&mut egui::Ui)) {
+pub(crate) fn keys_pass(app: &mut PhotowaraqApp, ctx: &egui::Context, input: egui::RawInput, body: impl FnMut(&mut egui::Ui)) {
     app.framework_before_input(ctx);
     crate::testing::run_ui(ctx, input, body);
     // Collects what this pass fired.
@@ -937,10 +937,10 @@ mod tests {
     /// launch; without a settings folder nothing is kept (#17012).
     #[test]
     fn dialog_windows_keep_their_placement_in_the_settings_folder() {
-        use craft::window::restore::FILE_NAME;
+        use waraq::window::restore::FILE_NAME;
         let dir = tempfile::tempdir().unwrap();
-        let key = "craft_imaging.raw_develop.window";
-        let placement = craft::behavior::placement::Placement::new([1400.0, 900.0], 1.25);
+        let key = "waraq_imaging.raw_develop.window";
+        let placement = waraq::behavior::placement::Placement::new([1400.0, 900.0], 1.25);
         let store = placement_store(Some(dir.path())).expect("a settings folder has a placement store");
         {
             let mut store = store.lock().unwrap();
@@ -1012,17 +1012,17 @@ mod tests {
     /// Every theme PhotoWaraq has a palette for names a framework built-in.
     #[test]
     fn every_palette_theme_is_a_builtin() {
-        let builtins = craft::theme::builtins();
+        let builtins = waraq::theme::builtins();
         for theme in crate::theme::AppTheme::all() {
             assert!(builtins.iter().any(|t| t.id == *theme.id()), "{} is no built-in theme", theme.id().as_str());
         }
-        assert_eq!(crate::theme::AppTheme::pro_medium().id().as_str(), "craft.artcraft");
+        assert_eq!(crate::theme::AppTheme::pro_medium().id().as_str(), "waraq.waraq");
     }
 
     /// The size overrides PhotoWaraq ships read without an error, so none is dropped at startup.
     #[test]
     fn the_size_overrides_parse() {
-        if let Err(errors) = craft::theme::AppSizes::parse(super::SIZES) {
+        if let Err(errors) = waraq::theme::AppSizes::parse(super::SIZES) {
             panic!("sizes.json: {errors:?}");
         }
     }
@@ -1030,6 +1030,6 @@ mod tests {
     /// The overrides reach the root every frame's tokens resolve under, not only the suite's defaults.
     #[test]
     fn the_root_carries_the_size_overrides() {
-        assert_eq!(*super::base_root().sizes, craft::theme::AppSizes::parse(super::SIZES).unwrap());
+        assert_eq!(*super::base_root().sizes, waraq::theme::AppSizes::parse(super::SIZES).unwrap());
     }
 }

@@ -2,13 +2,13 @@
 //! the Info panel, so a fixed position can be compared instead of chasing the live pointer.
 //!
 //! Points are per-document view state ([`crate::DocState::color_samplers`]): they belong to their
-//! document, are discarded when it closes, and are not saved to `.pcraft` or PSD. Placing, moving
+//! document, are discarded when it closes, and are not saved to `.pwaraq` or PSD. Placing, moving
 //! and removing them changes no pixels and adds no History step, so they are not journaled. Each
 //! point reads one composite pixel (no averaging); its values match the Info panel's pointer
 //! readout (RGB 0–255 and colour-managed CMYK percentages, as in the Color Picker).
 
-use craft_cms::convert::CmykConverter;
-use photocraft_doc::Document;
+use waraq_cms::convert::CmykConverter;
+use photowaraq_doc::Document;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -32,25 +32,25 @@ fn has_doc(s: &Session) -> std::result::Result<(), String> {
 }
 
 /// Colour-managed CMYK, in percent, as the Info panel shows it: the same conversion the Color
-/// Picker uses (`photocraft_color::convert::rgb_to_cmyk`: the CMYK profile active on this thread,
+/// Picker uses (`photowaraq_color::convert::rgb_to_cmyk`: the CMYK profile active on this thread,
 /// else the built-in coated CMYK), so both panels agree (#8101). 32-bit samples can lie outside
 /// 0..1, so each channel is clamped first (NaN reads as 0), like the RGB readout.
 pub fn device_cmyk(r: f32, g: f32, b: f32) -> [i32; 4] {
     let unit = |v: f32| if v.is_nan() { 0.0 } else { v.clamp(0.0, 1.0) };
-    photocraft_color::convert::rgb_to_cmyk([unit(r), unit(g), unit(b)]).map(|v| (unit(v) * 100.0).round() as i32)
+    photowaraq_color::convert::rgb_to_cmyk([unit(r), unit(g), unit(b)]).map(|v| (unit(v) * 100.0).round() as i32)
 }
 
 /// The same working-CMYK conversion as the Color Picker. Native CMYK samples bypass it.
 pub fn working_cmyk(s: &Session) -> CmykConverter {
     use crate::color_cmds::ColorExt;
-    CmykConverter::new(s.color().working(photocraft_doc::ColorMode::Cmyk)).ok().unwrap_or_else(|| CmykConverter::coated().clone())
+    CmykConverter::new(s.color().working(photowaraq_doc::ColorMode::Cmyk)).ok().unwrap_or_else(|| CmykConverter::coated().clone())
 }
 
 /// Only RGB readouts use this converter. Resolving a custom working ICC reads and parses its
 /// file even when its transforms are cached, so native CMYK and the other unchanged modes must
 /// skip the factory entirely. Keep the factory deferred until the document mode is known.
 fn working_for_rgb(s: &Session, converter: impl FnOnce(&Session) -> CmykConverter) -> Option<CmykConverter> {
-    (s.active()?.doc.mode == photocraft_doc::ColorMode::Rgb).then(|| converter(s))
+    (s.active()?.doc.mode == photowaraq_doc::ColorMode::Rgb).then(|| converter(s))
 }
 
 /// CMYK percentages in an explicitly selected working space, with the readout's channel clamps.
@@ -71,7 +71,7 @@ pub fn readout(doc: &Document, pos: [f64; 2], size: u32) -> ([i32; 3], [i32; 4])
 
 fn readout_in(doc: &Document, pos: [f64; 2], size: u32, working: Option<&CmykConverter>) -> ([i32; 3], [i32; 4]) {
     use crate::sample_cmds::{SampleLayers, sample_cmyk_at, sample_color};
-    use photocraft_color::ColorMode;
+    use photowaraq_color::ColorMode;
 
     let size = if matches!(doc.mode, ColorMode::Bitmap | ColorMode::Multichannel) { 1 } else { size };
 
@@ -83,12 +83,12 @@ fn readout_in(doc: &Document, pos: [f64; 2], size: u32, working: Option<&CmykCon
         sample_cmyk_at(doc, None, pos[0], pos[1], size, None, SampleLayers::All)
             .map(|inks| inks.map(|v| (v.clamp(0.0, 1.0) * 100.0).round() as i32))
             .unwrap_or_else(|| {
-                photocraft_color::convert::with_cmyk_space(photocraft_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
+                photowaraq_color::convert::with_cmyk_space(photowaraq_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
             })
     } else if let Some(working) = working.filter(|_| doc.mode == ColorMode::Rgb) {
         device_cmyk_in(working, [rgba[0], rgba[1], rgba[2]])
     } else {
-        photocraft_color::convert::with_cmyk_space(photocraft_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
+        photowaraq_color::convert::with_cmyk_space(photowaraq_compose::cmyk_space(doc).as_ref(), || device_cmyk(rgba[0], rgba[1], rgba[2]))
     };
 
     ([q(rgba[0]), q(rgba[1]), q(rgba[2])], cmyk)
@@ -143,7 +143,7 @@ fn change<R>(s: &mut Session, f: impl FnOnce(&mut DocState) -> Result<R>) -> Res
     if clean {
         st.saved_revision = st.revision;
     }
-    st.last_damage = Some(photocraft_geom::Rect::EMPTY);
+    st.last_damage = Some(photowaraq_geom::Rect::EMPTY);
     st.record_damage();
     Ok(r)
 }

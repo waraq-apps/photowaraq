@@ -1,7 +1,7 @@
 //! Preserve Details enlarges hard edges without a ringing halo (#14794).
 
 use super::*;
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
 
 const CANVAS: Rect = Rect { x0: 0, y0: 0, x1: 400, y1: 300 };
 

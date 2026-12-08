@@ -3,14 +3,14 @@
 //! Flip Vertical puts the layer's top-left corner at the bottom right of the turned box and reads
 //! angle −90, W 100 %, H −100 %; one more Rotate 90° Clockwise reads angle 0, H −100 %.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A 500 × 400 document with a red 300 × 200 block at 100,100 on its own layer, Free Transform open.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 500, "height": 400, "background": "white"})).unwrap();
     app.sync_views();
     let paint = LayerId(app.run("layer.new.layer", json!({"name": "Paint"})).unwrap()["layer"].as_u64().unwrap());
@@ -22,19 +22,19 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn menu(app: &mut PhotocraftApp, id: &str) {
+fn menu(app: &mut PhotowaraqApp, id: &str) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, json!({})).unwrap_or_else(|e| panic!("{id}: {e}"));
 }
 
 /// Where the layer's top-left corner (the box's first corner) lies now.
-fn top_left(app: &PhotocraftApp) -> [f64; 2] {
+fn top_left(app: &PhotowaraqApp) -> [f64; 2] {
     let p = app.ui.transform.as_ref().expect("a box is open").session.quad()[0];
     [p.x, p.y]
 }
 
 /// The options bar's W, H and angle.
-fn readout(app: &PhotocraftApp) -> (f64, f64, f64) {
+fn readout(app: &PhotowaraqApp) -> (f64, f64, f64) {
     let s = &app.ui.transform.as_ref().expect("a box is open").session;
     let p = s.state().parts(s.rect(), s.skew_v());
     (p.w, p.h, p.angle)
@@ -92,7 +92,7 @@ fn a_flip_on_an_unrotated_box_is_unchanged() {
 /// The right-click menu hands its flips to the session as presets, and they mirror on screen too.
 #[test]
 fn the_right_click_menus_flips_mirror_the_box_on_screen() {
-    use craft::draw::ui::transform::{TransformEdit, TransformPreset};
+    use waraq::draw::ui::transform::{TransformEdit, TransformPreset};
     for (preset, vertical) in [(TransformPreset::FlipVertical, true), (TransformPreset::FlipHorizontal, false)] {
         let mut app = app();
         menu(&mut app, "edit.transform.rotate90Cw");

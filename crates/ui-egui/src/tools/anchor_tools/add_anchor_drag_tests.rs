@@ -1,23 +1,23 @@
 //! #12707: a drag from a segment with Add Anchor Point inserts the anchor and pulls out its
 //! handles, as the Pen does: the outgoing handle follows the pointer and the incoming one mirrors
 //! it. ⇧ turns the handle to 45°, ⌥ breaks the pair; the add and the drag are one history step,
-//! Add Anchor Point. The drag is the overlay's (`PathEdit::PullAnchor`, storytold/craft-libs#2285),
+//! Add Anchor Point. The drag is the overlay's (`PathEdit::PullAnchor`, storytold/waraq-libs#2285),
 //! mapped in `direct_select/edits.rs` (`add_and_pull`).
 
 use egui::Modifiers;
-use photocraft_doc::Knot;
-use photocraft_geom::Point;
+use photowaraq_doc::Knot;
+use photowaraq_geom::Point;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
 /// 600 x 600 with the closed corner square (100,300) (300,300) (300,500) (100,500) as the saved
 /// path "Path 1", selected in the Paths panel, and Add Anchor Point picked.
-fn square() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn square() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 600, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::AddAnchorPoint;
@@ -28,32 +28,32 @@ fn square() -> Box<PhotocraftApp> {
     app
 }
 
-fn saved(app: &PhotocraftApp) -> photocraft_doc::vector::Path {
+fn saved(app: &PhotowaraqApp) -> photowaraq_doc::vector::Path {
     crate::direct_select::path_of(app, &PathRef::Saved(0)).unwrap().into_owned()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
-fn undo_label(app: &PhotocraftApp) -> Option<String> {
+fn undo_label(app: &PhotowaraqApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 
-fn down(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn down(app: &mut PhotowaraqApp, at: [f64; 2]) {
     testing::press(app, at, Modifiers::NONE);
 }
 
-fn to(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn to(app: &mut PhotowaraqApp, at: [f64; 2], mods: Modifiers) {
     testing::move_to(app, at, mods);
 }
 
-fn up(app: &mut PhotocraftApp, at: [f64; 2], mods: Modifiers) {
+fn up(app: &mut PhotowaraqApp, at: [f64; 2], mods: Modifiers) {
     testing::release(app, at, mods);
 }
 
 /// The knot at `anchor` (within a pixel) on `path`.
-fn knot_at(path: &photocraft_doc::vector::Path, anchor: [f64; 2]) -> Knot {
+fn knot_at(path: &photowaraq_doc::vector::Path, anchor: [f64; 2]) -> Knot {
     let near = |p: Point| (p.x - anchor[0]).hypot(p.y - anchor[1]) <= 1.0;
     *path.subpaths[0].knots.iter().find(|k| near(k.anchor)).unwrap_or_else(|| panic!("no anchor at {anchor:?}: {path:?}"))
 }
@@ -137,10 +137,10 @@ fn the_drag_works_on_a_shape_layers_path_in_one_step() {
 fn a_click_without_movement_keeps_the_plain_add() {
     let mut app = square();
     let mut want = saved(&app);
-    let Some(photocraft_vector::edit::Hit::Segment(k, t)) = photocraft_vector::edit::hit(&want, Point::new(200.0, 500.0), 6.0, &[]) else {
+    let Some(photowaraq_vector::edit::Hit::Segment(k, t)) = photowaraq_vector::edit::hit(&want, Point::new(200.0, 500.0), 6.0, &[]) else {
         panic!("no segment")
     };
-    photocraft_vector::edit::add_anchor(&mut want, k, t).unwrap();
+    photowaraq_vector::edit::add_anchor(&mut want, k, t).unwrap();
     let n = steps(&app);
     down(&mut app, [200.0, 500.0]);
     up(&mut app, [200.0, 500.0], Modifiers::NONE);

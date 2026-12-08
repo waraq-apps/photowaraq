@@ -1,24 +1,24 @@
 //! The Clone Source panel: five source slots, the slot's offset, scale, rotation and flips, and the overlay options.
 //! Every edit is a `cloneSource.*` engine command.
 
-use craft::behavior::{EditEvent, GestureId, Mixed};
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Outcome as _, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::form::{Field, FieldGroup, SliderField};
-use craft::ui::layout_components::Row;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::{LinkedFields, NumberField};
-use photocraft_engine::presets::PresetsExt;
+use waraq::behavior::{EditEvent, GestureId, Mixed};
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Outcome as _, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::form::{Field, FieldGroup, SliderField};
+use waraq::ui::layout_components::Row;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::{LinkedFields, NumberField};
+use photowaraq_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use super::run;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// Runs `command`; a value edit of one gesture shares one undo step through the gesture's id.
-fn edit(app: &mut PhotocraftApp, command: &str, mut params: Value, gesture: Option<GestureId>) {
+fn edit(app: &mut PhotowaraqApp, command: &str, mut params: Value, gesture: Option<GestureId>) {
     if let Some(id) = gesture {
         params["coalesce"] = json!(format!("clone-source-{}", id.0));
     }
@@ -57,12 +57,12 @@ fn toggle(ui: &mut egui::Ui, label: &str, value: bool) -> Option<bool> {
 }
 
 /// The `cloneSource` registry body.
-pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn panel(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let cs = app.session.presets().clone.clone();
     let slot = cs.active().clone();
     let mut select = None;
     Row::new().show(ui, |ui, _| {
-        for i in 0..photocraft_engine::presets::clone_source::SLOTS {
+        for i in 0..photowaraq_engine::presets::clone_source::SLOTS {
             let mut on = cs.active == i;
             let out = ToggleButton::new(format!("{}", i + 1), Bind::bound(&mut on)).show(ui);
             if out.events.landed() == Some(&true) && cs.active != i {
@@ -80,7 +80,7 @@ pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     };
     let source_line = match (slot.source, source_doc) {
         (Some(_), None) => tl!("Source: document closed").to_string(),
-        (Some(_), Some(d)) => match slot.layer.and_then(|l| d.doc.layer(photocraft_doc::LayerId(l))) {
+        (Some(_), Some(d)) => match slot.layer.and_then(|l| d.doc.layer(photowaraq_doc::LayerId(l))) {
             Some(l) => format!("Source: {} : {}", d.doc.name, l.name),
             None => "Source: set".to_string(),
         },

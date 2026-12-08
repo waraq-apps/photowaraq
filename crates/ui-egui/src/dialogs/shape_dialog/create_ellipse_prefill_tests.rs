@@ -3,22 +3,22 @@
 //! Center starts unchecked (the tool has no From Center option yet). Another shape layer active
 //! keeps today's remembered values, and the other tools' dialogs are unchanged.
 
-use craft::ui::dialog::{DialogId, StackDialog as _};
+use waraq::ui::dialog::{DialogId, StackDialog as _};
 use serde_json::{Value, json};
 
 use super::*;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app
 }
 
 /// A click with `tool` at `at`; the Create dialog it opens.
-fn click(app: &mut PhotocraftApp, tool: Tool, at: [f64; 2]) -> DialogId {
+fn click(app: &mut PhotowaraqApp, tool: Tool, at: [f64; 2]) -> DialogId {
     app.ui.tool = tool;
     testing::click(app, at, egui::Modifiers::NONE);
     crate::dialogs::testing::show(app);
@@ -26,13 +26,13 @@ fn click(app: &mut PhotocraftApp, tool: Tool, at: [f64; 2]) -> DialogId {
 }
 
 /// The dialog's width, height and From Center.
-fn shown(app: &PhotocraftApp) -> (f64, f64, bool) {
+fn shown(app: &PhotowaraqApp) -> (f64, f64, bool) {
     let f: Value = app.framework.dialogs.get::<CreateShapeDialog>().and_then(|d| d.json_fields()).expect("fields");
     (f["width"].as_f64().unwrap(), f["height"].as_f64().unwrap(), f["fromCenter"].as_bool().unwrap())
 }
 
 /// OK with `width` × `height` and From Center on, so the dialog remembers them.
-fn ok_with(app: &mut PhotocraftApp, id: DialogId, width: f64, height: f64) {
+fn ok_with(app: &mut PhotowaraqApp, id: DialogId, width: f64, height: f64) {
     let ctx = app.ctx().clone();
     for (k, v) in [("width", json!(width)), ("height", json!(height)), ("fromCenter", json!(true))] {
         app.framework.dialogs.set_json_field(&ctx, id, k, v).unwrap();

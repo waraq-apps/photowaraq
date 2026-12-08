@@ -3,8 +3,8 @@
 //! Frame from Layers, groups and frames neither.
 
 use super::*;
-use photocraft_doc::{Layer, LayerContent, TextLayer};
-use photocraft_geom::Rect;
+use photowaraq_doc::{Layer, LayerContent, TextLayer};
+use photowaraq_geom::Rect;
 
 const FROM_LAYERS: &str = "layer.new.frameFromLayers";
 const CONVERT: &str = "layer.frame.convert";
@@ -35,7 +35,7 @@ fn doc() -> Doc {
             let fmt = doc.pixel_format();
             let pixels = |name: &str, r: Rect| {
                 let mut l = Layer::raster(name, fmt);
-                l.surface_mut().unwrap().fill_rect(r, &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+                l.surface_mut().unwrap().fill_rect(r, &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
                 l
             };
             let red = pixels("Red", Rect::new(50, 50, 150, 130));

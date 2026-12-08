@@ -3,8 +3,8 @@
 //! 600 x 450 px and -50 % gives 200 x 150 px. A recorded step with `Rltv` and percent plays back
 //! the same way, and the result is clamped to 1..=300000 px as in absolute mode.
 
-use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
-use craft_psd::descriptor::{Descriptor, UnicodeString, Value as D};
+use waraq_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
+use waraq_psd::descriptor::{Descriptor, UnicodeString, Value as D};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -92,7 +92,7 @@ fn a_recorded_relative_percent_step_plays_back_as_the_command() {
         [("+50 %", recorded_step(50.0, 50.0), (600, 450)), ("-50 %", recorded_step(-50.0, -50.0), (200, 150)), ("width +200 %", width_only, (1200, 300))]
     {
         let mut s = doc(400, 300);
-        let data = photocraft_paint::tile::b64_encode(&action_file(step));
+        let data = photowaraq_paint::tile::b64_encode(&action_file(step));
         let loaded = s.execute("actions.load", json!({"data": data})).unwrap();
         assert_eq!(loaded["unsupported"], json!([]), "{case}");
         let result = s.execute("actions.play", json!({"action": loaded["actions"][0]})).unwrap();

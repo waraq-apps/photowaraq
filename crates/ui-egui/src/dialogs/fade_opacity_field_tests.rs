@@ -2,32 +2,32 @@
 //! typed value past the range becomes the closest end and, once the field is left, shows the range alert. A step is
 //! not typed text.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 use super::read_typed;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const COMMAND: &str = "edit.fade";
 const ALERT: &str = "An integer between 0 and 100 is required. Closest value inserted.";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// Fade after an Invert, opened from the menu and shown through `dialogs::run`.
 fn dialog() -> (H, DialogId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("image.adjustments.invert", json!({})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     let ctx = h.ctx.clone();
     let reply = crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
@@ -43,7 +43,7 @@ fn opacity(h: &H, id: DialogId) -> f64 {
 
 /// `number` written with the decimal mark the fields read on this system.
 fn local(number: &str) -> String {
-    let mark = craft::i18n::Region::system().decimal.filter(|c| *c == ',').unwrap_or('.');
+    let mark = waraq::i18n::Region::system().decimal.filter(|c| *c == ',').unwrap_or('.');
     number.replace('.', &mark.to_string())
 }
 

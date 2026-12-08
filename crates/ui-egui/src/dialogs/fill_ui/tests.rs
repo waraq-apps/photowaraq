@@ -3,14 +3,14 @@ use serde_json::{Value, json};
 use super::*;
 use crate::smart_filter_dialog::tests::{confirm, newest, open_count, set};
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "transparent"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#ff0000", "background": "#0000ff"})).unwrap();
     app
 }
 
-fn px(app: &PhotocraftApp, x: i32, y: i32) -> [f32; 4] {
+fn px(app: &PhotowaraqApp, x: i32, y: i32) -> [f32; 4] {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)
 }
@@ -20,7 +20,7 @@ fn close(a: [f32; 4], b: [f32; 4]) -> bool {
 }
 
 /// Open the dialog, set `fields` (Contents first: the other rows show only for it), press OK.
-fn fill(app: &mut PhotocraftApp, fields: Value) {
+fn fill(app: &mut PhotowaraqApp, fields: Value) {
     let id = open(app);
     let map = fields.as_object().unwrap();
     for (k, v) in map.iter().filter(|(k, _)| *k == "contents").chain(map.iter().filter(|(k, _)| *k != "contents")) {
@@ -79,7 +79,7 @@ fn shift_f5_fills_the_selected_area_of_a_smart_object_mask() {
     let layer_id = st.active_layer.unwrap();
     let original = st.doc.layer(layer_id).unwrap().clone();
     let history = st.history.past_len();
-    assert!(matches!(&original.content, photocraft_doc::LayerContent::Smart(_)));
+    assert!(matches!(&original.content, photowaraq_doc::LayerContent::Smart(_)));
     assert_eq!(original.mask.as_ref().unwrap().surface.sample_channel(4, 5, 0), 1.0);
 
     let ctx = app.ctx().clone();
@@ -130,9 +130,9 @@ fn menu_and_context_fill_edit_non_raster_masks_and_undo() {
         let target = app.with_mask_target(COMMAND, json!({}));
         assert_eq!(target["target"], if kind == "filter" { "filterMask" } else { "mask" });
         assert!(crate::menus::is_enabled(&app, COMMAND), "{kind}");
-        let sample = |app: &PhotocraftApp, x, y| {
+        let sample = |app: &PhotowaraqApp, x, y| {
             let st = app.session.active().unwrap();
-            photocraft_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &target).unwrap().sample_channel(x, y, 0)
+            photowaraq_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &target).unwrap().sample_channel(x, y, 0)
         };
         let history = app.session.active().unwrap().history.past_len();
         let ctx = app.ctx().clone();
@@ -250,7 +250,7 @@ fn open_fill_preserves_channel_targets() {
         };
         let target_before = {
             let st = app.session.active().unwrap();
-            photocraft_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &json!({"target": target})).unwrap().clone()
+            photowaraq_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &json!({"target": target})).unwrap().clone()
         };
         let id = open(&mut app);
         set(&mut app, id, "contents", json!("black"));
@@ -260,7 +260,7 @@ fn open_fill_preserves_channel_targets() {
         let color = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(4, 5);
         if matches!(kind, "alpha" | "quick") {
             let p = json!({"target": target});
-            assert_eq!(photocraft_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &p).unwrap().sample_channel(4, 5, 0), 0.0);
+            assert_eq!(photowaraq_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &p).unwrap().sample_channel(4, 5, 0), 0.0);
             assert_eq!(color, [1.0; 4], "{kind} leaves layer pixels unchanged");
         } else {
             assert_eq!(color, if kind == "red" { [0.0, 1.0, 1.0, 1.0] } else { [0.0, 1.0, 0.0, 1.0] }, "{kind}");
@@ -270,7 +270,7 @@ fn open_fill_preserves_channel_targets() {
         assert_eq!(px(&app, 4, 5), [1.0; 4]);
         let st = app.session.active().unwrap();
         assert_eq!(
-            photocraft_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &json!({"target": target})).unwrap(),
+            photowaraq_engine::channel_cmds::read_target_surface(&st.doc, st.active_layer, &json!({"target": target})).unwrap(),
             &target_before,
             "Undo restores the {kind} samples too"
         );
@@ -280,10 +280,10 @@ fn open_fill_preserves_channel_targets() {
 /// Closing a Fill must not lend its native inks to a later same-RGB foreground choice.
 #[test]
 fn reopening_fill_uses_the_new_same_rgb_ink_selection() {
-    use craft::color_ui::ui::{ColorPickerDialog, PickedColor};
-    use craft::theme::Srgba;
-    use craft::ui::runtime::requests::ColorRequest;
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    use waraq::color_ui::ui::{ColorPickerDialog, PickedColor};
+    use waraq::theme::Srgba;
+    use waraq::ui::runtime::requests::ColorRequest;
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width":4,"height":4,"mode":"cmyk","depth":32})).unwrap();
     app.run("tools.setColors", json!({"foreground":"#000000","foregroundCmyk":[0.,0.,0.,1.]})).unwrap();
     let first = open(&mut app);
@@ -301,15 +301,15 @@ fn reopening_fill_uses_the_new_same_rgb_ink_selection() {
     // A successful Color fill remembers its inks even if the foreground changes to another separation.
     app.run("tools.setColors", json!({"foreground":"#000000","foregroundCmyk":[0.7,0.6,0.5,1.]})).unwrap();
     let reopened = open(&mut app);
-    let dialog = app.framework.dialogs.get_by_id::<craft::ui::patterns::form_dialogs::HostedParamDialog>(reopened).unwrap();
+    let dialog = app.framework.dialogs.get_by_id::<waraq::ui::patterns::form_dialogs::HostedParamDialog>(reopened).unwrap();
     assert_eq!(crate::color_picker_ui::request_inks(dialog.fields(), "color", Srgba::rgb(0., 0., 0.)), Some(inks));
 }
 
 /// Reset must undo a same-RGB ink change, as well as the dialog's visible fields.
 #[test]
 fn reset_fill_restores_the_original_native_inks_for_the_same_rgb() {
-    use craft::theme::Srgba;
-    use craft::ui::testing::Fixture;
+    use waraq::theme::Srgba;
+    use waraq::ui::testing::Fixture;
     use std::{cell::RefCell, rc::Rc};
     let original = [0., 0., 0., 1.];
     let reset = defaults([0.; 3], None, Some(original), None);

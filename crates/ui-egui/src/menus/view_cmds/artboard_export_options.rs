@@ -6,8 +6,8 @@
 //! successful run only, as every remembered row is.
 
 use super::{Label, Param, ParamKind, Value, opts};
-use craft::ui::patterns::form_dialogs::DialogFields;
-use craft::ui::value_drag::SliderScale;
+use waraq::ui::patterns::form_dialogs::DialogFields;
+use waraq::ui::value_drag::SliderScale;
 use serde_json::Map;
 
 pub(super) const COMMAND: &str = "file.export.artboardsToFiles";

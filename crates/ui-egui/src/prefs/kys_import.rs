@@ -1,7 +1,7 @@
 //! Photoshop keyboard shortcut sets (`.kys`, Edit › Keyboard Shortcuts › Save Set) imported
 //! into Edit › Keyboard Shortcuts (#1163): the dialog's Import button (the dialog's own, in
 //! `prefs_ui::shortcuts`), File › Open and a drop on the window. Reading a set and matching its
-//! rows to commands are craft-keymap's (`craft::keymap::import::kys::read`, `craft::keymap::plan`);
+//! rows to commands are waraq-keymap's (`waraq::keymap::import::kys::read`, `waraq::keymap::plan`);
 //! the headless `edit.keyboardShortcuts {"importKys": …}` plans the same way over the same
 //! catalog.
 //!
@@ -11,12 +11,12 @@
 //! At first launch beside Photoshop, its live set is offered, never applied unasked: a hosted
 //! prompt names the set, and Import applies it ([`offer`], [`take`]).
 
-use craft::keymap::import::kys;
-use craft::menu::shortcuts::{ImportOffer, OfferAnswer, OfferRecord};
-use craft::ui::dialog::{DialogResult, StartupStage};
+use waraq::keymap::import::kys;
+use waraq::menu::shortcuts::{ImportOffer, OfferAnswer, OfferRecord};
+use waraq::ui::dialog::{DialogResult, StartupStage};
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::prefs_ui::shortcuts::{draft_keymap, import_options, kys_text, profiles_of, queue_import, save_keys};
 
 /// Preferences › `dialogs` key that records the first-launch offer (an [`OfferRecord`]: the source
@@ -25,26 +25,26 @@ pub const IMPORTED_PREF: &str = "photoshopShortcuts";
 
 /// A `.kys` opened like a document (File › Open, a drop): its bytes are text. The dialog opens on
 /// Keyboard Shortcuts and reviews the set on its next pass.
-pub fn open_bytes(app: &mut PhotocraftApp, name: &str, bytes: &[u8]) -> Result<Value, String> {
+pub fn open_bytes(app: &mut PhotowaraqApp, name: &str, bytes: &[u8]) -> Result<Value, String> {
     let text = kys_text(name, bytes)?;
     queue_import(app, text);
     Ok(crate::prefs_ui::shortcuts::control_reply())
 }
 
-fn remember(app: &mut PhotocraftApp, record: &OfferRecord) {
+fn remember(app: &mut PhotowaraqApp, record: &OfferRecord) {
     let record = serde_json::to_value(record).unwrap_or_default();
     app.session.edit_prefs(|p| {
         p.dialogs.insert(IMPORTED_PREF.into(), record);
     });
 }
 
-fn not_imported(app: &mut PhotocraftApp, error: &str) {
+fn not_imported(app: &mut PhotowaraqApp, error: &str) {
     app.ui.status = crate::i18n::fmt(tl!("The keyboard shortcut set was not imported: {error}"), &[("error", error)]);
     app.ui.status_error = true;
 }
 
 /// Photoshop's live set ([`crate::Services::photoshop_shortcuts`]) as its source path and text.
-fn live_set(app: &mut PhotocraftApp) -> Option<(String, String)> {
+fn live_set(app: &mut PhotowaraqApp) -> Option<(String, String)> {
     app.services.photoshop_shortcuts.as_mut().and_then(|find| find())
 }
 
@@ -52,7 +52,7 @@ fn live_set(app: &mut PhotocraftApp) -> Option<(String, String)> {
 /// the startup stage for offers. Someone who already changed a shortcut keeps their own set and is
 /// not asked; a set that changes nothing (Photoshop's defaults are ours too) is not offered
 /// either. The preferences remember each outcome, so a later launch never asks again.
-pub fn offer(app: &mut PhotocraftApp) {
+pub fn offer(app: &mut PhotowaraqApp) {
     if app.session.prefs().dialogs.contains_key(IMPORTED_PREF) {
         return;
     }
@@ -78,13 +78,13 @@ pub fn offer(app: &mut PhotocraftApp) {
 /// The offer's answer. The record is stored first, as the offer is answered, whatever follows;
 /// Import then applies the set, saves it as OK would and says so. A prompt closed from outside
 /// records nothing, so the next launch asks again.
-pub fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub fn take(app: &mut PhotowaraqApp, _ctx: &egui::Context) {
     let Some(DialogResult::Ok(answer)) = app.framework.dialogs.take::<ImportOffer>() else { return };
     answered(app, answer);
 }
 
 /// What an answer of the prompt does ([`take`]).
-fn answered(app: &mut PhotocraftApp, answer: OfferAnswer) {
+fn answered(app: &mut PhotowaraqApp, answer: OfferAnswer) {
     let Some((source, text)) = live_set(app) else { return };
     remember(app, &OfferRecord::new(&source, answer == OfferAnswer::Import));
     if answer != OfferAnswer::Import {
@@ -108,7 +108,7 @@ fn answered(app: &mut PhotocraftApp, answer: OfferAnswer) {
         app,
         "Keyboard shortcuts imported",
         vec!["Your keyboard shortcut set {set} is in use here: {n} shortcuts differ from the defaults. Edit › Keyboard Shortcuts shows them; Reset All to Defaults undoes this.".to_owned()],
-        craft::theme::variant::Tone::Neutral,
+        waraq::theme::variant::Tone::Neutral,
         None,
     );
     if let Some(n) = app.ui.notices.iter_mut().find(|n| n.id == id) {

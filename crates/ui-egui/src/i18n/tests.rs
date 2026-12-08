@@ -147,7 +147,7 @@ fn candidates_walk_from_specific_to_general() {
     assert_eq!(candidates("pt_PT"), ["pt-pt", "pt-br", "pt"]);
 }
 
-/// PhotoWaraq's Serbian catalog was `sr` and is craft-i18n's `sr-latn`: plain, regional and
+/// PhotoWaraq's Serbian catalog was `sr` and is waraq-i18n's `sr-latn`: plain, regional and
 /// Cyrillic Serbian tags still reach it, ahead of the bare `sr`, and the Latin tags keep their own
 /// order. Holds without embedded catalogs (the candidates are PhotoWaraq's own).
 #[test]
@@ -332,7 +332,7 @@ fn french_resolves() {
 }
 
 /// Counts pick the form PhotoWaraq's own plural rules picked before its catalogs moved to
-/// craft-i18n, now from CLDR (the crate): per language, the old rule's form index per count.
+/// waraq-i18n, now from CLDR (the crate): per language, the old rule's form index per count.
 /// Exceptions, from the spec's parity list or CLDR: Hungarian, Turkish and Georgian have two forms
 /// (their catalogs repeat the one form), Hebrew's `two` form repeats `other`
 /// ([`hebrew_counts_read_one_or_other`]), and Hindi's 0 takes the `one` form.
@@ -372,7 +372,7 @@ fn counts_pick_the_same_plural_form_as_before() {
     }
 }
 
-/// Hebrew counts read as PhotoWaraq's one|other rule did: craft-i18n's Hebrew rows list
+/// Hebrew counts read as PhotoWaraq's one|other rule did: waraq-i18n's Hebrew rows list
 /// one|two|other with `two` repeating `other`, so 2 reads like 3.
 #[test]
 fn hebrew_counts_read_one_or_other() {
@@ -423,7 +423,7 @@ fn id_rows_keep_the_shape_of_their_label() {
 }
 
 /// The language list is well-formed, and with the catalogs embedded each registered language has
-/// one. Problems in the embedded catalogs' rows are not failed: craft-i18n
+/// one. Problems in the embedded catalogs' rows are not failed: waraq-i18n
 /// checks its rows, a row PhotoWaraq can't use shows in English, and `cargo xtask i18n-report`
 /// lists what each language lacks.
 #[test]
@@ -437,17 +437,17 @@ fn bundled_catalogs_are_consistent() {
     if !needs_catalogs() {
         return;
     }
-    // A build that requires the catalogs (`CRAFT_I18N_REQUIRED=1`) must offer every registered
+    // A build that requires the catalogs (`WARAQ_I18N_REQUIRED=1`) must offer every registered
     // language, not only whichever locales the checkout happens to hold.
     for l in LANGUAGES.iter().filter(|l| l.code != "en") {
-        assert!(!app_catalog(l.code).is_empty(), "{}: no photocraft.tsv at craft-i18n.rev", l.code);
+        assert!(!app_catalog(l.code).is_empty(), "{}: no photowaraq.tsv at waraq-i18n.rev", l.code);
         assert!(Lang::from_code(l.code).is_some(), "{}: registered but not offered", l.code);
     }
     let problems = I18N.check_all();
     if !problems.is_empty() {
         println!("{} catalog rows are skipped (they show in English):\n{problems:#?}", problems.len());
     }
-    for (code, _, app) in CRAFT_I18N {
+    for (code, _, app) in WARAQ_I18N {
         for line in app.lines().filter(|l| l.starts_with("@id\t")) {
             let id = line.split('\t').nth(1).unwrap_or_default();
             if id != "language.name" && !(crate::menus::is_live(id) || crate::menu_catalog::CATALOG.iter().any(|m| m.3 == id)) {

@@ -1,12 +1,12 @@
 //! Confirmation for replacing an existing vector mask or a shape path by dragging a vector mask.
 
-use craft::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
-use photocraft_doc::LayerId;
-use photocraft_engine::vector_cmds::VectorMaskDropTarget;
+use waraq::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
+use photowaraq_doc::LayerId;
+use photowaraq_engine::vector_cmds::VectorMaskDropTarget;
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const PREF: &str = "layer.vectorMask.replace";
 const COMMAND: &str = "layer.vectorMask.moveTo";
@@ -30,7 +30,7 @@ fn move_action(from: LayerId, to: LayerId, copy: bool, replace: bool) -> (String
     (COMMAND.into(), json!({"layer": from.0, "to": to.0, "copy": copy, "replace": replace}))
 }
 
-pub(crate) fn action_or_prompt(app: &mut PhotocraftApp, from: LayerId, to: LayerId, copy: bool, target: VectorMaskDropTarget) -> Option<(String, Value)> {
+pub(crate) fn action_or_prompt(app: &mut PhotowaraqApp, from: LayerId, to: LayerId, copy: bool, target: VectorMaskDropTarget) -> Option<(String, Value)> {
     let message = match target {
         VectorMaskDropTarget::ExistingMask if alerts::dismissed(app, PREF) => return Some(move_action(from, to, copy, true)),
         VectorMaskDropTarget::ExistingMask => tl!("Replace Vector Mask?"),
@@ -50,7 +50,7 @@ pub(crate) fn action_or_prompt(app: &mut PhotocraftApp, from: LayerId, to: Layer
     None
 }
 
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut PhotowaraqApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(request) = answer.take_tag::<ReplaceVectorMask>() else { return false };
     if answer.choice != PromptChoice::Proceed {
         return true;

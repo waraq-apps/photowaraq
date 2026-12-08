@@ -1,8 +1,8 @@
 //! #17826: very-light hard History Brush strokes restore a trace instead of piling up to full strength.
 
-use photocraft_color::{BlendMode, PixelFormat};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::{BlendMode, PixelFormat};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 use super::{Region, history_brush_coverage_within, restore_coverage, stroke_coverage_within};
 use crate::{BrushSettings, Control, Dynamic, Stroke, StrokePoint, StrokeRenderer, TipShape, tile::GrayTile};

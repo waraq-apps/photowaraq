@@ -4,17 +4,17 @@
 //! painting tools keep their cursor there, and the Magic Eraser keeps its icon (or the crosshair
 //! with Caps Lock or Precise) on a layer's pixels. Driven through real egui input on the real canvas.
 
-use craft::behavior::{Cursor, CursorIcon, PaintedCursor};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, CursorIcon, PaintedCursor};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const BLOCKED: Option<Cursor> = Some(Cursor::System(CursorIcon::NotAllowed));
 

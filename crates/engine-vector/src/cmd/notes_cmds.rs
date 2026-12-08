@@ -1,9 +1,9 @@
 //! Note tool annotations (Window › Notes, File › Import › Notes…). Notes are document data
-//! ([`photocraft_doc::Note`]), saved in `.pcraft` and as the PSD `Anno` block; each change is
+//! ([`photowaraq_doc::Note`]), saved in `.pwaraq` and as the PSD `Anno` block; each change is
 //! one history step.
 
-use photocraft_color::Color;
-use photocraft_doc::{Document, Note};
+use photowaraq_color::Color;
+use photowaraq_doc::{Document, Note};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -180,11 +180,11 @@ fn read(path: &str) -> Result<Vec<u8>> {
     Err(EngineError::Other(format!("cannot read {path}: no file system on the web")))
 }
 
-/// File › Import › Notes…: append the notes of another PSD or `.pcraft` file. Notes outside the
+/// File › Import › Notes…: append the notes of another PSD or `.pwaraq` file. Notes outside the
 /// canvas are pulled inside, as Photoshop does when sizes differ.
 fn import(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "file.import.notes";
-    let path = p.get("path").and_then(Value::as_str).ok_or_else(|| bad(CMD, "pass `path` (.psd, .psb or .pcraft)"))?;
+    let path = p.get("path").and_then(Value::as_str).ok_or_else(|| bad(CMD, "pass `path` (.psd, .psb or .pwaraq)"))?;
     let bytes = read(path)?;
     let name = std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.to_string());
     import_notes_from(s, &name, &bytes)
@@ -197,8 +197,8 @@ pub const NO_NOTES_IMPORTED: &str = "No notes were imported.";
 /// The error for a source the import could not read. A memory refusal says what the user can do
 /// about it and keeps its own (typed) message; anything else (not an image, damaged, truncated)
 /// gave no notes (#13915).
-fn source_error(name: &str, error: photocraft_io::IoError) -> EngineError {
-    use photocraft_io::IoError;
+fn source_error(name: &str, error: photowaraq_io::IoError) -> EngineError {
+    use photowaraq_io::IoError;
     match error {
         IoError::OutOfMemory(_) | IoError::PsdApprovalRequired { .. } | IoError::PsdImportBudget { .. } => crate::error::io_open_error(name, error),
         _ => EngineError::Other(NO_NOTES_IMPORTED.into()),
@@ -209,7 +209,7 @@ fn source_error(name: &str, error: photocraft_io::IoError) -> EngineError {
 pub fn import_notes_from(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value> {
     // The steps of `file_cmds::import`, with the io error still typed for `source_error`.
     crate::allocation::checkpoint("importing document")?;
-    let src = photocraft_io::import_for_open(name, bytes, &photocraft_io::ImportOptions::default()).map_err(|e| source_error(name, e))?.0.document;
+    let src = photowaraq_io::import_for_open(name, bytes, &photowaraq_io::ImportOptions::default()).map_err(|e| source_error(name, e))?.0.document;
     if src.notes.is_empty() {
         return Err(EngineError::Other(NO_NOTES_IMPORTED.into()));
     }
@@ -301,7 +301,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Notes…",
             menu: &["File", "Import"],
             shortcut: None,
-            params: r##"{"path":".psd|.psb|.pcraft with notes"}"##,
+            params: r##"{"path":".psd|.psb|.pwaraq with notes"}"##,
             enabled: has_doc,
             run: import,
             journal: true,
@@ -364,7 +364,7 @@ mod tests {
         let a = s.active().unwrap();
         assert_eq!(a.doc.notes[0], before);
         assert_eq!(a.history.past_len(), past);
-        assert!(photocraft_format::save_to_bytes(&a.doc, &Default::default()).is_ok());
+        assert!(photowaraq_format::save_to_bytes(&a.doc, &Default::default()).is_ok());
     }
 
     #[test]
@@ -380,19 +380,19 @@ mod tests {
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
-    fn import_notes_from_pcraft_and_psd() {
+    fn import_notes_from_pwaraq_and_psd() {
         let dir = std::env::temp_dir().join(format!("pc-notes-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let mut src = Document::new("src", photocraft_doc::Size::new(400, 400), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
-        src.notes.push(Note { text: "from pcraft".into(), position: [300.0, 300.0], ..Default::default() });
-        let pc = dir.join("a.pcraft");
-        std::fs::write(&pc, photocraft_format::save_to_bytes(&src, &Default::default()).unwrap()).unwrap();
+        let mut src = Document::new("src", photowaraq_doc::Size::new(400, 400), photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U8);
+        src.notes.push(Note { text: "from pwaraq".into(), position: [300.0, 300.0], ..Default::default() });
+        let pc = dir.join("a.pwaraq");
+        std::fs::write(&pc, photowaraq_format::save_to_bytes(&src, &Default::default()).unwrap()).unwrap();
         let mut s = session();
         let r = s.execute("file.import.notes", json!({"path": pc.to_str().unwrap()})).unwrap();
         assert_eq!(r["imported"], 1);
         // Pulled inside the 100×80 canvas.
         let n = &s.active().unwrap().doc.notes[0];
-        assert_eq!(n.text, "from pcraft");
+        assert_eq!(n.text, "from pwaraq");
         assert!(n.position[0] <= 84.0 && n.position[1] <= 60.0);
         // A PSD with notes (corpus sample, feature `corpus`) appends two more.
         #[cfg(feature = "corpus")]
@@ -403,9 +403,9 @@ mod tests {
             assert_eq!(s.active().unwrap().doc.notes.len(), 3);
         }
         // A file without notes is an error.
-        let empty = dir.join("b.pcraft");
+        let empty = dir.join("b.pwaraq");
         src.notes.clear();
-        std::fs::write(&empty, photocraft_format::save_to_bytes(&src, &Default::default()).unwrap()).unwrap();
+        std::fs::write(&empty, photowaraq_format::save_to_bytes(&src, &Default::default()).unwrap()).unwrap();
         assert!(s.execute("file.import.notes", json!({"path": empty.to_str().unwrap()})).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }

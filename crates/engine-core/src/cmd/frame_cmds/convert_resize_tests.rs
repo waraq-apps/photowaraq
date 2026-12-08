@@ -49,7 +49,7 @@ fn both_shrink_around_the_centre_and_the_mask_follows() {
     assert_eq!(frame_rect(&s, id), (220.0, 260.0, 80.0, 100.0));
     let l = s.active().unwrap().doc.layer(LayerId(id)).unwrap();
     let path = &l.vector_mask.as_ref().unwrap().path;
-    let coverage = |x: i32, y: i32| photocraft_vector::path_coverage(path, photocraft_geom::Rect::new(x, y, x + 1, y + 1))[0];
+    let coverage = |x: i32, y: i32| photowaraq_vector::path_coverage(path, photowaraq_geom::Rect::new(x, y, x + 1, y + 1))[0];
     assert_eq!(coverage(240, 90), 1.0, "the centre is inside");
     assert_eq!(coverage(210, 90), 0.0, "the old left edge is outside");
 }

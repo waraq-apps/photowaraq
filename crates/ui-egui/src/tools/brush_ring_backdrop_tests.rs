@@ -1,20 +1,20 @@
 //! #19613: the brush-tip ring is black over a light backdrop and white over a dark one, read from the displayed
 //! composite around the pointer.
 
-use craft::behavior::{Cursor, PaintedCursor, RingTone};
+use waraq::behavior::{Cursor, PaintedCursor, RingTone};
 use egui::{Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{hover, screen};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The Brush over a new 400 by 300 document made with `new`, at 100 %, with a `size` px tip.
 fn harness(new: Value, size: f32) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     let mut params = json!({"width": 400, "height": 300});
     if let (Some(params), Some(extra)) = (params.as_object_mut(), new.as_object()) {
         params.extend(extra.clone());

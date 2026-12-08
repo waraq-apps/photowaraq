@@ -15,16 +15,16 @@
 //! Only a camera raw check can need more than the file's first bytes: a TIFF-structured file longer
 //! than [`HEAD`] is read off the UI thread ([`Check`]) and the dialog opens when that is done.
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
-use photocraft_io::photoshop_raw::{ByteOrder, MAX_SIDE, RawLayout};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
+use photowaraq_io::photoshop_raw::{ByteOrder, MAX_SIDE, RawLayout};
 use serde_json::{Value, json};
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::params;
 
 /// The dialog's key.
@@ -72,29 +72,29 @@ pub fn answer(asked: &Value, fields: &DialogFields) -> Value {
 }
 
 /// Whether `params` ask Open As for the raw type without saying how to read it: no Raw Options
-/// field at all (see `photocraft_engine::file_cmds::RAW_LAYOUT_KEYS`).
+/// field at all (see `photowaraq_engine::file_cmds::RAW_LAYOUT_KEYS`).
 pub fn asks(params: &Value) -> bool {
     let as_raw =
         params.get("as").or_else(|| params.get("format")).and_then(Value::as_str).is_some_and(|ext| ext.trim_start_matches('.').eq_ignore_ascii_case("raw"));
-    as_raw && !photocraft_engine::file_cmds::RAW_LAYOUT_KEYS.iter().any(|key| params.get(*key).is_some_and(|v| !v.is_null()))
+    as_raw && !photowaraq_engine::file_cmds::RAW_LAYOUT_KEYS.iter().any(|key| params.get(*key).is_some_and(|v| !v.is_null()))
 }
 
 /// Whether Raw Options is open.
-fn is_open(app: &PhotocraftApp) -> bool {
+fn is_open(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.open_dialogs().iter().any(|d| d.key.as_deref() == Some(KIND))
 }
 
 /// Parks a `file.openAs` that [`asks`] behind Raw Options, unless automation sent it or the file
 /// is a camera raw. A file that can't be read (missing, not a regular file, over the open size
 /// limit) is left to the engine, which reports it.
-pub fn intercept(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn intercept(app: &mut PhotowaraqApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id != "file.openAs" || app.automation_input || !asks(params) {
         return None;
     }
     let path = params.get("path").and_then(Value::as_str)?;
     // Opened as the engine's Open As opens it (regular files only), but only the first bytes are read here.
-    let (head, len) = photocraft_format::read_head(std::path::Path::new(path), HEAD).ok()?;
-    if photocraft_io::raw::is_raw(&head) {
+    let (head, len) = photowaraq_format::read_head(std::path::Path::new(path), HEAD).ok()?;
+    if photowaraq_io::raw::is_raw(&head) {
         return None;
     }
     if is_open(app) || app.raw_options_check.is_some() {
@@ -135,7 +135,7 @@ impl Check {
         let (tx, raw) = std::sync::mpsc::channel();
         let file = path.to_owned();
         std::thread::Builder::new().name("raw-options-check".into()).spawn(move || {
-            let found = photocraft_format::read_file(std::path::Path::new(&file)).ok().map(|bytes| photocraft_io::raw::is_raw(&bytes));
+            let found = photowaraq_format::read_file(std::path::Path::new(&file)).ok().map(|bytes| photowaraq_io::raw::is_raw(&bytes));
             let _ = tx.send(found);
             ctx.request_repaint();
         })?;
@@ -145,7 +145,7 @@ impl Check {
 
 /// Takes the answer of a finished [`Check`]: Raw Options opens, or the engine opens the camera raw or
 /// reports the file it can't read.
-pub(crate) fn poll(app: &mut PhotocraftApp) {
+pub(crate) fn poll(app: &mut PhotowaraqApp) {
     let Some(check) = app.raw_options_check.take() else { return };
     match check.raw.try_recv() {
         Err(TryRecvError::Empty) => app.raw_options_check = Some(check),
@@ -162,7 +162,7 @@ pub(crate) fn poll(app: &mut PhotocraftApp) {
 
 /// Opens Raw Options for the file `name` of `len` bytes that `asked` (the `file.openAs` params)
 /// names, starting at [`RawLayout::defaults_for`].
-pub(crate) fn open(app: &mut PhotocraftApp, asked: Value, name: &str, len: u64) -> DialogId {
+pub(crate) fn open(app: &mut PhotowaraqApp, asked: Value, name: &str, len: u64) -> DialogId {
     let layout = RawLayout::defaults_for(len);
     let describe = describe(name, len);
     params::open_param_unsaved(app, KIND, fields_of(&layout), asked, move |fields: &mut DialogFields| {
@@ -202,7 +202,7 @@ fn rows(describe: &str, layout: &RawLayout) -> Vec<Param> {
 
 /// OK: opens the file with the fields as set, reporting a refusal (a size the file can't fill,
 /// a layout not read yet) on the status line. The dialog closes either way.
-pub(crate) fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+pub(crate) fn run(app: &mut PhotowaraqApp, _ctx: &egui::Context, result: ParamResult) {
     let params = answer(&params::captured(app, &result.key), &result.fields);
     let outcome = app.run("file.openAs", params);
     crate::dialogs::alerts::report(app, outcome);

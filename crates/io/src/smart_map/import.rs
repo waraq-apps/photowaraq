@@ -494,7 +494,7 @@ fn distort_filter_params(class: &str, f: &Descriptor) -> Option<J> {
             // same for more generators than the renderer models, which would draw fewer than
             // Photoshop did (and than the file asks for, once its cached pixels are re-rendered).
             let generators = int(f, "NmbG")?;
-            let modelled = u32::try_from(generators).is_ok_and(|g| (1..=photocraft_algo::MAX_WAVE_GENERATORS).contains(&g));
+            let modelled = u32::try_from(generators).is_ok_and(|g| (1..=photowaraq_algo::MAX_WAVE_GENERATORS).contains(&g));
             if int(f, "SclH")? != 100 || int(f, "SclV")? != 100 || !modelled {
                 return None;
             }
@@ -789,7 +789,7 @@ pub(super) fn gallery_item(f: &SmartFilter) -> Result<Descriptor, String> {
         }) {
             return Err(format!("gallery setting `{key}.{k}` has no PSD equivalent"));
         }
-        let defaults = photocraft_algo::GalleryFilter::from_key(key).map(photocraft_algo::GalleryEffect::new);
+        let defaults = photowaraq_algo::GalleryFilter::from_key(key).map(photowaraq_algo::GalleryEffect::new);
         let settings: Vec<(&str, Value)> = if key == "halftonePattern" {
             vec![
                 ("HlSz", whole(pf_range(params, "size", 1.0, 1.0, 12.0)?, (1, 12), "size")?),

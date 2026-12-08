@@ -12,9 +12,9 @@
 //! control answer drives a hosted parameter dialog: fields through `set_json_field`, OK through
 //! `dialogs::confirm`, Cancel through the host.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui::Modifiers;
-use photocraft_doc::LayerContent;
+use photowaraq_doc::LayerContent;
 use serde_json::{Value, json};
 
 use super::*;
@@ -23,8 +23,8 @@ use crate::state::Tool;
 use crate::type_tool::PLACEHOLDER;
 
 /// A 400 × 200 document with the Type tool ready.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Type;
@@ -34,7 +34,7 @@ fn app() -> Box<PhotocraftApp> {
 /// Press at `from` with `down` held, drag to `to` and release with `up` held, as the canvas pass
 /// sees it (the move carries `up`, the state just before the release). ⌥ can change mid-gesture:
 /// the Alt+drag rule reads it from the press, and these two modifiers are how a test says so.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], down: Modifiers, up: Modifiers) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2], down: Modifiers, up: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, down);
     if from != to {
         tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, up);
@@ -42,18 +42,18 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], down: Modifiers, 
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, up);
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// The active document's History entries: the ticket's "adds no history state" is measured here.
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// The open hosted dialogs: id, key and fields. Asserts that the Alt+drag opened one dialog and
 /// that it is the Paragraph Text Size family's.
-fn only_dialog(app: &PhotocraftApp) -> (DialogId, Value) {
+fn only_dialog(app: &PhotowaraqApp) -> (DialogId, Value) {
     let open = app.framework.dialogs.open_dialogs();
     assert_eq!(open.len(), 1, "the Alt+drag opens one dialog");
     let d = &open[0];
@@ -62,7 +62,7 @@ fn only_dialog(app: &PhotocraftApp) -> (DialogId, Value) {
 }
 
 /// Set dialog fields without confirming them, the way a control `ui.dialog.set` does.
-fn set(app: &mut PhotocraftApp, id: DialogId, fields: [(&str, Value); 2]) {
+fn set(app: &mut PhotowaraqApp, id: DialogId, fields: [(&str, Value); 2]) {
     let ctx = app.ctx().clone();
     for (field, value) in fields {
         for (field, value) in crate::control::dialogs::map_request(app, id, field, value) {
@@ -71,18 +71,18 @@ fn set(app: &mut PhotocraftApp, id: DialogId, fields: [(&str, Value); 2]) {
     }
 }
 
-fn text(app: &PhotocraftApp, id: u64) -> photocraft_doc::TextLayer {
+fn text(app: &PhotowaraqApp, id: u64) -> photowaraq_doc::TextLayer {
     let st = app.session.active().unwrap();
-    let layer = st.doc.layer(photocraft_doc::LayerId(id)).unwrap();
+    let layer = st.doc.layer(photowaraq_doc::LayerId(id)).unwrap();
     let LayerContent::Text(t) = &layer.content else { panic!("not a type layer") };
     t.clone()
 }
 
 /// The paragraph box of `id` in document pixels: its top-left through the layer transform, then its
 /// width and height.
-fn box_rect(app: &PhotocraftApp, id: u64) -> [f64; 4] {
+fn box_rect(app: &PhotowaraqApp, id: u64) -> [f64; 4] {
     let t = text(app, id);
-    let photocraft_doc::text::TextShape::Box { x, y, width, height } = t.shape else { panic!("not paragraph text") };
+    let photowaraq_doc::text::TextShape::Box { x, y, width, height } = t.shape else { panic!("not paragraph text") };
     [t.transform.m[4] + f64::from(x), t.transform.m[5] + f64::from(y), f64::from(width), f64::from(height)]
 }
 
@@ -177,7 +177,7 @@ fn an_alt_click_is_still_point_text() {
     assert!(app.framework.dialogs.open_dialogs().is_empty(), "a click opens no dialog");
     let ed = app.ui.text_edit.as_ref().expect("the click creates point text");
     let t = text(&app, ed.layer);
-    assert!(matches!(t.shape, photocraft_doc::text::TextShape::Point), "point text");
+    assert!(matches!(t.shape, photowaraq_doc::text::TextShape::Point), "point text");
     assert_eq!([t.transform.m[4], t.transform.m[5]], [50.0, 100.0]);
 }
 
@@ -234,7 +234,7 @@ fn an_alt_drag_with_the_vertical_type_tool_still_makes_the_box_directly() {
 }
 
 /// The point size of the new layer's first run, as `type.create` stored it.
-fn size_pt(app: &PhotocraftApp, id: u64) -> f32 {
+fn size_pt(app: &PhotowaraqApp, id: u64) -> f32 {
     text(app, id).char_runs().into_iter().next().expect("the new layer has one run").style.size_pt
 }
 
@@ -259,7 +259,7 @@ fn the_layer_keeps_the_tool_and_options_active_at_the_drag() {
     crate::dialogs::confirm(&mut app, &ctx, d).unwrap();
     let ed = app.ui.text_edit.as_ref().expect("OK starts the edit session, as the drag does");
     let t = text(&app, ed.layer);
-    assert_eq!(t.orientation, photocraft_doc::text::Orientation::Horizontal, "the tool held at the drag, not the one at OK");
+    assert_eq!(t.orientation, photowaraq_doc::text::Orientation::Horizontal, "the tool held at the drag, not the one at OK");
     assert_eq!(size_pt(&app, ed.layer), 24.0, "the size held at the drag, not the one at OK");
     assert_eq!(t.char_runs()[0].style.font_family, "Drag Font", "and the family held at the drag");
     assert_eq!(box_rect(&app, ed.layer), [10.0, 10.0, 99.5, 50.0], "still the box the drag drew");
@@ -291,7 +291,7 @@ fn a_plain_drag_reads_the_settings_at_its_own_release() {
     drag(&mut app, [10.0, 10.0], [110.0, 60.0], Modifiers::NONE, Modifiers::NONE);
     let ed = app.ui.text_edit.as_ref().expect("the drag creates the text at once");
     let t = text(&app, ed.layer);
-    assert_eq!(t.orientation, photocraft_doc::text::Orientation::Vertical, "the tool in hand at the release");
+    assert_eq!(t.orientation, photowaraq_doc::text::Orientation::Vertical, "the tool in hand at the release");
     assert_eq!(size_pt(&app, ed.layer), 24.0, "and the options in hand at the release");
     assert_eq!(t.char_runs()[0].style.font_family, "Drag Font");
 }
@@ -306,7 +306,7 @@ fn a_click_reads_the_settings_at_its_own_release() {
     drag(&mut app, [50.0, 100.0], [50.0, 100.0], Modifiers::NONE, Modifiers::NONE);
     let ed = app.ui.text_edit.as_ref().expect("the click creates point text");
     let t = text(&app, ed.layer);
-    assert!(matches!(t.shape, photocraft_doc::text::TextShape::Point), "point text");
+    assert!(matches!(t.shape, photowaraq_doc::text::TextShape::Point), "point text");
     assert_eq!(t.text, "", "the preference as it stands at the click");
     assert_eq!(size_pt(&app, ed.layer), 30.0, "and the options as they stand at the click");
 }

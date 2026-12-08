@@ -41,9 +41,9 @@ pub use effects::{
 pub use frame::Frame;
 pub use mode::{ColorIndices, ColorTable, Duotone, DuotoneInk, StackMode};
 pub use pattern::Pattern;
-pub use photocraft_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
-pub use photocraft_geom::{Affine, Rect, Size};
-pub use photocraft_raster::Surface;
+pub use photowaraq_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
+pub use photowaraq_geom::{Affine, Rect, Size};
+pub use photowaraq_raster::Surface;
 use serde::{Deserialize, Serialize};
 pub use slices::{Slice, SliceKind, SliceOrigin, Slices};
 pub use text_styles::TextStyles;
@@ -60,7 +60,7 @@ fn next_id() -> u64 {
     NEXT_ID.fetch_add(1, Ordering::Relaxed)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct LayerId(pub u64);
 
 impl LayerId {
@@ -70,7 +70,7 @@ impl LayerId {
 }
 
 /// Identity of the source contents shared by smart-object instances, independent of their bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct SmartContentsId(pub u64);
 
 impl SmartContentsId {
@@ -85,7 +85,7 @@ pub fn ensure_ids_above(max: u64) {
     NEXT_ID.fetch_max(max.saturating_add(1), Ordering::Relaxed);
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct DocId(pub u64);
 
 impl DocId {
@@ -94,7 +94,7 @@ impl DocId {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct Locks {
     pub transparency: bool,
     pub pixels: bool,
@@ -142,7 +142,7 @@ impl Locks {
 }
 
 /// Photoshop layer colour labels.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub enum LabelColor {
     #[default]
     None,
@@ -246,7 +246,7 @@ mod label_color_tests {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct LayerMask {
     /// Grayscale surface; untouched pixels read as `default` (0 = hide, 1 = reveal).
     pub surface: Surface,
@@ -296,7 +296,7 @@ impl LayerMask {
 }
 
 /// Layer styles. Parsed PSD effect data is kept raw until the effects engine lands (M9).
-#[derive(Clone, Debug, Default, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, waraq_ui_macros::PlainData)]
 pub struct Effects {
     pub enabled: bool,
     pub items: Vec<Effect>,
@@ -311,10 +311,10 @@ pub struct Effects {
 
 /// Deepest group nesting a document may hold: a layer inside this many nested groups is the
 /// deepest legal one. Everything that walks the layer tree (engine lookups, the layers panel,
-/// PSD export, `.pcraft` save and load) recurses once per level, so deeper trees risk
+/// PSD export, `.pwaraq` save and load) recurses once per level, so deeper trees risk
 /// overflowing the 1 MiB main-thread stacks of Windows and wasm. PSD import and the engine
 /// commands that nest layers (`layer.groupLayers`, `layer.moveTo`, Artboard from Layers) enforce
-/// this up front; `photocraft-format` refuses to save deeper trees.
+/// this up front; `photowaraq-format` refuses to save deeper trees.
 pub const MAX_GROUP_DEPTH: usize = 100;
 
 thread_local! {
@@ -328,7 +328,7 @@ pub fn walks() -> u64 {
     WALKS.with(std::cell::Cell::get)
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct Group {
     pub children: Vec<Layer>,
     pub expanded: bool,
@@ -340,7 +340,7 @@ pub struct Group {
     pub frame_stroke: Option<ShapeStroke>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub enum Fill {
     Solid(Color),
     /// Gradient between stops at `angle` degrees (`style` geometry, optionally reversed), laid
@@ -484,7 +484,7 @@ impl std::hash::Hash for Fill {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct TextLayer {
     pub text: String,
     pub font_family: String,
@@ -599,13 +599,13 @@ fn normalize_runs<S: Clone>(text: &str, runs: Vec<(usize, S)>, base: S) -> Vec<(
 
 /// A bounded display preview for an embedded native vector, bound to its exact source bytes.
 /// The SVG is display data only; saving the object retains the native source format.
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct VectorPreview {
     pub source_hash: [u8; 32],
     pub svg: Arc<Vec<u8>>,
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct SmartObject {
     /// Ordinary layer duplicates share this identity; independent contents receive a fresh one.
     pub contents_id: SmartContentsId,
@@ -628,7 +628,7 @@ pub struct SmartObject {
     pub filter_mask: Option<LayerMask>,
     /// Edit › Transform › Warp on the smart object, in source-image coordinates; applied before
     /// `transform` when re-rendering from the source, so warping stays lossless.
-    pub warp: Option<photocraft_geom::warp::Warp>,
+    pub warp: Option<photowaraq_geom::warp::Warp>,
     /// Layer › Smart Objects › Stack Mode: when set, the source's top-level layers are combined
     /// per pixel with this statistic instead of composited.
     pub stack_mode: Option<StackMode>,
@@ -664,14 +664,14 @@ impl SmartObject {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub enum SmartSource {
     Embedded { file_name: String, bytes: Arc<Vec<u8>> },
     Linked { path: String },
 }
 
 /// A filter applied non-destructively: a command id plus its parameters (data, not code).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct SmartFilter {
     pub command: String,
     #[plain_data(assume = "JSON value: plain data")]
@@ -686,7 +686,7 @@ pub struct SmartFilter {
 /// Used by the compositor instead of rendering [`Fill`] itself, but only while
 /// `fill` still equals the layer's current fill (editing the fill invalidates
 /// the cache automatically).
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct FillCache {
     /// The fill these pixels were rendered for.
     pub fill: Fill,
@@ -694,7 +694,7 @@ pub struct FillCache {
     pub surface: Surface,
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub enum LayerContent {
     Raster(Surface),
     Group(Group),
@@ -727,7 +727,7 @@ impl LayerContent {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct Layer {
     pub id: LayerId,
     pub name: String,
@@ -877,7 +877,7 @@ impl Layer {
 /// Ruler guides in document pixels. f64 like the rest of the view geometry: a guide placed in
 /// ruler units (1 cm at 300 ppi is 118.110236… px) or read from a PSD's 1/32 px positions keeps
 /// its exact place.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct Guides {
     pub horizontal: Vec<f64>,
     pub vertical: Vec<f64>,
@@ -890,7 +890,7 @@ pub struct Guides {
 /// One guide's own colour. It is keyed by orientation and position, not by index, so code that
 /// drops or reorders guide positions (crop, artboards, guide layouts) can never move a colour onto
 /// another guide: a guide whose entry no longer matches simply uses the preference colour.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct GuideColor {
     pub vertical: bool,
     pub position: f64,
@@ -920,7 +920,7 @@ impl Guides {
 }
 
 /// Which areas an alpha channel's overlay colour marks (Channel Options › Color Indicates).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum ColorIndicates {
     /// Colour shows over black (unselected) pixels: Photoshop's default.
@@ -935,7 +935,7 @@ pub enum ColorIndicates {
 /// The surface is grayscale at the document depth. A saved alpha channel stores the gray it shows:
 /// white is selected under Masked Areas, black under Selected Areas ([`Self::selection_strength`]).
 /// The Quick Mask always stores selection strength (white = selected).
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct AlphaChannel {
     pub name: String,
     pub surface: Surface,
@@ -979,7 +979,7 @@ impl AlphaChannel {
 /// A raw PSD global tagged block: (signature, key, data).
 pub type PsdGlobalBlock = ([u8; 4], [u8; 4], Arc<Vec<u8>>);
 
-#[derive(Clone, Debug, Default, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, waraq_ui_macros::PlainData)]
 pub struct Metadata {
     /// Historical conversion information; never consulted by native rendering or editing.
     /// Shared so document/history clones do not duplicate report entries, strings or retained payloads.
@@ -998,7 +998,7 @@ pub struct Metadata {
     pub psd_global_blocks: Vec<PsdGlobalBlock>,
 }
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct Document {
     pub id: DocId,
     pub name: String,
@@ -1070,7 +1070,7 @@ pub struct Document {
 /// The encoder settings a document's file was opened or saved with: what File › Save and the
 /// Save As defaults reuse for that format. Empty for a new document or a file without lossy
 /// options. Qualities are on the codecs' 1–100 scale.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct FileEncoding {
     /// JPEG quality (estimated from the file's quantisation tables on open).
@@ -1090,7 +1090,7 @@ pub struct FileEncoding {
     /// How many images (frames, pages, parts, icon sizes) the file held when it held more than
     /// the one the document was opened from; `u32::MAX` when the count is unknown. File › Save
     /// then goes through Save As rather than writing one image over all of them (#5733). Kept in
-    /// `.pcraft` on purpose: crash recovery reopens the autosaved bundle at the original path,
+    /// `.pwaraq` on purpose: crash recovery reopens the autosaved bundle at the original path,
     /// where the count must still hold. A document's own Save or Save As clears it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_images: Option<u32>,
@@ -1152,7 +1152,7 @@ impl Document {
         bg.locks.position = true;
         if let Some(s) = bg.surface_mut() {
             let rgba = fill.to_rgb();
-            let px = photocraft_raster::from_rgba(&s.format(), [rgba[0], rgba[1], rgba[2], fill.alpha]);
+            let px = photowaraq_raster::from_rgba(&s.format(), [rgba[0], rgba[1], rgba[2], fill.alpha]);
             s.fill_rect(d.bounds(), &px);
         }
         d.layers.push(bg);
@@ -1243,7 +1243,7 @@ impl Document {
     /// and exports of this document check it; other documents are unaffected. Free when no
     /// tile in the process has failed.
     pub fn scratch_health(&self) -> Result<(), String> {
-        if !photocraft_raster::spill::any_failed() {
+        if !photowaraq_raster::spill::any_failed() {
             return Ok(());
         }
         let mut health = Ok(());

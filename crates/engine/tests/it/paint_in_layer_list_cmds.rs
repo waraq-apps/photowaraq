@@ -1,6 +1,6 @@
 //! Tests that run paint commands, moved from the engine-core `layer_list_cmds` tests: 1 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn session_with_doc() -> Session {

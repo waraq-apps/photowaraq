@@ -7,7 +7,7 @@
 //! went back to ~20 MiB, and the peak was lower too. Setting the threshold explicitly turns the
 //! dynamic adjustment off (mallopt(3)), so large buffers are mapped and unmapped on their own and
 //! the heap top is trimmed as it is freed. Mapping fresh pages on every call is slow, so the large
-//! short-lived buffers come from `photocraft_raster::scratch` instead, which reuses them and
+//! short-lived buffers come from `photowaraq_raster::scratch` instead, which reuses them and
 //! releases them when a document closes or the pool goes idle (#10479).
 //!
 //! glibc reads its tunables once, when the process starts, and changing the environment from Rust

@@ -10,17 +10,17 @@ The on-canvas preview uses the native text renderer. Its cached document leaves 
 
 `type.setPathPlacement` updates an existing path-text layer. Parameters are `layer` (optional, defaults to the active layer), `start` (optional pixels), `end` (optional pixels, or `null` for legacy placement), and `flip` (optional boolean). Omitted values are preserved, so a request can update only one property. `end: null` clears the end limit and restores legacy placement. An explicit end must be greater than or equal to start; invalid ordering is rejected. Position and full-layer locks prevent placement changes.
 
-Offsets are measured in the text layer's local space, along its current direction of travel. An explicit end is unwrapped: equal start/end means no capacity, and an end one path length after the start means a full closed lap. The renderer limits closed paths to one lap. Native `.pcraft` files preserve the range; older files without an end retain legacy placement until an actual edit.
+Offsets are measured in the text layer's local space, along its current direction of travel. An explicit end is unwrapped: equal start/end means no capacity, and an end one path length after the start means a full closed lap. The renderer limits closed paths to one lap. Native `.pwaraq` files preserve the range; older files without an end retain legacy placement until an actual edit.
 
 ## Reference behaviour and remaining verification
 
 The markers, cursors and gestures follow the reference editor's documented behaviour: an `x` and a circle mark the beginning and end, a plus in the circle signals overflow, the I-beam's triangle points right at the beginning and left at the end, and dragging across the path flips the text, unlike baseline shift. Direct side-by-side comparison is still required before claiming exact parity.
 
-PSD stores the range in the type layer's `Txt2` frame as `/2 /6 [start end]`, in curve-segment units (segment index plus Bézier parameter; `-1` is the default). Three reference-editor files in ag-psd's test set (MIT) fix the mapping: `text-path` (CS6) limits the end a third into the first segment and draws only "so" of "some text", and `text-path-26`/`-27` (2024) move the start on an open path. PhotoCraft reads both ends and writes them back. An open path is saved whole, with its start and end in the range, as those files do. A closed path keeps its start in the path and saves a limited end as a range from there, within one lap; no reference file shows a closed path with a moved range. Flipped type is still saved as the path run backwards; a file's flipped flag (`/2 /11 /0`) is read as the same stretch of path from the other end, which no reference file shows yet.
+PSD stores the range in the type layer's `Txt2` frame as `/2 /6 [start end]`, in curve-segment units (segment index plus Bézier parameter; `-1` is the default). Three reference-editor files in ag-psd's test set (MIT) fix the mapping: `text-path` (CS6) limits the end a third into the first segment and draws only "so" of "some text", and `text-path-26`/`-27` (2024) move the start on an open path. PhotoWaraq reads both ends and writes them back. An open path is saved whole, with its start and end in the range, as those files do. A closed path keeps its start in the path and saves a limited end as a range from there, within one lap; no reference file shows a closed path with a moved range. Flipped type is still saved as the path run backwards; a file's flipped flag (`/2 /11 /0`) is read as the same stretch of path from the other end, which no reference file shows yet.
 
 ## Manual comparison protocol
 
-Use the same font, size, content, baseline shift, and alignment in PhotoCraft and the reference editor.
+Use the same font, size, content, baseline shift, and alignment in PhotoWaraq and the reference editor.
 
 1. Create an open curve and a circle, then add path text. Test left, center, and right alignment.
 2. Select each path-selection tool in turn. Check the `x` and circle markers, the right/left/double triangle cursors and both tools on a marker that sits on an anchor.

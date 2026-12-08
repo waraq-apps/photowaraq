@@ -3,9 +3,9 @@
 //! radius (centre, +8, +16, +24 px) is 82 / 113 / 176 / 245 after about 1 s and 7 / 14 / 67 / 221
 //! after about 4 s.
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 use crate::{BrushSettings, StrokePoint, render_stroke};
 

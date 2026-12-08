@@ -2,7 +2,7 @@
 //! exactly one of them the active symmetry, with its own history state; Symmetry Off and Make Symmetry
 //! Path are "Symmetry Path" states, and undo brings back the active symmetry before them.
 
-use photocraft_paint::StrokePoint;
+use photowaraq_paint::StrokePoint;
 use serde_json::json;
 
 use crate::Session;
@@ -164,8 +164,8 @@ fn a_document_opens_with_the_symmetry_of_its_active_symmetry_path() {
     choose(&mut s, "diagonal");
     choose(&mut s, "vertical");
     let doc = (*s.active().unwrap().doc).clone();
-    let bytes = photocraft_format::save_to_bytes(&doc, &Default::default()).unwrap();
-    let reopened = crate::DocState::new(photocraft_format::load_from_bytes(&bytes).unwrap(), None);
+    let bytes = photowaraq_format::save_to_bytes(&doc, &Default::default()).unwrap();
+    let reopened = crate::DocState::new(photowaraq_format::load_from_bytes(&bytes).unwrap(), None);
     assert_eq!(reopened.doc.paths.iter().filter(|p| p.symmetry.is_some()).count(), 2, "the symmetry paths survive saving");
     let point = [StrokePoint::new(130.0, 20.0, 1.0)];
     let mirror = |symmetry: Option<&PaintingSymmetry>| symmetry.map(|sym| sym.reflected_passes(&point)[0][0]);
@@ -365,7 +365,7 @@ fn a_radial_or_mandala_path_gives_back_its_centre_turn_and_segment_count() {
         s.execute("paint.setSymmetry", json!({"mode": mode, "center": [300, 250], "rotation": 20, "axes": axes, "history": true})).unwrap();
         assert_eq!(symmetry_paths(&s), [(name.to_owned(), true)]);
         let chosen = s.active().unwrap().symmetry.as_ref().and_then(PaintingSymmetry::preset).unwrap();
-        let same = |p: photocraft_paint::symmetry::PresetSymmetry| {
+        let same = |p: photowaraq_paint::symmetry::PresetSymmetry| {
             let turn = (p.rotation - chosen.rotation).rem_euclid(360.0);
             p.mode == chosen.mode
                 && p.axes == chosen.axes
@@ -379,7 +379,7 @@ fn a_radial_or_mandala_path_gives_back_its_centre_turn_and_segment_count() {
         assert!(same(again), "{mode}: made active again {again:?}, chosen {chosen:?}");
         let doc = (*s.active().unwrap().doc).clone();
         let reopened =
-            crate::DocState::new(photocraft_format::load_from_bytes(&photocraft_format::save_to_bytes(&doc, &Default::default()).unwrap()).unwrap(), None);
+            crate::DocState::new(photowaraq_format::load_from_bytes(&photowaraq_format::save_to_bytes(&doc, &Default::default()).unwrap()).unwrap(), None);
         let opened = reopened.symmetry.as_ref().and_then(PaintingSymmetry::preset).unwrap();
         assert!(same(opened), "{mode}: reopened {opened:?}, chosen {chosen:?}");
     }

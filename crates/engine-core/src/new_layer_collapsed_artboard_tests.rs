@@ -1,7 +1,7 @@
 //! Canonical New Layer has a measured collapsed-artboard rule, separate from shared placement.
 use super::FOOTER_ORIGIN;
 use crate::Session;
-use photocraft_doc::{Artboard, Layer, LayerContent, LayerId, Locks, Rect};
+use photowaraq_doc::{Artboard, Layer, LayerContent, LayerId, Locks, Rect};
 use serde_json::{Value, json};
 
 fn setup(expanded: bool, visible: bool, locks: Locks) -> (Session, LayerId) {

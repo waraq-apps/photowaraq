@@ -5,19 +5,19 @@
 use super::tests::{open_here, pick};
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app
 }
 
 /// The open menu's rows as labels, `―` for a separator.
-fn labels(app: &PhotocraftApp) -> Vec<&'static str> {
+fn labels(app: &PhotowaraqApp) -> Vec<&'static str> {
     rows(app.ui.canvas_tool_menu.as_ref().expect("a menu is open")).iter().map(|r| r.map_or("―", |(l, _)| l)).collect()
 }
 
-fn open_wand(app: &mut PhotocraftApp) {
+fn open_wand(app: &mut PhotowaraqApp) {
     app.ui.tool = Tool::MagicWand;
     assert!(open_here(app, Tool::MagicWand, [10.0, 10.0]));
 }
@@ -145,7 +145,7 @@ fn grow_and_similar_use_the_wands_tolerance() {
 }
 
 /// The width of the selection along row 20.
-fn selected_width(app: &PhotocraftApp) -> usize {
+fn selected_width(app: &PhotowaraqApp) -> usize {
     let sel = app.session.active().unwrap().doc.selection.as_ref().expect("a selection");
     let b = sel.content_bounds();
     (b.x0..b.x1).filter(|x| sel.pixel(*x, 20)[0] > 0.5).count()
@@ -194,7 +194,7 @@ fn the_other_selection_tools_keep_their_menus() {
 /// them among the recent commands, most recent first.
 #[test]
 fn grow_and_similar_from_the_wand_menu_are_recent_commands() {
-    use craft::ui::runtime::commands::CommandRef;
+    use waraq::ui::runtime::commands::CommandRef;
     let mut app = app();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 8, "height": 48})).unwrap();
     assert!(app.ui.palette.recents.is_empty(), "setup went through the engine, not a menu");

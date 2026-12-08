@@ -4,16 +4,16 @@
 //! Nothing here grows with the documents, presets, recent files or layers, so an idle frame keys the same few bytes
 //! whatever the model's size.
 
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::color_cmds::ColorExt;
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::color_cmds::ColorExt;
+use photowaraq_engine::presets::PresetsExt;
 use std::sync::Arc;
 
-use craft::ui::contract::{MemoProps, Revision, Tracked};
-use photocraft_doc::DocId;
-use photocraft_engine::DocState;
+use waraq::ui::contract::{MemoProps, Revision, Tracked};
+use photowaraq_doc::DocId;
+use photowaraq_engine::DocState;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The facts of one state of the app ([`MenuFacts::of`]).
 #[derive(MemoProps)]
@@ -148,8 +148,8 @@ struct ShownFacts<'a> {
     bars: (bool, bool, bool, bool),
     palette: bool,
     theme: (&'a str, bool),
-    #[memo_props(hash = "craft-behavior's document arrangement: a fieldless enum")]
-    arrangement: Option<craft::behavior::dock::Arrangement>,
+    #[memo_props(hash = "waraq-behavior's document arrangement: a fieldless enum")]
+    arrangement: Option<waraq::behavior::dock::Arrangement>,
     /// The Window menu's ticks: which panels are shown ([`window_ticks`]).
     ticks: Arc<Vec<bool>>,
     recent_files: &'a Tracked<Vec<String>>,
@@ -161,7 +161,7 @@ struct ShownFacts<'a> {
 
 impl<'a> MenuFacts<'a> {
     /// The facts of `app`'s current state.
-    pub(crate) fn of(app: &'a PhotocraftApp) -> MenuFacts<'a> {
+    pub(crate) fn of(app: &'a PhotowaraqApp) -> MenuFacts<'a> {
         let prefs = app.session.prefs();
         let ui = &app.ui;
         MenuFacts {
@@ -211,7 +211,7 @@ fn all_revisions(documents: &[Tracked<DocState>]) -> u64 {
 
 impl<'a> RuleFacts<'a> {
     /// What the rules read in `app`'s current state.
-    pub(crate) fn of(app: &'a PhotocraftApp) -> RuleFacts<'a> {
+    pub(crate) fn of(app: &'a PhotowaraqApp) -> RuleFacts<'a> {
         let s = &app.session;
         let active = s.active();
         let ui = &app.ui;
@@ -241,7 +241,7 @@ impl<'a> RuleFacts<'a> {
                 mask_targeted: s.tools.mask_targeted,
                 actions: (s.actions().list.revision(), s.recording.target, s.recording.playing),
                 undo_label: super::state::undo_menu_label(app),
-                plugins: photocraft_plugins::registry::revision(),
+                plugins: photowaraq_plugins::registry::revision(),
             },
             ui: UiRuleFacts {
                 tool: ui.tool as u64,
@@ -284,9 +284,9 @@ const OTHER_PANELS: [&str; 6] = ["dock", "tools", "options", "modifierKeys", cra
 
 /// Which panels the Window menu ticks, derived from the dock: its revision moves with every write (a column resize
 /// included), so the ticks are worked out again then, and the menu model only when one of them changed.
-fn window_ticks(app: &PhotocraftApp) -> Arc<Vec<bool>> {
+fn window_ticks(app: &PhotowaraqApp) -> Arc<Vec<bool>> {
     let key = (app.ui.docking.revision(), app.ui.flyout.as_deref());
-    craft::ui::runtime::derived::derived(app.ctx(), egui::Id::unique("photocraft-window-ticks"), &key, || {
+    waraq::ui::runtime::derived::derived(app.ctx(), egui::Id::unique("photowaraq-window-ticks"), &key, || {
         let registry = crate::panels::registry::PANELS.iter().map(|panel| crate::panel_docking::window_menu_checked(app, panel.id));
         let others = OTHER_PANELS.iter().flat_map(|panel| {
             [crate::panel_docking::is_checked(app, panel), crate::panel_docking::window_menu_checked(app, panel), crate::panel_docking::is_shown(app, panel)]
@@ -297,6 +297,6 @@ fn window_ticks(app: &PhotocraftApp) -> Arc<Vec<bool>> {
 
 /// The key the model is derived on, for tests that check a change reaches the menus.
 #[cfg(test)]
-pub(crate) fn key(app: &PhotocraftApp) -> u128 {
-    craft::ui::contract::MemoKey::of(&MenuFacts::of(app))
+pub(crate) fn key(app: &PhotowaraqApp) -> u128 {
+    waraq::ui::contract::MemoKey::of(&MenuFacts::of(app))
 }

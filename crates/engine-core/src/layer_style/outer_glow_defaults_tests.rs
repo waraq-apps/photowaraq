@@ -76,7 +76,7 @@ fn reset_to_default_restores_the_outer_glow_factory_values() {
 }
 
 /// #14944: an Outer Glow the document already carries keeps the values it was read with. The
-/// Layer Style dialog's OK (and so a PSD or `.pcraft` effect edited in it) goes through
+/// Layer Style dialog's OK (and so a PSD or `.pwaraq` effect edited in it) goes through
 /// `layer.layerStyle.replace` with the effect's own snapshot: absent params leave it alone.
 #[test]
 fn a_stored_outer_glow_keeps_its_own_values_through_replace() {

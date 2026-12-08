@@ -4,8 +4,8 @@
 use crate::link_watch::LinkWatchExt;
 use std::path::{Path, PathBuf};
 
-use photocraft_doc::{LayerContent, LayerId, SmartSource};
-use photocraft_geom::Rect;
+use photowaraq_doc::{LayerContent, LayerId, SmartSource};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;
@@ -15,7 +15,7 @@ const REMOTE: &str = r"\\192.0.2.1\share\x.png";
 
 /// An empty folder of its own (tests run in parallel).
 fn dir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("photocraft-doc-path-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("photowaraq-doc-path-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -29,8 +29,8 @@ fn png(path: &Path, rgb: impl Fn(u32) -> [u8; 3]) {
             px.extend(rgb(x));
         }
     }
-    let image = photocraft_codecs::Image::from_u8(32, 32, photocraft_codecs::ChannelLayout::Rgb, px).unwrap();
-    std::fs::write(path, photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
+    let image = photowaraq_codecs::Image::from_u8(32, 32, photowaraq_codecs::ChannelLayout::Rgb, px).unwrap();
+    std::fs::write(path, photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
 }
 
 /// On Unix `//` followed by an absolute path names that same local file, while the resolver sees a
@@ -40,12 +40,12 @@ fn network_alias(p: &Path) -> String {
     format!("/{}", p.display())
 }
 
-/// A 32×32 white document saved (as far as its links know) at `d/doc.pcraft`, with `file` placed
+/// A 32×32 white document saved (as far as its links know) at `d/doc.pwaraq`, with `file` placed
 /// linked → (session, layer id).
 fn document(d: &Path, file: &Path) -> (Session, LayerId) {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 32, "height": 32})).unwrap();
-    s.active_mut().unwrap().path = Some(d.join("doc.pcraft").to_string_lossy().into_owned());
+    s.active_mut().unwrap().path = Some(d.join("doc.pwaraq").to_string_lossy().into_owned());
     s.execute("file.placeLinked", json!({"path": file.to_string_lossy()})).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     (s, id)
@@ -63,7 +63,7 @@ fn relink(s: &mut Session, id: LayerId, path: &str) {
 }
 
 fn centre(s: &Session) -> [f32; 3] {
-    let p = photocraft_compose::render(&s.active().unwrap().doc, Rect::new(16, 16, 17, 17)).px[0];
+    let p = photowaraq_compose::render(&s.active().unwrap().doc, Rect::new(16, 16, 17, 17)).px[0];
     [p[0], p[1], p[2]]
 }
 
@@ -158,7 +158,7 @@ fn replayed(s: &mut Session, id: LayerId, params: serde_json::Value) -> Vec<[f32
     })
     .unwrap();
     let doc = &s.active().unwrap().doc;
-    photocraft_compose::render(doc, doc.bounds()).into_px()
+    photowaraq_compose::render(doc, doc.bounds()).into_px()
 }
 
 #[test]
@@ -203,16 +203,16 @@ fn smart_displace_keeps_a_relative_map_path() {
     png(&d.join("map.png"), |_| [255, 255, 255]);
     let (mut s, id) = document(&d, &d.join("ramp.png"));
     let path = d.join("map.png").to_string_lossy().into_owned();
-    let unfiltered = photocraft_compose::render(&s.active().unwrap().doc, s.active().unwrap().doc.bounds()).into_px();
+    let unfiltered = photowaraq_compose::render(&s.active().unwrap().doc, s.active().unwrap().doc.bounds()).into_px();
     s.execute("filter.distort.displace", json!({"layer": id.0, "mapPath": path, "horizontal": 50, "vertical": 0})).unwrap();
     let state = |s: &Session| {
         let doc = &s.active().unwrap().doc;
         let Some(LayerContent::Smart(sm)) = doc.layer(id).map(|l| &l.content) else { panic!("a smart object") };
-        (sm.smart_filters[0].params.clone(), photocraft_compose::render(doc, doc.bounds()).into_px())
+        (sm.smart_filters[0].params.clone(), photowaraq_compose::render(doc, doc.bounds()).into_px())
     };
     let (params, displaced) = state(&s);
     assert_eq!(params["mapPath"], json!(path));
-    assert!(photocraft_io::smart_map::displace_embedded_map(&params).is_none(), "a path, not an embedded map");
+    assert!(photowaraq_io::smart_map::displace_embedded_map(&params).is_none(), "a path, not an embedded map");
     assert_ne!(displaced, unfiltered, "the map moves the pixels");
     s.execute("layer.smartFilter.setParams", json!({"layer": id.0, "index": 0, "params": {"mapPath": "map.png"}})).unwrap();
     let (params, relative) = state(&s);
@@ -228,7 +228,7 @@ fn data_sets_and_footage_read_only_followed_files() {
     png(&d.join("blue.png"), |_| [0, 0, 255]);
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 32, "height": 32, "background": "#ff0000"})).unwrap();
-    s.active_mut().unwrap().path = Some(d.join("doc.pcraft").to_string_lossy().into_owned());
+    s.active_mut().unwrap().path = Some(d.join("doc.pwaraq").to_string_lossy().into_owned());
     let layer = s.active().unwrap().active_layer.unwrap();
     s.execute("image.variables.define", json!({"defs": [{"name": "img", "layer": layer.0, "type": "pixelReplacement", "method": "conform"}]})).unwrap();
     let set = |name: &str, path: &str| json!({"name": name, "values": [{"variable": "img", "kind": "pixels", "value": path}]});
@@ -245,7 +245,7 @@ fn data_sets_and_footage_read_only_followed_files() {
         let id = s.active().unwrap().active_layer.unwrap();
         s.edit("Footage", |doc, _| {
             if let Some(v) = doc.layer_mut(id).and_then(|l| l.video.as_mut()) {
-                v.source = photocraft_doc::VideoSource::File { path: path.into() };
+                v.source = photowaraq_doc::VideoSource::File { path: path.into() };
             }
             Ok(())
         })
@@ -263,7 +263,7 @@ fn data_sets_and_footage_read_only_followed_files() {
 #[test]
 fn links_to_files_that_are_not_images_are_never_embedded() {
     const TEXT: &[u8] = b"plain text, not an image
-photocraft-text-marker
+photowaraq-text-marker
 ";
     let d = dir("not-image");
     std::fs::create_dir_all(d.join("notes")).unwrap();
@@ -272,7 +272,7 @@ photocraft-text-marker
     std::fs::write(d.join("Downloads").join(".settings"), TEXT).unwrap();
     png(&d.join("red.png"), |_| [255, 0, 0]);
     let (mut s, id) = document(&d, &d.join("red.png"));
-    s.active_mut().unwrap().path = Some(d.join("Downloads").join("doc.pcraft").to_string_lossy().into_owned());
+    s.active_mut().unwrap().path = Some(d.join("Downloads").join("doc.pwaraq").to_string_lossy().into_owned());
     let has_text = |bytes: &[u8]| bytes.windows(TEXT.len()).any(|w| w == TEXT);
     for (n, path) in ["../notes/readme", ".settings"].into_iter().enumerate() {
         relink(&mut s, id, path);
@@ -294,7 +294,7 @@ photocraft-text-marker
 #[test]
 fn a_linked_and_an_embedded_copy_of_the_same_bytes_keep_their_own_rule() {
     const TEXT: &[u8] = b"plain text, not an image
-photocraft-shared-marker
+photowaraq-shared-marker
 ";
     let d = dir("shared-contents");
     std::fs::write(d.join("readme"), TEXT).unwrap();
@@ -326,7 +326,7 @@ photocraft-shared-marker
 #[test]
 fn package_copies_only_links_to_images() {
     const TEXT: &[u8] = b"plain text, not an image
-photocraft-package-marker
+photowaraq-package-marker
 ";
     let d = dir("package-not-image");
     std::fs::write(d.join("readme"), TEXT).unwrap();

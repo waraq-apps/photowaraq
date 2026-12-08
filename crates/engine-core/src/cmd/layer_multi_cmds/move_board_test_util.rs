@@ -18,7 +18,7 @@ pub(super) fn add_named_rect(s: &mut Session, r: Rect, name: &str) -> LayerId {
     s.edit("rect", |doc, active| {
         let fmt = doc.pixel_format();
         let mut l = Layer::raster(name.to_string(), fmt);
-        l.surface_mut().unwrap().fill_rect(r, &photocraft_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
+        l.surface_mut().unwrap().fill_rect(r, &photowaraq_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
         let id = doc.insert_above(None, l);
         *active = Some(id);
         Ok(id)

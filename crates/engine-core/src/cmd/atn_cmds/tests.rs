@@ -1,8 +1,8 @@
 use super::*;
 use crate::actions_cmds::ActionStep;
 use crate::actions_cmds::ActionsExt;
-use craft_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
-use craft_psd::descriptor::{Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
+use waraq_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
+use waraq_psd::descriptor::{Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
 use serde_json::json;
 
 /// A wire key has one mapper; distinct wire aliases may still name the same command.
@@ -79,7 +79,7 @@ fn item(event: &str, label: &str, d: Option<Descriptor>) -> AtnItem {
 }
 
 fn b64(bytes: &[u8]) -> String {
-    photocraft_paint::tile::b64_encode(bytes)
+    photowaraq_paint::tile::b64_encode(bytes)
 }
 
 fn color_lookup_case() -> Value {
@@ -143,7 +143,7 @@ fn batch_save_and_close_case() -> Value {
 fn batch_save_and_close_round_trips_without_folder_defaults() {
     let p = batch_save_and_close_case();
     let d = super::steps_batch::batch_to("file.automate.batch", &p).unwrap();
-    let bytes = photocraft_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap();
     let imported = import(&bytes).unwrap();
     assert!(imported.unsupported.is_empty());
     assert_eq!(imported.actions[0].steps[0].params, p);
@@ -155,7 +155,7 @@ fn batch_save_and_close_round_trips_without_folder_defaults() {
         bad.items.retain(|(key, _)| !key.is("Ovrd"));
         bad.with("Ovrd", D::Boolean(true))
     }] {
-        let bytes = photocraft_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(bad.clone()))])])).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(bad.clone()))])])).unwrap();
         let imported = import(&bytes).unwrap();
         assert_eq!(imported.actions[0].steps[0].command, PHOTOSHOP_STEP);
         let (out, _) = export("S", &[&imported.actions[0]], &[], false).unwrap();
@@ -168,7 +168,7 @@ fn batch_save_and_close_round_trips_without_folder_defaults() {
 fn batch_all_documented_components_and_compatibility_flags_round_trip() {
     for &(wire, native) in crate::file_cmds::BATCH_NAMING_COMPONENTS {
         let d = batch_descriptor(wire);
-        let bytes = photocraft_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap();
         let imported = import(&bytes).unwrap();
         assert!(imported.unsupported.is_empty(), "{wire}");
         let p = &imported.actions[0].steps[0].params;
@@ -207,7 +207,7 @@ fn batch_cs6_plural_naming_item_class_imports_and_saves() {
         d.with("fileNamingRules", D::Descriptor(rules))
     };
     let load = |d: &Descriptor| {
-        import(&photocraft_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap()).unwrap()
+        import(&photowaraq_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap()).unwrap()
     };
     let cs6 = with_items("fileNamingComponents");
     let imported = load(&cs6);
@@ -252,7 +252,7 @@ fn batch_override_open_and_unrepresented_open_settings_round_trip() {
         assert_eq!(atn::parse(&again).unwrap().actions[0].items[0].descriptor, atn::parse(&bytes).unwrap().actions[0].items[0].descriptor);
     }
     let rich = desc("null").with("null", path_value("/recorded.png")).with("unrepresentedOpenSetting", D::Boolean(true));
-    let bytes = photocraft_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Opn ", "Open", Some(rich.clone()))])])).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Opn ", "Open", Some(rich.clone()))])])).unwrap();
     let loaded = import(&bytes).unwrap();
     assert_eq!(loaded.actions[0].steps[0].command, PHOTOSHOP_STEP);
     let (again, _) = export("S", &[&loaded.actions[0]], &[], false).unwrap();
@@ -271,7 +271,7 @@ fn batch_unknown_components_wrong_start_placement_and_unsupported_modes_stay_who
     odd.items.push((Id::new("Fldr"), D::Boolean(true))); // Duplicate keys cannot disappear on save.
     cases.push(odd);
     for d in cases {
-        let bytes = photocraft_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(&set_of("S", vec![("Driver", vec![item("Btch", "Batch", Some(d.clone()))])])).unwrap();
         let imported = import(&bytes).unwrap();
         assert_eq!(imported.actions[0].steps[0].command, PHOTOSHOP_STEP);
         let (out, _) = export("S", &[&imported.actions[0]], &[], false).unwrap();
@@ -354,7 +354,7 @@ fn layer_comp_apply_round_trips_by_name() {
         assert_eq!(loaded["unsupported"], json!([]), "{loaded}");
         let saved = s.execute("actions.save", json!({"set": "Comps"})).unwrap();
         assert_eq!(saved["skipped"], json!([]));
-        let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
         let file = atn::parse(&bytes).unwrap();
         assert_eq!(file.actions[0].items[0].event, AtnEvent::Name("applyComp".into()));
         assert_eq!(file.actions[0].items[0].descriptor, Some(descriptor));
@@ -521,7 +521,7 @@ fn save_round_trips_through_photoshop_events() {
     let r = s.execute("actions.save", json!({"set": "Test Set"})).unwrap();
     assert_eq!(r["actions"], json!(["Soften", "Finish"]));
     assert_eq!(r["skipped"], json!([]));
-    let saved = photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
+    let saved = photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
     let file = atn::parse(&saved).unwrap();
     assert_eq!(file.name.to_string_lossy(), "Test Set");
     assert_eq!(file.actions[0].function_key, 3);
@@ -565,7 +565,7 @@ fn classic_atn_button_colors_survive_load_and_save() {
     }
 
     let saved = session.execute("actions.save", json!({"set": "Swatches"})).unwrap();
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     let exported = atn::parse(&bytes).unwrap();
     assert!(exported.actions.iter().map(|action| action.color).eq(0..8));
 }
@@ -581,7 +581,7 @@ fn a_selective_color_step_in_the_scalar_form_keeps_its_values() {
         s.actions_mut().list.push(Action::new("A", vec![ActionStep::new("image.adjustments.selectiveColor", params)])).unwrap();
         let r = s.execute("actions.save", json!({"action": "A"})).unwrap();
         assert_eq!(r["skipped"], json!([]));
-        let imported = import(&photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
+        let imported = import(&photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
         imported.actions[0].steps[0].params.clone()
     };
 
@@ -1490,7 +1490,7 @@ fn save_preserves_the_kind_of_unsupported_atn_events() {
     let mut session = crate::session();
     session.execute("actions.load", json!({"data": b64(&atn::write(&source).unwrap())})).unwrap();
     let saved = session.execute("actions.save", json!({"set": "S"})).unwrap();
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     let round_trip = atn::parse(&bytes).unwrap();
 
     assert_eq!(
@@ -2071,7 +2071,7 @@ fn select_document_by_offset_imports_plays_and_saves_back() {
     let first = s.actions().list.actions().to_vec();
     let r = s.execute("actions.save", json!({"set": "Template"})).unwrap();
     assert_eq!(r["skipped"], json!([]));
-    let saved = photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
+    let saved = photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
     let file = atn::parse(&saved).unwrap();
     let offsets: Vec<i32> = file.actions[0]
         .items
@@ -2162,7 +2162,7 @@ fn events_photoshop_only_runs_by_name_export_by_name_and_old_codes_still_import(
     assert_eq!(s.actions().list.actions()[1].steps[1].params, json!({"radius": 5, "threshold": 15}));
     // Saving them writes the ids Photoshop runs, never the old codes.
     let saved = s.execute("actions.save", json!({"set": "S"})).unwrap();
-    let file = atn::parse(&photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
+    let file = atn::parse(&photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
     let events: Vec<String> = file.actions.iter().flat_map(|a| a.items.iter().map(|i| i.event.id())).collect();
     assert_eq!(events, ["boxblur", "surfaceBlur", "FltI", "FltI", "boxblur", "surfaceBlur", "FltI"]);
 
@@ -2196,7 +2196,7 @@ fn photo_filter_saves_under_the_name_photoshop_runs() {
     s.execute("actions.stop", json!({})).unwrap();
     let saved = s.execute("actions.save", json!({"action": "Filter"})).unwrap();
     assert_eq!(saved["skipped"], json!([]), "{saved}");
-    let file = atn::parse(&photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
+    let file = atn::parse(&photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
     let step = &file.actions[0].items[0];
     assert_eq!(step.event, AtnEvent::Name("photoFilter".into()), "never the code PhtF");
     assert_eq!(step.dictionary, "Photo Filter".as_bytes());
@@ -2221,7 +2221,7 @@ fn photo_filter_saves_under_the_name_photoshop_runs() {
     }
     let resaved = t.execute("actions.save", json!({"set": "S"})).unwrap();
     assert_eq!(resaved["skipped"], json!([]), "{resaved}");
-    let file = atn::parse(&photocraft_paint::tile::b64_decode(resaved["data"].as_str().unwrap()).unwrap()).unwrap();
+    let file = atn::parse(&photowaraq_paint::tile::b64_decode(resaved["data"].as_str().unwrap()).unwrap()).unwrap();
     let events: Vec<String> = file.actions.iter().flat_map(|a| a.items.iter().map(|i| i.event.id())).collect();
     assert_eq!(events, ["photoFilter", "photoFilter"]);
 
@@ -2259,7 +2259,7 @@ fn black_white_adjustment_layer_saves_as_photoshops_class_and_old_class_still_im
     s.actions_mut().list.push(Action::new("BW", vec![ActionStep::new(id, params.clone())])).unwrap();
     let r = s.execute("actions.save", json!({"action": "BW"})).unwrap();
     assert_eq!(r["skipped"], json!([]));
-    let saved = photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
+    let saved = photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
     let file = atn::parse(&saved).unwrap();
     let make = file.actions[0].items[0].descriptor.as_ref().unwrap();
     let kind = get_obj(make, "Usng").and_then(|u| get_obj(u, "Type")).unwrap();
@@ -2345,7 +2345,7 @@ fn black_white_native_fraction_keeps_its_pixels_at_every_depth() {
             let mut s = crate::session();
             s.execute("file.new", json!({"width": 1, "height": 1, "background": "#ff0000", "depth": depth})).unwrap();
             s.execute("layer.newAdjustmentLayer.blackWhite", json!({"reds": reds})).unwrap();
-            samples.push(photocraft_compose::flatten(&s.active().unwrap().doc).into_px());
+            samples.push(photowaraq_compose::flatten(&s.active().unwrap().doc).into_px());
         }
         assert_ne!(samples[0], samples[1], "{depth}-bit native 40.4 must differ from rounded 40");
     }
@@ -2403,7 +2403,7 @@ fn smart_blur_quality_uses_photoshop_codes() {
         desc("null"),
     ];
     let items: Vec<AtnItem> = odd.iter().map(|d| item("SmrB", "Smart Blur", Some(d.clone()))).collect();
-    let imported = import(&photocraft_paint::tile::b64_decode(&set_of("Odd", vec![("Odd", items)])).unwrap()).unwrap();
+    let imported = import(&photowaraq_paint::tile::b64_decode(&set_of("Odd", vec![("Odd", items)])).unwrap()).unwrap();
     let steps = &imported.actions[0].steps;
     assert_eq!(steps.len(), odd.len());
     assert_eq!(steps[0].command, PHOTOSHOP_STEP, "an unknown quality is kept verbatim");
@@ -2785,7 +2785,7 @@ fn numeric_layer_references_refuse_silent_fallback_to_current_selection() {
     s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
 
     let parse_first_desc = |v: &Value| -> Descriptor {
-        let bytes = photocraft_paint::tile::b64_decode(v["data"].as_str().unwrap()).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(v["data"].as_str().unwrap()).unwrap();
         let file = atn::parse(&bytes).unwrap();
         file.actions[0].items[0].descriptor.clone().unwrap()
     };
@@ -2910,7 +2910,7 @@ fn emboss_saves_as_photoshops_event_and_loads_back() {
     s.actions_mut().list.push(Action::new("Pore", vec![ActionStep::new("filter.stylize.emboss", params.clone())])).unwrap();
     let r = s.execute("actions.save", json!({"action": "Pore"})).unwrap();
     assert_eq!(r["skipped"], json!([]));
-    let saved = photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
+    let saved = photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap();
     let file = atn::parse(&saved).unwrap();
     let step = &file.actions[0].items[0];
     assert_eq!(step.event.id(), "Embs");
@@ -2995,7 +2995,7 @@ fn function_keys_keep_shift_and_command() {
     assert_eq!(shortcuts.get("actions.play:Soften").map(String::as_str), Some("Shift+F3"));
     assert_eq!(shortcuts.get("actions.play:Finish").map(String::as_str), Some("Cmd+Shift+F5"));
     let r = s.execute("actions.save", json!({"set": "Test Set"})).unwrap();
-    let saved = atn::parse(&photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
+    let saved = atn::parse(&photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
     let keys: Vec<_> = saved.actions.iter().map(|a| (a.function_key, a.shift, a.command)).collect();
     assert_eq!(keys, [(3, true, false), (5, true, true)]);
 
@@ -3247,7 +3247,7 @@ fn vibrance_adjustment_layer_steps_save_with_the_string_class() {
     assert_eq!((&steps[0], &steps[1]), (&steps[2], &steps[3]), "the old `Vbrn` class imports the same");
     let saved = s.execute("actions.save", json!({"set": "Vibrance"})).unwrap();
     assert_eq!(saved["skipped"], json!([]));
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     let file = atn::parse(&bytes).unwrap();
     let items = &file.actions[0].items;
     assert_eq!(items.len(), 4);
@@ -3275,7 +3275,7 @@ fn vibrance_steps_with_temperature_or_tint_save_back_unchanged() {
     s.execute("actions.load", json!({"data": data})).unwrap();
     assert!(s.actions().list.actions()[0].steps.iter().all(|st| st.command == "actions.photoshopStep"), "{:?}", s.actions().list.actions()[0].steps);
     let saved = s.execute("actions.save", json!({"set": "Vibrance"})).unwrap();
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     let file = atn::parse(&bytes).unwrap();
     assert_eq!(file.actions[0].items[0].descriptor, Some(set));
     assert_eq!(file.actions[0].items[1].descriptor, Some(make));
@@ -3538,7 +3538,7 @@ fn select_rect_modes_export_without_becoming_replace() {
         s.actions_mut().list.push(Action::new(mode, vec![ActionStep::new("select.rect", json!({"x":4,"y":4,"width":2,"height":2,"mode":mode}))])).unwrap();
         let before = s.actions().list.actions().to_vec();
         let saved = s.execute("actions.save", json!({"action":mode})).unwrap();
-        let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
         assert_eq!(atn::parse(&bytes).unwrap().actions[0].items[0].event.id(), event);
         assert_eq!(import(&bytes).unwrap().actions[0].steps[0].params["mode"], mode);
         assert_eq!(s.actions().list.actions(), before);
@@ -3743,7 +3743,7 @@ fn camera_raw_filter_steps_with_unknown_keys_stay_photoshop_steps() {
     assert_eq!(ids, [PHOTOSHOP_STEP, PHOTOSHOP_STEP, PHOTOSHOP_STEP, "filter.cameraRaw"]);
     // Kept, it still saves back as recorded.
     let r = s.execute("actions.save", json!({"action": "A"})).unwrap();
-    let saved = atn::parse(&photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
+    let saved = atn::parse(&photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(saved.actions[0].items[0].descriptor, Some(upright));
 }
 
@@ -4035,7 +4035,7 @@ fn gallery_neon_glow_without_a_colour_saves_the_colour_it_plays_with() {
     let d = item.descriptor.unwrap();
     let c = get_obj(&d, "Clr ").expect("no colour");
     assert_eq!(trimmed(&c.class_id), "RGBC");
-    let neon = photocraft_algo::GalleryEffect::new(photocraft_algo::GalleryFilter::NeonGlow).color;
+    let neon = photowaraq_algo::GalleryEffect::new(photowaraq_algo::GalleryFilter::NeonGlow).color;
     for (key, v) in [("Rd  ", neon[0]), ("Grn ", neon[1]), ("Bl  ", neon[2])] {
         assert_eq!(get_num(c, key), Some(f64::from(v) * 255.0), "{key}");
     }
@@ -4115,18 +4115,18 @@ fn gallery_effect_steps_save_back_as_the_event_they_were_recorded_as() {
     let played = s.execute("actions.play", json!({"action": "A"})).unwrap();
     assert_eq!(played["ran"], 3, "{played}");
     // The remembered event is for Save Actions only: playback strips it, so the journal (Last
-    // Filter) and the smart filters (`.pcraft` saves) never carry it.
+    // Filter) and the smart filters (`.pwaraq` saves) never carry it.
     let gallery: Vec<&Value> = s.journal.iter().filter(|(id, _)| id.starts_with("filter.gallery.")).map(|(_, p)| p).collect();
     assert_eq!(gallery.len(), 3, "{:?}", s.journal);
     assert!(gallery.iter().all(|p| p.get("_atnEvent").is_none()), "{gallery:?}");
     let d = s.active().unwrap();
-    let photocraft_doc::LayerContent::Smart(sm) = &d.doc.layer(d.active_layer.unwrap()).unwrap().content else { panic!("not smart") };
+    let photowaraq_doc::LayerContent::Smart(sm) = &d.doc.layer(d.active_layer.unwrap()).unwrap().content else { panic!("not smart") };
     assert_eq!(sm.smart_filters.len(), 3);
     assert!(sm.smart_filters.iter().all(|f| f.params.get("_atnEvent").is_none()), "{:?}", sm.smart_filters);
 
     let saved = s.execute("actions.save", json!({"set": "S"})).unwrap();
     assert_eq!(saved["skipped"], json!([]));
-    let file = atn::parse(&photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
+    let file = atn::parse(&photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
     let got: Vec<_> = file.actions[0].items.iter().map(|i| (i.event.clone(), i.dictionary.clone(), i.descriptor.clone())).collect();
     let want: Vec<_> = source.iter().map(|i| (i.event.clone(), i.dictionary.clone(), i.descriptor.clone())).collect();
     assert_eq!(got, want);
@@ -4191,7 +4191,7 @@ fn channel_and_color_steps_load_and_save_back() {
         ]
     );
     let saved = s.execute("actions.save", json!({"action": "Inks"})).unwrap();
-    let back = atn::parse(&photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
+    let back = atn::parse(&photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
     let back = &back.actions[0].items;
     let events: Vec<String> = back.iter().map(|i| i.event.id()).collect();
     assert_eq!(events, ["SplC", "MSpt", "Trap", "matchColor"]);
@@ -4427,7 +4427,7 @@ fn select_color_components_import_play_and_round_trip() {
                 assert!(played.get("failed").is_none(), "{played}");
                 assert_eq!(s.execute("channel.list", json!({})).unwrap(), expected, "{mode}/{depth}/{channel}");
                 let saved = s.execute("actions.save", json!({"set": "Components"})).unwrap();
-                let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+                let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
                 assert_eq!(import(&bytes).unwrap().actions[0].steps, s.actions().list.actions()[0].steps);
             }
         }
@@ -4462,7 +4462,7 @@ fn select_color_components_preserve_unsupported_selection_shapes() {
         assert_eq!(played["failed"]["id"], PHOTOSHOP_STEP);
         assert_eq!(s.execute("channel.list", json!({})).unwrap(), target);
         let saved = s.execute("actions.save", json!({"set": "Unknown"})).unwrap();
-        let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
         assert_eq!(atn::parse(&bytes).unwrap().actions[0].items[0].descriptor.as_ref(), Some(&selection));
     }
     for params in [
@@ -4477,14 +4477,14 @@ fn select_color_components_preserve_unsupported_selection_shapes() {
     }
     assert!(super::steps_layer::select_to("channel.target", &json!({"channel": {"color": "CYAN"}, "extend": false})).is_some());
     let gray = set_of("Gray", vec![("Pick", vec![item("select", "Select", Some(desc("null").with("null", channel_ord("Gry"))))])]);
-    let bytes = photocraft_paint::tile::b64_decode(&gray).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(&gray).unwrap();
     assert_eq!(import(&bytes).unwrap().actions[0].steps[0], ActionStep::new("channel.target", json!({"channel": "composite"})));
     // A plain click (`Extd` false) is still an ordinary single-channel select.
     let plain = set_of(
         "Plain",
         vec![("Pick", vec![item("select", "Select", Some(desc("null").with("null", channel_ref(Some("cyan"))).with("Extd", D::Boolean(false))))])],
     );
-    let bytes = photocraft_paint::tile::b64_decode(&plain).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(&plain).unwrap();
     assert_eq!(import(&bytes).unwrap().actions[0].steps[0], ActionStep::new("channel.target", json!({"channel": {"color": "cyan"}})));
 }
 
@@ -4518,7 +4518,7 @@ fn select_channel_export_rejects_nested_color_selections() {
         assert!(s.execute("actions.save", json!({"action":"Nested"})).is_err(), "{params} must not become a single Cyan selection");
         let skipped = s.execute("actions.save", json!({"action":"Nested","skipUnsupported":true})).unwrap();
         assert_eq!(skipped["skipped"], json!([{"action":"Nested","step":0,"id":"channel.target"}]));
-        let bytes = photocraft_paint::tile::b64_decode(skipped["data"].as_str().unwrap()).unwrap();
+        let bytes = photowaraq_paint::tile::b64_decode(skipped["data"].as_str().unwrap()).unwrap();
         assert!(atn::parse(&bytes).unwrap().actions[0].items.is_empty());
         assert_eq!(s.actions().list.actions()[0].steps[0].params, params);
     }
@@ -4526,7 +4526,7 @@ fn select_channel_export_rejects_nested_color_selections() {
     s.actions_mut().list.push(Action::new("Cyan", vec![ActionStep::new("channel.target", json!({"channel":{"color":"CYAN"},"extend":false}))])).unwrap();
     let saved = s.execute("actions.save", json!({"action":"Cyan"})).unwrap();
     assert_eq!(saved["skipped"], json!([]));
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     assert_eq!(import(&bytes).unwrap().actions[0].steps, vec![ActionStep::new("channel.target", json!({"channel":{"color":"cyan"}}))]);
 }
 
@@ -4543,7 +4543,7 @@ fn select_channel_export_rejects_mode_specific_gray_objects() {
             assert!(s.execute("actions.save", json!({"action":"Gray object"})).is_err(), "{mode}/{color} must not become composite");
             let skipped = s.execute("actions.save", json!({"action":"Gray object","skipUnsupported":true})).unwrap();
             assert_eq!(skipped["skipped"], json!([{"action":"Gray object","step":0,"id":"channel.target"}]));
-            let bytes = photocraft_paint::tile::b64_decode(skipped["data"].as_str().unwrap()).unwrap();
+            let bytes = photowaraq_paint::tile::b64_decode(skipped["data"].as_str().unwrap()).unwrap();
             assert!(atn::parse(&bytes).unwrap().actions[0].items.is_empty());
             assert_eq!(s.actions().list.actions()[0].steps[0].params, params);
         }
@@ -4552,7 +4552,7 @@ fn select_channel_export_rejects_mode_specific_gray_objects() {
     s.actions_mut().list.push(Action::new("Portable", vec![ActionStep::new("channel.target", json!({"channel":"composite"}))])).unwrap();
     let saved = s.execute("actions.save", json!({"action":"Portable"})).unwrap();
     assert_eq!(saved["skipped"], json!([]));
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     assert_eq!(import(&bytes).unwrap().actions[0].steps, s.actions().list.actions()[0].steps);
     let gray = set_of("Gray", vec![("Pick", vec![item("select", "Select", Some(desc("null").with("null", channel_ord("Gry"))))])]);
     let mut rgb = crate::session();
@@ -4649,7 +4649,7 @@ fn mapped_transform_reference_points_round_trip() {
                 s.execute("select.rect", json!({"x":60,"y":60,"width":100,"height":100})).unwrap();
                 let ActionStep { command: id, params: p } = &loaded.actions[0].steps[0];
                 s.execute(id, p.clone()).unwrap();
-                assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photocraft_geom::Rect::new(60, 60, 110, 110));
+                assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photowaraq_geom::Rect::new(60, 60, 110, 110));
             }
         }
     }
@@ -4765,7 +4765,7 @@ fn mapped_copy_cut_layer_options_survive_export() {
         let layer = st.doc.layer(st.active_layer.unwrap()).unwrap();
         assert_eq!(layer.name, "Extracted");
         assert_eq!(layer.opacity, 0.375);
-        assert_eq!(layer.blend, photocraft_color::BlendMode::Multiply);
+        assert_eq!(layer.blend, photowaraq_color::BlendMode::Multiply);
         assert_eq!(layer.label.id(), "blue");
     }
 }
@@ -4788,7 +4788,7 @@ fn mapped_named_layer_transparency_survives_export() {
     s.execute("layer.new.layer", json!({"name":"Empty"})).unwrap();
     let ActionStep { command: id, params: p } = &loaded.actions[0].steps[0];
     s.execute(id, p.clone()).unwrap();
-    assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photocraft_geom::Rect::new(0, 0, 4, 4));
+    assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photowaraq_geom::Rect::new(0, 0, 4, 4));
 }
 
 /// A localized Background and an ordinary layer named Background are distinct targets.
@@ -4814,7 +4814,7 @@ fn mapped_background_property_survives_export_and_playback() {
     s.execute("layer.setLabelColor", json!({"layer":{"background":true},"color":"red"})).unwrap();
     assert_eq!(s.active().unwrap().doc.layers[0].label.id(), "red");
     s.execute("select.loadSelection", json!({"channel":"transparency","layer":{"background":true}})).unwrap();
-    assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photocraft_geom::Rect::new(0, 0, 4, 4));
+    assert_eq!(s.active().unwrap().doc.selection.as_ref().unwrap().content_bounds(), photowaraq_geom::Rect::new(0, 0, 4, 4));
     let selected = mapped_recording("slct", desc("null").with("null", D::Reference(vec![ReferenceItem::Property { class: class("Lyr "), key: code("Bckg") }])));
     let (bytes, _) = export("Select Background", &[&selected.actions[0]], &[], false).unwrap();
     assert_eq!(import(&bytes).unwrap().actions[0].steps, selected.actions[0].steps);
@@ -5235,7 +5235,7 @@ fn newer_feature_selection_steps_play() {
                 }
             }
         }
-        bg.write_region(photocraft_geom::Rect::new(0, 0, w as i32, h as i32), &data);
+        bg.write_region(photowaraq_geom::Rect::new(0, 0, w as i32, h as i32), &data);
         Ok(())
     })
     .unwrap();
@@ -5545,7 +5545,7 @@ fn displace_descriptor(path: D) -> Descriptor {
 fn recorded_displace_round_trips_text_event_and_typed_path() {
     let descriptor = displace_descriptor(D::Path(LOCAL_MAP_WIRE.to_vec()));
     let data = set_of("Maps", vec![("A", vec![item("displace", "Displace", Some(descriptor.clone()))])]);
-    let imported = import(&photocraft_paint::tile::b64_decode(&data).unwrap()).unwrap();
+    let imported = import(&photowaraq_paint::tile::b64_decode(&data).unwrap()).unwrap();
     assert!(imported.unsupported.is_empty());
     let ActionStep { command: id, params } = &imported.actions[0].steps[0];
     assert_eq!(id, "filter.distort.displace");
@@ -5573,7 +5573,7 @@ fn displace_map_paths_a_document_may_not_name_stay_kept_steps() {
     let refused = [r"\\server\share\map.psd", "//server/share/map.psd", r"\\?\UNC\server\share\map.psd", r"\\.\COM1", "file://server/share/map.psd", "map.psd"];
     let cases: Vec<_> = refused.iter().map(|path| item("displace", "Displace", Some(displace_descriptor(path_value(path))))).collect();
     let data = set_of("Maps", vec![("A", cases.clone())]);
-    let imported = import(&photocraft_paint::tile::b64_decode(&data).unwrap()).unwrap();
+    let imported = import(&photowaraq_paint::tile::b64_decode(&data).unwrap()).unwrap();
     assert_eq!(imported.unsupported.len(), cases.len());
     for (ActionStep { command: id, params }, expected) in imported.actions[0].steps.iter().zip(cases) {
         assert_eq!(id, PHOTOSHOP_STEP, "{params}");
@@ -5620,7 +5620,7 @@ fn unmeasured_displace_stays_opaque_and_lossy_export_is_refused() {
         item("Dspl", "Displace", Some(descriptor)),
     ];
     let data = set_of("Maps", vec![("A", cases.to_vec())]);
-    let imported = import(&photocraft_paint::tile::b64_decode(&data).unwrap()).unwrap();
+    let imported = import(&photowaraq_paint::tile::b64_decode(&data).unwrap()).unwrap();
     assert_eq!(imported.unsupported.len(), cases.len());
     assert_eq!(imported.actions[0].steps.len(), cases.len());
     for (ActionStep { command: id, params }, expected) in imported.actions[0].steps.iter().zip(cases) {
@@ -5655,7 +5655,7 @@ fn unmeasured_displace_stays_opaque_and_lossy_export_is_refused() {
 /// Loading needs no map; playback reads it only after authorization and stretches it.
 #[test]
 fn recorded_displace_loads_without_map_and_plays_through_the_step_gate() {
-    use photocraft_geom::Rect;
+    use photowaraq_geom::Rect;
 
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("synthetic-map.psd");
@@ -5689,7 +5689,7 @@ fn recorded_displace_loads_without_map_and_plays_through_the_step_gate() {
         .unwrap();
     let snapshot = |s: &Session| {
         let active = s.active().unwrap();
-        (active.revision, active.history.past_len(), photocraft_compose::render(&active.doc, active.doc.bounds()).into_px())
+        (active.revision, active.history.past_len(), photowaraq_compose::render(&active.doc, active.doc.bounds()).into_px())
     };
     let before = snapshot(&source);
     let missing = source.execute("actions.play", json!({"action":"A"})).unwrap();
@@ -5714,7 +5714,7 @@ fn recorded_displace_loads_without_map_and_plays_through_the_step_gate() {
     source.authorize = None;
     let mut map = crate::session();
     paint_split(&mut map, 16, 8, [1.0, 1.0, 1.0, 1.0]);
-    let encoded = photocraft_io::export(&map.active().unwrap().doc, "psd", &Default::default()).unwrap();
+    let encoded = photowaraq_io::export(&map.active().unwrap().doc, "psd", &Default::default()).unwrap();
     std::fs::write(&path, encoded.bytes).unwrap();
     let played = source.execute("actions.play", json!({"action":"A"})).unwrap();
     assert_eq!(played["ran"], 1, "{played}");
@@ -5806,8 +5806,8 @@ fn distort_filter_steps_load_clamp_play_and_save_back() {
 /// recorded with more keeps the Photoshop step on import and is refused on export, as the PSD
 /// smart-filter mapper does, rather than mapping a step that plays differently (#10605).
 #[test]
-fn wave_generators_past_what_photocraft_draws_keep_the_step() {
-    assert_eq!(photocraft_algo::MAX_WAVE_GENERATORS, 64);
+fn wave_generators_past_what_photowaraq_draws_keep_the_step() {
+    assert_eq!(photowaraq_algo::MAX_WAVE_GENERATORS, 64);
     let p = one_step(distort("Wave", desc("null").with("NmbG", D::Integer(64)))).1;
     assert_eq!(p["generators"], 64, "{p}");
     for n in [65, 999, 1_000_000] {
@@ -6098,7 +6098,7 @@ fn load_keeps_windows_1252_symbols() {
     assert_eq!(r["unsupported"][0]["name"], "50 °", "{r}");
     assert_eq!(r["unsupported"][1]["name"], "Größe »", "{r}");
     let saved = s.execute("actions.save", json!({"set": "Größe ändern"})).unwrap();
-    let saved = atn::parse(&photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
+    let saved = atn::parse(&photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
     let names: Vec<String> = saved.actions[0].items.iter().map(|i| saved.item_label(i)).collect();
     assert_eq!(names, ["50 °", "Größe »"]);
 }
@@ -6242,7 +6242,7 @@ fn gallery_effect_steps_keep_a_legacy_panel_name_byte_for_byte() {
     let loaded = s.execute("actions.load", json!({"data": set_of("S", vec![("A", vec![source])])})).unwrap();
     assert_eq!(loaded["unsupported"], json!([]), "{loaded}");
     let saved = s.execute("actions.save", json!({"set": "S"})).unwrap();
-    let file = atn::parse(&photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
+    let file = atn::parse(&photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()).unwrap();
     let back = &file.actions[0].items[0];
     assert_eq!((back.event.clone(), back.dictionary.clone()), (AtnEvent::Code(*b"AccE"), gbk));
 }
@@ -6326,7 +6326,7 @@ fn gradient_make(t: Descriptor) -> AtnItem {
 fn saved_first(s: &mut Session) -> (AtnEvent, Option<Descriptor>) {
     let r = s.execute("actions.save", json!({"action": "A"})).unwrap();
     assert_eq!(r["skipped"], json!([]), "{r}");
-    let saved = atn::parse(&photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
+    let saved = atn::parse(&photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
     let i = &saved.actions[0].items[0];
     (i.event.clone(), i.descriptor.clone())
 }
@@ -6338,10 +6338,10 @@ fn without_hidden(p: &Value) -> Value {
     p
 }
 
-fn active_fill(s: &Session) -> photocraft_doc::Fill {
+fn active_fill(s: &Session) -> photowaraq_doc::Fill {
     let st = s.active().unwrap();
     match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
-        photocraft_doc::LayerContent::Fill(f) => f.clone(),
+        photowaraq_doc::LayerContent::Fill(f) => f.clone(),
         c => panic!("not a fill layer: {}", c.kind_name()),
     }
 }
@@ -6373,7 +6373,7 @@ fn gradient_fill_set_imports_midpoints_plays_and_saves_back_unchanged() {
     s.execute("layer.newFillLayer.gradient", json!({"from": "#000000", "to": "#ffffff"})).unwrap();
     let played = s.execute("actions.play", json!({"action": "A"})).unwrap();
     assert!(played.get("failed").is_none(), "{played}");
-    let photocraft_doc::Fill::Gradient { stops, midpoints, opacity_stops, .. } = active_fill(&s) else { panic!("not a gradient") };
+    let photowaraq_doc::Fill::Gradient { stops, midpoints, opacity_stops, .. } = active_fill(&s) else { panic!("not a gradient") };
     assert_eq!(stops.len(), 3);
     assert_eq!(midpoints, vec![0.25, 0.7]);
     assert_eq!(opacity_stops.len(), 2);
@@ -6383,7 +6383,7 @@ fn gradient_fill_set_imports_midpoints_plays_and_saves_back_unchanged() {
     assert_eq!(s2.actions().list.actions()[0].steps[0].params["midpoints"], json!([]));
     *s.actions_mut() = s2.actions().clone();
     s.execute("actions.play", json!({"action": "A"})).unwrap();
-    let photocraft_doc::Fill::Gradient { midpoints, .. } = active_fill(&s) else { panic!("not a gradient") };
+    let photowaraq_doc::Fill::Gradient { midpoints, .. } = active_fill(&s) else { panic!("not a gradient") };
     assert!(midpoints.is_empty() || midpoints.iter().all(|m| *m == 0.5), "{midpoints:?}");
 }
 
@@ -6424,11 +6424,11 @@ fn gradient_fill_make_imports_plays_and_saves_back_unchanged() {
         s.execute("file.new", json!({"width": 16, "height": 12, "depth": depth})).unwrap();
         let played = s.execute("actions.play", json!({"action": "A"})).unwrap();
         assert!(played.get("failed").is_none(), "{played}");
-        let photocraft_doc::Fill::Gradient { stops, midpoints, opacity_stops, .. } = active_fill(&s) else { panic!("not a gradient") };
+        let photowaraq_doc::Fill::Gradient { stops, midpoints, opacity_stops, .. } = active_fill(&s) else { panic!("not a gradient") };
         assert_eq!((stops.len(), midpoints, opacity_stops.len()), (3, vec![0.25, 0.7], 2));
         // One undo step.
         s.execute("edit.undo", json!({})).unwrap();
-        assert!(!matches!(s.active().unwrap().doc.layers.last().unwrap().content, photocraft_doc::LayerContent::Fill(_)));
+        assert!(!matches!(s.active().unwrap().doc.layers.last().unwrap().content, photowaraq_doc::LayerContent::Fill(_)));
     }
 }
 
@@ -6786,7 +6786,7 @@ fn whole_library_conditional_scopes_roundtrip() {
     let mut s = crate::session();
     s.execute("actions.replace", json!({"data":b64(&original),"confirm":true})).unwrap();
     let saved = s.execute("actions.save", json!({})).unwrap();
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     let imported = super::convert::import_sets(&bytes, None).unwrap().remove(0).0.imported;
     assert_eq!(imported.actions[0].steps[0].params["thenSet"], DEFAULT_SET);
     assert_eq!(imported.actions[0].steps[0].params["elseSet"], DEFAULT_SET);

@@ -3,18 +3,18 @@
 //! (`paint.gradient`). The handles of an existing gradient are the canvas body's (`live_overlay`), which takes a press
 //! on them before it reaches this tool.
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CancelReason, Cursor, CursorIcon, GesturePhase, PointerButton};
-use craft::keymap::Mods;
-use craft::ui::canvas::{CanvasTool, ContextSource, ToolAccess, ToolAction, ToolContext, ToolHostResponse, ToolPath, ToolPointer};
-use craft::ui::primitives::{DataWidth, Draw, PaintShape};
-use craft::ui::style::DataColor;
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, GesturePhase, PointerButton};
+use waraq::keymap::Mods;
+use waraq::ui::canvas::{CanvasTool, ContextSource, ToolAccess, ToolAction, ToolContext, ToolHostResponse, ToolPath, ToolPointer};
+use waraq::ui::primitives::{DataWidth, Draw, PaintShape};
+use waraq::ui::style::DataColor;
 use egui::{Color32, Pos2};
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 use super::{active_gradient, cmds, create_params, dist, live_mode};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tools::{FamilyTool, ToolScope};
 
@@ -82,7 +82,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut GradientDraw, _h
 /// modifier held it ends the drag there (#18703): the gradient is made at once, as a release would make it, and the
 /// rest of the left press changes nothing. A drag that has not started (see [`MIN_DRAG`]) or is back on its press
 /// point makes nothing, as such a release.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut GradientDraw, response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut PhotowaraqApp, state: &mut GradientDraw, response: &ToolHostResponse) {
     state.ended_by_right_press = false;
     if let Some(request) = response.context
         && request.source == ContextSource::Pointer
@@ -125,7 +125,7 @@ fn snapped(from: [f32; 2], to: [f32; 2], shift: bool) -> [f32; 2] {
 }
 
 /// Runs the drag `from`→`to` as the active mode does: the live Gradient Fill layer, or the classic paint.
-fn commit(app: &mut PhotocraftApp, from: [f32; 2], to: [f32; 2], redraw: Option<LayerId>) {
+fn commit(app: &mut PhotowaraqApp, from: [f32; 2], to: [f32; 2], redraw: Option<LayerId>) {
     let target = crate::canvas::paint_target(app);
     if live_mode(app) {
         if target.as_str() == Some("pixels")
@@ -158,7 +158,7 @@ fn commit(app: &mut PhotocraftApp, from: [f32; 2], to: [f32; 2], redraw: Option<
     if !o.gradient_classic
         && let Err(error) = &result
     {
-        use photocraft_engine::hidden_target::{GRADIENT_MASK_HIDDEN, GRADIENT_MASK_LOCKED};
+        use photowaraq_engine::hidden_target::{GRADIENT_MASK_HIDDEN, GRADIENT_MASK_LOCKED};
         let text = error.to_string();
         if let Some(message) = [GRADIENT_MASK_HIDDEN, GRADIENT_MASK_LOCKED].into_iter().find(|m| text.contains(m)) {
             // The alert says it; `run` put it on the status bar too.
@@ -171,7 +171,7 @@ fn commit(app: &mut PhotocraftApp, from: [f32; 2], to: [f32; 2], redraw: Option<
 }
 
 /// Says in the status line why a drag changed nothing (a locked layer, no pixels to paint).
-fn report<T, E: std::fmt::Display>(app: &mut PhotocraftApp, result: Result<T, E>) {
+fn report<T, E: std::fmt::Display>(app: &mut PhotowaraqApp, result: Result<T, E>) {
     if let Err(error) = result {
         app.ui.status = error.to_string();
         app.ui.status_error = true;

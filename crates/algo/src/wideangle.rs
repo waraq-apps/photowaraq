@@ -18,15 +18,15 @@
 //! The linear least-squares problems are solved with conjugate gradients. The result is
 //! rendered by textured triangles ([`crate::warp::warp_triangles`]).
 
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 use crate::photo_util::{BandChol, Csr, par_rows, pcg, solve_dense};
 use crate::transform::Interp;
 
 // The settings, lens model, constraint and orientation are the framework workspace's own types:
 // one definition serves the solver, the command's JSON and the dialog.
-pub use craft::imaging::wide_angle::{
+pub use waraq::imaging::wide_angle::{
     ConstraintOrientation as Orientation, WideAngleConstraint as Constraint, WideAngleModel as WideModel, WideAngleSession as WideAngle,
 };
 
@@ -671,7 +671,7 @@ mod tests {
 
     #[test]
     fn no_constraints_is_identity_and_renders() {
-        use photocraft_color::PixelFormat;
+        use photowaraq_color::PixelFormat;
         let frame = Rect::new(0, 0, 64, 48);
         let mut s = Surface::new(PixelFormat::RGBA8);
         s.fill_rect(frame, &[0.2, 0.4, 0.6, 1.0]);
@@ -687,7 +687,7 @@ mod tests {
 #[cfg(test)]
 mod tile_tests {
     use super::*;
-    use photocraft_color::PixelFormat;
+    use photowaraq_color::PixelFormat;
 
     #[test]
     fn no_gaps_across_tiles() {

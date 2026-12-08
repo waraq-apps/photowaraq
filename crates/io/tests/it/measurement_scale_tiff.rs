@@ -1,13 +1,13 @@
 //! #17416: only TIFF carries the measurement-scale resource among the flat formats.
 use std::sync::Arc;
 
-use craft_psd::ImageResource;
-use craft_psd::tiff::{resources_from_bytes, resources_to_bytes};
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{AlphaChannel, Document, Layer, MeasurementScale};
-use photocraft_geom::Size;
-use photocraft_io::{ExportOptions, annotations_map, export, import};
-use photocraft_raster::Surface;
+use waraq_psd::ImageResource;
+use waraq_psd::tiff::{resources_from_bytes, resources_to_bytes};
+use photowaraq_color::{Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{AlphaChannel, Document, Layer, MeasurementScale};
+use photowaraq_geom::Size;
+use photowaraq_io::{ExportOptions, annotations_map, export, import};
+use photowaraq_raster::Surface;
 
 const SCALE: u16 = annotations_map::MEASUREMENT_SCALE;
 
@@ -29,7 +29,7 @@ fn tiff(doc: &Document, layered: bool) -> Vec<u8> {
 }
 
 fn resources(bytes: &[u8]) -> Vec<ImageResource> {
-    photocraft_codecs::tiff_photoshop_tags(bytes).0.map(|r| resources_from_bytes(r).unwrap().0).unwrap_or_default()
+    photowaraq_codecs::tiff_photoshop_tags(bytes).0.map(|r| resources_from_bytes(r).unwrap().0).unwrap_or_default()
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn flat_and_layered_tiff_keep_scale_at_each_depth_with_and_without_extra_channel
                         doc.channels.push(AlphaChannel::new("Selection", surface));
                     }
                     let bytes = tiff(&doc, layered);
-                    assert_eq!(photocraft_codecs::tiff_photoshop_tags(&bytes).1.is_some(), layered);
+                    assert_eq!(photowaraq_codecs::tiff_photoshop_tags(&bytes).1.is_some(), layered);
                     let res = resources(&bytes);
                     assert_eq!(res.iter().filter(|r| r.id == SCALE).count(), 1);
                     if extras {
@@ -72,7 +72,7 @@ fn default_scale_adds_neither_a_resource_nor_a_flat_tiff_resource_tag() {
         let bytes = tiff(&doc, layered);
         assert!(!resources(&bytes).iter().any(|r| r.id == SCALE));
         if !layered {
-            assert!(photocraft_codecs::tiff_photoshop_tags(&bytes).0.is_none());
+            assert!(photowaraq_codecs::tiff_photoshop_tags(&bytes).0.is_none());
         }
         assert!(import("scale.tif", &bytes).unwrap().document.measurement.scale.is_default());
     }
@@ -92,7 +92,7 @@ fn other_flat_formats_keep_their_output_and_default_import_scale() {
 
 #[test]
 fn preserved_scale_bytes_survive_and_edits_replace_or_remove_them_once() {
-    use craft_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
+    use waraq_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
     let raw = VersionedDescriptor::new(
         Descriptor::new("null")
             .with("pixelLength", Value::Double(100.0))
@@ -122,24 +122,24 @@ fn preserved_scale_bytes_survive_and_edits_replace_or_remove_them_once() {
 #[test]
 fn malformed_scale_data_opens_with_default_and_keeps_the_opaque_resource() {
     let bytes = tiff(&document(ColorMode::Rgb, SampleType::U8, false), false);
-    let mut image = photocraft_codecs::decode(&bytes).unwrap();
+    let mut image = photowaraq_codecs::decode(&bytes).unwrap();
     let raw = vec![0, 0, 0, 16, 1];
     image.meta.photoshop_resources = Some(resources_to_bytes(&[ImageResource::new(SCALE, raw.clone())]).unwrap());
-    let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Tiff, &Default::default()).unwrap();
+    let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Tiff, &Default::default()).unwrap();
     let back = import("broken.tif", &bytes).unwrap().document;
     assert!(back.measurement.scale.is_default());
     assert_eq!(resources(&tiff(&back, false)).iter().find(|r| r.id == SCALE).unwrap().data, raw);
     image.meta.photoshop_resources = Some(vec![0xff; 3]);
-    let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Tiff, &Default::default()).unwrap();
+    let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Tiff, &Default::default()).unwrap();
     assert!(import("broken.tif", &bytes).unwrap().document.measurement.scale.is_default());
 }
 
 #[test]
 fn a_damaged_layer_tag_still_restores_the_composites_measurement_scale() {
     let doc = document(ColorMode::Rgb, SampleType::U8, true);
-    let mut image = photocraft_codecs::decode(&tiff(&doc, true)).unwrap();
+    let mut image = photowaraq_codecs::decode(&tiff(&doc, true)).unwrap();
     image.meta.photoshop_layers = Some(vec![0xff; 3]);
-    let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Tiff, &Default::default()).unwrap();
+    let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Tiff, &Default::default()).unwrap();
     let back = import("broken-layer.tif", &bytes).unwrap();
     assert!(!back.warnings.is_empty());
     assert_eq!(back.document.measurement.scale, scale());
@@ -156,14 +156,14 @@ fn flat_tiff_preserves_raw_pascal_scale_names_through_both_import_paths() {
             doc.channels.push(AlphaChannel::new("Selection", surface));
         }
         for name in [b"scale label".to_vec(), vec![0xe9], vec![0xff], vec![0xc3, 0xa9], (0x80..=0xff).collect()] {
-            let mut image = photocraft_codecs::decode(&tiff(&doc, false)).unwrap();
+            let mut image = photowaraq_codecs::decode(&tiff(&doc, false)).unwrap();
             let mut res = image.meta.photoshop_resources.as_deref().map(|bytes| resources_from_bytes(bytes).unwrap().0).unwrap_or_default();
             res.retain(|resource| resource.id != SCALE);
             let mut scale_resource = ImageResource::new(SCALE, raw.clone());
             scale_resource.name = name.clone();
             res.push(scale_resource);
             image.meta.photoshop_resources = Some(resources_to_bytes(&res).unwrap());
-            let mut bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Tiff, &Default::default()).unwrap();
+            let mut bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Tiff, &Default::default()).unwrap();
             for _ in 0..3 {
                 let back = import("scale.tif", &bytes).unwrap().document;
                 assert_eq!(back.measurement.scale, scale());

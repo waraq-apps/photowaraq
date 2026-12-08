@@ -14,7 +14,7 @@
 //! shape, so the satin's own Distance is unchanged and the whole pattern moves.
 
 use super::*;
-use photocraft_doc::Satin;
+use photowaraq_doc::Satin;
 
 const DOC_W: usize = 400;
 const DOC_H: usize = 300;
@@ -33,7 +33,7 @@ fn document_shape() -> Map {
 fn curve(name: &str, pts: &[(f32, f32)]) -> Contour {
     Contour::Custom {
         name: name.into(),
-        points: pts.iter().map(|(input, output)| photocraft_doc::adjust::CurvePoint { input: *input, output: *output }).collect(),
+        points: pts.iter().map(|(input, output)| photowaraq_doc::adjust::CurvePoint { input: *input, output: *output }).collect(),
         // Every inner point of a built-in preset is a corner (the Contour picker stores it that
         // way), so the curve is its polyline.
         corners: (0..pts.len()).map(|i| i > 0 && i < pts.len() - 1).collect(),
@@ -123,8 +123,8 @@ fn cone() -> Contour {
 
 fn satin(size: f32, distance: f32, angle: f32, contour: Contour, anti_aliased: bool, invert: bool) -> Satin {
     Satin {
-        common: photocraft_doc::FxCommon::new(BlendMode::Normal, 1.0),
-        color: photocraft_color::Color::BLACK,
+        common: photowaraq_doc::FxCommon::new(BlendMode::Normal, 1.0),
+        color: photowaraq_color::Color::BLACK,
         angle,
         distance,
         size,

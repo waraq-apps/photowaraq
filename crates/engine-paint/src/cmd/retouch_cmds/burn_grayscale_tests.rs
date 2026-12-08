@@ -4,8 +4,8 @@
 
 use super::LiveDab;
 use crate::Session;
-use photocraft_algo::retouch::{ToneRange, dodge_burn, single_channel_midtones};
-use photocraft_raster::Surface;
+use photowaraq_algo::retouch::{ToneRange, dodge_burn, single_channel_midtones};
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 /// The greys the reference was measured on.
@@ -13,13 +13,13 @@ pub(super) const GREYS: [u8; 6] = [32, 105, 128, 180, 197, 224];
 const SIDE: i32 = 60;
 
 /// Fill `surf` with the `GREYS` bands, side by side.
-fn bands(surf: &mut Surface, b: photocraft_geom::Rect) {
+fn bands(surf: &mut Surface, b: photowaraq_geom::Rect) {
     let fmt = surf.format();
     let mut data = Vec::new();
     for _ in b.y0..b.y1 {
         for x in b.x0..b.x1 {
             let v = f32::from(GREYS[(x / SIDE) as usize]) / 255.0;
-            data.extend(photocraft_raster::from_rgba(&fmt, [v, v, v, 1.0]));
+            data.extend(photowaraq_raster::from_rgba(&fmt, [v, v, v, 1.0]));
         }
     }
     surf.write_region(b, &data);
@@ -53,7 +53,7 @@ pub(super) fn masked(depth: u32) -> Session {
         let b = doc.bounds();
         let layer = doc.layer_mut(active.unwrap()).unwrap();
         let surf = layer.surface_mut().unwrap();
-        let white = photocraft_raster::from_rgba(&surf.format(), [1.0; 4]);
+        let white = photowaraq_raster::from_rgba(&surf.format(), [1.0; 4]);
         surf.write_region(b, &white.repeat((b.width() * b.height()) as usize));
         bands(&mut layer.mask.as_mut().unwrap().surface, b);
         Ok(())
@@ -148,7 +148,7 @@ pub(super) fn live_matches_commit(cmd: &str) {
     let all = [[x, y], [x + 10, y], [x + 20, y]];
     let opts = |p: &[[i32; 2]]| json!({"points": p, "size": 20, "hardness": 100});
     let mut live = LiveDab::begin(&s, cmd, &opts(&all[..1])).unwrap();
-    live.push(&all[1..].iter().map(|q| photocraft_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
+    live.push(&all[1..].iter().map(|q| photowaraq_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     let shown = live.doc.layer(id).unwrap().surface().unwrap().rgba(x, y)[0] * 255.0;
     s.execute(cmd, opts(&all)).unwrap();

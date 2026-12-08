@@ -1,9 +1,9 @@
 //! Tests that run paint commands, moved from the engine-core `layer_multi_cmds` tests: 12 test(s).
 
 mod tests {
-    use photocraft_doc::LayerId;
-    use photocraft_engine::Session;
-    use photocraft_geom::Rect;
+    use photowaraq_doc::LayerId;
+    use photowaraq_engine::Session;
+    use photowaraq_geom::Rect;
     use serde_json::json;
 
     /// #7538: `selection: true` moves the selection with the layers in the same step, as the Move
@@ -41,16 +41,16 @@ mod tests {
 }
 
 mod tile_damage_tests {
-    use photocraft_engine::layer_multi_cmds::same_pixels;
+    use photowaraq_engine::layer_multi_cmds::same_pixels;
 
-    use photocraft_doc::{Document, LayerId};
-    use photocraft_engine::Session;
-    use photocraft_geom::Rect;
+    use photowaraq_doc::{Document, LayerId};
+    use photowaraq_engine::Session;
+    use photowaraq_geom::Rect;
     use serde_json::json;
 
-    use photocraft_engine::actions_cmds::ActionsExt;
+    use photowaraq_engine::actions_cmds::ActionsExt;
 
-    use photocraft_geom::TILE_SIZE;
+    use photowaraq_geom::TILE_SIZE;
 
     fn session(w: u32, h: u32) -> Session {
         let mut s = Session::new();
@@ -68,7 +68,7 @@ mod tile_damage_tests {
 
     /// The composite of `after` equals `before`'s outside `damage`.
     fn unchanged_outside(before: &Document, after: &Document, damage: Rect) -> bool {
-        let (x, y) = (photocraft_compose::render(before, before.bounds()), photocraft_compose::render(after, after.bounds()));
+        let (x, y) = (photowaraq_compose::render(before, before.bounds()), photowaraq_compose::render(after, after.bounds()));
         let w = before.bounds().width() as i32;
         x.px.iter().zip(&y.px).enumerate().all(|(i, (p, q))| p == q || damage.contains(i as i32 % w, i as i32 / w))
     }
@@ -134,9 +134,9 @@ mod tile_damage_tests {
     }
 
     /// The default drop shadow, `distance` px away and `size` px soft.
-    fn drop_shadow(distance: f32, size: f32) -> photocraft_doc::Effect {
-        match photocraft_doc::Effect::default_drop_shadow() {
-            photocraft_doc::Effect::DropShadow(sh) => photocraft_doc::Effect::DropShadow(photocraft_doc::Shadow { distance, size, ..sh }),
+    fn drop_shadow(distance: f32, size: f32) -> photowaraq_doc::Effect {
+        match photowaraq_doc::Effect::default_drop_shadow() {
+            photowaraq_doc::Effect::DropShadow(sh) => photowaraq_doc::Effect::DropShadow(photowaraq_doc::Shadow { distance, size, ..sh }),
             e => e,
         }
     }
@@ -156,7 +156,7 @@ mod tile_damage_tests {
             Ok(())
         })
         .unwrap();
-        assert!(photocraft_compose::effects::margin(doc(&s).layer(g).unwrap()) > 40);
+        assert!(photowaraq_compose::effects::margin(doc(&s).layer(g).unwrap()) > 40);
         // A brush dab (a hinted edit) in empty space left of a tile's right edge. Each shadow falls
         // about 20 px right and 35 px down, so the group's shadow of the child's shadow lands about
         // 40 px right and 70 px down, in the next tile and past either shadow's reach alone.
@@ -189,7 +189,7 @@ mod tile_damage_tests {
             Ok(())
         })
         .unwrap();
-        assert!(photocraft_compose::effects::margin(doc(&s).layer(hidden).unwrap()) > 40);
+        assert!(photowaraq_compose::effects::margin(doc(&s).layer(hidden).unwrap()) > 40);
         // A dab in the middle of a tile, far from every tile edge.
         s.execute("layer.select", json!({"layer": plain.0})).unwrap();
         let before = doc(&s);
@@ -207,7 +207,7 @@ mod tile_damage_tests {
         let mut s = session(1024, 768);
         let id = full_layer(&mut s);
         s.edit("mask", |doc, _| {
-            doc.layer_mut(id).unwrap().mask = Some(photocraft_doc::LayerMask { feather: 10.0, ..photocraft_doc::LayerMask::reveal_all() });
+            doc.layer_mut(id).unwrap().mask = Some(photowaraq_doc::LayerMask { feather: 10.0, ..photowaraq_doc::LayerMask::reveal_all() });
             Ok(())
         })
         .unwrap();
@@ -224,7 +224,7 @@ mod tile_damage_tests {
         let mut s = session(1024, 768);
         let id = layer_with(&mut s, &[(Rect::new(600, 400, 700, 500), [1.0, 0.0, 0.0, 1.0])]);
         s.edit("fx", |doc, _| {
-            doc.layer_mut(id).unwrap().effects.items.push(photocraft_doc::Effect::default_drop_shadow());
+            doc.layer_mut(id).unwrap().effects.items.push(photowaraq_doc::Effect::default_drop_shadow());
             Ok(())
         })
         .unwrap();
@@ -337,14 +337,14 @@ mod tile_damage_tests {
     fn select_then_edit_in_one_command_is_bounded() {
         let mut s = session(1024, 768);
         let id = layer_with(&mut s, &[(Rect::new(0, 0, 1024, 768), [0.2, 0.4, 0.6, 1.0])]);
-        use photocraft_engine::actions_cmds::ActionStep;
+        use photowaraq_engine::actions_cmds::ActionStep;
         let steps = vec![
             ActionStep::new("layer.select", json!({"layer": id.0})),
             ActionStep::new("select.rect", json!({"x": 300, "y": 300, "width": 50, "height": 40})),
             ActionStep::new("edit.fill", json!({"color": "#ff0000"})),
             ActionStep::new("select.deselect", json!({})),
         ];
-        s.actions_mut().list.push(photocraft_engine::actions_cmds::Action::new("A", steps)).unwrap();
+        s.actions_mut().list.push(photowaraq_engine::actions_cmds::Action::new("A", steps)).unwrap();
         let (_, d) = command_damage(&mut s, "actions.play", json!({"action": "A"}));
         assert!(d.contains(300, 300) && d.contains(349, 339), "{d:?}");
         assert!(u64::from(d.width()) * u64::from(d.height()) * 4 < 1024 * 768, "the filled tiles, not the canvas: {d:?}");

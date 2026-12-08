@@ -22,7 +22,7 @@ fn bars(palette: &str) -> Session {
         let mut data = Vec::new();
         for _ in b.y0..b.y1 {
             for x in b.x0..b.x1 {
-                data.extend(photocraft_raster::from_rgba(&fmt, [RED, GREEN, BLUE, YELLOW][x as usize / 2]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [RED, GREEN, BLUE, YELLOW][x as usize / 2]));
             }
         }
         surf.write_region(b, &data);
@@ -85,7 +85,7 @@ fn system_windows_runs_from_black_to_white() {
 fn the_system_palettes_keep_their_colours() {
     // Only the order changed: the same colours as the cube plus the ramps (Mac OS) and the static
     // colours plus the cube (Windows).
-    let cube = photocraft_algo::quantize::web_palette();
+    let cube = photowaraq_algo::quantize::web_palette();
     let mac = preset_table("systemMac").unwrap();
     assert!(cube.iter().all(|c| mac.contains(c)), "the whole web cube");
     assert!([[17, 0, 0], [0, 238, 0], [0, 0, 119], [34, 34, 34]].iter().all(|c| mac.contains(c)), "the ramps");

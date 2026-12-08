@@ -2,14 +2,14 @@
 //! the Raw Options fields `file.openAs` takes with `"as": "raw"`.
 
 use super::*;
-use photocraft_io::photoshop_raw::{ByteOrder, RawLayout};
+use photowaraq_io::photoshop_raw::{ByteOrder, RawLayout};
 
 /// The measured file: 16 bytes, read as 4 rows of 4 gray pixels.
 const NOTES: &[u8; 16] = b"hello world 1234";
 
 /// A fresh folder holding `bytes` as `notes.txt`; returns the file's path.
 fn notes_file(case: &str, bytes: &[u8]) -> String {
-    let dir = std::env::temp_dir().join(format!("photocraft-open-as-raw-{}-{case}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-open-as-raw-{}-{case}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = join(&dir.to_string_lossy(), "notes.txt");
@@ -48,8 +48,8 @@ fn notes_txt_with_the_measured_defaults_opens_as_its_bytes_in_a_4_by_4_grayscale
     let st = s.active().unwrap();
     assert_eq!(st.doc.name, "notes.txt");
     assert_eq!((st.doc.size.width, st.doc.size.height), (4, 4));
-    assert_eq!(st.doc.mode, photocraft_color::ColorMode::Grayscale);
-    assert_eq!(st.doc.depth, photocraft_doc::SampleType::U8);
+    assert_eq!(st.doc.mode, photowaraq_color::ColorMode::Grayscale);
+    assert_eq!(st.doc.depth, photowaraq_doc::SampleType::U8);
     let names: Vec<&str> = st.doc.layers.iter().map(|l| l.name.as_str()).collect();
     assert_eq!(names, ["Background"]);
     // Row 1 `hell`, row 2 `o wo`, row 3 `rld `, row 4 `1234`.
@@ -200,11 +200,11 @@ fn raw_options_start_at_a_square_guess_one_channel_8_bits_and_no_header() {
     assert_eq!(RawLayout::defaults_for(16), measured);
     assert_eq!(RawLayout::defaults_for(16).check(16).ok(), Some(()));
     for (len, side) in [(1, 1), (9, 3), (1 << 20, 1 << 10), (90_000_000_000, 300_000)] {
-        assert_eq!(photocraft_io::photoshop_raw::guess_size(len), Some((side, side)), "{len}");
+        assert_eq!(photowaraq_io::photoshop_raw::guess_size(len), Some((side, side)), "{len}");
     }
     // Sizes that make no square within the largest side start empty for the user to fill.
     for len in [0, 2, 15, 17, 90_000_600_001, u64::MAX] {
-        assert_eq!(photocraft_io::photoshop_raw::guess_size(len), None, "{len}");
+        assert_eq!(photowaraq_io::photoshop_raw::guess_size(len), None, "{len}");
         assert_eq!((RawLayout::defaults_for(len).width, RawLayout::defaults_for(len).height), (0, 0), "{len}");
     }
 }

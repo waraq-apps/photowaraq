@@ -1,7 +1,7 @@
-use photocraft_color::{ColorMode, PixelFormat};
-use photocraft_doc::{AlphaChannel, Document};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::{ColorMode, PixelFormat};
+use photowaraq_doc::{AlphaChannel, Document};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use serde_json::json;
 
 use crate::Session;
@@ -96,7 +96,7 @@ fn background_leaves_the_ink_render_and_channel_edits_unchanged() {
             }
             let mut legacy = doc(&session).clone();
             legacy.layers.clear();
-            assert_eq!(photocraft_compose::flatten(doc(&session)).px, photocraft_compose::flatten(&legacy).px);
+            assert_eq!(photowaraq_compose::flatten(doc(&session)).px, photowaraq_compose::flatten(&legacy).px);
         }
     }
 }
@@ -133,17 +133,17 @@ fn native_save_reopens_the_background_and_psd_keeps_the_existing_channel_represe
         let mut session = session(depth);
         session.execute("image.mode.multichannel", json!({})).unwrap();
         let original = doc(&session);
-        let native = photocraft_format::save_to_bytes(original, &Default::default()).unwrap();
-        let reopened = photocraft_format::load_from_bytes(&native).unwrap();
+        let native = photowaraq_format::save_to_bytes(original, &Default::default()).unwrap();
+        let reopened = photowaraq_format::load_from_bytes(&native).unwrap();
         assert_background(&reopened);
         assert_channels_equal(original, &reopened, 0.0);
-        let psd = photocraft_io::export(original, "image.psd", &Default::default()).unwrap();
+        let psd = photowaraq_io::export(original, "image.psd", &Default::default()).unwrap();
         assert!(!psd.warnings.iter().any(|warning| warning.contains("layers were not written")));
-        let reopened = photocraft_io::import("image.psd", &psd.bytes).unwrap().document;
+        let reopened = photowaraq_io::import("image.psd", &psd.bytes).unwrap().document;
         assert!(reopened.layers.is_empty(), "mode-7 PSD still stores channel planes alone");
         assert_channels_equal(original, &reopened, 1.0 / 255.0);
-        let actual = photocraft_compose::flatten(&reopened);
-        let expected = photocraft_compose::flatten(original);
+        let actual = photowaraq_compose::flatten(&reopened);
+        let expected = photowaraq_compose::flatten(original);
         for (a, b) in actual.px.iter().zip(&expected.px) {
             for (a, b) in a.iter().zip(b) {
                 assert!((a - b).abs() <= 1.0 / 255.0);

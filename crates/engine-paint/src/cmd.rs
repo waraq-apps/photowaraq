@@ -1,7 +1,7 @@
 //! The painting commands, one module per tool family, and their command-table fragments.
 
 macro_rules! cmd {
-    ($($spec:tt)*) => { photocraft_engine_core::command_spec!($($spec)*) };
+    ($($spec:tt)*) => { photowaraq_engine_core::command_spec!($($spec)*) };
 }
 
 #[cfg(test)]
@@ -49,7 +49,7 @@ pub(crate) fn has_paintable(s: &crate::Session) -> std::result::Result<(), Strin
         return Err(why.into());
     }
     let l = crate::active_layer_of(s)?;
-    if matches!(l.content, photocraft_doc::LayerContent::Raster(_)) || l.mask.is_some() {
+    if matches!(l.content, photowaraq_doc::LayerContent::Raster(_)) || l.mask.is_some() {
         Ok(())
     } else {
         Err(format!("active layer is {} {} layer without a mask", l.content.article(), l.content.kind_name()))

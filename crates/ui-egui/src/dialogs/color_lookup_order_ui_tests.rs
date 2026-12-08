@@ -1,11 +1,11 @@
 //! #14423: Image › Adjustments › Color Lookup shows Data Order and Table Order only while a `.cube`
 //! file is the LUT, and OK applies the chosen orders.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::filter_dialog::open;
 
 const COLOR_LOOKUP: &str = "image.adjustments.colorLookup";
@@ -13,41 +13,41 @@ const COLOR_LOOKUP: &str = "image.adjustments.colorLookup";
 /// `swap2.cube`: out = (b, g, r), red index fastest.
 const SWAP2: &str = "LUT_3D_SIZE 2\n0 0 0\n0 0 1\n0 1 0\n0 1 1\n1 0 0\n1 0 1\n1 1 0\n1 1 1\n";
 
-fn app_with_doc() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_doc() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 4, "height": 4, "background": "#c83232"})).unwrap();
     app
 }
 
-fn fields_of(app: &PhotocraftApp, id: DialogId) -> DialogFields {
+fn fields_of(app: &PhotowaraqApp, id: DialogId) -> DialogFields {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("open dialog").fields().clone()
 }
 
-fn try_set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
+fn try_set(app: &mut PhotowaraqApp, id: DialogId, key: &str, value: Value) -> Result<(), String> {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value)
 }
 
-fn passes(app: &mut PhotocraftApp, n: usize) {
+fn passes(app: &mut PhotowaraqApp, n: usize) {
     let ctx = app.ctx().clone();
     for _ in 0..n {
         crate::testing::run_ui(&ctx, Default::default(), |ui| crate::dialogs::run(app, ui));
     }
 }
 
-fn ok(app: &mut PhotocraftApp, id: DialogId) {
+fn ok(app: &mut PhotowaraqApp, id: DialogId) {
     let ctx = app.ctx().clone();
     let _ = crate::dialogs::confirm(app, &ctx, id);
     passes(app, 3);
     assert!(app.framework.dialogs.get_by_id::<HostedParamDialog>(id).is_none(), "OK closes the dialog");
 }
 
-fn shown(app: &PhotocraftApp, id: DialogId) -> bool {
+fn shown(app: &PhotowaraqApp, id: DialogId) -> bool {
     fields_of(app, id).bool("lutCube") == Some(true)
 }
 
-fn pixel(app: &PhotocraftApp) -> [u8; 3] {
-    let px = app.session.active().unwrap().doc.layers[0].surface().unwrap().read_region(photocraft_geom::Rect::new(0, 0, 1, 1));
+fn pixel(app: &PhotowaraqApp) -> [u8; 3] {
+    let px = app.session.active().unwrap().doc.layers[0].surface().unwrap().read_region(photowaraq_geom::Rect::new(0, 0, 1, 1));
     [0, 1, 2].map(|c| (px[c] * 255.0).round() as u8)
 }
 
@@ -131,7 +131,7 @@ fn swap2_other_formats() -> [(&'static str, String); 2] {
 #[test]
 fn a_loaded_3dl_or_look_hides_the_orders() {
     for (name, text) in swap2_other_formats() {
-        let lut = craft::cms::lutfile::parse(name, text.as_bytes()).unwrap();
+        let lut = waraq::cms::lutfile::parse(name, text.as_bytes()).unwrap();
         let mut app = app_with_doc();
         let id = open(&mut app, COLOR_LOOKUP).unwrap();
         passes(&mut app, 2);
@@ -150,7 +150,7 @@ fn a_loaded_3dl_or_look_ignores_orders_left_from_a_cube() {
     let cube = tmp.path().join("swap2.cube");
     std::fs::write(&cube, SWAP2).unwrap();
     for (name, text) in swap2_other_formats() {
-        let lut = craft::cms::lutfile::parse(name, text.as_bytes()).unwrap();
+        let lut = waraq::cms::lutfile::parse(name, text.as_bytes()).unwrap();
         for (data_order, table_order) in [("rgb", "bgr"), ("bgr", "bgr"), ("rgb", "rgb"), ("bgr", "rgb")] {
             let mut app = app_with_doc();
             let id = open(&mut app, COLOR_LOOKUP).unwrap();
@@ -168,7 +168,7 @@ fn a_loaded_3dl_or_look_ignores_orders_left_from_a_cube() {
 }
 
 /// What Load 3D LUT… does to the open dialog once the picker has read `lut`.
-fn load(app: &mut PhotocraftApp, id: DialogId, lut: &craft::cms::lutfile::LutFile) {
+fn load(app: &mut PhotowaraqApp, id: DialogId, lut: &waraq::cms::lutfile::LutFile) {
     let before = fields_of(app, id);
     let mut after = before.clone();
     crate::dialogs::filter_dialog::rows::take_loaded_lut(&mut after, lut);

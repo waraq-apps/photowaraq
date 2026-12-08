@@ -1,19 +1,19 @@
-//! doc → .pcraft → doc equality, incremental saves, ids, previews.
+//! doc → .pwaraq → doc equality, incremental saves, ids, previews.
 
 use crate::common;
 use common::*;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::text::{CharStyle, ParagraphStyle, TextRun};
-use photocraft_doc::text_styles::{CharacterStyleDef, ParagraphStyleDef};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId, Slice, TextLayer, VarKind, VariableDef};
-use photocraft_format::*;
-use photocraft_raster::Rgba8Image;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::text::{CharStyle, ParagraphStyle, TextRun};
+use photowaraq_doc::text_styles::{CharacterStyleDef, ParagraphStyleDef};
+use photowaraq_doc::{Document, Layer, LayerContent, LayerId, Slice, TextLayer, VarKind, VariableDef};
+use photowaraq_format::*;
+use photowaraq_raster::Rgba8Image;
 
 const MODES: [ColorMode; 4] = [ColorMode::Rgb, ColorMode::Grayscale, ColorMode::Cmyk, ColorMode::Lab];
 
 /// Create inert historical conversion metadata with one native target and a separately stored original attachment.
-fn conversion_report() -> photocraft_doc::import_conversion::ImportConversion {
-    use photocraft_doc::import_conversion::*;
+fn conversion_report() -> photowaraq_doc::import_conversion::ImportConversion {
+    use photowaraq_doc::import_conversion::*;
     let owner = SourceItemRef { kind: "layer".into(), ordinal: 3, name: "Duplicate".into(), ..Default::default() };
     ImportConversion::Report(ConversionReport {
         source_format: "xcf".into(),
@@ -42,21 +42,21 @@ fn conversion_report() -> photocraft_doc::import_conversion::ImportConversion {
 /// Round-trip converted native structures and off-canvas samples at every depth without losing their report.
 fn converted_native_groups_masks_off_canvas_pixels_and_report_survive_at_every_depth() {
     for depth in SampleType::ALL {
-        let mut doc = Document::new("Native converted components", photocraft_geom::Size::new(4, 3), ColorMode::Rgb, depth);
+        let mut doc = Document::new("Native converted components", photowaraq_geom::Size::new(4, 3), ColorMode::Rgb, depth);
         let mut raster = Layer::raster("Pixels", doc.pixel_format());
         raster.surface_mut().unwrap().write_pixel(-2, 1, &[if depth == SampleType::F32 { 1.5 } else { 0.75 }, 0.25, 0.5, 0.8]);
-        let mut coverage = photocraft_raster::Surface::new(photocraft_color::PixelFormat::new(ColorMode::Grayscale, depth, false));
+        let mut coverage = photowaraq_raster::Surface::new(photowaraq_color::PixelFormat::new(ColorMode::Grayscale, depth, false));
         coverage.write_pixel(-2, 1, &[0.5]);
-        raster.mask = Some(photocraft_doc::LayerMask { surface: coverage, enabled: true, linked: true, density: 0.8, feather: 1.25 });
+        raster.mask = Some(photowaraq_doc::LayerMask { surface: coverage, enabled: true, linked: true, density: 0.8, feather: 1.25 });
         let child = raster.id;
         let group = Layer::group("Native group", vec![raster]);
         let group_id = group.id;
         doc.layers.push(group);
         let mut report = conversion_report();
-        if let photocraft_doc::import_conversion::ImportConversion::Report(report) = &mut report {
+        if let photowaraq_doc::import_conversion::ImportConversion::Report(report) = &mut report {
             report.entries[0].targets = vec![
-                photocraft_doc::import_conversion::NativeTargetRef { layer_id: Some(group_id), ..Default::default() },
-                photocraft_doc::import_conversion::NativeTargetRef { layer_id: Some(child), ..Default::default() },
+                photowaraq_doc::import_conversion::NativeTargetRef { layer_id: Some(group_id), ..Default::default() },
+                photowaraq_doc::import_conversion::NativeTargetRef { layer_id: Some(child), ..Default::default() },
             ];
         }
         doc.metadata.import_conversion = Some(report.into());
@@ -70,7 +70,7 @@ fn converted_native_groups_masks_off_canvas_pixels_and_report_survive_at_every_d
 /// Verify report attachments use native hashed blobs and never acquire executable document semantics.
 fn import_conversion_roundtrip_is_inert_and_uses_native_blobs() {
     for depth in SampleType::ALL {
-        let mut doc = Document::new("Converted", photocraft_geom::Size::new(4, 3), ColorMode::Rgb, depth);
+        let mut doc = Document::new("Converted", photowaraq_geom::Size::new(4, 3), ColorMode::Rgb, depth);
         doc.metadata.import_conversion = Some(conversion_report().into());
         let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
         assert_eq!(load_from_bytes(&bytes).unwrap(), doc);
@@ -90,9 +90,9 @@ fn import_conversion_roundtrip_is_inert_and_uses_native_blobs() {
 #[test]
 /// Preserve a future report schema and its bytes as opaque optional metadata.
 fn unknown_optional_import_report_survives_without_interpretation() {
-    use photocraft_doc::import_conversion::ImportConversion;
+    use photowaraq_doc::import_conversion::ImportConversion;
     use std::sync::Arc;
-    let mut doc = Document::new("Future report", photocraft_geom::Size::new(1, 1), ColorMode::Grayscale, SampleType::U16);
+    let mut doc = Document::new("Future report", photowaraq_geom::Size::new(1, 1), ColorMode::Grayscale, SampleType::U16);
     doc.metadata.import_conversion = Some(Arc::new(ImportConversion::Opaque {
         schema_version: 99,
         record: Arc::new(br#"{"future-fields":["never execute"]}"#.to_vec()),
@@ -105,7 +105,7 @@ fn unknown_optional_import_report_survives_without_interpretation() {
 /// Native loading preserves known and future report values while subsequent document clones share their entire report allocation.
 #[test]
 fn native_report_roundtrip_restores_shared_known_and_opaque_metadata() {
-    use photocraft_doc::import_conversion::ImportConversion;
+    use photowaraq_doc::import_conversion::ImportConversion;
     use std::sync::Arc;
     let future = ImportConversion::Opaque {
         schema_version: 77,
@@ -113,7 +113,7 @@ fn native_report_roundtrip_restores_shared_known_and_opaque_metadata() {
         attachments: vec![Arc::new(vec![0, 17, 255, 42])],
     };
     for report in [conversion_report(), future] {
-        let mut doc = Document::new("Shared native provenance", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::F32);
+        let mut doc = Document::new("Shared native provenance", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::F32);
         doc.metadata.import_conversion = Some(Arc::new(report));
         let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
         let reopened = load_from_bytes(&bytes).unwrap();
@@ -130,8 +130,8 @@ fn native_report_roundtrip_restores_shared_known_and_opaque_metadata() {
 #[test]
 /// Reject invalid attachment references before writing a native bundle.
 fn import_report_invalid_references_are_rejected_before_save() {
-    use photocraft_doc::import_conversion::ImportConversion;
-    let mut doc = Document::new("Invalid report", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    use photowaraq_doc::import_conversion::ImportConversion;
+    let mut doc = Document::new("Invalid report", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     let mut report = conversion_report();
     if let ImportConversion::Report(report) = &mut report {
         report.entries[0].attachments = vec![1];
@@ -143,8 +143,8 @@ fn import_report_invalid_references_are_rejected_before_save() {
 #[test]
 /// Preserve ordinal/path identity and multiple historical targets even when source display names repeat.
 fn import_report_distinguishes_duplicate_names_and_preserves_one_to_many_targets() {
-    use photocraft_doc::import_conversion::*;
-    let mut doc = Document::new("Duplicate items", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    use photowaraq_doc::import_conversion::*;
+    let mut doc = Document::new("Duplicate items", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     let mut data = conversion_report();
     if let ImportConversion::Report(report) = &mut data {
         let mut other = report.entries[0].clone();
@@ -161,7 +161,7 @@ fn import_report_distinguishes_duplicate_names_and_preserves_one_to_many_targets
 #[test]
 /// Check backward compatibility when the optional native report field is absent.
 fn older_bundles_without_import_conversion_still_load() {
-    let doc = Document::new("Older bundle", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    let doc = Document::new("Older bundle", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
     let zip = zip::ZipReader::new(&bytes).unwrap();
     let manifest: serde_json::Value = serde_json::from_slice(&zip.read(zip.find("manifest.json").unwrap(), 1 << 20).unwrap()).unwrap();
@@ -173,10 +173,10 @@ fn older_bundles_without_import_conversion_still_load() {
 /// before that member existed still loads, with no source recorded.
 #[test]
 fn a_pattern_source_mode_round_trips_and_an_older_bundle_loads_without_it() {
-    let mut doc = Document::new("Indexed pattern", photocraft_geom::Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
-    let mut surface = photocraft_raster::Surface::new(photocraft_color::PixelFormat::RGBA8);
-    surface.fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
-    let mut pattern = photocraft_doc::Pattern::new("From an Indexed image", surface, 4, 4);
+    let mut doc = Document::new("Indexed pattern", photowaraq_geom::Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
+    let mut surface = photowaraq_raster::Surface::new(photowaraq_color::PixelFormat::RGBA8);
+    surface.fill_rect(photowaraq_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
+    let mut pattern = photowaraq_doc::Pattern::new("From an Indexed image", surface, 4, 4);
     pattern.source_mode = Some(ColorMode::Indexed);
     doc.patterns.push(pattern);
     let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
@@ -201,12 +201,12 @@ fn a_pattern_source_mode_round_trips_and_an_older_bundle_loads_without_it() {
 /// it, and a bundle written before that member existed still loads, with no table recorded.
 #[test]
 fn a_pattern_source_table_round_trips_and_an_older_bundle_loads_without_it() {
-    let mut doc = Document::new("Indexed pattern", photocraft_geom::Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
-    let mut surface = photocraft_raster::Surface::new(photocraft_color::PixelFormat::RGBA8);
-    surface.fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
-    let mut pattern = photocraft_doc::Pattern::new("From an Indexed image", surface, 4, 4);
+    let mut doc = Document::new("Indexed pattern", photowaraq_geom::Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
+    let mut surface = photowaraq_raster::Surface::new(photowaraq_color::PixelFormat::RGBA8);
+    surface.fill_rect(photowaraq_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
+    let mut pattern = photowaraq_doc::Pattern::new("From an Indexed image", surface, 4, 4);
     pattern.source_mode = Some(ColorMode::Indexed);
-    pattern.source_table = Some(photocraft_doc::ColorTable { colors: vec![[255, 0, 0], [255, 255, 255]], transparent: Some(1) });
+    pattern.source_table = Some(photowaraq_doc::ColorTable { colors: vec![[255, 0, 0], [255, 255, 255]], transparent: Some(1) });
     doc.patterns.push(pattern);
     let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
     assert_eq!(load_from_bytes(&bytes).unwrap(), doc, "the table comes back with the pixels");
@@ -255,13 +255,13 @@ fn edit_import_bundle(bytes: &[u8], omit: Option<&str>, edit: impl Fn(&mut serde
 #[test]
 /// Require controlled native-load errors for malformed report records and unavailable attachment blobs.
 fn import_report_corrupt_framing_and_missing_blobs_fail_without_panic() {
-    let mut doc = Document::new("Report framing", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("Report framing", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     doc.metadata.import_conversion = Some(conversion_report().into());
     let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
     let zip = zip::ZipReader::new(&bytes).unwrap();
     let manifest: serde_json::Value = serde_json::from_slice(&zip.read(zip.find("manifest.json").unwrap(), 1 << 20).unwrap()).unwrap();
     let attachment = manifest["document"]["metadata"]["import_conversion"]["attachments"][0].as_str().unwrap();
-    let attachment_path = craft_pcraft_format::blob_path(attachment).unwrap();
+    let attachment_path = waraq_pwaraq_format::blob_path(attachment).unwrap();
     assert!(zip.find(&attachment_path).is_some());
     let missing_attachment = edit_import_bundle(&bytes, Some(&attachment_path), |_| {});
     let missing_zip = zip::ZipReader::new(&missing_attachment).unwrap();
@@ -281,8 +281,8 @@ fn import_report_corrupt_framing_and_missing_blobs_fail_without_panic() {
 #[test]
 /// Count escaped JSON bytes so serialization expansion cannot bypass the independent report ceiling.
 fn import_report_encoded_size_is_bounded_even_when_strings_expand_in_json() {
-    use photocraft_doc::import_conversion::ImportConversion;
-    let mut doc = Document::new("Escaped report", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    use photowaraq_doc::import_conversion::ImportConversion;
+    let mut doc = Document::new("Escaped report", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     let mut report = conversion_report();
     if let ImportConversion::Report(report) = &mut report {
         let mut entry = report.entries[0].clone();
@@ -297,8 +297,8 @@ fn import_report_encoded_size_is_bounded_even_when_strings_expand_in_json() {
 #[test]
 /// Ensure blob-cache reuse still enforces report payload limits rather than treating cached data as free.
 fn import_report_limits_also_apply_to_already_cached_blobs() {
-    use photocraft_doc::import_conversion::MAX_CONVERSION_BYTES;
-    let mut doc = Document::new("Cached blob", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    use photowaraq_doc::import_conversion::MAX_CONVERSION_BYTES;
+    let mut doc = Document::new("Cached blob", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     doc.icc_profile = Some(std::sync::Arc::new(vec![0; MAX_CONVERSION_BYTES + 1]));
     let mut layer = Layer::raster("Cached", doc.pixel_format());
     layer.psd_blocks.push((*b"test", doc.icc_profile.as_ref().unwrap().clone()));
@@ -314,7 +314,7 @@ fn import_report_limits_also_apply_to_already_cached_blobs() {
 #[test]
 /// Verify measured loading reports unique decoded blob work without double-charging shared references.
 fn measured_native_load_reports_existing_unique_blob_accounting() {
-    let mut doc = Document::new("Measured contents", photocraft_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("Measured contents", photowaraq_geom::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     let shared = std::sync::Arc::new(vec![7; 123]);
     doc.metadata.exif = Some(shared.clone());
     doc.metadata.psd_resources.push((1000, "Shared".into(), shared));
@@ -327,8 +327,8 @@ fn measured_native_load_reports_existing_unique_blob_accounting() {
 
 #[test]
 fn gradient_overlay_interpolation_roundtrips_in_native_documents() {
-    use photocraft_doc::effects::GradientInterpolation;
-    use photocraft_doc::{Color, Effect, FxCommon, Gradient};
+    use photowaraq_doc::effects::GradientInterpolation;
+    use photowaraq_doc::{Color, Effect, FxCommon, Gradient};
 
     for mode in MODES {
         for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
@@ -343,7 +343,7 @@ fn gradient_overlay_interpolation_roundtrips_in_native_documents() {
                 opacity_midpoints: vec![0.4],
             };
             let effect = Effect::GradientOverlay {
-                common: FxCommon::new(photocraft_doc::BlendMode::Normal, 1.0),
+                common: FxCommon::new(photowaraq_doc::BlendMode::Normal, 1.0),
                 gradient: Gradient::default(),
                 dither: true,
                 interpolation: Some(source),
@@ -360,8 +360,8 @@ fn gradient_overlay_interpolation_roundtrips_in_native_documents() {
 /// method) through a native save, and a file without one still loads.
 #[test]
 fn gradient_map_source_roundtrips_in_native_documents() {
-    use photocraft_doc::Adjustment;
-    use photocraft_doc::adjust::GradientSource;
+    use photowaraq_doc::Adjustment;
+    use photowaraq_doc::adjust::GradientSource;
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let source =
         GradientSource { stops: vec![(0.0, [0.1, 0.2, 0.6]), (1.0, [1.0, 0.8, 0.2])], midpoints: vec![0.3], smoothness: 0.8, method: "perceptual".into() };
@@ -381,8 +381,8 @@ fn gradient_map_source_roundtrips_in_native_documents() {
 /// before it (no `interpolation` key) still loads.
 #[test]
 fn gradient_fill_source_roundtrips_in_native_documents() {
-    use photocraft_doc::effects::GradientInterpolation;
-    use photocraft_doc::{Color, Fill, GradientStyle};
+    use photowaraq_doc::effects::GradientInterpolation;
+    use photowaraq_doc::{Color, Fill, GradientStyle};
     for mode in MODES {
         for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
             let mut doc = rich_doc(mode, depth);
@@ -418,15 +418,15 @@ fn gradient_fill_source_roundtrips_in_native_documents() {
 
 #[test]
 fn old_effect_snapshots_need_no_interpolation_record() {
-    let effect = photocraft_doc::Effect::GradientOverlay {
-        common: photocraft_doc::FxCommon::new(photocraft_doc::BlendMode::Normal, 1.0),
-        gradient: photocraft_doc::Gradient::default(),
+    let effect = photowaraq_doc::Effect::GradientOverlay {
+        common: photowaraq_doc::FxCommon::new(photowaraq_doc::BlendMode::Normal, 1.0),
+        gradient: photowaraq_doc::Gradient::default(),
         dither: false,
         interpolation: None,
     };
     let json = serde_json::to_value(&effect).unwrap();
     assert!(json["GradientOverlay"].get("interpolation").is_none());
-    assert_eq!(serde_json::from_value::<photocraft_doc::Effect>(json).unwrap(), effect);
+    assert_eq!(serde_json::from_value::<photowaraq_doc::Effect>(json).unwrap(), effect);
 }
 
 #[test]
@@ -434,12 +434,12 @@ fn custom_shape_stroke_roundtrip_keeps_every_style_field() {
     for mode in MODES {
         for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
             let mut d = rich_doc(mode, depth);
-            let stroke = photocraft_doc::ShapeStroke {
+            let stroke = photowaraq_doc::ShapeStroke {
                 width: 5.5,
                 opacity: 0.35,
-                align: photocraft_doc::StrokeAlign::Outside,
-                cap: photocraft_doc::LineCap::Square,
-                join: photocraft_doc::LineJoin::Bevel,
+                align: photowaraq_doc::StrokeAlign::Outside,
+                cap: photowaraq_doc::LineCap::Square,
+                join: photowaraq_doc::LineJoin::Bevel,
                 miter_limit: 2.0,
                 dashes: vec![0.0, 2.0, 4.0, 1.0, 1.5, 3.0],
                 dash_offset: -0.5,
@@ -447,8 +447,8 @@ fn custom_shape_stroke_roundtrip_keeps_every_style_field() {
             };
             d.layers.push(Layer::new(
                 "Custom stroke",
-                LayerContent::Shape(photocraft_doc::ShapeLayer {
-                    path: photocraft_doc::Path::new(vec![photocraft_doc::Subpath::polygon(&[(10.0, 10.0), (40.0, 10.0), (25.0, 40.0)])]),
+                LayerContent::Shape(photowaraq_doc::ShapeLayer {
+                    path: photowaraq_doc::Path::new(vec![photowaraq_doc::Subpath::polygon(&[(10.0, 10.0), (40.0, 10.0), (25.0, 40.0)])]),
                     stroke: Some(stroke),
                     ..Default::default()
                 }),
@@ -462,7 +462,7 @@ fn custom_shape_stroke_roundtrip_keeps_every_style_field() {
 fn check_zip(mode: ColorMode, depth: SampleType) {
     let doc = rich_doc(mode, depth);
     let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
-    assert!(is_pcraft(&bytes));
+    assert!(is_pwaraq(&bytes));
     let back = load_from_bytes(&bytes).unwrap();
     assert_eq!(back, doc, "{mode:?} {depth:?}");
 }
@@ -490,7 +490,7 @@ fn directory_bundle_roundtrip_all_modes() {
     for (mode, depth) in [(ColorMode::Rgb, SampleType::U8), (ColorMode::Lab, SampleType::F32)] {
         let doc = rich_doc(mode, depth);
         let dir = temp_dir("dir");
-        PcraftWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).unwrap();
+        PwaraqWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).unwrap();
         assert!(dir.join("manifest.json").is_file());
         assert_eq!(load_path(&dir).unwrap(), doc, "{mode:?} {depth:?}");
         std::fs::remove_dir_all(dir).unwrap();
@@ -501,8 +501,8 @@ fn directory_bundle_roundtrip_all_modes() {
 fn save_path_zip_file() {
     let doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let dir = temp_dir("file");
-    let path = dir.join("a.pcraft");
-    PcraftWriter::new().save_path(&doc, &path, &SaveOptions::default()).unwrap();
+    let path = dir.join("a.pwaraq");
+    PwaraqWriter::new().save_path(&doc, &path, &SaveOptions::default()).unwrap();
     assert!(path.is_file());
     assert_eq!(load_path(&path).unwrap(), doc);
     std::fs::remove_dir_all(dir).unwrap();
@@ -513,8 +513,8 @@ fn save_path_zip_file() {
 fn load_bytes_source_matches_the_path_load() {
     let doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let dir = temp_dir("bytes-source");
-    let bundle = dir.join("a.pcraft");
-    PcraftWriter::new().save_dir(&doc, &bundle, &SaveOptions::default()).unwrap();
+    let bundle = dir.join("a.pwaraq");
+    PwaraqWriter::new().save_dir(&doc, &bundle, &SaveOptions::default()).unwrap();
     let loaded = load_bytes_source(&FsDir { root: bundle.clone() }, &LoadOptions::default()).unwrap();
     assert_eq!(loaded, doc);
     assert!(load_bytes_source(&FsDir { root: bundle.join("no-such-dir") }, &LoadOptions::default()).is_err(), "a missing bundle errors");
@@ -558,7 +558,7 @@ impl ByteSource for FsDir {
 
 /// Deepest group nesting in `layers` (0 when there are no groups).
 fn group_depth(layers: &[Layer]) -> usize {
-    layers.iter().map(|l| if let photocraft_doc::LayerContent::Group(g) = &l.content { 1 + group_depth(&g.children) } else { 0 }).max().unwrap_or(0)
+    layers.iter().map(|l| if let photowaraq_doc::LayerContent::Group(g) = &l.content { 1 + group_depth(&g.children) } else { 0 }).max().unwrap_or(0)
 }
 
 /// [`rich_doc`] with its layers wrapped in groups until they are nested `levels` deep.
@@ -594,22 +594,22 @@ fn nesting_beyond_the_load_limit_is_refused_at_save() {
     assert!(matches!(e, FormatError::LimitExceeded(_)), "{e}");
 }
 
-/// craft-pcraft-format's default manifest nesting limit is computed from its own copy of the
+/// waraq-pwaraq-format's default manifest nesting limit is computed from its own copy of the
 /// group depth, so the two must stay equal.
 #[test]
-fn group_depth_matches_craft_pcraft_format() {
-    assert_eq!(MAX_GROUP_DEPTH, craft_pcraft_format::MAX_GROUP_DEPTH);
+fn group_depth_matches_waraq_pwaraq_format() {
+    assert_eq!(MAX_GROUP_DEPTH, waraq_pwaraq_format::MAX_GROUP_DEPTH);
 }
 
 #[test]
 fn empty_document_roundtrips() {
-    let doc = Document::new("empty", photocraft_doc::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
+    let doc = Document::new("empty", photowaraq_doc::Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
     assert_eq!(load_from_bytes(&save_to_bytes(&doc, &SaveOptions::default()).unwrap()).unwrap(), doc);
 }
 
 #[test]
 fn exhausted_document_ids_and_maximal_text_runs_roundtrip() {
-    let mut doc = Document::new("exhausted", photocraft_doc::Size::new(2, 1), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("exhausted", photowaraq_doc::Size::new(2, 1), ColorMode::Rgb, SampleType::U8);
     doc.slices.list.push(Slice { id: u32::MAX, ..Default::default() });
     doc.text_styles.character.push(CharacterStyleDef { id: u32::MAX, ..Default::default() });
     doc.text_styles.paragraph.push(ParagraphStyleDef { id: u32::MAX, ..Default::default() });
@@ -619,8 +619,8 @@ fn exhausted_document_ids_and_maximal_text_runs_roundtrip() {
             text: "ab".into(),
             runs: vec![TextRun { len: 1, style: CharStyle::default() }, TextRun { len: usize::MAX, style: CharStyle { size_pt: 24.0, ..Default::default() } }],
             paragraphs: vec![
-                photocraft_doc::text::ParagraphRun { len: 1, style: ParagraphStyle::default() },
-                photocraft_doc::text::ParagraphRun { len: usize::MAX, style: ParagraphStyle::default() },
+                photowaraq_doc::text::ParagraphRun { len: 1, style: ParagraphStyle::default() },
+                photowaraq_doc::text::ParagraphRun { len: usize::MAX, style: ParagraphStyle::default() },
             ],
             ..Default::default()
         }),
@@ -640,8 +640,8 @@ fn exhausted_document_ids_and_maximal_text_runs_roundtrip() {
 
 #[test]
 fn text_run_baseline_roundtrips() {
-    use photocraft_doc::text::FontBaseline;
-    let mut doc = Document::new("scripts", photocraft_doc::Size::new(2, 1), ColorMode::Rgb, SampleType::U8);
+    use photowaraq_doc::text::FontBaseline;
+    let mut doc = Document::new("scripts", photowaraq_doc::Size::new(2, 1), ColorMode::Rgb, SampleType::U8);
     doc.layers.push(Layer::new(
         "Text",
         LayerContent::Text(TextLayer {
@@ -664,7 +664,7 @@ fn text_run_baseline_roundtrips() {
 #[test]
 fn zip_incremental_only_new_tiles() {
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U16);
-    let mut w = PcraftWriter::new();
+    let mut w = PwaraqWriter::new();
     let (first, s1) = w.save_zip(&doc, &SaveOptions::default()).unwrap();
     assert!(s1.tiles_total > 5);
     assert_eq!(s1.tiles_written, s1.tiles_total);
@@ -679,21 +679,21 @@ fn zip_incremental_only_new_tiles() {
     let (bytes, s3) = w.save_zip(&doc, &SaveOptions::default()).unwrap();
     assert_eq!(s3.tiles_written, 1);
     assert_eq!(load_from_bytes(&bytes).unwrap(), doc);
-    assert_eq!(bytes, PcraftWriter::new().save_zip(&doc, &SaveOptions::default()).unwrap().0);
+    assert_eq!(bytes, PwaraqWriter::new().save_zip(&doc, &SaveOptions::default()).unwrap().0);
 }
 
 #[test]
 fn directory_incremental_and_gc() {
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let dir = temp_dir("gc");
-    let mut w = PcraftWriter::new();
+    let mut w = PwaraqWriter::new();
     let s1 = w.save_dir(&doc, &dir, &SaveOptions::default()).unwrap();
     assert_eq!(s1.tiles_written, s1.tiles_total);
     let s2_same_writer = w.save_dir(&doc, &dir, &SaveOptions::default()).unwrap();
     assert_eq!(s2_same_writer.tiles_written, 0);
     assert_eq!(s2_same_writer.tiles_reused, s2_same_writer.tiles_total);
     // A fresh writer still skips files already on disk.
-    let s2 = PcraftWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).unwrap();
+    let s2 = PwaraqWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).unwrap();
     assert_eq!(s2.tiles_written, 0);
     assert_eq!(s2.objects_removed, 0);
     // Delete a layer: its unique tiles get garbage-collected.
@@ -719,7 +719,7 @@ fn directory_save_rejects_object_directory_symlink_without_deleting_external_obj
     std::fs::write(&external_object, b"keep this object").unwrap();
     symlink(&outside, dir.join("tiles")).unwrap();
 
-    assert!(PcraftWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).is_err());
+    assert!(PwaraqWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).is_err());
     assert_eq!(std::fs::read(&external_object).unwrap(), b"keep this object");
     assert!(!dir.join("manifest.json").exists());
 
@@ -736,7 +736,7 @@ fn directory_save_rejects_object_symlink_without_overwriting_target() {
     let doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let dir = temp_dir("symlink-object");
     let outside = temp_dir("symlink-object-outside");
-    let mut writer = PcraftWriter::new();
+    let mut writer = PwaraqWriter::new();
     writer.save_dir(&doc, &dir, &SaveOptions::default()).unwrap();
     let object = std::fs::read_dir(dir.join("tiles")).unwrap().next().unwrap().unwrap().path();
     std::fs::remove_file(&object).unwrap();
@@ -760,12 +760,12 @@ fn directory_save_accepts_chosen_root_symlink_but_rejects_preview_symlink() {
     let doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let outside = temp_dir("symlink-preview-outside");
     let root_link_parent = temp_dir("symlink-root-parent");
-    let root_link = root_link_parent.join("linked.pcraft");
+    let root_link = root_link_parent.join("linked.pwaraq");
     symlink(&outside, &root_link).unwrap();
-    PcraftWriter::new().save_dir(&doc, &root_link, &SaveOptions::default()).unwrap();
+    PwaraqWriter::new().save_dir(&doc, &root_link, &SaveOptions::default()).unwrap();
     assert_eq!(load_path(&root_link).unwrap(), doc);
     let trailing_separator = std::path::PathBuf::from(format!("{}/", root_link.display()));
-    PcraftWriter::new().save_dir(&doc, &trailing_separator, &SaveOptions::default()).unwrap();
+    PwaraqWriter::new().save_dir(&doc, &trailing_separator, &SaveOptions::default()).unwrap();
     assert!(outside.join("manifest.json").is_file());
 
     let dir = temp_dir("symlink-preview");
@@ -774,7 +774,7 @@ fn directory_save_accepts_chosen_root_symlink_but_rejects_preview_symlink() {
     std::fs::create_dir(dir.join("composite")).unwrap();
     symlink(&external_preview, dir.join("composite/preview.png")).unwrap();
     let opts = SaveOptions { composite: Some(Rgba8Image::new(2, 2)), ..Default::default() };
-    assert!(PcraftWriter::new().save_dir(&doc, &dir, &opts).is_err());
+    assert!(PwaraqWriter::new().save_dir(&doc, &dir, &opts).is_err());
     assert_eq!(std::fs::read(&external_preview).unwrap(), b"keep preview");
     assert!(!dir.join("manifest.json").exists());
 
@@ -799,7 +799,7 @@ fn directory_save_rejects_manifest_symlink_without_overwriting_target() {
     std::fs::write(&external_manifest, b"keep manifest").unwrap();
     symlink(&external_manifest, dir.join("manifest.json")).unwrap();
 
-    assert!(PcraftWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).is_err());
+    assert!(PwaraqWriter::new().save_dir(&doc, &dir, &SaveOptions::default()).is_err());
     assert_eq!(std::fs::read(&external_manifest).unwrap(), b"keep manifest");
     // Refused before any object is written: `tiles/` is missing or empty.
     assert_eq!(std::fs::read_dir(dir.join("tiles")).map_or(0, |entries| entries.count()), 0);
@@ -810,13 +810,13 @@ fn directory_save_rejects_manifest_symlink_without_overwriting_target() {
 
 #[test]
 fn identical_tiles_are_stored_once() {
-    let mut doc = Document::new("d", photocraft_doc::Size::new(10, 10), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("d", photowaraq_doc::Size::new(10, 10), ColorMode::Rgb, SampleType::U8);
     let mut a = Layer::raster("a", doc.pixel_format());
     scribble(a.surface_mut().unwrap(), 5, false);
     let b = a.duplicate();
     doc.layers.push(a);
     doc.layers.push(b);
-    let (_, s) = PcraftWriter::new().save_zip(&doc, &SaveOptions::default()).unwrap();
+    let (_, s) = PwaraqWriter::new().save_zip(&doc, &SaveOptions::default()).unwrap();
     let per_layer = doc.layers[0].surface().unwrap().tile_count();
     assert_eq!(s.tiles_total, per_layer);
 }
@@ -827,10 +827,10 @@ fn identical_tiles_are_stored_once() {
 #[test]
 fn solid_fill_reopens_with_one_shared_tile() {
     for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
-        let size = photocraft_doc::Size::new(2048, 2048);
+        let size = photowaraq_doc::Size::new(2048, 2048);
         let mut doc = Document::new("d", size, ColorMode::Rgb, depth);
         let mut l = Layer::raster("solid", doc.pixel_format());
-        l.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::from_size(size), &[1.0, 0.5, 0.25, 1.0]);
+        l.surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::from_size(size), &[1.0, 0.5, 0.25, 1.0]);
         doc.layers.push(l);
         let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
         let one_tile = (256 * 256 * doc.pixel_format().bytes_per_pixel()) as u64;
@@ -882,7 +882,7 @@ fn previews_embedded_and_readable() {
     let opts = SaveOptions { thumbnail: Some(thumb.clone()), composite: Some(thumb.clone()), ..Default::default() };
     let bytes = save_to_bytes(&doc, &opts).unwrap();
     let png = read_thumbnail(&bytes).unwrap().unwrap();
-    let img = photocraft_codecs::decode(&png).unwrap();
+    let img = photowaraq_codecs::decode(&png).unwrap();
     assert_eq!(img.dimensions(), (4, 3));
     assert_eq!(img.to_rgba8(), thumb.pixels);
     let m = read_manifest(&bytes).unwrap();
@@ -912,7 +912,7 @@ fn bundles_without_the_full_composite_still_open() {
     }
     let older = z.finish().unwrap();
     assert_eq!(read_full_composite(&older).unwrap(), None);
-    // A member that names any other entry is refused, and so is the bundle: craft-pcraft-format
+    // A member that names any other entry is refused, and so is the bundle: waraq-pwaraq-format
     // treats it like a `thumbnail` or `composite` that names another entry. No writer does that.
     manifest["full_composite"] = serde_json::Value::from("thumb.png");
     let mut z = zip::ZipWriter::new();
@@ -971,12 +971,12 @@ fn save_load_save_gives_the_same_bytes() {
 }
 
 #[test]
-fn not_pcraft() {
-    assert!(!is_pcraft(b""));
-    assert!(!is_pcraft(b"8BPS...."));
+fn not_pwaraq() {
+    assert!(!is_pwaraq(b""));
+    assert!(!is_pwaraq(b"8BPS...."));
     let mut z = zip::ZipWriter::new();
     z.add("other.txt", b"x").unwrap();
-    assert!(!is_pcraft(&z.finish().unwrap()));
+    assert!(!is_pwaraq(&z.finish().unwrap()));
 }
 
 #[test]
@@ -1013,26 +1013,26 @@ fn vector_fields_roundtrip_and_default_when_absent() {
         }
     }
     strip(&mut v["layers"]);
-    let old: photocraft_format::manifest::DocM = serde_json::from_value(v).unwrap();
+    let old: photowaraq_format::manifest::DocM = serde_json::from_value(v).unwrap();
     assert!(old.paths.is_empty() && old.work_path.is_none());
     assert!(old.layers.iter().all(|l| l.vector_mask.is_none()));
     let shapes: Vec<_> = old
         .layers
         .iter()
         .filter_map(|l| match &l.content {
-            photocraft_format::manifest::ContentM::Shape { density, feather, .. } => Some((*density, *feather)),
+            photowaraq_format::manifest::ContentM::Shape { density, feather, .. } => Some((*density, *feather)),
             _ => None,
         })
         .collect();
     assert!(!shapes.is_empty() && shapes.iter().all(|s| *s == (1.0, 0.0)), "{shapes:?}");
 }
 
-/// Type kerning (#206): the auto mode and manual kerning survive .pcraft; manifests written
+/// Type kerning (#206): the auto mode and manual kerning survive .pwaraq; manifests written
 /// before `kern` existed load with no manual kerning.
 #[test]
 fn text_kerning_roundtrips_and_defaults() {
-    use photocraft_doc::LayerContent;
-    use photocraft_doc::text::Kerning;
+    use photowaraq_doc::LayerContent;
+    use photowaraq_doc::text::Kerning;
     let doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
     let back = load_from_bytes(&bytes).unwrap();
@@ -1061,16 +1061,16 @@ fn text_kerning_roundtrips_and_defaults() {
     }
     strip(&mut v);
     assert!(!v.to_string().contains("\"kern\""));
-    let old: photocraft_format::manifest::DocM = serde_json::from_value(v).unwrap();
+    let old: photowaraq_format::manifest::DocM = serde_json::from_value(v).unwrap();
     let s = serde_json::to_string(&old).unwrap();
     assert!(s.contains("\"kern\":0.0"), "kern defaults to 0");
 }
 
-/// Type on a path (#218): the path, start and end offsets, and flip survive .pcraft.
+/// Type on a path (#218): the path, start and end offsets, and flip survive .pwaraq.
 #[test]
 fn path_text_shape_roundtrips() {
-    use photocraft_doc::text::TextShape;
-    use photocraft_doc::vector::Subpath;
+    use photowaraq_doc::text::TextShape;
+    use photowaraq_doc::vector::Subpath;
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let path = Subpath::polyline(&[(0.0, 0.0), (50.0, 20.0), (120.0, 5.5)]);
     let ids: Vec<LayerId> = doc.walk().into_iter().filter(|(_, _, l)| matches!(l.content, LayerContent::Text(_))).map(|(_, _, l)| l.id).collect();
@@ -1087,11 +1087,11 @@ fn path_text_shape_roundtrips() {
     assert_eq!(shape, Some(TextShape::Path { path, start: 12.5, end: Some(83.0), flip: true }));
 }
 
-/// Area type (#218): the whole path, ops and fill rule included, survives .pcraft.
+/// Area type (#218): the whole path, ops and fill rule included, survives .pwaraq.
 #[test]
 fn area_text_shape_roundtrips() {
-    use photocraft_doc::text::TextShape;
-    use photocraft_doc::vector::{FillRule, Path, PathOp, Subpath};
+    use photowaraq_doc::text::TextShape;
+    use photowaraq_doc::vector::{FillRule, Path, PathOp, Subpath};
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     let mut path = Path::new(vec![
         Subpath::polygon(&[(0.0, 0.0), (200.0, 0.0), (200.0, 120.0), (0.0, 120.0)]),
@@ -1115,13 +1115,13 @@ fn area_text_shape_roundtrips() {
 
 #[test]
 fn channel_restrictions_and_bevel_elements_roundtrip() {
-    use photocraft_doc::{Bevel, BevelContour, BevelTexture, Contour, Effect};
+    use photowaraq_doc::{Bevel, BevelContour, BevelTexture, Contour, Effect};
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U8);
     doc.layers[0].excluded_channels = 0b101;
     let mut b = Bevel {
         enabled: true,
-        style: photocraft_doc::BevelStyle::Emboss,
-        technique: photocraft_doc::BevelTechnique::ChiselHard,
+        style: photowaraq_doc::BevelStyle::Emboss,
+        technique: photowaraq_doc::BevelTechnique::ChiselHard,
         depth: 1.2,
         up: false,
         size: 9.0,
@@ -1131,10 +1131,10 @@ fn channel_restrictions_and_bevel_elements_roundtrip() {
         use_global_light: false,
         gloss_contour: Contour::Linear,
         gloss_anti_alias: false,
-        highlight: photocraft_doc::FxCommon::new(photocraft_color::BlendMode::Screen, 0.7),
-        highlight_color: photocraft_color::Color::WHITE,
-        shadow: photocraft_doc::FxCommon::new(photocraft_color::BlendMode::Multiply, 0.6),
-        shadow_color: photocraft_color::Color::BLACK,
+        highlight: photowaraq_doc::FxCommon::new(photowaraq_color::BlendMode::Screen, 0.7),
+        highlight_color: photowaraq_color::Color::WHITE,
+        shadow: photowaraq_doc::FxCommon::new(photowaraq_color::BlendMode::Multiply, 0.6),
+        shadow_color: photowaraq_color::Color::BLACK,
         contour: None,
         texture: None,
     };
@@ -1148,7 +1148,7 @@ fn channel_restrictions_and_bevel_elements_roundtrip() {
 
 #[test]
 fn blend_if_roundtrips() {
-    use photocraft_doc::{BlendIf, BlendRange};
+    use photowaraq_doc::{BlendIf, BlendRange};
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U16);
     let mut bi = BlendIf::default();
     bi.set(0, [BlendRange { black: [20, 60], white: [255, 255] }, BlendRange::FULL]);
@@ -1162,11 +1162,11 @@ fn blend_if_roundtrips() {
 }
 
 /// Advanced Blending (knockout, as-group switches, transparency shapes, masks hide effects)
-/// survives .pcraft at every depth; manifests written before the field existed load with
+/// survives .pwaraq at every depth; manifests written before the field existed load with
 /// Photoshop's defaults, and default layers don't write it.
 #[test]
 fn advanced_blending_roundtrips_and_defaults_when_absent() {
-    use photocraft_doc::{AdvancedBlending, Knockout};
+    use photowaraq_doc::{AdvancedBlending, Knockout};
     for depth in SampleType::ALL {
         let mut doc = rich_doc(ColorMode::Rgb, depth);
         let a = AdvancedBlending {
@@ -1195,24 +1195,24 @@ fn advanced_blending_roundtrips_and_defaults_when_absent() {
         for l in old["layers"].as_array_mut().unwrap() {
             l.as_object_mut().unwrap().remove("advanced");
         }
-        let old: photocraft_format::manifest::DocM = serde_json::from_value(old).unwrap();
+        let old: photowaraq_format::manifest::DocM = serde_json::from_value(old).unwrap();
         assert!(old.layers.iter().all(|l| l.advanced.is_default()));
     }
 }
 
 #[test]
 fn video_layer_frames_survive_roundtrip() {
-    use photocraft_doc::{Timeline, VideoData, VideoSource};
-    use photocraft_geom::Rect;
-    let mut doc = Document::new("Vid", photocraft_geom::Size { width: 8, height: 6 }, ColorMode::Rgb, SampleType::U8);
+    use photowaraq_doc::{Timeline, VideoData, VideoSource};
+    use photowaraq_geom::Rect;
+    let mut doc = Document::new("Vid", photowaraq_geom::Size { width: 8, height: 6 }, ColorMode::Rgb, SampleType::U8);
     doc.timeline = Some(Timeline::new(3, 24.0));
     let fmt = doc.pixel_format();
     let mut l = Layer::raster("Clip", fmt);
     let mut frames = Vec::new();
     for i in 0..3u8 {
-        let mut s = photocraft_raster::Surface::new(fmt);
+        let mut s = photowaraq_raster::Surface::new(fmt);
         let v = i as f32 / 2.0;
-        s.fill_rect(Rect::new(0, 0, 8, 6), &photocraft_raster::from_rgba(&fmt, [v, 0.0, 1.0 - v, 1.0]));
+        s.fill_rect(Rect::new(0, 0, 8, 6), &photowaraq_raster::from_rgba(&fmt, [v, 0.0, 1.0 - v, 1.0]));
         frames.push(s);
     }
     let mut vd = VideoData::new(frames, 24.0);
@@ -1243,7 +1243,7 @@ fn video_layer_frames_survive_roundtrip() {
 /// save is refused instead, naming the value; finite documents are unaffected.
 #[test]
 fn a_non_finite_float_is_refused_at_save_rather_than_breaking_every_later_load() {
-    use photocraft_doc::Adjustment;
+    use photowaraq_doc::Adjustment;
     type Mutate = Box<dyn Fn(&mut Document)>;
     let base = rich_doc(ColorMode::Rgb, SampleType::U8);
     let cases: Vec<(&str, Mutate)> = vec![
@@ -1272,8 +1272,8 @@ fn a_non_finite_float_is_refused_at_save_rather_than_breaking_every_later_load()
         let msg = err.to_string();
         assert!(msg.contains(field) && msg.contains("NaN or infinite"), "{field}: {msg}");
         // The incremental writer shares the check, for autosave and directory bundles.
-        let mut w = PcraftWriter::new();
-        assert!(matches!(w.save_zip(&doc, &SaveOptions::default()), Err(FormatError::NonFinite { .. })), "{field}: PcraftWriter");
+        let mut w = PwaraqWriter::new();
+        assert!(matches!(w.save_zip(&doc, &SaveOptions::default()), Err(FormatError::NonFinite { .. })), "{field}: PwaraqWriter");
     }
     // The same document with finite values round-trips as before.
     let mut doc = base.clone();
@@ -1297,7 +1297,7 @@ fn directory_save_waits_for_the_bundle_lock() {
         Err(std::fs::TryLockError::Error(e)) => panic!("locking save.lock failed: {e}"),
         Err(std::fs::TryLockError::WouldBlock) => panic!("save.lock is already locked"),
     }
-    let mut w = PcraftWriter::new();
+    let mut w = PwaraqWriter::new();
     w.set_lock_wait(std::time::Duration::from_millis(100));
     let e = w.save_dir(&doc, &dir, &SaveOptions::default()).unwrap_err();
     assert!(e.to_string().contains("in progress"), "{e}");
@@ -1334,17 +1334,17 @@ fn variables_follow_layer_id_remapping() {
 
 #[test]
 fn color_lookup_lut_file_round_trips_and_old_files_load() {
-    use photocraft_doc::Adjustment;
-    use photocraft_doc::adjust::{LutFormat, LutSource};
+    use photowaraq_doc::Adjustment;
+    use photowaraq_doc::adjust::{LutFormat, LutSource};
     let lut = Some(std::sync::Arc::new(vec![0.5f32; 24]));
     let source =
         Some(LutSource { format: LutFormat::ThreeDl, bytes: std::sync::Arc::new(b"0 1023\n0 0 0\n".to_vec()), data_order_bgr: false, table_order_rgb: false });
     let adj = Adjustment::ColorLookup { name: "Film.3dl".into(), lut, size: 2, tetrahedral: false, dither: false, source };
-    let mut doc = Document::new("d", photocraft_doc::Size::new(4, 4), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("d", photowaraq_doc::Size::new(4, 4), ColorMode::Rgb, SampleType::U8);
     doc.insert_above(None, Layer::new("lookup", LayerContent::Adjustment(adj.clone())));
     let back = load_from_bytes(&save_to_bytes(&doc, &SaveOptions::default()).unwrap()).unwrap();
-    assert_eq!(back, doc, "the LUT file survives a .pcraft round trip (#6544)");
-    // A .pcraft written before the field existed has no `source`: it loads as None.
+    assert_eq!(back, doc, "the LUT file survives a .pwaraq round trip (#6544)");
+    // A .pwaraq written before the field existed has no `source`: it loads as None.
     let mut v = serde_json::to_value(&adj).unwrap();
     let removed = v.as_object_mut().and_then(|o| o.values_mut().next()).and_then(|f| f.as_object_mut()).and_then(|f| f.remove("source"));
     assert!(removed.is_some(), "{v}");
@@ -1355,9 +1355,9 @@ fn color_lookup_lut_file_round_trips_and_old_files_load() {
 /// Removing previews is post-commit housekeeping, not part of publishing the new document.
 #[test]
 fn directory_save_without_previews_removes_stale_files_after_commit() {
-    let mut doc = Document::new("before", photocraft_doc::Size::new(4, 3), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("before", photowaraq_doc::Size::new(4, 3), ColorMode::Rgb, SampleType::U8);
     let dir = temp_dir("preview-cleanup");
-    let mut writer = PcraftWriter::new();
+    let mut writer = PwaraqWriter::new();
     let opts = SaveOptions { thumbnail: Some(Rgba8Image::new(2, 2)), composite: Some(Rgba8Image::new(4, 3)), ..Default::default() };
     writer.save_dir(&doc, &dir, &opts).unwrap();
     doc.name = "after".into();
@@ -1375,9 +1375,9 @@ fn failed_manifest_commit_preserves_omitted_previews() {
     use std::os::windows::fs::OpenOptionsExt;
 
     for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
-        let mut doc = Document::with_background("before", photocraft_doc::Size::new(4, 3), ColorMode::Rgb, depth, photocraft_color::Color::WHITE);
+        let mut doc = Document::with_background("before", photowaraq_doc::Size::new(4, 3), ColorMode::Rgb, depth, photowaraq_color::Color::WHITE);
         let dir = temp_dir("locked-manifest-previews");
-        let mut writer = PcraftWriter::new();
+        let mut writer = PwaraqWriter::new();
         let opts = SaveOptions { thumbnail: Some(Rgba8Image::new(2, 2)), composite: Some(Rgba8Image::new(4, 3)), ..Default::default() };
         writer.save_dir(&doc, &dir, &opts).unwrap();
         let old_doc = doc.clone();
@@ -1406,9 +1406,9 @@ fn failed_manifest_commit_preserves_omitted_previews() {
 fn locked_stale_preview_does_not_fail_committed_save() {
     use std::os::windows::fs::OpenOptionsExt;
 
-    let mut doc = Document::new("before", photocraft_doc::Size::new(4, 3), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("before", photowaraq_doc::Size::new(4, 3), ColorMode::Rgb, SampleType::U8);
     let dir = temp_dir("locked-stale-preview");
-    let mut writer = PcraftWriter::new();
+    let mut writer = PwaraqWriter::new();
     let opts = SaveOptions { thumbnail: Some(Rgba8Image::new(2, 2)), composite: Some(Rgba8Image::new(4, 3)), ..Default::default() };
     writer.save_dir(&doc, &dir, &opts).unwrap();
     let held = std::fs::OpenOptions::new().read(true).share_mode(3).open(dir.join("thumb.png")).unwrap();
@@ -1425,20 +1425,20 @@ fn locked_stale_preview_does_not_fail_committed_save() {
 
 #[test]
 fn arrow_document_is_backward_compatible() {
-    use photocraft_doc::{Fill, LiveShape, Path, ShapeLayer, Subpath};
+    use photowaraq_doc::{Fill, LiveShape, Path, ShapeLayer, Subpath};
 
     let arrow =
         LiveShape::ArrowLine { from: [12.0, 64.0], to: [140.0, 64.0], weight: 16.0, start: false, end: true, width: 52.0, length: 50.0, concavity: 20.0 };
 
     let path = Path::new(vec![Subpath::polygon(&[(12.0, 56.0), (100.0, 56.0), (100.0, 44.0), (140.0, 64.0), (100.0, 84.0), (100.0, 72.0), (12.0, 72.0)])]);
 
-    let mut doc = Document::new("Arrow compatibility", photocraft_doc::Size::new(256, 256), ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("Arrow compatibility", photowaraq_doc::Size::new(256, 256), ColorMode::Rgb, SampleType::U8);
 
     doc.layers.push(Layer::new(
         "Editable arrow",
         LayerContent::Shape(ShapeLayer {
             path: path.clone(),
-            fill: Some(Fill::Solid(photocraft_doc::Color::BLACK)),
+            fill: Some(Fill::Solid(photowaraq_doc::Color::BLACK)),
             live: Some(arrow.clone()),
             ..Default::default()
         }),
@@ -1479,15 +1479,15 @@ fn arrow_document_is_backward_compatible() {
 /// Native files keep enabled alignment; missing or disabled fields preserve legacy rendering.
 #[test]
 fn use_aligned_rendering_roundtrips_and_defaults_for_legacy_files() {
-    use photocraft_doc::{ShapeLayer, ShapeStroke};
-    use photocraft_format::manifest::ContentM;
+    use photowaraq_doc::{ShapeLayer, ShapeStroke};
+    use photowaraq_format::manifest::ContentM;
 
     let mut doc = rich_doc(ColorMode::Rgb, SampleType::U8);
 
     doc.layers.push(Layer::new(
         "Pixel aligned rectangle",
         LayerContent::Shape(ShapeLayer {
-            path: photocraft_doc::Path::new(vec![photocraft_doc::Subpath::polygon(&[(10.0, 10.0), (70.0, 10.0), (70.0, 70.0), (10.0, 70.0)])]),
+            path: photowaraq_doc::Path::new(vec![photowaraq_doc::Subpath::polygon(&[(10.0, 10.0), (70.0, 10.0), (70.0, 70.0), (10.0, 70.0)])]),
             stroke: Some(ShapeStroke { width: 1.0, ..Default::default() }),
             use_aligned_rendering: true,
             ..Default::default()
@@ -1522,15 +1522,15 @@ fn use_aligned_rendering_roundtrips_and_defaults_for_legacy_files() {
     assert!(disabled_json.get("use_aligned_rendering").is_none());
 }
 
-/// `FileEncoding::source_images` is kept in `.pcraft` with the other encoder settings (#5733):
-/// the crash-recovery autosave is a `.pcraft` bundle reopened at the document's original path, so
+/// `FileEncoding::source_images` is kept in `.pwaraq` with the other encoder settings (#5733):
+/// the crash-recovery autosave is a `.pwaraq` bundle reopened at the document's original path, so
 /// dropping the count would let Save write one frame over a multi-image file. A manifest written
 /// before the key existed loads with no count.
 #[test]
 fn file_encoding_source_images_roundtrips_and_defaults_when_absent() {
     for count in [3, u32::MAX] {
-        let mut doc = Document::new("anim", photocraft_doc::Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
-        doc.file_encoding = photocraft_doc::FileEncoding { jpeg_quality: Some(80), source_images: Some(count), ..Default::default() };
+        let mut doc = Document::new("anim", photowaraq_doc::Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
+        doc.file_encoding = photowaraq_doc::FileEncoding { jpeg_quality: Some(80), source_images: Some(count), ..Default::default() };
         let bytes = save_to_bytes(&doc, &SaveOptions::default()).unwrap();
         let loaded = load_from_bytes(&bytes).unwrap();
         assert_eq!(loaded.file_encoding.source_images, Some(count));
@@ -1540,7 +1540,7 @@ fn file_encoding_source_images_roundtrips_and_defaults_when_absent() {
         let mut json = serde_json::to_value(read_manifest(&bytes).unwrap().document).unwrap();
         let encoding = json["file_encoding"].as_object_mut().unwrap();
         assert_eq!(encoding.remove("sourceImages"), Some(serde_json::json!(count)));
-        let old: photocraft_format::manifest::DocM = serde_json::from_value(json).unwrap();
-        assert_eq!(old.file_encoding, photocraft_doc::FileEncoding { jpeg_quality: Some(80), ..Default::default() });
+        let old: photowaraq_format::manifest::DocM = serde_json::from_value(json).unwrap();
+        assert_eq!(old.file_encoding, photowaraq_doc::FileEncoding { jpeg_quality: Some(80), ..Default::default() });
     }
 }

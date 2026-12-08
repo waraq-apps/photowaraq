@@ -5,10 +5,10 @@ use serde_json::Value;
 
 use crate::Session;
 
-fn preset(name: &str, group: &str, size: f32) -> photocraft_paint::BrushPreset {
-    photocraft_paint::BrushPreset {
+fn preset(name: &str, group: &str, size: f32) -> photowaraq_paint::BrushPreset {
+    photowaraq_paint::BrushPreset {
         name: name.into(),
-        brush: photocraft_paint::BrushSettings { size, ..Default::default() },
+        brush: photowaraq_paint::BrushSettings { size, ..Default::default() },
         builtin: false,
         group: group.into(),
         folder: Vec::new(),
@@ -16,14 +16,14 @@ fn preset(name: &str, group: &str, size: f32) -> photocraft_paint::BrushPreset {
     }
 }
 
-fn session_with(presets: Vec<photocraft_paint::BrushPreset>) -> Session {
+fn session_with(presets: Vec<photowaraq_paint::BrushPreset>) -> Session {
     let mut s = crate::session();
     *s.tools.presets = std::sync::Arc::new(presets);
     s.tools.current_preset = None;
     s
 }
 
-fn picked(s: &Session) -> (photocraft_paint::BrushSettings, Option<String>) {
+fn picked(s: &Session) -> (photowaraq_paint::BrushSettings, Option<String>) {
     ((*s.tools.brush).clone(), s.tools.current_preset.clone())
 }
 

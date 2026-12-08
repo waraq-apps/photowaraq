@@ -2,13 +2,13 @@
 //! Layers panel's, so a mode has one key and one shortcut everywhere. Fill, Stroke and Fade grey the modes the active
 //! document's colour mode and depth can't use (#13806, #14647).
 
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, ParamResult};
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::runtime::memory::{MemoryStage, SaveKey, saved_value, set_saved_value};
-use photocraft_color::BlendMode;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, ParamResult};
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::runtime::memory::{MemoryStage, SaveKey, saved_value, set_saved_value};
+use photowaraq_color::BlendMode;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const PRESERVE: &str = "preserveTransparency";
 
@@ -27,10 +27,10 @@ pub(crate) fn blend_param(key: &str, label: impl Into<Label>, group: bool, curre
 /// With `threshold`, for a caller whose Normal snaps pixels in Indexed Color and Bitmap documents (Fill, #17476), the
 /// first entry reads Threshold there; its key stays `normal`. Stroke and Fade blend Normal by its opacity, so they keep
 /// the name.
-pub(crate) fn document_mode_param(app: &PhotocraftApp, label: impl Into<Label>, threshold: bool) -> Param {
+pub(crate) fn document_mode_param(app: &PhotowaraqApp, label: impl Into<Label>, threshold: bool) -> Param {
     let doc = app.session.active().map(|st| &st.doc);
-    let greyed = doc.map_or(&[][..], |doc| photocraft_engine::fill_cmds::greyed_modes(doc.mode, doc.depth));
-    let threshold = threshold && doc.is_some_and(|doc| photocraft_engine::fill_cmds::normal_is_threshold(doc.mode));
+    let greyed = doc.map_or(&[][..], |doc| photowaraq_engine::fill_cmds::greyed_modes(doc.mode, doc.depth));
+    let threshold = threshold && doc.is_some_and(|doc| photowaraq_engine::fill_cmds::normal_is_threshold(doc.mode));
     let modes = crate::panels::blend_options(false, BlendMode::Normal)
         .into_iter()
         .map(|(m, name)| {
@@ -43,14 +43,14 @@ pub(crate) fn document_mode_param(app: &PhotocraftApp, label: impl Into<Label>, 
 
 /// The mode a blend row `key` holds; Normal when the field is missing or unreadable.
 pub(crate) fn blend_mode(fields: &DialogFields, key: &str) -> BlendMode {
-    fields.text(key).and_then(photocraft_engine::commands::parse_blend).unwrap_or(BlendMode::Normal)
+    fields.text(key).and_then(photowaraq_engine::commands::parse_blend).unwrap_or(BlendMode::Normal)
 }
 
 /// The Blending section, Mode, Opacity (percent) and Preserve Transparency: the rows Fill and Stroke share. A
 /// `forced` Preserve Transparency ([`forced_preserve_transparency`]) shows greyed at that state and is not remembered.
 /// `threshold` names Normal Threshold in Indexed Color and Bitmap documents, for Fill, whose Normal snaps there; Stroke
 /// blends Normal by its opacity and keeps the name.
-pub(crate) fn blending_rows(app: &PhotocraftApp, forced: Option<bool>, threshold: bool) -> Vec<Param> {
+pub(crate) fn blending_rows(app: &PhotowaraqApp, forced: Option<bool>, threshold: bool) -> Vec<Param> {
     let mut preserve = Param::new(PRESERVE, tl!("Preserve Transparency"), ParamKind::bool(forced.unwrap_or(false)));
     if forced.is_some() {
         // No value enables it, so neither the user nor automation can change the target's state.
@@ -69,10 +69,10 @@ pub(crate) fn blending_rows(app: &PhotocraftApp, forced: Option<bool>, threshold
 /// The Preserve Transparency that Fill's or Stroke's `target` (as `edit.fill` takes it) forces: off on the Background
 /// layer or other pixels without transparency, on with Lock Transparent Pixels. `None` for other layers, masks and
 /// channels, where the box offers the remembered choice.
-pub(crate) fn forced_preserve_transparency(app: &PhotocraftApp, target: &Value) -> Option<bool> {
+pub(crate) fn forced_preserve_transparency(app: &PhotowaraqApp, target: &Value) -> Option<bool> {
     let st = app.session.active()?;
     let id = st.active_layer?;
-    if photocraft_engine::channel_cmds::gray_target(&json!({ "target": target })).is_some() {
+    if photowaraq_engine::channel_cmds::gray_target(&json!({ "target": target })).is_some() {
         return None;
     }
     // The Background also carries the transparency lock, so it is tested first.

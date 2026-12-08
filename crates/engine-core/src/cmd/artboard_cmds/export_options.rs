@@ -16,8 +16,8 @@
 
 use std::sync::Arc;
 
-use photocraft_color::{Color, ColorMode};
-use photocraft_doc::{Document, LayerContent};
+use photowaraq_color::{Color, ColorMode};
+use photowaraq_doc::{Document, LayerContent};
 use serde_json::Value;
 
 use crate::file_cmds::SaveOpts;
@@ -63,8 +63,8 @@ pub(super) fn parse(s: &Session, p: &Value, cmd: &str) -> Result<(SaveOpts, Boar
     let mut save = SaveOpts::from_params(s, p, cmd)?;
     save.bmp_bits = match p.get("bmpBits") {
         None | Some(Value::Null) => None,
-        Some(v) => match v.as_u64().and_then(photocraft_io::BmpBits::from_bits) {
-            Some(photocraft_io::BmpBits::Bits16) => return Err(bad(cmd, "16-bit BMP is not supported yet; use 24 or 32 bits".into())),
+        Some(v) => match v.as_u64().and_then(photowaraq_io::BmpBits::from_bits) {
+            Some(photowaraq_io::BmpBits::Bits16) => return Err(bad(cmd, "16-bit BMP is not supported yet; use 24 or 32 bits".into())),
             Some(bits) => Some(bits),
             None => return Err(bad(cmd, format!("`bmpBits` must be 16, 24 or 32, got {v}"))),
         },

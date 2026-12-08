@@ -27,7 +27,7 @@ fn paint_square(s: &mut Session) {
         for y in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let v = if (40..52).contains(&x) && (24..36).contains(&y) { 0.05 } else { 0.5 };
-                data.extend(photocraft_raster::from_rgba(&fmt, [v, v, v, 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [v, v, v, 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -230,7 +230,7 @@ fn patch_over_red_session() -> Session {
         let mut data = Vec::with_capacity(usize::try_from(b.width()).unwrap() * usize::try_from(b.height()).unwrap() * n);
         for _ in b.y0..b.y1 {
             for _ in b.x0..b.x1 {
-                data.extend(photocraft_raster::from_rgba(&fmt, [0.9, 0.08, 0.08, 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [0.9, 0.08, 0.08, 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -305,7 +305,7 @@ fn a_linked_smart_object_takes_the_same_path_and_stays_linked() {
     let before = pixels(&s, smart);
     s.edit("link", |doc, _| {
         if let LayerContent::Smart(sm) = &mut doc.layer_mut(smart).unwrap().content {
-            sm.source = photocraft_doc::SmartSource::Linked { path: "photo.psd".to_owned() };
+            sm.source = photowaraq_doc::SmartSource::Linked { path: "photo.psd".to_owned() };
         }
         Ok(())
     })
@@ -315,7 +315,7 @@ fn a_linked_smart_object_takes_the_same_path_and_stays_linked() {
     assert_eq!(name(&s, id), "Remove tool edits");
     let l = s.active().unwrap().doc.layer(smart).unwrap();
     assert!(
-        matches!(&l.content, LayerContent::Smart(sm) if matches!(sm.source, photocraft_doc::SmartSource::Linked { .. })),
+        matches!(&l.content, LayerContent::Smart(sm) if matches!(sm.source, photowaraq_doc::SmartSource::Linked { .. })),
         "the layer is still linked to its file"
     );
     assert_eq!(pixels(&s, smart), before, "and its pixels are untouched");

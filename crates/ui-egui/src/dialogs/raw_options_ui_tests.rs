@@ -6,14 +6,14 @@ use egui::Key;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The measured file: 16 bytes, read as 4 rows of 4 gray pixels.
 const NOTES: &[u8] = b"hello world 1234";
 
 /// A fresh folder holding `bytes` as `notes.txt`; returns the file's path.
 fn notes_file(case: &str, bytes: &[u8]) -> String {
-    let dir = std::env::temp_dir().join(format!("photocraft-raw-options-ui-{}-{case}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-raw-options-ui-{}-{case}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("notes.txt");
@@ -23,11 +23,11 @@ fn notes_file(case: &str, bytes: &[u8]) -> String {
 
 /// An app with no document under a harness whose passes run the dialog host.
 fn harness() -> H {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
-    Harness::<'static, Box<PhotocraftApp>>::builder()
+    let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
+    Harness::<'static, Box<PhotowaraqApp>>::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 800.0))
-        .build_ui_state(|ui: &mut egui::Ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app)
+        .build_ui_state(|ui: &mut egui::Ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app)
 }
 
 /// Open As `path` as the raw type with no Raw Options field, as a recorded step or the menu
@@ -70,7 +70,7 @@ fn greyed(h: &H, label: &str) -> bool {
 }
 
 /// The active document's pixels as 8-bit gray values, row by row.
-fn gray_bytes(app: &PhotocraftApp) -> Vec<u8> {
+fn gray_bytes(app: &PhotowaraqApp) -> Vec<u8> {
     let doc = &app.session.active().unwrap().doc;
     let surface = doc.layers[0].surface().unwrap();
     let (w, h) = (doc.size.width as i32, doc.size.height as i32);
@@ -108,7 +108,7 @@ fn open_as_raw_asks_with_the_measured_defaults_and_ok_opens_the_bytes() {
     assert_eq!(app.session.documents().len(), 1);
     let doc = &app.session.active().unwrap().doc;
     assert_eq!((doc.name.as_str(), doc.size.width, doc.size.height), ("notes.txt", 4, 4));
-    assert_eq!(doc.mode, photocraft_color::ColorMode::Grayscale);
+    assert_eq!(doc.mode, photowaraq_color::ColorMode::Grayscale);
     assert_eq!(gray_bytes(app), NOTES);
 }
 

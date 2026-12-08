@@ -1,25 +1,25 @@
 //! #16993: the menu titles sit on the title bar's move band, whose default open hand shows as Windows' four-way Move
 //! cursor. The bar keeps the arrow over the titles and the free band, as an OS title bar does.
 
-use craft::behavior::{Cursor, CursorIcon};
-use craft::ui::runtime::cursor;
+use waraq::behavior::{Cursor, CursorIcon};
+use waraq::ui::runtime::cursor;
 use egui::{Event, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
-/// The whole app in a window with its own title bar and Windows' captions, whatever the OS or `PHOTOCRAFT_TITLEBAR`.
+/// The whole app in a window with its own title bar and Windows' captions, whatever the OS or `PHOTOWARAQ_TITLEBAR`.
 fn windowed() -> H {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
-        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+        use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-        PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app

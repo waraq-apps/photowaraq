@@ -3,11 +3,11 @@
 //! OK and a "Don't show again" box that is ticked by default. A click in the app shows it. Automation,
 //! scripts and recorded actions never do. Reset All Warning Dialogs brings it back.
 
-use photocraft_doc::SmartSource;
-use photocraft_engine::prefs::WARNING_DIALOG_RESTORED;
+use photowaraq_doc::SmartSource;
+use photowaraq_engine::prefs::WARNING_DIALOG_RESTORED;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::alerts;
 
 /// The command the hint follows.
@@ -17,13 +17,13 @@ pub(crate) const PREF: &str = "smartObject.editContents.hint";
 
 /// What a run of [`COMMAND`] needs the hint to know before it runs: the open document count and whether a
 /// person (not automation, a script or an action step) asked.
-pub(crate) fn before(app: &PhotocraftApp, id: &str) -> Option<usize> {
+pub(crate) fn before(app: &PhotowaraqApp, id: &str) -> Option<usize> {
     let by_hand = id == COMMAND && app.run_depth == 0 && !app.automation_input && !app.programmatic_playback && app.session.authorize.is_none();
     by_hand.then(|| app.session.documents().len())
 }
 
 /// Shows the hint after `reply` opened a new contents document of an embedded smart object.
-pub(crate) fn after(app: &mut PhotocraftApp, documents_before: usize, reply: &Value) {
+pub(crate) fn after(app: &mut PhotowaraqApp, documents_before: usize, reply: &Value) {
     if app.session.documents().len() <= documents_before {
         return;
     }
@@ -34,7 +34,7 @@ pub(crate) fn after(app: &mut PhotocraftApp, documents_before: usize, reply: &Va
     let embedded = parent
         .doc
         .layer(link.layer)
-        .is_some_and(|layer| matches!(&layer.content, photocraft_doc::LayerContent::Smart(smart) if matches!(smart.source, SmartSource::Embedded { .. })));
+        .is_some_and(|layer| matches!(&layer.content, photowaraq_doc::LayerContent::Smart(smart) if matches!(smart.source, SmartSource::Embedded { .. })));
     if !embedded {
         return;
     }

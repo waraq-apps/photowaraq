@@ -2,22 +2,22 @@
 //! The very-low-pressure minimum footprint belongs to #17765, not this default change.
 
 use egui::Modifiers;
-use photocraft_engine::paint::{BrushSettings, Control, Dynamic, ShapeDynamics};
+use photowaraq_engine::paint::{BrushSettings, Control, Dynamic, ShapeDynamics};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.sync_views();
     app
 }
 
-fn invoke(app: &mut PhotocraftApp, id: &str, params: Value) {
+fn invoke(app: &mut PhotowaraqApp, id: &str, params: Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, id, params).unwrap();
 }
@@ -88,13 +88,13 @@ fn reset_all_restores_the_saved_pencil_without_changing_other_tools() {
     }
 }
 
-fn prepare_stroke(app: &mut PhotocraftApp) {
+fn prepare_stroke(app: &mut PhotowaraqApp) {
     invoke(app, "tools.select.pencil", json!({}));
     invoke(app, "tool.reset", json!({}));
     app.run("tools.setBrush", json!({"brush": {"size": 41, "smoothing": {"amount": 0.0}}})).unwrap();
 }
 
-fn opaque_width(app: &PhotocraftApp) -> usize {
+fn opaque_width(app: &PhotowaraqApp) -> usize {
     let state = app.session.active().unwrap();
     let surface = state.doc.layer(state.active_layer.unwrap()).unwrap().surface().unwrap();
     (0..100)

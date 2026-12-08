@@ -4,15 +4,15 @@
 //! slider drag, an arrow key, the wheel or an accessibility set-value is not typed text: it moves by whole percents
 //! and never alerts. A double click on the slider or the field resets it to 100.
 
-use craft::behavior::NumberCodec;
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::dialog::Alert;
-use craft::ui::form::SliderField;
-use craft::ui::patterns::form_dialogs::Param;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::text::RangeAlert;
+use waraq::behavior::NumberCodec;
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::dialog::Alert;
+use waraq::ui::form::SliderField;
+use waraq::ui::patterns::form_dialogs::Param;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::text::RangeAlert;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const KEY: &str = "opacity";
 const DEFAULT: f64 = 100.0;
@@ -51,7 +51,7 @@ fn alert_id() -> egui::Id {
 
 /// Opens the Opacity field's range alert, titled as the dialog: "An integer between 0 and 100 is required. Closest
 /// value inserted.", the ends written as plain whole numbers.
-pub(crate) fn show_alert(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn show_alert(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let Some((mut alert, env)) = ctx.data_mut(|d| d.remove_temp::<Option<(RangeAlert, Env)>>(alert_id())).flatten() else { return };
     alert.whole = true;
     alert.unit = None;

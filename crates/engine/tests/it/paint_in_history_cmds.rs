@@ -1,7 +1,7 @@
 //! Tests that run paint commands, moved from the engine-core `history_cmds` tests: 15 test(s).
 
-use photocraft_doc::Document;
-use photocraft_engine::Session;
+use photowaraq_doc::Document;
+use photowaraq_engine::Session;
 use serde_json::{Value, json};
 
 /// A document with three steps after Open: entries Open, New Layer, Fill, Fill.
@@ -104,7 +104,7 @@ fn top_pixel(s: &Session) -> [f32; 4] {
 }
 
 fn snapshots(s: &Session) -> Value {
-    photocraft_engine::inspect::document(s.active().unwrap())["snapshots"].clone()
+    photowaraq_engine::inspect::document(s.active().unwrap())["snapshots"].clone()
 }
 
 #[test]

@@ -8,21 +8,21 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, Tool};
+use crate::{PhotowaraqApp, Tool};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const PRESSURE: &str = "Always use pressure for size";
 const RANGE_ALERT: &str = "An integer between -180 ° and 180 ° is required. Closest value inserted.";
 const INVALID_ALERT: &str = "Invalid numeric entry. An integer between -180 ° and 180 ° is required. Restored last valid value.";
 
 fn bar() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 300.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<PhotowaraqApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -61,7 +61,7 @@ fn type_angle(h: &mut H, text: &str) {
 
 /// `number` with the system's decimal mark, which the field reads.
 fn local(number: &str) -> String {
-    let mark = craft::i18n::Region::system().decimal.filter(|c| *c == ',').unwrap_or('.');
+    let mark = waraq::i18n::Region::system().decimal.filter(|c| *c == ',').unwrap_or('.');
     number.replace('.', &mark.to_string())
 }
 

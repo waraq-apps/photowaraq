@@ -1,7 +1,7 @@
 //! #11978: the Perspective Crop options bar shows its Cancel and Commit buttons only during a
 //! session (a quad, or corners being clicked).
 
-use craft::behavior::kurbo::Point;
+use waraq::behavior::kurbo::Point;
 use egui::Modifiers;
 use serde_json::json;
 
@@ -9,8 +9,8 @@ use super::*;
 use crate::canvas::testing::{ToolEvent, tool_event};
 
 /// A 200 × 150 document with the Perspective Crop tool chosen and no session.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PerspectiveCrop;

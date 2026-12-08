@@ -2,10 +2,10 @@
 
 mod fade_step_tests {
     use crate::atn_fixtures::*;
-    use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
-    use craft_psd::descriptor::{Descriptor, UnicodeString};
-    use photocraft_engine::Session;
-    use photocraft_engine::atn_cmds::*;
+    use waraq_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
+    use waraq_psd::descriptor::{Descriptor, UnicodeString};
+    use photowaraq_engine::Session;
+    use photowaraq_engine::atn_cmds::*;
     use serde_json::{Value, json};
 
     /// One action with a single recorded Fade step.
@@ -45,7 +45,7 @@ mod fade_step_tests {
     /// The pixel a recorded Fade step leaves after the Invert it fades.
     fn played(depth: u8, descriptor: Descriptor) -> Value {
         let mut s = inverted(depth);
-        let loaded = s.execute("actions.load", json!({"data":photocraft_paint::tile::b64_encode(&fade_file(descriptor))})).unwrap();
+        let loaded = s.execute("actions.load", json!({"data":photowaraq_paint::tile::b64_encode(&fade_file(descriptor))})).unwrap();
         assert_eq!(loaded["unsupported"], json!([]));
         let result = s.execute("actions.play", json!({"action":loaded["actions"][0]})).unwrap();
         assert!(result.get("failed").is_none(), "{result}");
@@ -103,9 +103,9 @@ mod fade_step_tests {
 
 mod render_tests {
     use crate::atn_fixtures::*;
-    use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
-    use craft_psd::descriptor::{Descriptor, UnicodeString, Value as D};
-    use photocraft_engine::Session;
+    use waraq_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
+    use waraq_psd::descriptor::{Descriptor, UnicodeString, Value as D};
+    use photowaraq_engine::Session;
     use serde_json::json;
 
     /// A real action file with one step, used by both descriptor and playback checks.
@@ -169,7 +169,7 @@ mod render_tests {
                         let history = action.active().unwrap().history.past_len();
                         let before = action.execute("document.pixel", json!({"x": 3, "y": 2})).unwrap();
                         action
-                            .execute("actions.load", json!({"data": photocraft_paint::tile::b64_encode(&file(AtnEvent::Code(*event), descriptor.clone()))}))
+                            .execute("actions.load", json!({"data": photowaraq_paint::tile::b64_encode(&file(AtnEvent::Code(*event), descriptor.clone()))}))
                             .unwrap();
                         let played = action.execute("actions.play", json!({"action": "Render"})).unwrap();
                         assert!(played.get("failed").is_none(), "{played}");
@@ -204,9 +204,9 @@ mod render_tests {
 
 mod selection_tests {
     use crate::atn_fixtures::*;
-    use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
-    use craft_psd::descriptor::{Descriptor, ReferenceItem, UnicodeString, Value as D};
-    use photocraft_engine::Session;
+    use waraq_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
+    use waraq_psd::descriptor::{Descriptor, ReferenceItem, UnicodeString, Value as D};
+    use photowaraq_engine::Session;
     use serde_json::{Value, json};
 
     /// An independently constructed selection-property reference, as recorded in Group F.
@@ -243,7 +243,7 @@ mod selection_tests {
 
     /// Execute the action name assigned by the loader, including collision-safe renaming.
     fn play(s: &mut Session, event: AtnEvent, d: Descriptor) -> Value {
-        let loaded = s.execute("actions.load", json!({"data":photocraft_paint::tile::b64_encode(&file(event,d))})).unwrap();
+        let loaded = s.execute("actions.load", json!({"data":photowaraq_paint::tile::b64_encode(&file(event,d))})).unwrap();
         assert_eq!(loaded["unsupported"], json!([]));
         s.execute("actions.play", json!({"action":loaded["actions"][0]})).unwrap()
     }
@@ -436,18 +436,18 @@ mod selection_tests {
 
 mod tests {
     use crate::atn_fixtures::*;
-    use craft_psd::atn::{self};
-    use photocraft_engine::Session;
-    use photocraft_engine::atn_cmds::*;
+    use waraq_psd::atn::{self};
+    use photowaraq_engine::Session;
+    use photowaraq_engine::atn_cmds::*;
     use serde_json::Value;
 
-    use photocraft_engine::actions_cmds::ActionStep;
+    use photowaraq_engine::actions_cmds::ActionStep;
 
-    use photocraft_engine::actions_cmds::ActionsExt;
+    use photowaraq_engine::actions_cmds::ActionsExt;
 
-    use craft_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
+    use waraq_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
 
-    use craft_psd::descriptor::{Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
+    use waraq_psd::descriptor::{Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
 
     use serde_json::json;
 
@@ -460,7 +460,7 @@ mod tests {
     }
 
     fn b64(bytes: &[u8]) -> String {
-        photocraft_paint::tile::b64_encode(bytes)
+        photowaraq_paint::tile::b64_encode(bytes)
     }
 
     fn channel_ord(value: &str) -> D {
@@ -556,7 +556,7 @@ mod tests {
         assert!(edge.iter().any(|v| *v < 0.5) && edge.iter().any(|v| *v > 0.5), "{edge:?}");
         assert!(mask.sample_channel(60, 40, 0) > 0.9 && mask.sample_channel(5, 5, 0) < 0.1);
         assert!(st.doc.selection.is_some(), "the targeted mask loads as the selection");
-        assert_eq!(st.channel_view.target, photocraft_engine::channel_cmds::ChannelTarget::LayerMask);
+        assert_eq!(st.channel_view.target, photowaraq_engine::channel_cmds::ChannelTarget::LayerMask);
 
         let mut s = Session::new();
         s.execute("file.new", json!({"width": 40, "height": 30})).unwrap();
@@ -567,7 +567,7 @@ mod tests {
         let r = s.execute("actions.play", json!({"action": "Remove White"})).unwrap();
         assert!(r.get("failed").is_none(), "{r}");
         let d = &s.active().unwrap().doc;
-        assert_eq!(d.mode, photocraft_color::ColorMode::Grayscale);
+        assert_eq!(d.mode, photowaraq_color::ColorMode::Grayscale);
         let l = d.layers.last().unwrap();
         assert!(!d.is_background(l.id), "Layer From Background");
         let surf = l.surface().unwrap();
@@ -632,7 +632,7 @@ mod tests {
         assert!(r.get("failed").is_none(), "{r}");
         let st = s.active().unwrap();
         assert_eq!(st.active_layer.map(|l| l.0), Some(art), "the art layer stays targeted");
-        let art = st.doc.layer(photocraft_doc::LayerId(art)).unwrap().surface().unwrap();
+        let art = st.doc.layer(photowaraq_doc::LayerId(art)).unwrap().surface().unwrap();
         assert!(art.sample_channel(2, 2, 1) < 0.01, "the art's white is cleared");
         assert!(art.sample_channel(20, 15, 1) > 0.99, "the black stays");
         let bottom = st.doc.layers.first().unwrap();
@@ -787,7 +787,7 @@ mod tests {
         assert_eq!(loaded["unsupported"], json!([]), "{loaded}");
         assert_eq!(s.actions().list.actions()[0].steps[0].command, "filter.cameraRaw");
         let saved_step = |r: &Value| {
-            let saved = atn::parse(&photocraft_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
+            let saved = atn::parse(&photowaraq_paint::tile::b64_decode(r["data"].as_str().unwrap()).unwrap()).unwrap();
             saved.actions[0].items.first().map(|i| (i.event.clone(), i.dictionary.clone(), i.descriptor.clone()))
         };
         // Strict save, and the Actions panel's save (which skips what can't be written). The step's

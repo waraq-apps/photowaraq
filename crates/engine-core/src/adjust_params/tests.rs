@@ -66,7 +66,7 @@ fn every_kind_round_trips_through_params() {
 #[test]
 fn channel_mixer_outputs_follow_the_document_mode() {
     let ink = default_for("channelMixer", ColorMode::Cmyk).unwrap();
-    assert!(matches!(ink, Adjustment::ChannelMixer { cmyk: Some(rows), monochrome: false, .. } if rows == photocraft_doc::adjust::CMYK_MIXER_IDENTITY));
+    assert!(matches!(ink, Adjustment::ChannelMixer { cmyk: Some(rows), monochrome: false, .. } if rows == photowaraq_doc::adjust::CMYK_MIXER_IDENTITY));
     let p = to_params(&ink);
     assert!(MIXER_INKS.iter().all(|k| p.get(*k).is_some()) && p.get("red").is_none(), "{p}");
     assert_eq!(p["black"], json!([0.0, 0.0, 0.0, 100.0, 0.0]));
@@ -228,7 +228,7 @@ fn curves_parts(a: &Adjustment) -> (&[CurvePoint], &[Vec<CurvePoint>; 3]) {
 }
 
 fn tone_output(adjustment: &Adjustment, sample: [f32; 3]) -> [f32; 3] {
-    let luts = photocraft_compose::adjust::tone_luts(adjustment);
+    let luts = photowaraq_compose::adjust::tone_luts(adjustment);
     std::array::from_fn(|channel| {
         let row = &luts[channel];
         let position = sample[channel].clamp(0.0, 1.0) * (row.len().saturating_sub(1)) as f32;

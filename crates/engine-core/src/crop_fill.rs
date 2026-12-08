@@ -15,9 +15,9 @@
 //! filled over; a straight crop fills all of the area past the old canvas, them included, as
 //! Photoshop does (#8060).
 
-use photocraft_doc::{Document, LayerId};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_doc::{Document, LayerId};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use rayon::prelude::*;
 
 use crate::{EngineError, Result};
@@ -268,7 +268,7 @@ pub(crate) fn hidden_content_in_added_area(doc: &Document, active: Option<LayerI
     let filled = [target_layer(doc, active).ok(), if delete { additional_target(doc, active) } else { None }];
     let sample = doc.pixel_format().sample;
     doc.walk().into_iter().any(|(_, _, layer)| {
-        !matches!(layer.content, photocraft_doc::LayerContent::Group(_))
+        !matches!(layer.content, photowaraq_doc::LayerContent::Group(_))
             && !filled.contains(&Some(layer.id))
             && crate::damage::align_bounds(layer, canvas, sample).is_some_and(|bounds| !bounds.intersect(&added).is_empty())
     })
@@ -281,7 +281,7 @@ fn additional_target(doc: &Document, active: Option<LayerId>) -> Option<LayerId>
     let id = active.filter(|id| *id != background)?;
     let path = doc.path_of(id)?;
     let layer = doc.layer_at(&path)?;
-    (matches!(layer.content, photocraft_doc::LayerContent::Raster(_)) && doc.shown_at(&path) && !doc.locks_at(&path).any()).then_some(id)
+    (matches!(layer.content, photowaraq_doc::LayerContent::Raster(_)) && doc.shown_at(&path) && !doc.locks_at(&path).any()).then_some(id)
 }
 
 /// The Background, else the active pixel layer.
@@ -290,7 +290,7 @@ fn target_layer(doc: &Document, active: Option<LayerId>) -> Result<LayerId> {
         return Ok(bg.id);
     }
     active
-        .filter(|id| doc.layer(*id).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Raster(_))))
+        .filter(|id| doc.layer(*id).is_some_and(|l| matches!(l.content, photowaraq_doc::LayerContent::Raster(_))))
         .ok_or_else(|| EngineError::Other("Content-Aware crop fill needs a Background or an active pixel layer".into()))
 }
 
@@ -374,7 +374,7 @@ mod tests {
     /// through `image.crop`.
     #[test]
     fn only_a_visible_unlocked_active_raster_adds_a_target() {
-        use photocraft_doc::{Layer, LayerContent, TextLayer};
+        use photowaraq_doc::{Layer, LayerContent, TextLayer};
         let mut s = crate::session();
         s.execute("file.new", serde_json::json!({"width": 8, "height": 8, "background": "white"})).unwrap();
         let base = (*s.active().unwrap().doc).clone();

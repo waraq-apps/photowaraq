@@ -1,12 +1,12 @@
-//! A scripted `.pcraft` save refuses to write previews or a full-size composite rendered from
+//! A scripted `.pwaraq` save refuses to write previews or a full-size composite rendered from
 //! scratch tiles that could not be read. The scratch store is per process, so the test needs its own (nextest runs every test in one).
 #![cfg(not(target_arch = "wasm32"))]
 
-use photocraft_automation::{AutomationError, files};
-use photocraft_doc::{ColorMode, Document, Layer, PixelFormat, Rect, SampleType, Size};
-use photocraft_geom::TileCoord;
-use photocraft_io::{BandRenderer, IoError, RenderBand, RenderError};
-use photocraft_raster::{Interrupt, spill};
+use photowaraq_automation::{AutomationError, files};
+use photowaraq_doc::{ColorMode, Document, Layer, PixelFormat, Rect, SampleType, Size};
+use photowaraq_geom::TileCoord;
+use photowaraq_io::{BandRenderer, IoError, RenderBand, RenderError};
+use photowaraq_raster::{Interrupt, spill};
 use std::io::{Read, Seek, SeekFrom, Write};
 
 struct QueuedDiagnosticsRenderer(Vec<String>);
@@ -34,8 +34,8 @@ impl BandRenderer for QueuedDiagnosticsRenderer {
 
 #[test]
 fn native_save_refuses_previews_rendered_from_unreadable_scratch() {
-    photocraft_raster::spill::use_test_volume_space();
-    let dir = std::env::temp_dir().join(format!("photocraft-automation-scratch-save-{}", std::process::id()));
+    photowaraq_raster::spill::use_test_volume_space();
+    let dir = std::env::temp_dir().join(format!("photowaraq-automation-scratch-save-{}", std::process::id()));
     spill::configure(Some(&dir), 1).unwrap();
     let mut doc = Document::new("Scratch", Size::new(512, 256), ColorMode::Rgb, SampleType::U8);
     let mut layer = Layer::raster("Pixels", PixelFormat::RGBA8);
@@ -56,22 +56,22 @@ fn native_save_refuses_previews_rendered_from_unreadable_scratch() {
     file.write_all(&vec![0; good.len()]).unwrap();
     file.sync_all().unwrap();
 
-    let on = photocraft_io::ExportOptions { pcraft_full_composite: true, ..Default::default() };
+    let on = photowaraq_io::ExportOptions { pwaraq_full_composite: true, ..Default::default() };
     // A flat export refused after its provisional result (the unreadable tile is only noticed
     // while reading) keeps that result's renderer notes queued for the caller.
     let mut renderer = QueuedDiagnosticsRenderer(Vec::new());
-    let err = photocraft_io::export_with_renderer(&doc, "png", &on, &Interrupt::NONE, Some(&mut renderer)).unwrap_err();
+    let err = photowaraq_io::export_with_renderer(&doc, "png", &on, &Interrupt::NONE, Some(&mut renderer)).unwrap_err();
     assert!(matches!(err, IoError::Unsupported(_)), "{err:?}");
     assert!(renderer.0.iter().any(|d| d.contains("single-layer export copies")), "refused export must re-queue its notes: {:?}", renderer.0);
     // Refused while rendering the previews, before the bundle is assembled.
-    let err = files::save_bytes(&doc, "Scratch.pcraft", None, &on).unwrap_err();
+    let err = files::save_bytes(&doc, "Scratch.pwaraq", None, &on).unwrap_err();
     assert!(matches!(err, AutomationError::Io(_)), "{err:?}");
     // A failed native encode must leave the renderer's queued diagnostics for the caller.
     let mut renderer = QueuedDiagnosticsRenderer(vec!["queued native save diagnostic".into()]);
-    let err = files::save_bytes_with_renderer(&doc, "Scratch.pcraft", None, &on, Some(&mut renderer)).unwrap_err();
+    let err = files::save_bytes_with_renderer(&doc, "Scratch.pwaraq", None, &on, Some(&mut renderer)).unwrap_err();
     assert!(matches!(err, AutomationError::Io(_)), "{err:?}");
     assert_eq!(renderer.0, ["queued native save diagnostic"], "a failed native save must leave queued diagnostics on the renderer");
-    let path = dir.join("Scratch.pcraft");
+    let path = dir.join("Scratch.pwaraq");
     let err = files::save(&doc, &path, None, &on, None).unwrap_err();
     assert!(matches!(err, AutomationError::Io(_)), "{err:?}");
     assert!(!path.exists());
@@ -83,8 +83,8 @@ fn native_save_refuses_previews_rendered_from_unreadable_scratch() {
         tile.try_bytes().unwrap();
     }
     assert!(spill::check_integrity().is_ok());
-    let (bytes, _) = files::save_bytes(&doc, "Scratch.pcraft", None, &on).unwrap();
-    assert_eq!(photocraft_format::load_from_bytes(&bytes).unwrap().layers, doc.layers);
+    let (bytes, _) = files::save_bytes(&doc, "Scratch.pwaraq", None, &on).unwrap();
+    assert_eq!(photowaraq_format::load_from_bytes(&bytes).unwrap().layers, doc.layers);
     drop((doc, file));
     spill::configure(None, 0).unwrap();
     let _ = std::fs::remove_dir_all(dir);

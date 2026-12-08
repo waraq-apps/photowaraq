@@ -7,8 +7,8 @@
 //! apertures or focus distances has no measured contract yet (#13987). FocalLengthX/Y must be
 //! explicit: deriving omitted normalized intrinsics needs sensor metadata this parser lacks.
 
-use craft_xml::{Doctype, El, Limits, Options, UnknownEntity};
-use photocraft_geom::Rect;
+use waraq_xml::{Doctype, El, Limits, Options, UnknownEntity};
+use photowaraq_geom::Rect;
 use serde::{Deserialize, Serialize};
 
 use crate::lens::Sample;

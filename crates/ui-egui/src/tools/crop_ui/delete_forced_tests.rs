@@ -7,16 +7,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const BOX: &str = "Delete Cropped Pixels";
 
 /// The options bar of the Crop tool over a white RGB document, with Delete Cropped Pixels stored off.
 fn bar() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60, "background": "white"})).unwrap();
     app.ui.tool = Tool::Crop;
     app.ui.tool_options.crop.delete_pixels = false;
@@ -26,7 +26,7 @@ fn bar() -> H {
         .with_context(app.ctx().clone())
         .with_size(vec2(1800.0, 300.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(move |ui, app: &mut Box<PhotocraftApp>| crate::panels::options_bar(app, ui), app);
+        .build_ui_state(move |ui, app: &mut Box<PhotowaraqApp>| crate::panels::options_bar(app, ui), app);
     h.run_steps(4);
     h
 }
@@ -68,7 +68,7 @@ fn the_forced_modes_grey_the_box_checked_and_keep_the_stored_option() {
         for _ in 0..undo {
             run(&mut h, "edit.undo", json!({}));
         }
-        assert_eq!(h.state().session.active().unwrap().doc.mode, photocraft_doc::ColorMode::Rgb);
+        assert_eq!(h.state().session.active().unwrap().doc.mode, photowaraq_doc::ColorMode::Rgb);
         assert_eq!(check_box(&h), (false, true), "{id} undone: the user's own value, enabled");
     }
 }
@@ -81,6 +81,6 @@ fn a_settings_report_keeps_the_stored_option() {
     let app = h.state_mut();
     let reported = super::settings(app);
     assert!(reported.delete_pixels);
-    super::handle_event(app, craft::draw::ui::crop::CropEvent::Settings(reported));
+    super::handle_event(app, waraq::draw::ui::crop::CropEvent::Settings(reported));
     assert!(!app.ui.tool_options.crop.delete_pixels, "the stored option keeps the user's off");
 }

@@ -9,8 +9,8 @@ use super::super::warp::set_warp;
 use super::super::*;
 
 /// A `size` × `size` document with a new layer filled red over `fill`.
-fn app_with_square(size: u32, fill: photocraft_geom::Rect) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_square(size: u32, fill: photowaraq_geom::Rect) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": size, "height": size})).unwrap();
     app.sync_views();
     app.session.execute("layer.new.layer", json!({})).unwrap();
@@ -24,21 +24,21 @@ fn app_with_square(size: u32, fill: photocraft_geom::Rect) -> Box<PhotocraftApp>
 }
 
 /// A 64 × 64 document whose red square 8,8 to 32,32 is a smart object warped with `params`.
-fn warped(params: serde_json::Value) -> Box<PhotocraftApp> {
-    let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 32, 32));
+fn warped(params: serde_json::Value) -> Box<PhotowaraqApp> {
+    let mut app = app_with_square(64, photowaraq_geom::Rect::new(8, 8, 32, 32));
     app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     app.run("layer.smartObjects.warp", params).unwrap();
     app
 }
 
-fn session_warp(app: &PhotocraftApp) -> Warp {
+fn session_warp(app: &PhotowaraqApp) -> Warp {
     app.ui.transform.as_ref().and_then(|t| t.session.warp()).map(|w| w.warp.clone()).expect("Warp mode")
 }
 
-fn stored(app: &PhotocraftApp) -> Warp {
+fn stored(app: &PhotowaraqApp) -> Warp {
     let st = app.session.active().unwrap();
     match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
-        photocraft_doc::LayerContent::Smart(sm) => sm.warp.clone().expect("a stored warp"),
+        photowaraq_doc::LayerContent::Smart(sm) => sm.warp.clone().expect("a stored warp"),
         _ => panic!("not a smart object"),
     }
 }

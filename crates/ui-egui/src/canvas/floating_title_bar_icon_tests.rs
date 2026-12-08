@@ -1,7 +1,7 @@
 //! Inspect the title bar that the floating-window path actually draws, using PhotoWaraq's bundled mark.
 
-use craft::ui::shell::{Title, TitleBar};
-use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+use waraq::ui::shell::{Title, TitleBar};
+use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
 use egui::accesskit::Role;
 use egui::{Rect, Shape, TextureId, vec2};
 use egui_kittest::Harness;
@@ -11,9 +11,9 @@ const TITLE: &str = "Floated @ 85% (RGB/8)";
 
 fn window_bar(show: impl FnMut(&mut egui::Ui) + 'static) -> Harness<'static, ()> {
     let ctx = egui::Context::default();
-    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+    let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    crate::PhotocraftApp::setup_window(&ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+    crate::PhotowaraqApp::setup_window(&ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
     ctx.set_embed_viewports(false);
     let mut h = Harness::builder().with_context(ctx).with_size(vec2(600.0, 160.0)).build_ui(show);
     h.run_steps(4);

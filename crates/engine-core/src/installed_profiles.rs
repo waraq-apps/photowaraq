@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use craft_cms::{ColorSpace, Profile, ProfileClass};
+use waraq_cms::{ColorSpace, Profile, ProfileClass};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -71,7 +71,7 @@ pub fn profile_dirs() -> Vec<PathBuf> {
     v
 }
 
-/// An explicit folder from [`set_user_dir`], otherwise `PHOTOCRAFT_CONFIG_DIR/Profiles` when that
+/// An explicit folder from [`set_user_dir`], otherwise `PHOTOWARAQ_CONFIG_DIR/Profiles` when that
 /// variable is set. `None` until the app (or a test) chooses one and the variable is unset.
 static USER_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 
@@ -87,7 +87,7 @@ pub fn user_dir() -> Option<PathBuf> {
     if let Some(dir) = USER_DIR.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone() {
         return Some(dir);
     }
-    std::env::var_os("PHOTOCRAFT_CONFIG_DIR").filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("Profiles"))
+    std::env::var_os("PHOTOWARAQ_CONFIG_DIR").filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("Profiles"))
 }
 
 /// Every profile under `dirs` that parses, sorted by description; unreadable or malformed files
@@ -125,7 +125,7 @@ fn collect(dir: &Path, depth: usize, files: &mut Vec<PathBuf>) {
 fn read_one(path: &Path) -> Option<InstalledProfile> {
     // Regular files only, read no further than the limit: a `.icc` link to a device or a named
     // pipe must not hang the scan the dialogs run.
-    let bytes = photocraft_format::read_file_limited(path, MAX_BYTES).ok()?;
+    let bytes = photowaraq_format::read_file_limited(path, MAX_BYTES).ok()?;
     let p = Profile::parse(&bytes).ok()?;
     let path = path.to_string_lossy().into_owned();
     let description = if p.description.trim().is_empty() {
@@ -209,7 +209,7 @@ pub fn import_bytes(bytes: &[u8], name: Option<&str>) -> Result<InstalledProfile
         )));
     }
     // A profile with no transform in either direction for any intent cannot be used in any role.
-    let usable = craft_cms::Intent::ALL.iter().any(|&i| parsed.device_to_pcs(i).is_ok() || parsed.pcs_to_device(i).is_ok());
+    let usable = waraq_cms::Intent::ALL.iter().any(|&i| parsed.device_to_pcs(i).is_ok() || parsed.pcs_to_device(i).is_ok());
     if !usable {
         return Err(import_err("the profile has no colour transform PhotoWaraq can use"));
     }
@@ -285,13 +285,13 @@ fn store_profile(dir: &Path, stem: &str, bytes: &[u8]) -> Result<PathBuf> {
     for n in 0..100u32 {
         let name = if n == 0 { format!("{stem}.icc") } else { format!("{stem} {}.icc", n + 1) };
         let path = dir.join(&name);
-        match photocraft_format::read_file_limited(&path, MAX_BYTES) {
+        match photowaraq_format::read_file_limited(&path, MAX_BYTES) {
             Ok(existing) if existing == bytes => return Ok(path),
             Ok(_) => continue,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(import_err(format!("{}: {e}", path.display()))),
         }
-        match photocraft_format::write_noreplace(&path, bytes) {
+        match photowaraq_format::write_noreplace(&path, bytes) {
             Ok(()) => return Ok(path),
             Err(e) if !e.published && e.error.kind() == std::io::ErrorKind::AlreadyExists => continue,
             // The complete profile is in place; only the cleanup or the folder flush after it failed.
@@ -331,7 +331,7 @@ fn profile_bytes(p: &Value) -> Result<Vec<u8>> {
         if s.len() as u64 > max_b64 {
             return Err(bad(format!("`data` is larger than {} MiB", MAX_BYTES >> 20)));
         }
-        return photocraft_paint::tile::b64_decode(s).ok_or_else(|| bad("`data` is not valid base64".into()));
+        return photowaraq_paint::tile::b64_decode(s).ok_or_else(|| bad("`data` is not valid base64".into()));
     }
     let path = p
         .get("path")
@@ -339,7 +339,7 @@ fn profile_bytes(p: &Value) -> Result<Vec<u8>> {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .ok_or_else(|| bad("give `path` (an .icc or .icm file) or `data` (base64)".into()))?;
-    photocraft_format::read_file_limited(Path::new(path), MAX_BYTES).map_err(|e| bad(format!("{path}: {e}")))
+    photowaraq_format::read_file_limited(Path::new(path), MAX_BYTES).map_err(|e| bad(format!("{path}: {e}")))
 }
 
 fn class_id(c: ProfileClass) -> &'static str {
@@ -399,7 +399,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Import Profile",
             menu: &[],
             shortcut: None,
-            params: r##"{"path":"<file.icc>","data":"<base64>","name":"<file name>"} → {path, description, class, colorSpace} (`data` wins when both are set). Copies an RGB, CMYK or Gray input, display, output or color-space .icc/.icm into the app's Profiles folder (the settings directory, or PHOTOCRAFT_CONFIG_DIR/Profiles). Proof and print menus then list it, and a display or colour-space profile is also offered as a working space; a bad file is refused and nothing is written."##,
+            params: r##"{"path":"<file.icc>","data":"<base64>","name":"<file name>"} → {path, description, class, colorSpace} (`data` wins when both are set). Copies an RGB, CMYK or Gray input, display, output or color-space .icc/.icm into the app's Profiles folder (the settings directory, or PHOTOWARAQ_CONFIG_DIR/Profiles). Proof and print menus then list it, and a display or colour-space profile is also offered as a working space; a bad file is refused and nothing is written."##,
             enabled: |_| Ok(()),
             run: import_cmd,
             journal: false,
@@ -411,7 +411,7 @@ pub fn specs() -> Vec<CommandSpec> {
 mod tests {
     use super::*;
     use crate::color_cmds::ColorExt as _;
-    use craft_cms::Builtin;
+    use waraq_cms::Builtin;
 
     fn temp_dir(tag: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("pc-installed-{tag}-{}", std::process::id()));
@@ -482,7 +482,7 @@ mod tests {
     }
 
     fn b64(bytes: &[u8]) -> String {
-        photocraft_paint::tile::b64_encode(bytes)
+        photowaraq_paint::tile::b64_encode(bytes)
     }
 
     #[test]
@@ -561,7 +561,7 @@ mod tests {
     #[test]
     fn import_without_a_profile_folder_fails() {
         let _guard = dir_lock();
-        if std::env::var_os("PHOTOCRAFT_CONFIG_DIR").is_some() {
+        if std::env::var_os("PHOTOWARAQ_CONFIG_DIR").is_some() {
             return;
         }
         set_user_dir(None);

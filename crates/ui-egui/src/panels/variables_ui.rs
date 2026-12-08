@@ -8,25 +8,25 @@
 //! The dialog's state is [`VariablesState`], serialised in the shape of the engine command params,
 //! so [`VariablesState::defs_params`] and [`VariablesState::data_sets_params`] pass it straight through.
 
-use craft::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{Label, with_env};
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{Label, with_env};
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::text::TextField;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::borrow::Cow;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The page of the dialog that shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -119,8 +119,8 @@ pub struct VariablesState {
     pub cur: usize,
 }
 
-fn method_name(m: &photocraft_doc::PixelMethod) -> &'static str {
-    use photocraft_doc::PixelMethod::*;
+fn method_name(m: &photowaraq_doc::PixelMethod) -> &'static str {
+    use photowaraq_doc::PixelMethod::*;
     match m {
         Fit => "fit",
         Fill => "fill",
@@ -129,8 +129,8 @@ fn method_name(m: &photocraft_doc::PixelMethod) -> &'static str {
     }
 }
 
-fn align_name(a: &photocraft_doc::PixelAlign) -> &'static str {
-    use photocraft_doc::PixelAlign::*;
+fn align_name(a: &photowaraq_doc::PixelAlign) -> &'static str {
+    use photowaraq_doc::PixelAlign::*;
     match a {
         TopLeft => "topLeft",
         TopCenter => "topCenter",
@@ -146,15 +146,15 @@ fn align_name(a: &photocraft_doc::PixelAlign) -> &'static str {
 
 impl VariablesState {
     /// The document's variables as dialog state, on `page`, with the active data set selected.
-    pub fn from_doc(v: &photocraft_doc::Variables, page: Page) -> Self {
+    pub fn from_doc(v: &photowaraq_doc::Variables, page: Page) -> Self {
         let defs = v
             .defs
             .iter()
             .map(|d| {
                 let (ty, method, align, clip) = match &d.kind {
-                    photocraft_doc::VarKind::Visibility => ("visibility", "fit", "center", false),
-                    photocraft_doc::VarKind::TextReplacement => ("textReplacement", "fit", "center", false),
-                    photocraft_doc::VarKind::PixelReplacement { method, align, clip } => ("pixelReplacement", method_name(method), align_name(align), *clip),
+                    photowaraq_doc::VarKind::Visibility => ("visibility", "fit", "center", false),
+                    photowaraq_doc::VarKind::TextReplacement => ("textReplacement", "fit", "center", false),
+                    photowaraq_doc::VarKind::PixelReplacement { method, align, clip } => ("pixelReplacement", method_name(method), align_name(align), *clip),
                 };
                 VarDef { name: d.name.clone(), layer: d.layer.0, ty: ty.into(), method: method.into(), align: align.into(), clip }
             })
@@ -169,9 +169,9 @@ impl VariablesState {
                     .iter()
                     .map(|dv| {
                         let (kind, value) = match &dv.value {
-                            photocraft_doc::variables::Value::Visibility(b) => ("visibility", Cell::Flag(*b)),
-                            photocraft_doc::variables::Value::Text(t) => ("text", Cell::Text(t.clone())),
-                            photocraft_doc::variables::Value::Pixels(p) => ("pixels", Cell::Text(p.clone())),
+                            photowaraq_doc::variables::Value::Visibility(b) => ("visibility", Cell::Flag(*b)),
+                            photowaraq_doc::variables::Value::Text(t) => ("text", Cell::Text(t.clone())),
+                            photowaraq_doc::variables::Value::Pixels(p) => ("pixels", Cell::Text(p.clone())),
                         };
                         SetValue { variable: dv.variable.clone(), kind: kind.into(), value }
                     })
@@ -374,7 +374,7 @@ impl StackDialog for VariablesDialog {
     type Result = VariablesAnswer;
 
     fn id(&self) -> DialogId {
-        dialog_id("photocraft.variables")
+        dialog_id("photowaraq.variables")
     }
 
     /// An Apply click files its row in `apply` for [`take`]. A click is the pass's own input, so a second pass
@@ -442,13 +442,13 @@ impl StackDialog for VariablesDialog {
 }
 
 /// Layers available to bind, top to bottom: (id, display name, is-text).
-fn layer_options(app: &PhotocraftApp) -> Vec<(u64, String, bool)> {
+fn layer_options(app: &PhotowaraqApp) -> Vec<(u64, String, bool)> {
     let Some(st) = app.session.active() else { return Vec::new() };
-    st.doc.walk().iter().map(|(_, _, l)| (l.id.0, l.name.clone(), matches!(l.content, photocraft_doc::LayerContent::Text(_)))).collect()
+    st.doc.walk().iter().map(|(_, _, l)| (l.id.0, l.name.clone(), matches!(l.content, photowaraq_doc::LayerContent::Text(_)))).collect()
 }
 
 /// Menu entry points. Returns None for ids this module doesn't own.
-pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn menu(app: &mut PhotowaraqApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let has_params = params.as_object().is_some_and(|o| !o.is_empty());
     let page = match id {
         "image.variables.define" if !has_params => Page::Define,
@@ -465,7 +465,7 @@ pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<
 }
 
 /// Saves the edited definitions and data sets, then applies `index` when given.
-fn save(app: &mut PhotocraftApp, state: &VariablesState, index: Option<usize>) -> Result<(), String> {
+fn save(app: &mut PhotowaraqApp, state: &VariablesState, index: Option<usize>) -> Result<(), String> {
     app.run("image.variables.define", state.defs_params())?;
     app.run("image.variables.dataSets", state.data_sets_params())?;
     if let Some(index) = index {
@@ -476,13 +476,13 @@ fn save(app: &mut PhotocraftApp, state: &VariablesState, index: Option<usize>) -
 
 /// What OK does: saves the definitions and data sets. It applies nothing; the Data Sets page's
 /// Apply and Image › Apply Data Set… do.
-fn finish(app: &mut PhotocraftApp, answer: VariablesAnswer) -> Result<(), String> {
+fn finish(app: &mut PhotowaraqApp, answer: VariablesAnswer) -> Result<(), String> {
     save(app, &answer.state, None)
 }
 
 /// The dialog's result pump (a `TAKERS` row): runs a pending Apply, then the result of a closed dialog. Each call
 /// runs only the request the dialog filed since the last call, and an answer is taken once.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, _ctx: &egui::Context) {
     let pending = app.framework.dialogs.get_mut::<VariablesDialog>().and_then(|d| d.apply.take().map(|index| (index, d.state.clone())));
     if let Some((index, state)) = pending {
         match save(app, &state, Some(index)) {

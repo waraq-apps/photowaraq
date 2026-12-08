@@ -1,23 +1,23 @@
-//! Conversions between the engine's adjustment params (JSON, `photocraft_engine::adjust_params`) and the framework
+//! Conversions between the engine's adjustment params (JSON, `photowaraq_engine::adjust_params`) and the framework
 //! editors' typed [`AdjustValue`]s.
 //!
 //! The engine's params stay the one stored form; this module is the only place that knows both key sets. The values
 //! an editor does not show (Gradient Map's smoothness and method, the other records of a partial Lab set) travel in
 //! [`ValueCx::base`], the params the dialog opened with, and [`to_params`] writes the edited fields over them.
 
-use craft::color_ui::ui::gradient::{ColorStop, GradientStops};
-use craft::draw::ui::gradient::GradientMap;
-use craft::imaging::ui::adjust::{
+use waraq::color_ui::ui::gradient::{ColorStop, GradientStops};
+use waraq::draw::ui::gradient::GradientMap;
+use waraq::imaging::ui::adjust::{
     BlackWhite, BrightnessContrast, ChannelMixer, ColorBalance, CurvesMode, HueRangeValue, HueSaturation, Levels, PhotoFilter, SelectiveColor, SelectiveMethod,
     ToneChannel, ToneChannels, ToneCurves, ToneSpace as FwSpace,
 };
-use craft::imaging::ui::curve::Curve;
-use craft::imaging::ui::histogram::ChannelColor;
-use craft::theme::Srgba;
-use photocraft_doc::ColorMode;
-use photocraft_doc::adjust::{CURVE_MAP_LEN, CurvePoint, ToneSpace, curve_map, curve_map_outputs};
-use photocraft_engine::adjust_params::{self, HUE_RANGES};
-use photocraft_engine::channel_cmds::IsolatedCurveChannel;
+use waraq::imaging::ui::curve::Curve;
+use waraq::imaging::ui::histogram::ChannelColor;
+use waraq::theme::Srgba;
+use photowaraq_doc::ColorMode;
+use photowaraq_doc::adjust::{CURVE_MAP_LEN, CurvePoint, ToneSpace, curve_map, curve_map_outputs};
+use photowaraq_engine::adjust_params::{self, HUE_RANGES};
+use photowaraq_engine::channel_cmds::IsolatedCurveChannel;
 use serde_json::{Map, Value, json};
 
 use super::{AdjustValue, is_gray};
@@ -171,7 +171,7 @@ pub fn panel_histograms(histograms: &Histograms, space: ToneSpace, gray: bool, i
 /// The host's interpolation of a point curve: the output level (0..=255) of every input level, as the engine draws it.
 pub fn curve_sampler(points: &[[f32; 2]]) -> Vec<f32> {
     let curve: Vec<CurvePoint> = points.iter().map(|q| CurvePoint { input: q[0] / 255.0, output: q[1] / 255.0 }).collect();
-    photocraft_compose::adjust::curve_samples::<256>(&curve).into_iter().map(|y| y * 255.0).collect()
+    photowaraq_compose::adjust::curve_samples::<256>(&curve).into_iter().map(|y| y * 255.0).collect()
 }
 
 /// Converts every curve of `curves` to `mode` with the engine: point curves are drawn into maps, maps are fitted with
@@ -321,7 +321,7 @@ pub fn from_params(kind: &str, params: &Value, cx: &ValueCx) -> Result<AdjustVal
         "threshold" => AdjustValue::Threshold { level: number(&v, "level", 128.0) },
         "gradientMap" => AdjustValue::GradientMap { value: read_gradient_map(&v) },
         "selectiveColor" => {
-            let ranges = std::array::from_fn(|i| numbers(&v, photocraft_engine::adjust_cmds::RANGES[i], [0.0; 4]));
+            let ranges = std::array::from_fn(|i| numbers(&v, photowaraq_engine::adjust_cmds::RANGES[i], [0.0; 4]));
             let method = if v.get("method").and_then(Value::as_str) == Some("absolute") { SelectiveMethod::Absolute } else { SelectiveMethod::Relative };
             AdjustValue::SelectiveColor { value: SelectiveColor::new(ranges, method) }
         }
@@ -460,7 +460,7 @@ pub fn hue_saturation_adjusted(value: &HueSaturation, color: Srgba) -> Srgba {
     let cx = ValueCx::default();
     let params = write_params(&AdjustValue::HueSaturation { value: *value }, &cx);
     let Ok(adjustment) = adjust_params::from_params("hueSaturation", &params, None, cx.mode) else { return color };
-    Srgba::from_array(photocraft_compose::adjust::adjust_color(&adjustment, color.to_array()))
+    Srgba::from_array(photowaraq_compose::adjust::adjust_color(&adjustment, color.to_array()))
 }
 
 fn write_params(value: &AdjustValue, cx: &ValueCx) -> Value {
@@ -546,7 +546,7 @@ fn write_params(value: &AdjustValue, cx: &ValueCx) -> Value {
                 out.remove(key);
             }
             out.insert("method".into(), json!(if value.method == SelectiveMethod::Absolute { "absolute" } else { "relative" }));
-            for (key, row) in photocraft_engine::adjust_cmds::RANGES.iter().zip(value.ranges) {
+            for (key, row) in photowaraq_engine::adjust_cmds::RANGES.iter().zip(value.ranges) {
                 out.insert((*key).into(), json!(row));
             }
         }
@@ -649,7 +649,7 @@ fn write_gradient_map(out: &mut Map<String, Value>, map: &GradientMap) {
 mod tests {
     use super::*;
     use crate::tone::{self, HistSource};
-    use photocraft_engine::{Session, channel_cmds};
+    use photowaraq_engine::{Session, channel_cmds};
 
     fn session(mode: &str, depth: u32) -> Session {
         let mut s = Session::new();
@@ -693,7 +693,7 @@ mod tests {
 
     #[test]
     fn subset_histograms_match_both_editors_in_all_native_spaces_and_depths() {
-        use photocraft_geom::Rect as PixelRect;
+        use photowaraq_geom::Rect as PixelRect;
         for mode in ["rgb", "cmyk", "lab"] {
             for depth in [8, 16, 32] {
                 let mut s = session(mode, depth);

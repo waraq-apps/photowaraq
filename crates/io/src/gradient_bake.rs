@@ -12,7 +12,7 @@
 //! pairs: the same curve for each pair, and Smoothness doesn't change it). The curve fits no simple
 //! formula, so it is kept as the measured table [`SMOOTH_EASE`].
 
-use photocraft_color::{Color, ColorMode};
+use photowaraq_color::{Color, ColorMode};
 
 /// Photoshop's gradient interpolation methods.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -153,7 +153,7 @@ fn eval(stops: &[(f32, [f32; 3])], mids: &[f32], smooth: f32, t: f32, m: Method)
 }
 
 impl Method {
-    /// Its name in a [`photocraft_doc::adjust::GradientSource`] and in commands.
+    /// Its name in a [`photowaraq_doc::adjust::GradientSource`] and in commands.
     pub fn name(self) -> &'static str {
         match self {
             Method::Classic => "classic",
@@ -177,7 +177,7 @@ impl Method {
 /// A Gradient Map's kept Photoshop gradient (#8351) baked into the dense linear sRGB stops the
 /// compositors render. Hostile values (from a file or a command) are clamped: locations and
 /// Smoothness to 0..1, midpoints to 0.05..0.95, a missing midpoint is the middle.
-pub fn bake_source(src: &photocraft_doc::adjust::GradientSource) -> Vec<(f32, [f32; 3])> {
+pub fn bake_source(src: &photowaraq_doc::adjust::GradientSource) -> Vec<(f32, [f32; 3])> {
     let unit = |v: f32| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
     let mut stops: Vec<(f32, Color)> = src.stops.iter().map(|(t, c)| (unit(*t), Color::rgba(unit(c[0]), unit(c[1]), unit(c[2]), 1.0))).collect();
     stops.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -199,7 +199,7 @@ fn segment_mids(mids: &[f32], n: usize) -> Vec<f32> {
 }
 
 /// The [`Method`] a kept gradient names (`None` for an unknown name).
-pub fn interpolation_method(src: &photocraft_doc::effects::GradientInterpolation) -> Option<Method> {
+pub fn interpolation_method(src: &photowaraq_doc::effects::GradientInterpolation) -> Option<Method> {
     Method::from_name(&src.method)
 }
 
@@ -207,7 +207,7 @@ pub fn interpolation_method(src: &photocraft_doc::effects::GradientInterpolation
 /// dense linear stops the compositors render. Hostile values are clamped: locations to `0..=1`,
 /// Smoothness to `0..=100`, midpoints to `0.05..=0.95` (a missing one is halfway); an unknown
 /// method is Classic.
-pub fn bake_interpolation(src: &photocraft_doc::effects::GradientInterpolation) -> Vec<(f32, Color)> {
+pub fn bake_interpolation(src: &photowaraq_doc::effects::GradientInterpolation) -> Vec<(f32, Color)> {
     let mut stops: Vec<(f32, Color)> = src.stops.iter().map(|(t, c)| (unit(*t), *c)).collect();
     stops.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mids = segment_mids(&src.midpoints, stops.len());
@@ -217,7 +217,7 @@ pub fn bake_interpolation(src: &photocraft_doc::effects::GradientInterpolation) 
 
 /// The opacity stops of a kept Photoshop gradient baked as [`bake_interpolation`] bakes its
 /// colours; `None` when it records no opacity stops of its own.
-pub fn bake_interpolation_opacity(src: &photocraft_doc::effects::GradientInterpolation) -> Option<Vec<(f32, f32)>> {
+pub fn bake_interpolation_opacity(src: &photowaraq_doc::effects::GradientInterpolation) -> Option<Vec<(f32, f32)>> {
     if src.opacity_stops.is_empty() {
         return None;
     }
@@ -233,7 +233,7 @@ pub fn bake_interpolation_opacity(src: &photocraft_doc::effects::GradientInterpo
 /// Opacity stops that are all 100 % count as none; a gradient without opacity stops of its own
 /// is opaque, so translucent render opacity no longer matches it (a writer would save that
 /// opacity under the kept method, and the next read would bake it differently).
-pub fn interpolation_matches(src: &photocraft_doc::effects::GradientInterpolation, stops: &[(f32, Color)], opacity: &[(f32, f32)]) -> bool {
+pub fn interpolation_matches(src: &photowaraq_doc::effects::GradientInterpolation, stops: &[(f32, Color)], opacity: &[(f32, f32)]) -> bool {
     let opaque = |o: &[(f32, f32)]| o.iter().all(|s| s.1 >= 1.0 - 1e-4);
     src.stops.len() >= 2
         && interpolation_method(src).is_some()
@@ -247,7 +247,7 @@ pub fn interpolation_matches(src: &photocraft_doc::effects::GradientInterpolatio
 /// The rendered alpha is what [`bake_interpolation`] gives (the nearest stop's for a baked gradient, linear between
 /// the stops otherwise); Linear and Perceptual bend the read-back opacity (0.25 comes back near 0.14) and Smooth reads
 /// it back linearly, so such a gradient is saved as its render stops instead.
-fn colour_alpha_round_trips(src: &photocraft_doc::effects::GradientInterpolation) -> bool {
+fn colour_alpha_round_trips(src: &photowaraq_doc::effects::GradientInterpolation) -> bool {
     if !src.opacity_stops.is_empty() || src.stops.iter().all(|(_, c)| c.alpha >= 1.0 - 1e-4) {
         return true;
     }

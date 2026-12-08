@@ -335,7 +335,7 @@ pub(crate) fn hash01(x: i64, y: i64, seed: u64) -> f32 {
     (z >> 40) as f32 / (1u64 << 24) as f32
 }
 
-pub(crate) use photocraft_color::convert::{linear_to_srgb, srgb_to_linear};
+pub(crate) use photowaraq_color::convert::{linear_to_srgb, srgb_to_linear};
 
 /// Bilinear sample of channel `c` of a `w × h × ch` buffer, clamped to the edges.
 #[cfg(test)]

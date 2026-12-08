@@ -1,8 +1,8 @@
 //! Tests that run paint commands, moved from the engine-core `smart_cmds` tests: 5 test(s).
 
-use photocraft_doc::{LayerContent, SmartObject};
-use photocraft_engine::{Result, Session};
-use photocraft_geom::Rect;
+use photowaraq_doc::{LayerContent, SmartObject};
+use photowaraq_engine::{Result, Session};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 const DEPTHS: [u64; 3] = [8, 16, 32];
@@ -31,7 +31,7 @@ fn paint(s: &mut Session) {
             for x in r.x0..r.x1 {
                 let v = ((x * 7 + y * 13) % 23) as f32 / 22.0;
                 let a = if (x + y) % 5 == 0 { 0.5 } else { 1.0 };
-                data.extend(photocraft_raster::from_rgba(&fmt, [v, 1.0 - v, ((x * y) % 7) as f32 / 6.0, a]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [v, 1.0 - v, ((x * y) % 7) as f32 / 6.0, a]));
             }
         }
         surf.write_region(r, &data);
@@ -41,7 +41,7 @@ fn paint(s: &mut Session) {
 }
 
 fn flat(s: &Session) -> Vec<[f32; 4]> {
-    photocraft_compose::flatten(&s.active().unwrap().doc).into_px()
+    photowaraq_compose::flatten(&s.active().unwrap().doc).into_px()
 }
 
 fn active_smart(s: &Session) -> SmartObject {

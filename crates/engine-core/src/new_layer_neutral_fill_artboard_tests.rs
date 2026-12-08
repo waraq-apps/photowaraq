@@ -1,6 +1,6 @@
 //! Synthetic geometry for #19648: neither artboard contains the 800×600 canvas centre.
 use crate::Session;
-use photocraft_doc::{Artboard, Layer, LayerContent, LayerId, Locks, Rect};
+use photowaraq_doc::{Artboard, Layer, LayerContent, LayerId, Locks, Rect};
 use serde_json::{Value, json};
 
 fn setup() -> (Session, [LayerId; 2]) {
@@ -138,15 +138,15 @@ fn actual_paste_and_place_keep_off_board_content_above_the_board() {
     for paste in [true, false] {
         let (mut s, [board, _]) = setup();
         let new = if paste {
-            let mut surface = photocraft_raster::Surface::new(s.active().unwrap().doc.pixel_format());
+            let mut surface = photowaraq_raster::Surface::new(s.active().unwrap().doc.pixel_format());
             let bounds = Rect::new(0, 0, 10, 6);
             surface.fill_rect(bounds, &[0.5, 0.5, 0.5, 1.0]);
             *s.clipboard =
                 Some(crate::edit_cmds::Clip { svg: None, components: None, surface, bounds, layers: None, resolution: None, source: None, board: None });
             LayerId(s.execute("edit.paste", json!({})).unwrap()["layer"].as_u64().unwrap())
         } else {
-            let image = photocraft_codecs::Image::from_u8(10, 6, photocraft_codecs::ChannelLayout::Rgb, vec![128; 10 * 6 * 3]).unwrap();
-            let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+            let image = photowaraq_codecs::Image::from_u8(10, 6, photowaraq_codecs::ChannelLayout::Rgb, vec![128; 10 * 6 * 3]).unwrap();
+            let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
             LayerId(crate::file_cmds::place_bytes(&mut s, "synthetic.png", bytes, None, &json!({})).unwrap()["layer"].as_u64().unwrap())
         };
         assert_eq!(s.active().unwrap().doc.path_of(new), Some(vec![1]), "Paste={paste}");

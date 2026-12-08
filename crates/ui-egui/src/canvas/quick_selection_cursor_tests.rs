@@ -2,12 +2,12 @@
 //! ⇧, or no selection, keeps the plain ring. Driven through real egui input on the real canvas; the
 //! assertions read the cursor the tool asked the tool host for.
 
-use craft::behavior::{Cursor, CursorBadge, PaintedCursor};
+use waraq::behavior::{Cursor, CursorBadge, PaintedCursor};
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
@@ -15,7 +15,7 @@ use crate::state::Tool;
 const AT: [f32; 2] = [100.0, 150.0];
 
 /// The cursor the tool host was asked for at `AT` with `m` held.
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, m: Modifiers) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<PhotowaraqApp>>, m: Modifiers) -> Option<Cursor> {
     hover(h, AT[0], AT[1], m);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
@@ -37,7 +37,7 @@ fn ring(c: &Option<Cursor>) -> Option<PaintedCursor> {
 }
 
 /// Quick Selection with a 100 px tip, over a document with a selection when `selected`.
-fn quick_selection(selected: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn quick_selection(selected: bool) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = harness(Tool::QuickSelection);
     h.state_mut().session.tools.brush.size = 100.0;
     if selected {

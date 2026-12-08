@@ -4,8 +4,8 @@
 //! removed, the inner group moves up), and Undo restoring the group and the previous selection.
 //! The empty-group case is not measured and keeps today's behaviour, pinned below.
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn new_layer(s: &mut Session, name: &str) -> LayerId {

@@ -34,7 +34,7 @@ fn document_shape() -> Map {
 fn curve(name: &str, pts: &[(f32, f32)]) -> Contour {
     Contour::Custom {
         name: name.into(),
-        points: pts.iter().map(|(input, output)| photocraft_doc::adjust::CurvePoint { input: *input, output: *output }).collect(),
+        points: pts.iter().map(|(input, output)| photowaraq_doc::adjust::CurvePoint { input: *input, output: *output }).collect(),
         // Every inner point of a built-in preset is a corner (the Contour picker stores it that
         // way), so the curve is its polyline.
         corners: (0..pts.len()).map(|i| i > 0 && i < pts.len() - 1).collect(),
@@ -91,8 +91,8 @@ fn cone() -> Contour {
 /// The issue's Drop Shadow: black, Multiply, 100 %, Global Light 120 / 30, Spread `spread`.
 fn shadow(size: f32, distance: f32, spread: f32, contour: Contour, anti_aliased: bool) -> Shadow {
     Shadow {
-        common: photocraft_doc::FxCommon::new(BlendMode::Multiply, 1.0),
-        color: photocraft_color::Color::BLACK,
+        common: photowaraq_doc::FxCommon::new(BlendMode::Multiply, 1.0),
+        color: photowaraq_color::Color::BLACK,
         angle: 120.0,
         use_global_light: true,
         distance,

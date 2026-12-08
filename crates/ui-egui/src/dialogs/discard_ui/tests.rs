@@ -1,18 +1,18 @@
 use super::*;
-use craft::host::{Files, Picked, ScriptedFiles};
-use craft::ui::dialog::DialogId;
+use waraq::host::{Files, Picked, ScriptedFiles};
+use waraq::ui::dialog::DialogId;
 // The five format test modules below reach `Key` through this glob.
 use egui::Key;
 use std::sync::Arc;
 
-fn app_with_docs(n: usize) -> Box<PhotocraftApp> {
+fn app_with_docs(n: usize) -> Box<PhotowaraqApp> {
     app_with_docs_over(n, None)
 }
 
 /// `n` new documents in an app whose host serves `files`: the host takes them when the app is made, so a
 /// later `services.files` assignment would not reach the pickers.
-fn app_with_docs_over(n: usize, files: Option<Arc<dyn Files>>) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
+fn app_with_docs_over(n: usize, files: Option<Arc<dyn Files>>) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services { files, ..Default::default() });
     for _ in 0..n {
         app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
     }
@@ -20,23 +20,23 @@ fn app_with_docs_over(n: usize, files: Option<Arc<dyn Files>>) -> Box<Photocraft
     app
 }
 
-fn make_dirty(app: &mut PhotocraftApp, doc: usize) {
+fn make_dirty(app: &mut PhotowaraqApp, doc: usize) {
     app.session.set_active(doc);
     app.run("layer.new.layer", json!({})).unwrap();
 }
 
-fn doc_id(app: &PhotocraftApp, i: usize) -> DocId {
+fn doc_id(app: &PhotowaraqApp, i: usize) -> DocId {
     app.session.documents()[i].doc.id
 }
 
 #[test]
 fn a_save_document_script_that_edits_the_document_keeps_the_prompt_up() {
-    use photocraft_engine::automate_cmds::ScriptBinding;
+    use photowaraq_engine::automate_cmds::ScriptBinding;
     let mut app = app_with_docs(1);
     let ctx = app.ctx().clone();
     make_dirty(&mut app, 0);
     app.session.active_mut().unwrap().path = Some("/pics/kept.psd".into());
-    app.services.export = Some(Box::new(|_: &photocraft_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
+    app.services.export = Some(Box::new(|_: &photowaraq_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
     app.services.write = Some(Box::new(|_: &str, _: &[u8]| Ok(())));
     app.session.edit_prefs(|prefs| {
         prefs.script_events.enabled = true;
@@ -192,22 +192,22 @@ fn exit_is_held_back_until_confirmed() {
     assert!(app.allow_close);
 }
 
-type Prompted = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Prompted = egui_kittest::Harness<'static, Box<PhotowaraqApp>>;
 
 /// The unsaved-changes prompt for `command` over `app`'s dirty documents, as `os` draws it (with
 /// the file dialogs answered at the end of each frame, as the app does).
-fn prompt_for(app: Box<PhotocraftApp>, command: &str, os: craft::host::target::Os) -> Prompted {
+fn prompt_for(app: Box<PhotowaraqApp>, command: &str, os: waraq::host::target::Os) -> Prompted {
     let mut h = egui_kittest::Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(800.0, 600.0)).build_ui_state(
         |ui, app| {
             // As `ui_frame` starts: a pass carrying injected input acts for the automation client.
-            app.automation_input = craft::ui::runtime::windows::WindowHost::of(ui.ctx()).injected_pass();
+            app.automation_input = waraq::ui::runtime::windows::WindowHost::of(ui.ctx()).injected_pass();
             crate::dialogs::run(app, ui);
             app.poll_file_dialog();
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
-    craft::ui::testing::windows::set_os(&h.ctx, os);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    waraq::ui::testing::windows::set_os(&h.ctx, os);
     assert!(intercept(h.state_mut(), command, &Value::Null));
     // The first pass opens the question, the second draws it, the third shows it to the access tree.
     h.run_steps(3);
@@ -215,7 +215,7 @@ fn prompt_for(app: Box<PhotocraftApp>, command: &str, os: craft::host::target::O
 }
 
 /// The unsaved-changes prompt for Close All over two dirty documents, as `os` draws it.
-fn prompt_on(os: craft::host::target::Os) -> Prompted {
+fn prompt_on(os: waraq::host::target::Os) -> Prompted {
     let mut app = app_with_docs(2);
     make_dirty(&mut app, 0);
     make_dirty(&mut app, 1);
@@ -272,7 +272,7 @@ fn listed_id(h: &mut Prompted) -> Value {
 
 #[test]
 fn unsaved_changes_buttons_name_the_actions() {
-    use craft::host::target::Os;
+    use waraq::host::target::Os;
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
 
@@ -295,7 +295,7 @@ fn unsaved_changes_buttons_name_the_actions() {
 /// "Apply to All" (a checkbox, as in Photoshop) gives the answer to every document still to ask about.
 #[test]
 fn apply_to_all_discards_the_rest_without_asking_again() {
-    let mut h = prompt_on(craft::host::target::Os::Windows);
+    let mut h = prompt_on(waraq::host::target::Os::Windows);
     answer(&mut h, "dontSave", true);
     h.run_steps(8);
     assert!(h.state().discard.is_none());
@@ -306,21 +306,21 @@ fn apply_to_all_discards_the_rest_without_asking_again() {
 fn apply_to_all_is_only_offered_while_several_documents_are_left() {
     let mut one_dirty = app_with_docs(2);
     make_dirty(&mut one_dirty, 0);
-    let h = prompt_for(one_dirty, "file.closeAll", craft::host::target::Os::Windows);
+    let h = prompt_for(one_dirty, "file.closeAll", waraq::host::target::Os::Windows);
     assert!(question_fields(&h).get("applyToAll").is_none(), "only one document is unsaved");
-    let h = prompt_on(craft::host::target::Os::Windows);
+    let h = prompt_on(waraq::host::target::Os::Windows);
     assert!(question_fields(&h).get("applyToAll").is_some());
     let mut app = app_with_docs(2);
     make_dirty(&mut app, 0);
     make_dirty(&mut app, 1);
-    let h = prompt_for(app, "file.revert", craft::host::target::Os::Windows);
+    let h = prompt_for(app, "file.revert", waraq::host::target::Os::Windows);
     assert!(question_fields(&h).get("applyToAll").is_none(), "a revert never offers it");
 }
 
 /// A save that was cancelled or failed brings its document back: asking again beats retrying forever.
 #[test]
 fn a_document_that_comes_back_after_apply_to_all_is_asked_about_again() {
-    let mut h = prompt_on(craft::host::target::Os::Windows);
+    let mut h = prompt_on(waraq::host::target::Os::Windows);
     let first = doc_id(h.state(), 0);
     if let Some(p) = h.state_mut().discard.as_mut() {
         (p.auto, p.auto_answered) = (Some(Answer::Save), Some(first));
@@ -338,7 +338,7 @@ fn a_document_dirtied_after_apply_to_all_is_asked_about() {
     let mut app = app_with_docs(3);
     make_dirty(&mut app, 0);
     make_dirty(&mut app, 1);
-    let mut h = prompt_for(app, "file.closeAll", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.closeAll", waraq::host::target::Os::Windows);
     let late = doc_id(h.state(), 2);
     make_dirty(h.state_mut(), 2);
     if let Some(p) = h.state_mut().discard.as_mut() {
@@ -366,7 +366,7 @@ fn a_second_pass_in_one_frame_applies_an_answer_once() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     assert!(intercept(h.state_mut(), "file.closeAll", &Value::Null));
     h.run_steps(2);
     answer(&mut h, "dontSave", false);
@@ -380,7 +380,7 @@ fn control_clients_can_answer_for_all() {
     for i in 0..3 {
         make_dirty(&mut app, i);
     }
-    let mut h = prompt_for(app, "file.closeAll", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.closeAll", waraq::host::target::Os::Windows);
     let id = listed_id(&mut h);
     let reply = control(&mut h, "ui.dialog.confirm", json!({"dialog": id, "choice": "dontSaveAll"}));
     assert_eq!(reply["ok"], true, "{reply}");
@@ -396,7 +396,7 @@ fn a_control_answer_clears_a_stale_apply_to_all() {
     for i in 0..3 {
         make_dirty(&mut app, i);
     }
-    let mut h = prompt_for(app, "file.closeAll", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.closeAll", waraq::host::target::Os::Windows);
     let (first, last) = (doc_id(h.state(), 0), doc_id(h.state(), 2));
     if let Some(p) = h.state_mut().discard.as_mut() {
         (p.auto, p.auto_answered) = (Some(Answer::Discard), Some(first));
@@ -414,7 +414,7 @@ fn a_control_answer_clears_a_stale_apply_to_all() {
 fn the_all_answers_need_more_than_one_document_left() {
     let mut app = app_with_docs(1);
     make_dirty(&mut app, 0);
-    let mut h = prompt_for(app, "file.close", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.close", waraq::host::target::Os::Windows);
     let id = listed_id(&mut h);
     let reply = control(&mut h, "ui.dialog.confirm", json!({"dialog": id, "choice": "saveAll"}));
     assert_eq!(reply["ok"], false, "{reply}");
@@ -437,7 +437,7 @@ fn answering_no_closes_that_document_and_asks_about_the_next() {
         let second = doc_id(&app, 1);
         let first = doc_id(&app, 0);
         assert_eq!(app.session.active_index(), Some(1), "the last new document is active");
-        let mut h = prompt_for(app, command, craft::host::target::Os::Windows);
+        let mut h = prompt_for(app, command, waraq::host::target::Os::Windows);
         assert!(asks_about(&h, first), "{command}");
         assert_eq!(h.state().session.active().map(|d| d.doc.id), Some(first), "{command}: the first tab asked about is shown");
         answer(&mut h, "dontSave", false);
@@ -462,7 +462,7 @@ fn cancel_after_no_keeps_the_unanswered_documents_and_the_app_open() {
     make_dirty(&mut app, 0);
     make_dirty(&mut app, 1);
     let second = doc_id(&app, 1);
-    let mut h = prompt_for(app, EXIT, craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, EXIT, waraq::host::target::Os::Windows);
     answer(&mut h, "dontSave", false);
     answer(&mut h, "cancel", false);
     assert!(h.state().discard.is_none());
@@ -480,7 +480,7 @@ fn quitting_over_a_pending_close_replaces_the_open_question() {
     let mut app = app_with_docs(2);
     make_dirty(&mut app, 0);
     make_dirty(&mut app, 1);
-    let mut h = prompt_for(app, "file.close", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.close", waraq::host::target::Os::Windows);
     assert!(question_open(&h));
     assert!(intercept(h.state_mut(), EXIT, &Value::Null));
     h.run_steps(3);
@@ -507,8 +507,8 @@ fn command_d_answers_the_prompt_rather_than_deselecting() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
-    craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Mac);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    waraq::ui::testing::windows::set_os(&h.ctx, waraq::host::target::Os::Mac);
     assert!(intercept(h.state_mut(), "file.close", &json!({"document": 0})));
     h.run_steps(3);
     h.key_press_modifiers(egui::Modifiers::COMMAND, Key::D);
@@ -528,12 +528,12 @@ fn saving_from_the_prompt_waits_for_the_save_dialog_then_closes() {
     let files = Arc::new(ScriptedFiles::held());
     let mut app = app_with_docs_over(1, Some(files.clone()));
     make_dirty(&mut app, 0);
-    app.services.export = Some(Box::new(|_: &photocraft_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
+    app.services.export = Some(Box::new(|_: &photowaraq_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
     app.services.write = Some(Box::new(move |p: &str, _: &[u8]| {
         w.borrow_mut().push(p.to_string());
         Ok(())
     }));
-    let mut h = prompt_for(app, "file.close", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.close", waraq::host::target::Os::Windows);
     // Cancelling the save dialog brings the question back.
     answer(&mut h, "save", false);
     h.run_steps(3);
@@ -579,8 +579,8 @@ fn saving_from_the_prompt_waits_for_a_background_save_then_closes() {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
-    craft::ui::testing::windows::set_os(&h.ctx, craft::host::target::Os::Windows);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    waraq::ui::testing::windows::set_os(&h.ctx, waraq::host::target::Os::Windows);
     assert!(intercept(h.state_mut(), "file.close", &Value::Null));
     h.run_steps(2);
     answer(&mut h, "save", false);
@@ -610,12 +610,12 @@ fn saving_from_the_prompt_closes_after_an_unconfirmed_write() {
     make_dirty(&mut app, 0);
     app.session.active_mut().unwrap().path = Some("/pics/kept.psd".into());
     app.services.write_unconfirmed = true;
-    app.services.export = Some(Box::new(|_: &photocraft_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
+    app.services.export = Some(Box::new(|_: &photowaraq_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
     app.services.write = Some(Box::new(move |p: &str, _: &[u8]| {
         w.borrow_mut().push(p.to_string());
         Ok(())
     }));
-    let mut h = prompt_for(app, "file.close", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.close", waraq::host::target::Os::Windows);
     answer(&mut h, "save", false);
     h.run_steps(3);
     assert_eq!(*written.borrow(), ["/pics/kept.psd"]);
@@ -634,14 +634,14 @@ fn a_synthetic_save_press_on_the_hosted_prompt_is_refused_and_reported() {
     let mut app = app_with_docs(1);
     make_dirty(&mut app, 0);
     app.session.active_mut().unwrap().path = Some("/pics/kept.psd".into());
-    app.services.export = Some(Box::new(|_: &photocraft_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
+    app.services.export = Some(Box::new(|_: &photowaraq_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new()))));
     app.services.write = Some(Box::new(move |p: &str, _: &[u8]| {
         w.borrow_mut().push(p.to_string());
         Ok(())
     }));
     app.services.automation_command =
         Some(Box::new(|id: &str, _: &Value| if id == "file.save" { Err(format!("automation command `{id}` is disabled")) } else { Ok(()) }));
-    let mut h = prompt_for(app, "file.close", craft::host::target::Os::Windows);
+    let mut h = prompt_for(app, "file.close", waraq::host::target::Os::Windows);
     // S as synthetic input: the window host injects it, and the passes carrying it act for the
     // automation client.
     let ctx = h.ctx.clone();
@@ -672,7 +672,7 @@ mod dds_tests;
 mod jpeg_tests;
 
 /// One frame with the window's close button pressed; the commands the close path sent.
-fn window_close_commands(app: &mut PhotocraftApp) -> Vec<egui::ViewportCommand> {
+fn window_close_commands(app: &mut PhotowaraqApp) -> Vec<egui::ViewportCommand> {
     let mut info = egui::ViewportInfo::default();
     info.events.push(egui::ViewportEvent::Close);
     let mut input = egui::RawInput::default();
@@ -683,7 +683,7 @@ fn window_close_commands(app: &mut PhotocraftApp) -> Vec<egui::ViewportCommand> 
 }
 
 /// One frame with the window's close button pressed; whether the guard cancelled the close.
-fn press_window_close(app: &mut PhotocraftApp) -> bool {
+fn press_window_close(app: &mut PhotowaraqApp) -> bool {
     let commands = &window_close_commands(app);
     let cancelled = commands.iter().any(|c| matches!(c, egui::ViewportCommand::CancelClose));
     assert_eq!(commands.iter().any(|c| matches!(c, egui::ViewportCommand::Focus)), cancelled);
@@ -715,7 +715,7 @@ fn window_close_goes_through_once_the_window_device_is_lost() {
 /// lost they must close instead.
 #[test]
 fn file_exit_quits_without_a_prompt_once_the_window_device_is_lost() {
-    let exit = |app: &mut PhotocraftApp| {
+    let exit = |app: &mut PhotowaraqApp| {
         let ctx = app.ctx().clone();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             let _ = crate::menus::invoke(app, ui.ctx(), EXIT, json!({}));

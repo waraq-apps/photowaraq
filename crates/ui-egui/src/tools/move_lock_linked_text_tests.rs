@@ -3,23 +3,23 @@
 //! with only Lock position keep the "layer is locked" alert.
 
 use egui::Modifiers;
-use photocraft_doc::{Group, Layer, LayerContent, LayerId};
+use photowaraq_doc::{Group, Layer, LayerContent, LayerId};
 use serde_json::json;
 
 use super::{LINKED_MESSAGE, MESSAGE};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// A document with a Background and two linked layers above it, the Move tool picked: the upper layer, which is
 /// the selection, and its linked partner.
-fn linked_pair() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn linked_pair() -> (Box<PhotowaraqApp>, LayerId, LayerId) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Move;
     app.ui.tool_options.move_auto_select = false;
     app.ui.extras.snap = false;
-    let new_layer = |app: &mut PhotocraftApp| {
+    let new_layer = |app: &mut PhotowaraqApp| {
         app.run("layer.new.layer", json!({})).unwrap();
         app.session.active().unwrap().active_layer.unwrap()
     };
@@ -36,7 +36,7 @@ fn linked_pair() -> (Box<PhotocraftApp>, LayerId, LayerId) {
 }
 
 /// Lock all on `id`, or with `position_only` just Lock position.
-fn lock(app: &mut PhotocraftApp, id: LayerId, position_only: bool) {
+fn lock(app: &mut PhotowaraqApp, id: LayerId, position_only: bool) {
     app.session
         .edit("lock", |doc, _| {
             let locks = &mut doc.layer_mut(id).unwrap().locks;
@@ -47,8 +47,8 @@ fn lock(app: &mut PhotocraftApp, id: LayerId, position_only: bool) {
 }
 
 /// A Move-tool drag across the canvas: the messages of the alerts it leaves open, which are then closed.
-fn drag_alerts(app: &mut PhotocraftApp) -> Vec<String> {
-    use craft::ui::dialog::StackDialog;
+fn drag_alerts(app: &mut PhotowaraqApp) -> Vec<String> {
+    use waraq::ui::dialog::StackDialog;
 
     use crate::canvas::{ToolEvent, tool_event};
     tool_event(app, ToolEvent::Down { x: 20.0, y: 20.0, pressure: 1.0 }, Modifiers::NONE);
@@ -57,7 +57,7 @@ fn drag_alerts(app: &mut PhotocraftApp) -> Vec<String> {
     let ctx = app.ctx().clone();
     let dialogs = &mut app.framework.dialogs;
     let ids: Vec<_> = dialogs.stack().ids().collect();
-    let alert = |id| dialogs.get_by_id::<craft::ui::dialog::HostedAlert>(id)?.json_fields()?.get("message")?.as_str().map(String::from);
+    let alert = |id| dialogs.get_by_id::<waraq::ui::dialog::HostedAlert>(id)?.json_fields()?.get("message")?.as_str().map(String::from);
     let messages = ids.iter().copied().filter_map(alert).collect();
     for id in ids {
         dialogs.cancel_by_id(&ctx, id);
@@ -65,7 +65,7 @@ fn drag_alerts(app: &mut PhotocraftApp) -> Vec<String> {
     messages
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 

@@ -1,23 +1,23 @@
 //! PDF export model mapping for PhotoWaraq.
 //!
 //! This module projects document rasters, vectors, spot channels and print policy into the
-//! neutral page records in craft-pdf. PDF object layout and serialization live in craft-pdf.
+//! neutral page records in waraq-pdf. PDF object layout and serialization live in waraq-pdf.
 
-use photocraft_color::{ColorMode, PixelFormat};
-use photocraft_doc::Document;
+use photowaraq_color::{ColorMode, PixelFormat};
+use photowaraq_doc::Document;
 
 use crate::{ExportResult, IoError};
 
 mod shapes;
 mod text;
 
-/// Neutral page records and PDF syntax are owned by craft-pdf; this module only maps the
+/// Neutral page records and PDF syntax are owned by waraq-pdf; this module only maps the
 /// PhotoWaraq document to those records and supplies its product-level cancellation policy.
-pub use craft_pdf::write_raster::{ContentOp, Image as PrintImage, Marks, Page as PrintPage, SelectionFont, SpotPlate, VectorContent};
+pub use waraq_pdf::write_raster::{ContentOp, Image as PrintImage, Marks, Page as PrintPage, SelectionFont, SpotPlate, VectorContent};
 
 /// A one-page PDF.
 pub fn print_pdf(page: &PrintPage) -> Vec<u8> {
-    craft_pdf::write_raster::write_pages_with_vector_content(std::slice::from_ref(page), &[VectorContent::default()], &SelectionFont::default(), None)
+    waraq_pdf::write_raster::write_pages_with_vector_content(std::slice::from_ref(page), &[VectorContent::default()], &SelectionFont::default(), None)
         .unwrap_or_default()
 }
 
@@ -26,19 +26,19 @@ fn print_pdf_pages(
     vectors: &[VectorContent],
     selection_font: &SelectionFont,
     xmp: Option<&str>,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
 ) -> std::result::Result<Vec<u8>, IoError> {
     ctl.check().map_err(|_| IoError::Cancelled)?;
-    craft_pdf::write_raster::write_pages_with_vector_content(pages, vectors, selection_font, xmp)
+    waraq_pdf::write_raster::write_pages_with_vector_content(pages, vectors, selection_font, xmp)
         .ok_or_else(|| IoError::Unsupported("PDF vector content contains an invalid number".into()))
 }
 
 /// The namespace of the spot-plate description written by the shared PDF metadata encoder.
-pub const SPOT_PLATES_NS: &str = craft_pdf::write_raster::SPOT_PLATES_NAMESPACE;
+pub const SPOT_PLATES_NS: &str = waraq_pdf::write_raster::SPOT_PLATES_NAMESPACE;
 
 /// The channels of `doc` that leave as plates, in channel order (the first prints first,
 /// underneath): every channel of a Multichannel document, the spot channels of any other.
-fn plate_channels(doc: &Document) -> impl Iterator<Item = &photocraft_doc::AlphaChannel> {
+fn plate_channels(doc: &Document) -> impl Iterator<Item = &photowaraq_doc::AlphaChannel> {
     let multichannel = doc.mode == ColorMode::Multichannel;
     doc.channels.iter().filter(move |ch| multichannel || ch.spot.is_some())
 }
@@ -47,18 +47,18 @@ fn plate_channels(doc: &Document) -> impl Iterator<Item = &photocraft_doc::Alpha
 ///
 /// In a Multichannel document every channel is a plate: its spot channels at the ink density
 /// they store (1 = solid), an alpha-type channel as the transparent black ink the composite shows
-/// it as (1 − value, as `photocraft_compose::multichannel` prints it). Any other document keeps
+/// it as (1 − value, as `photowaraq_compose::multichannel` prints it). Any other document keeps
 /// its alpha channels as masks and exports only its spot channels. The alternate colour is the
 /// ink colour separated through the CMYK profile in use (`Color::in_mode`); it only previews the
 /// plate, as Photoshop's does. Solidity is a preview attribute too: it is not part of the plate
 /// image or its tint transform, and only the shared XMP description writer carries it.
-fn plates_of(doc: &Document, rect: photocraft_geom::Rect) -> Vec<SpotPlate> {
+fn plates_of(doc: &Document, rect: photowaraq_geom::Rect) -> Vec<SpotPlate> {
     let to8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     plate_channels(doc)
         .map(|ch| {
             let (ink, alpha_type) = match ch.spot {
                 Some((ink, _)) => (ink, false),
-                None => (photocraft_color::Color::BLACK, true),
+                None => (photowaraq_color::Color::BLACK, true),
             };
             let n = ch.surface.channels().max(1);
             let values = ch.surface.read_region(rect);
@@ -67,7 +67,7 @@ fn plates_of(doc: &Document, rect: photocraft_geom::Rect) -> Vec<SpotPlate> {
             SpotPlate {
                 name: ch.name.clone(),
                 cmyk: ink.in_mode(ColorMode::Cmyk).c,
-                lab: photocraft_color::convert::srgb_to_lab(srgb),
+                lab: photowaraq_color::convert::srgb_to_lab(srgb),
                 srgb,
                 solidity: ch.spot.map_or(0.0, |(_, s)| s.clamp(0.0, 1.0)),
                 width: rect.width(),
@@ -94,7 +94,7 @@ fn collect_vectors(doc: &Document) -> (Vec<(usize, Vec<ContentOp>)>, SelectionFo
             if !layer.visible {
                 continue;
             }
-            if layer.blend != photocraft_color::BlendMode::Normal
+            if layer.blend != photowaraq_color::BlendMode::Normal
                 || layer.opacity != 1.0
                 || layer.fill_opacity != 1.0
                 || layer.clipped
@@ -109,11 +109,11 @@ fn collect_vectors(doc: &Document) -> (Vec<(usize, Vec<ContentOp>)>, SelectionFo
                 break;
             }
             let candidate = match &layer.content {
-                photocraft_doc::LayerContent::Shape(shape) => match shapes::shape_content(shape, doc.mode) {
+                photowaraq_doc::LayerContent::Shape(shape) => match shapes::shape_content(shape, doc.mode) {
                     Some(path) => Candidate::Ops(vec![ContentOp::Path(path)]),
                     None => break,
                 },
-                photocraft_doc::LayerContent::Text(text_layer) => {
+                photowaraq_doc::LayerContent::Text(text_layer) => {
                     let Some(prepared) = text::prepare(text_layer, doc.mode, doc.resolution_dpi) else { break };
                     for ch in text_layer.text.chars() {
                         repertoire.insert(ch);
@@ -151,7 +151,7 @@ fn collect_vectors(doc: &Document) -> (Vec<(usize, Vec<ContentOp>)>, SelectionFo
 }
 
 /// Pixels in `rect`, saturating on overflow.
-fn rect_pixels(rect: photocraft_geom::Rect) -> u64 {
+fn rect_pixels(rect: photowaraq_geom::Rect) -> u64 {
     u64::from(rect.width()).saturating_mul(u64::from(rect.height()))
 }
 
@@ -167,7 +167,7 @@ fn rect_pixels(rect: photocraft_geom::Rect) -> u64 {
 /// overprinting `/Separation` plates (FILE-215-17), an artboard page carrying its own region of
 /// each, and a Multichannel document, which is nothing but its channels, is written as plates
 /// alone. Without it a Multichannel document has nothing to write and is refused.
-pub fn export(doc: &Document, spot_plates: bool, ctl: &photocraft_raster::Interrupt) -> std::result::Result<ExportResult, IoError> {
+pub fn export(doc: &Document, spot_plates: bool, ctl: &photowaraq_raster::Interrupt) -> std::result::Result<ExportResult, IoError> {
     export_with(doc, spot_plates, doc.metadata.xmp.as_deref(), ctl)
 }
 
@@ -175,7 +175,7 @@ pub fn export(doc: &Document, spot_plates: bool, ctl: &photocraft_raster::Interr
 /// embeds no metadata). With spot plates the packet gains their description through the shared
 /// PDF writer;
 /// without plates it is written as it is, and nothing when there is none.
-pub fn export_with(doc: &Document, spot_plates: bool, doc_xmp: Option<&str>, ctl: &photocraft_raster::Interrupt) -> std::result::Result<ExportResult, IoError> {
+pub fn export_with(doc: &Document, spot_plates: bool, doc_xmp: Option<&str>, ctl: &photowaraq_raster::Interrupt) -> std::result::Result<ExportResult, IoError> {
     export_with_icc(doc, spot_plates, doc_xmp, true, ctl)
 }
 
@@ -186,7 +186,7 @@ pub(crate) fn export_with_icc(
     spot_plates: bool,
     doc_xmp: Option<&str>,
     embed_icc: bool,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
 ) -> std::result::Result<ExportResult, IoError> {
     ctl.check().map_err(|_| IoError::Cancelled)?;
     let (w, h) = (usize::try_from(doc.size.width).unwrap_or(0), usize::try_from(doc.size.height).unwrap_or(0));
@@ -219,7 +219,7 @@ pub(crate) fn export_with_icc(
     let plate_count = if spot_plates { plate_channels(doc).count() } else { 0 };
     // Straight alpha, composited here over paper: white in RGB/Gray (1 = full light), zero ink
     // in CMYK (0 = paper).
-    let image_of = |values: &[f32], rect: photocraft_geom::Rect, device: usize| {
+    let image_of = |values: &[f32], rect: photowaraq_geom::Rect, device: usize| {
         let mut data = Vec::with_capacity((rect.width() as usize * rect.height() as usize).saturating_mul(device));
         for px in values.chunks(n) {
             let a = px.last().copied().unwrap_or(1.0).clamp(0.0, 1.0);
@@ -229,7 +229,7 @@ pub(crate) fn export_with_icc(
         }
         PrintImage { width: rect.width(), height: rect.height(), channels: device, data, icc: icc.clone() }
     };
-    let page_of = |image: Option<PrintImage>, rect: photocraft_geom::Rect, page_label: Option<String>| {
+    let page_of = |image: Option<PrintImage>, rect: photowaraq_geom::Rect, page_label: Option<String>| {
         let (pw, ph) = (f64::from(rect.width()) * 72.0 / dpi, f64::from(rect.height()) * 72.0 / dpi);
         let plates = if spot_plates { plates_of(doc, rect) } else { Vec::new() };
         PrintPage { paper: (pw, ph), image, rect: (0.0, 0.0, pw, ph), marks: Marks::default(), description: None, label: None, page_label, plates }
@@ -279,7 +279,7 @@ pub(crate) fn export_with_icc(
                 one.layers.clear();
                 one.layers.push(group);
                 // Render only this artboard's rect; the surface never holds the whole document.
-                let surface = photocraft_compose::composite_to_surface(&one, rect, PixelFormat::new(fmt.mode, fmt.sample, true), None);
+                let surface = photowaraq_compose::composite_to_surface(&one, rect, PixelFormat::new(fmt.mode, fmt.sample, true), None);
                 image_of(&surface.read_region(rect), rect, device)
             });
             pages.push(page_of(image, rect, Some((*name).to_string())));
@@ -291,7 +291,7 @@ pub(crate) fn export_with_icc(
         let vectors = vec![VectorContent::default(); pages.len()];
         (pages, vectors, SelectionFont::default())
     } else {
-        let canvas = photocraft_geom::Rect::new(0, 0, w as i32, h as i32);
+        let canvas = photowaraq_geom::Rect::new(0, 0, w as i32, h as i32);
         // Simple topmost shapes and text layers can be drawn over the flattened backdrop without
         // changing compositing. Stop at the first unsupported visible layer, since it may depend
         // on the backdrop (adjustments, blend modes, masks, effects, or clipping). A Multichannel
@@ -304,7 +304,7 @@ pub(crate) fn export_with_icc(
                     layer.visible = false;
                 }
             }
-            let surface = photocraft_compose::flatten_to_surface(&backdrop, PixelFormat::new(fmt.mode, fmt.sample, true), None);
+            let surface = photowaraq_compose::flatten_to_surface(&backdrop, PixelFormat::new(fmt.mode, fmt.sample, true), None);
             image_of(&surface.read_region(canvas), canvas, device)
         });
         // The vector layers, bottom to top, in the document's pixel space (y down), over the
@@ -335,7 +335,7 @@ pub(crate) fn export_with_icc(
     } else if doc.channels.iter().any(|ch| ch.spot.is_some()) {
         warnings.push("spot channels were not written: spot plates were left out".into());
     }
-    let xmp = craft_pdf::write_raster::xmp_with_spot_plates(doc_xmp, plates);
+    let xmp = waraq_pdf::write_raster::xmp_with_spot_plates(doc_xmp, plates);
     if !doc.metadata.text.is_empty() {
         warnings.push("free-form text metadata is not supported by PDF; it will be dropped".into());
     }

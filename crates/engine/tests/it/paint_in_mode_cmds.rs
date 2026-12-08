@@ -1,11 +1,11 @@
 //! Tests that run paint commands, moved from the engine-core `mode_cmds` tests: 7 test(s).
 
-use photocraft_color::ColorMode;
-use photocraft_doc::{Document, Size};
-use photocraft_engine::Session;
+use photowaraq_color::ColorMode;
+use photowaraq_doc::{Document, Size};
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 fn paint(s: &mut Session, f: impl Fn(i32, i32) -> [f32; 4]) {
     s.edit("setup", |doc, active| {
@@ -15,7 +15,7 @@ fn paint(s: &mut Session, f: impl Fn(i32, i32) -> [f32; 4]) {
         let mut data = Vec::new();
         for y in b.y0..b.y1 {
             for x in b.x0..b.x1 {
-                data.extend(photocraft_raster::from_rgba(&fmt, f(x, y)));
+                data.extend(photowaraq_raster::from_rgba(&fmt, f(x, y)));
             }
         }
         surf.write_region(b, &data);
@@ -58,7 +58,7 @@ fn rotate_arbitrary_rotates_grouped_locked_children_and_preserves_lock() {
     // 2. Child remains position-locked after canvas rotation.
     let d = doc(&s);
     let group = &d.layers[1];
-    let photocraft_doc::LayerContent::Group(g) = &group.content else { panic!("expected group") };
+    let photowaraq_doc::LayerContent::Group(g) = &group.content else { panic!("expected group") };
     assert_eq!(g.children.len(), 1);
     let child = &g.children[0];
     assert_eq!(child.name, "Paint");
@@ -81,7 +81,7 @@ fn rotate_arbitrary_rotates_grouped_locked_children_and_preserves_lock() {
     s.execute("edit.undo", json!({})).unwrap();
     s.execute("image.imageRotation.90cw", json!({})).unwrap();
     let d_cw = doc(&s);
-    assert_eq!(photocraft_compose::flatten(&d_arb).px, photocraft_compose::flatten(d_cw).px);
+    assert_eq!(photowaraq_compose::flatten(&d_arb).px, photowaraq_compose::flatten(d_cw).px);
 }
 
 #[test]
@@ -187,7 +187,7 @@ fn brush_stroke_keeps_indexed_transparency_binary() {
 fn live_brush_preview_matches_indexed_commit() {
     let mut s = black_white_indexed(false);
     let params = json!({"points": [[4, 8], [12, 8]], "size": 7, "hardness": 0.0, "color": "#ff0000", "opacity": 0.6, "smoothing": 0.0, "seed": 1});
-    let preview = photocraft_engine::brush_cmds::LiveStroke::begin(&s, &params).unwrap();
+    let preview = photowaraq_engine::brush_cmds::LiveStroke::begin(&s, &params).unwrap();
     let table = doc(&s).color_table.clone().unwrap();
     assert!(colours(&preview.doc).iter().all(|c| table.colors.contains(c)), "preview off the table: {:?}", colours(&preview.doc));
     s.execute("paint.stroke", params).unwrap();
@@ -204,7 +204,7 @@ fn indexed_brush_stroke_leaves_pixels_it_did_not_paint() {
     // still leave one) is not the stroke's to remap.
     s.edit("setup", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 1.0]);
+        let px = photowaraq_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 1.0]);
         surf.write_region(Rect::new(13, 2, 14, 3), &px);
         Ok(())
     })
@@ -222,7 +222,7 @@ fn pencil_auto_erase_knows_the_indexed_foreground() {
     s.execute("paint.pencil", pencil.clone()).unwrap();
     assert_eq!(doc(&s).layers[0].surface().unwrap().rgba(8, 8), [0.0, 0.0, 0.0, 1.0]);
     // Red painted as black, so a stroke starting there auto-erases to the (white) background.
-    let preview = photocraft_engine::brush_cmds::LiveStroke::begin_with(&s, "paint.pencil", &pencil).unwrap();
+    let preview = photowaraq_engine::brush_cmds::LiveStroke::begin_with(&s, "paint.pencil", &pencil).unwrap();
     assert_eq!(preview.doc.layers[0].surface().unwrap().rgba(8, 8), [1.0, 1.0, 1.0, 1.0]);
     s.execute("paint.pencil", pencil).unwrap();
     assert_eq!(doc(&s).layers[0].surface().unwrap().rgba(8, 8), [1.0, 1.0, 1.0, 1.0]);

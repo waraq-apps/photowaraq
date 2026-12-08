@@ -1,9 +1,9 @@
 //! #14211: Auto-Blend Layers' Fill Transparent Areas (`contentAwareFill`) adds a merged layer
 //! on top of the blended layers and fills the pixels the blend leaves empty.
 
-use photocraft_doc::{Layer, LayerId};
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use photowaraq_doc::{Layer, LayerId};
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 const W: i32 = 400;
@@ -49,7 +49,7 @@ fn alpha_at(s: &Session, id: LayerId, x: i32, y: i32) -> f32 {
     let st = s.active().unwrap();
     let surf = st.doc.layer(id).and_then(Layer::surface).unwrap();
     let fmt = surf.format();
-    photocraft_raster::to_rgba(&fmt, &surf.pixel(x, y))[3]
+    photowaraq_raster::to_rgba(&fmt, &surf.pixel(x, y))[3]
 }
 
 fn merged_id(s: &Session, name: &str) -> LayerId {

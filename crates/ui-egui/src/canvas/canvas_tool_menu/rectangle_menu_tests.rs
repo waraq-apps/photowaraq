@@ -6,9 +6,9 @@
 //! The checks shared with the Triangle tool (#13367), which measured the same three menus, live
 //! here and take the tool; `triangle_menu_tests` runs them for the Triangle.
 
-use craft::draw::geometry::ShapeGeometry;
-use craft::draw::ui::VectorMode;
-use craft::keymap::Mods;
+use waraq::draw::geometry::ShapeGeometry;
+use waraq::draw::ui::VectorMode;
+use waraq::keymap::Mods;
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use super::line_menu_tests::{greyed, menu, shown};
 use super::tests::{any_dialog, app, harness, open_here, pick, right_click, screen_of};
 use super::{available, open_at};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// The measured menu over a pixel layer with no path, in the issue's notation.
@@ -43,14 +43,14 @@ pub(super) const EMPTY: [f32; 2] = [10.0, 10.0];
 pub(super) const INSIDE: [f32; 2] = [80.0, 90.0];
 
 /// A 200 × 200 document.
-fn document() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
 
 /// `app` with `tool` picked in `mode`.
-pub(super) fn with_tool(mut app: Box<PhotocraftApp>, tool: Tool, mode: VectorMode) -> Box<PhotocraftApp> {
+pub(super) fn with_tool(mut app: Box<PhotowaraqApp>, tool: Tool, mode: VectorMode) -> Box<PhotowaraqApp> {
     app.ui.tool = tool;
     app.ui.tool_options.shape_mode = mode;
     app
@@ -62,7 +62,7 @@ fn geometry(tool: Tool) -> Value {
 }
 
 /// A pixel layer filled red above the Background, active, with `tool` in Shape mode and no path.
-pub(super) fn pixel_layer(tool: Tool) -> Box<PhotocraftApp> {
+pub(super) fn pixel_layer(tool: Tool) -> Box<PhotowaraqApp> {
     let mut app = document();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -71,11 +71,11 @@ pub(super) fn pixel_layer(tool: Tool) -> Box<PhotocraftApp> {
 
 /// `tool`'s shape from (40, 40) to (120, 120) with a 2 px stroke, filled when `filled`, as a drag
 /// in Shape mode makes it: its shape layer is active and selected.
-fn shape_layer_filled(tool: Tool, filled: bool) -> Box<PhotocraftApp> {
+fn shape_layer_filled(tool: Tool, filled: bool) -> Box<PhotowaraqApp> {
     let mut app = with_tool(document(), tool, VectorMode::Shape);
     app.ui.tool_options.shape_fill = filled;
     app.ui.tool_options.stroke_width = 2.0;
-    let rect = craft::behavior::kurbo::Rect::new(40.0, 40.0, 120.0, 120.0);
+    let rect = waraq::behavior::kurbo::Rect::new(40.0, 40.0, 120.0, 120.0);
     let shape = if tool == Tool::Triangle { ShapeGeometry::Triangle { rect, corner_radius: 0.0 } } else { ShapeGeometry::Rect { rect, radii: [0.0; 4] } };
     crate::vector_ui::create_geometry(&mut app, &shape, crate::vector_ui::kind_of(tool), None).unwrap();
     let st = app.session.active().unwrap();
@@ -84,16 +84,16 @@ fn shape_layer_filled(tool: Tool, filled: bool) -> Box<PhotocraftApp> {
 }
 
 /// [`shape_layer_filled`], filled.
-pub(super) fn shape_layer(tool: Tool) -> Box<PhotocraftApp> {
+pub(super) fn shape_layer(tool: Tool) -> Box<PhotowaraqApp> {
     shape_layer_filled(tool, true)
 }
 
 /// [`pixel_layer`], then `tool` drew the same shape in Path mode: the Work Path holds it, and the
 /// pixel layer stays active.
-pub(super) fn work_path(tool: Tool) -> Box<PhotocraftApp> {
+pub(super) fn work_path(tool: Tool) -> Box<PhotowaraqApp> {
     let mut app = with_tool(pixel_layer(tool), tool, VectorMode::Path);
-    let outline = photocraft_engine::vector_cmds::shape_path(&geometry(tool)).unwrap();
-    app.run("path.set", json!({"name": "work", "path": photocraft_engine::vector_cmds::path_json(&outline)})).unwrap();
+    let outline = photowaraq_engine::vector_cmds::shape_path(&geometry(tool)).unwrap();
+    app.run("path.set", json!({"name": "work", "path": photowaraq_engine::vector_cmds::path_json(&outline)})).unwrap();
     app.ui.selected_path = Some("work".into());
     let st = app.session.active().unwrap();
     assert!(st.doc.work_path.is_some(), "{tool:?} drew the Work Path");
@@ -103,28 +103,28 @@ pub(super) fn work_path(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// Right-click document point `doc`: what `ui.inspect` reports.
-fn inspect_at(h: &mut Harness<'static, Box<PhotocraftApp>>, doc: [f32; 2]) -> Value {
+fn inspect_at(h: &mut Harness<'static, Box<PhotowaraqApp>>, doc: [f32; 2]) -> Value {
     let p = screen_of(h.state(), doc);
     right_click(h, p, Modifiers::NONE);
     crate::control::inspect(h.state(), &h.ctx)
 }
 
 /// Right-click document point `doc` with `tool`: the open menu's entries.
-pub(super) fn entries_at(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool, doc: [f32; 2]) -> Vec<Value> {
+pub(super) fn entries_at(h: &mut Harness<'static, Box<PhotowaraqApp>>, tool: Tool, doc: [f32; 2]) -> Vec<Value> {
     let inspected = inspect_at(h, doc);
     assert_eq!(inspected["canvasToolMenu"]["tool"], json!(format!("{tool:?}")), "a menu opened at {doc:?}");
     inspected["canvasToolMenu"]["entries"].as_array().cloned().unwrap_or_default()
 }
 
 /// A right-click at document point `doc` opens no menu, neither the tool's nor the layer menu.
-pub(super) fn opens_nothing(h: &mut Harness<'static, Box<PhotocraftApp>>, doc: [f32; 2], case: &str) {
+pub(super) fn opens_nothing(h: &mut Harness<'static, Box<PhotowaraqApp>>, doc: [f32; 2], case: &str) {
     let inspected = inspect_at(h, doc);
     assert_eq!(inspected["canvasToolMenu"], Value::Null, "{case}");
     assert_eq!(inspected["layerMenu"], Value::Null, "{case}");
 }
 
 /// Click the open menu's row `label`, which closes the menu.
-fn pick_row(h: &mut Harness<'static, Box<PhotocraftApp>>, label: &str) {
+fn pick_row(h: &mut Harness<'static, Box<PhotowaraqApp>>, label: &str) {
     super::tests::menu_row(h, label).unwrap_or_else(|| panic!("the {label} row")).click();
     h.run_steps(2);
     assert!(h.state().ui.canvas_tool_menu.is_none(), "{label} closes the menu");
@@ -183,7 +183,7 @@ pub(super) fn check_shape_layer_menu(tool: Tool, at: [f32; 2]) {
     assert_eq!(ran, ["path.style.copyFill"], "{tool:?}");
     let st = h.state().session.active().unwrap();
     let fill = match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
-        photocraft_doc::LayerContent::Shape(sh) => sh.fill.clone(),
+        photowaraq_doc::LayerContent::Shape(sh) => sh.fill.clone(),
         _ => None,
     };
     assert!(fill.is_some() && h.state().session.path_fill_clipboard == fill, "{tool:?}: the layer's fill is copied");
@@ -208,10 +208,10 @@ pub(super) fn check_work_path_menu(tool: Tool, at: [f32; 2]) {
 type Outcome = (bool, Vec<String>, bool, usize);
 
 /// A document builder for a tool, and the menu rows to choose on it.
-type Case = (fn(Tool) -> Box<PhotocraftApp>, &'static [&'static str]);
+type Case = (fn(Tool) -> Box<PhotowaraqApp>, &'static [&'static str]);
 
 /// Choose `command` from `menu_tool`'s menu on the document `make(tool)` builds.
-fn outcome(make: fn(Tool) -> Box<PhotocraftApp>, menu_tool: Tool, tool: Tool, command: &str) -> Outcome {
+fn outcome(make: fn(Tool) -> Box<PhotowaraqApp>, menu_tool: Tool, tool: Tool, command: &str) -> Outcome {
     let mut app = make(tool);
     app.ui.tool = menu_tool;
     assert!(open_here(&mut app, menu_tool, [2.0, 2.0]), "{menu_tool:?}");

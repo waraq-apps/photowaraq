@@ -3,28 +3,28 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+use waraq::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     ActivateOn, Bind, CollectionEvent, Lazy, Props as _, SaveKey, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
 };
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::{DialogFields, FormDialog, Param, ParamKind, ParamRows, set_param_field};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::memory::{saved_value, set_saved_value};
-use craft::ui::text::SelectableText;
-use photocraft_doc::DocId;
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FormDialog, Param, ParamKind, ParamRows, set_param_field};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::memory::{saved_value, set_saved_value};
+use waraq::ui::text::SelectableText;
+use photowaraq_doc::DocId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 pub(crate) const COMMAND: &str = "file.fileInfo";
-const LAST_CATEGORY: SaveKey = SaveKey::new("photocraft.fileInfo.category");
+const LAST_CATEGORY: SaveKey = SaveKey::new("photowaraq.fileInfo.category");
 const BASIC_KEYS: [&str; 8] = ["title", "author", "authorTitle", "description", "keywords", "copyrightStatus", "copyright", "copyrightUrl"];
 
 struct Category {
@@ -150,7 +150,7 @@ fn command_params(fields: &DialogFields) -> Value {
 }
 
 /// Opens on the last page shown, keeping Basic's values from this document, not a previous form.
-pub(crate) fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub(crate) fn open(app: &mut PhotowaraqApp) -> Result<DialogId, String> {
     let document = app.active_doc_id()?;
     let title = Label::from(crate::dialogs::file_info_title(app));
     let info = app.session.execute(COMMAND, json!({})).map_err(|error| error.to_string())?;
@@ -224,7 +224,7 @@ impl StackDialog for FileInfoDialog {
     }
 
     fn show(&mut self, ui: &mut egui::Ui, _: &DialogStack) -> Option<DialogResult<()>> {
-        let measuring = craft::ui::runtime::measure::active(ui.ctx());
+        let measuring = waraq::ui::runtime::measure::active(ui.ctx());
         if !measuring && self.held.finish().is_some() {
             return Some(DialogResult::Ok(()));
         }
@@ -363,7 +363,7 @@ impl StackDialog for FileInfoDialog {
 
 /// The held OK applies through the normal command path before the host closes the dialog.
 /// A refused command keeps the draft and captured document; a successful one runs only once.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let closed = app
         .framework
         .dialogs

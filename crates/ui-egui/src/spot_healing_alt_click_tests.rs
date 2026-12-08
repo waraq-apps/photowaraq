@@ -4,12 +4,12 @@
 //! nothing with no alert. A plain click, a drag and a Shift-click heal as before, and the Clone
 //! Stamp's and the Healing Brush's Alt-click still set their source.
 
-use craft::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
+use waraq::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
 use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::cam_no_pixels_alert_tests::steps;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
@@ -22,16 +22,16 @@ const SPOT: [f64; 2] = [48.0, 48.0];
 
 /// A 100 x 100 document whose active pixel layer is mid grey with a black 6 x 6 spot at 45,45, and
 /// `tool` with a 20 px tip.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Spot"})).unwrap();
     app.session
         .edit("paint", |doc, a| {
             let s = doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap();
             let grey = 128.0 / 255.0;
-            s.fill_rect(photocraft_geom::Rect::new(0, 0, 100, 100), &[grey, grey, grey, 1.0]);
-            s.fill_rect(photocraft_geom::Rect::new(45, 45, 51, 51), &[0.0, 0.0, 0.0, 1.0]);
+            s.fill_rect(photowaraq_geom::Rect::new(0, 0, 100, 100), &[grey, grey, grey, 1.0]);
+            s.fill_rect(photowaraq_geom::Rect::new(45, 45, 51, 51), &[0.0, 0.0, 0.0, 1.0]);
             Ok(())
         })
         .unwrap();
@@ -41,34 +41,34 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// A click at `at` with `m` held.
-fn click(app: &mut PhotocraftApp, at: [f64; 2], m: Modifiers) {
+fn click(app: &mut PhotowaraqApp, at: [f64; 2], m: Modifiers) {
     let [x, y] = at;
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
 /// The active layer's pixel at (x, y) as 8-bit RGB.
-fn pixel(app: &PhotocraftApp, x: i32, y: i32) -> [u8; 3] {
+fn pixel(app: &PhotowaraqApp, x: i32, y: i32) -> [u8; 3] {
     let st = app.session.active().unwrap();
     let c = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y);
     [0, 1, 2].map(|i| (c[i] * 255.0).round() as u8)
 }
 
-fn healed(app: &PhotocraftApp) -> bool {
+fn healed(app: &PhotowaraqApp) -> bool {
     pixel(app, 48, 48) != [0, 0, 0]
 }
 
 /// The open alerts of the "Don't show again" family.
-fn alerts(app: &PhotocraftApp) -> Vec<DialogId> {
+fn alerts(app: &PhotowaraqApp) -> Vec<DialogId> {
     crate::dialogs::alerts::alerts(app)
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &PhotowaraqApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 
 /// An Alt-click: one alert, nothing healed, no History state, the tool kept.
-fn alt_click_refused(app: &mut PhotocraftApp) {
+fn alt_click_refused(app: &mut PhotowaraqApp) {
     let before = steps(app);
     click(app, SPOT, Modifiers::ALT);
     assert_eq!(alerts(app).len(), 1, "the alert");
@@ -136,7 +136,7 @@ fn once_dont_show_again_is_ticked_alt_clicks_heal_nothing_without_the_alert() {
 
 #[test]
 fn a_plain_click_a_drag_and_a_shift_click_heal_as_before() {
-    type Stroke = fn(&mut PhotocraftApp);
+    type Stroke = fn(&mut PhotowaraqApp);
     let strokes: [(&str, Stroke); 3] = [
         ("click", |app| click(app, SPOT, Modifiers::NONE)),
         ("drag", |app| {
@@ -195,7 +195,7 @@ fn the_dont_show_again_entry_survives_the_next_launch_move() {
 fn an_alt_click_with_a_group_target_shows_the_spot_healing_alert() {
     let mut app = app(Tool::SpotHealing);
     app.run("layer.new.group", json!({})).unwrap();
-    assert!(app.session.active().and_then(|st| st.doc.layer(st.active_layer?)).is_some_and(photocraft_doc::Layer::is_group), "a group is the target");
+    assert!(app.session.active().and_then(|st| st.doc.layer(st.active_layer?)).is_some_and(photowaraq_doc::Layer::is_group), "a group is the target");
     let ctx = app.ctx().clone();
     let mut h =
         egui_kittest::Harness::builder().with_size(egui::vec2(800.0, 600.0)).with_context(ctx).build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);

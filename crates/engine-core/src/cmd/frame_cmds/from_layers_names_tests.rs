@@ -3,8 +3,8 @@
 //! does. An explicit `name` still names the frame.
 
 use super::*;
-use photocraft_doc::Layer;
-use photocraft_geom::Rect;
+use photowaraq_doc::Layer;
+use photowaraq_geom::Rect;
 
 /// The issue's document, cut down to what the names need: 600 x 400 px with the pixel layers Red
 /// (100 x 80 at 50,50) and, above it, Blue.
@@ -15,9 +15,9 @@ fn session() -> (Session, LayerId, LayerId) {
         .edit("setup", |doc, _| {
             let fmt = doc.pixel_format();
             let mut red = Layer::raster("Red", fmt);
-            red.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            red.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
             let mut blue = Layer::raster("Blue", fmt);
-            blue.surface_mut().unwrap().fill_rect(Rect::new(300, 200, 420, 260), &photocraft_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
+            blue.surface_mut().unwrap().fill_rect(Rect::new(300, 200, 420, 260), &photowaraq_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
             let (r, b) = (red.id, blue.id);
             doc.layers.push(red);
             doc.layers.push(blue);

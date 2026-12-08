@@ -4,9 +4,9 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use craft::behavior::PixelSize;
-use craft::ui::canvas::{PixelRect, RasterSource};
-use craft::ui::primitives::Revision;
+use waraq::behavior::PixelSize;
+use waraq::ui::canvas::{PixelRect, RasterSource};
+use waraq::ui::primitives::Revision;
 use egui::ColorImage;
 
 /// How many writes the picture can still tell the damage of: a display's textures may lag a few passes behind.

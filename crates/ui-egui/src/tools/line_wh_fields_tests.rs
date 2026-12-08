@@ -12,19 +12,19 @@ use egui::accesskit::{Role, Toggled};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{LayerContent, LayerId, LiveShape};
+use photowaraq_doc::{LayerContent, LayerId, LiveShape};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// An 800 x 600 document with the Line tool picked, its options bar in a harness; `drawn` drags a
 /// line from 400,300 to 600,400 with the tool first.
 fn bar(drawn: bool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Line;
@@ -197,7 +197,7 @@ fn typing_without_a_line_edits_nothing() {
 
 #[test]
 fn the_frame_scale_helper_refuses_sizes_that_are_not_positive_and_finite() {
-    use photocraft_engine::vector_cmds::{line_frame_scale, line_frame_size};
+    use photowaraq_engine::vector_cmds::{line_frame_scale, line_frame_size};
     let line =
         LiveShape::ArrowLine { from: [400.0, 300.0], to: [600.0, 400.0], weight: 1.0, start: false, end: true, width: 15.0, length: 10.0, concavity: 0.0 };
     let (len, thick) = line_frame_size(&line).unwrap();

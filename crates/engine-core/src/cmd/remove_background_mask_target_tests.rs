@@ -1,8 +1,8 @@
 //! Remove Background targets the layer mask it adds, as Add Layer Mask does (#19673): the next
 //! brush stroke edits the mask. Undo targets what was before; a refused run leaves the target.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::Session;

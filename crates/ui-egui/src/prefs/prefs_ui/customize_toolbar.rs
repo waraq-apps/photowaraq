@@ -28,26 +28,26 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft::behavior::{DisplayOrder, EditEvent, ItemSource};
-use craft::keymap::{Chord, CommandKind};
-use craft::ui::contract::{
+use waraq::behavior::{DisplayOrder, EditEvent, ItemSource};
+use waraq::keymap::{Chord, CommandKind};
+use waraq::ui::contract::{
     Bind, CollectionEvent, DragScope, DropAt, DropKind, DropPlace, ListDrag, ReorderRule, RowPreview, SelectMode, Show as _, ShowCollection as _,
     ShowContainer as _,
 };
-use craft::ui::dialog::{Alert, ButtonPlace, DialogId, DialogResult, DialogStack, HostedAlert, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, RowInk};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::drag;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::dialog::{Alert, ButtonPlace, DialogId, DialogResult, DialogStack, HostedAlert, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, RowInk};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::drag;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
 use egui::RichText;
-use photocraft_engine::prefs::{ToolbarCustomization, ToolbarLayout};
+use photowaraq_engine::prefs::{ToolbarCustomization, ToolbarLayout};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 use crate::theme::Tokens;
 
@@ -224,7 +224,7 @@ fn in_use(letter: char, command: &str) -> String {
 
 /// The plain letters that commands other than tools hold, each with the first such command's name: the letters a tool
 /// cannot take here. Read from the keymap the Keyboard Shortcuts dialog edits.
-fn taken_letters(app: &PhotocraftApp) -> HashMap<char, String> {
+fn taken_letters(app: &PhotowaraqApp) -> HashMap<char, String> {
     let keymap = super::shortcuts::draft_keymap(app);
     ('A'..='Z')
         .filter_map(|letter| {
@@ -765,7 +765,7 @@ impl StackDialog for CustomizeToolbarDialog {
     type Result = Customized;
 
     fn id(&self) -> DialogId {
-        dialog_id("photocraft.customizeToolbar")
+        dialog_id("photowaraq.customizeToolbar")
     }
 
     fn show(&mut self, ui: &mut egui::Ui, _stack: &DialogStack) -> Option<DialogResult<Customized>> {
@@ -878,7 +878,7 @@ impl StackDialog for CustomizeToolbarDialog {
 }
 
 /// Opens the dialog on the stored layout. It needs no document.
-pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open(app: &mut PhotowaraqApp) -> DialogId {
     let lists = ToolLists::of(app.session.prefs().toolbar.layout());
     // The reference lists the bare names ("Rectangular Marquee"), without " Tool".
     let rows = Tool::ALL.into_iter().map(|tool| (tool, tl!(tool.label()).trim_end_matches(" Tool").to_string())).collect();
@@ -895,7 +895,7 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
 /// the toolbar's layout, and after Restore Defaults turns every Show flag on; the single-tool `hidden` list is cleared,
 /// so the lists say everything (a tool it held is already in Extra Tools here). The changed letters go through
 /// `edit.keyboardShortcuts`; a letter back at the tool's default drops the override, so the tool keeps its group's Shift cycling. No history state.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, _ctx: &egui::Context) {
     if let Some(dialog) = app.framework.dialogs.get_mut::<CustomizeToolbarDialog>()
         && let Some(message) = dialog.alert.take()
     {

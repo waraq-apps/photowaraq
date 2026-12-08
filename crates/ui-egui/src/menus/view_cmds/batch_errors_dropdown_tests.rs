@@ -2,27 +2,27 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use craft::automation::actions::{Action, ActionStep};
-use craft::automation::ui::actions::ActionSelection;
-use craft::host::{FileFilter, PickKind, Picked, ScriptedFiles};
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::automation::actions::{Action, ActionStep};
+use waraq::automation::ui::actions::ActionSelection;
+use waraq::host::{FileFilter, PickKind, Picked, ScriptedFiles};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const BATCH: &str = "file.automate.batch";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
-fn app(files: Option<Arc<ScriptedFiles>>) -> Box<PhotocraftApp> {
-    let files = files.map(|files| -> Arc<dyn craft::host::Files> { files });
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
+fn app(files: Option<Arc<ScriptedFiles>>) -> Box<PhotowaraqApp> {
+    let files = files.map(|files| -> Arc<dyn waraq::host::Files> { files });
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services { files, ..Default::default() });
     app.run("file.new", json!({"width": 2, "height": 1})).unwrap();
     app.session.actions_mut().list.push(Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))])).unwrap();
     app.ui.actions.panel.selected = Some(ActionSelection::Action(0));
@@ -35,8 +35,8 @@ fn harness(files: Option<Arc<ScriptedFiles>>) -> H {
         .with_size(egui::vec2(1200.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h
 }
 
@@ -59,7 +59,7 @@ fn params(h: &H, id: DialogId) -> Value {
     crate::filter_dialog::command_params(BATCH, h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields())
 }
 
-fn alerts(app: &PhotocraftApp) -> Vec<Value> {
+fn alerts(app: &PhotowaraqApp) -> Vec<Value> {
     app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert")).filter_map(|d| d.fields).collect()
 }
 
@@ -67,7 +67,7 @@ fn source(notes: bool) -> (tempfile::TempDir, String, String) {
     let temp = tempfile::tempdir().unwrap();
     let input = temp.path().join("in");
     std::fs::create_dir(&input).unwrap();
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 2, "height": 1})).unwrap();
     s.execute("file.saveACopy", json!({"path": input.join("a.png").to_string_lossy()})).unwrap();
     if notes {
@@ -177,7 +177,7 @@ fn picker_actions_recheck_the_live_logging_choice_and_ignore_closed_dialogs() {
 #[test]
 fn form_translation_overrides_stale_engine_flags_without_changing_script_params() {
     for (choice, stop, include) in [("stop", true, false), ("log", false, true)] {
-        let mut fields = craft::ui::patterns::form_dialogs::DialogFields::new();
+        let mut fields = waraq::ui::patterns::form_dialogs::DialogFields::new();
         fields.set(super::BATCH_ERRORS, choice);
         fields.set("stopOnError", !stop);
         fields.set("includeNonImages", !include);
@@ -340,8 +340,8 @@ fn changing_recorded_errors_selects_the_interactive_policy_and_path_edits_keep_o
 
 #[test]
 fn record_again_of_a_logging_batch_keeps_all_three_stored_fields_without_an_errors_edit() {
-    use craft::automation::ui::actions::ActionsPanelCommands;
-    use craft::ui::runtime::commands::CommandRef;
+    use waraq::automation::ui::actions::ActionsPanelCommands;
+    use waraq::ui::runtime::commands::CommandRef;
     let (temp, input, output) = source(true);
     let log = temp.path().join("recorded-errors.txt");
     let stored = json!({"input":input,"output":output,"action":"Invert","format":"png","stopOnError":false,"includeNonImages":true,"errorLog":log});
@@ -395,8 +395,8 @@ fn a_recorded_batch_opens_when_no_action_is_selected() {
 
 #[test]
 fn record_again_keeps_an_unloaded_set_instead_of_running_an_ungrouped_namesake() {
-    use craft::automation::ui::actions::ActionsPanelCommands;
-    use craft::ui::runtime::commands::CommandRef;
+    use waraq::automation::ui::actions::ActionsPanelCommands;
+    use waraq::ui::runtime::commands::CommandRef;
     let (_temp, input, output) = source(false);
     let stored = json!({"input":input,"output":output,"action":"Invert","set":"Unloaded","format":"png","stopOnError":true});
     let mut h = harness(None);
@@ -441,8 +441,8 @@ fn a_present_set_row_owns_recorded_values_and_its_edited_confirmation() {
 
 #[test]
 fn record_again_represents_an_unloaded_set_alongside_loaded_sets_until_intentionally_changed() {
-    use craft::automation::ui::actions::ActionsPanelCommands;
-    use craft::ui::runtime::commands::CommandRef;
+    use waraq::automation::ui::actions::ActionsPanelCommands;
+    use waraq::ui::runtime::commands::CommandRef;
     for change in [false, true] {
         let (_temp, input, output) = source(false);
         let stored = json!({"input":input,"output":output,"action":"Invert","set":"Unloaded","format":"png","stopOnError":true});

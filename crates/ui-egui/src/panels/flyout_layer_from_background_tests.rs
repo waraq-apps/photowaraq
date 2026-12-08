@@ -1,35 +1,35 @@
 //! The Layers panel menu's Layer from Background… (#16765): with the Background active the menu starts with it and a
 //! separator, and it converts the Background as Layer › New › Layer from Background… does; with another layer active
 //! the menu is unchanged.
-use craft::keymap::CommandRef;
-use craft::ui::menu::PanelRow;
+use waraq::keymap::CommandRef;
+use waraq::ui::menu::PanelRow;
 use serde_json::json;
 
 use super::panel_rows;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const FROM_BACKGROUND: &str = "layer.new.layerFromBackground";
 
 /// A document with its Background and a layer "Ink" above it; "Ink" is active.
-fn doc_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn doc_app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.run("layer.new.layer", json!({"name": "Ink"})).unwrap();
     app
 }
 
-fn background(app: &PhotocraftApp) -> Option<u64> {
+fn background(app: &PhotowaraqApp) -> Option<u64> {
     let st = app.session.active()?;
     st.doc.walk().into_iter().map(|(_, _, l)| l.id).find(|id| st.doc.is_background(*id)).map(|id| id.0)
 }
 
-fn select_background(app: &mut PhotocraftApp) {
+fn select_background(app: &mut PhotowaraqApp) {
     let id = background(app).expect("the document has a Background");
     app.run("layer.select", json!({"layer": id})).unwrap();
 }
 
 /// The panel menu's rows, by command id; a separator is `None`.
-fn row_ids(app: &PhotocraftApp) -> Vec<Option<String>> {
+fn row_ids(app: &PhotowaraqApp) -> Vec<Option<String>> {
     panel_rows(app)
         .into_iter()
         .filter_map(|row| match row {

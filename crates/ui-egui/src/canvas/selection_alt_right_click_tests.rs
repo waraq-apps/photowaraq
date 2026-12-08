@@ -1,14 +1,14 @@
 //! #19567: Alt+secondary over the image is silent for the measured selection tools.
 
-use craft::behavior::PointerButton;
-use craft::keymap::Mods;
-use craft::ui::canvas::ContextSource;
-use craft::ui::runtime::windows::{Released, WindowHost};
+use waraq::behavior::PointerButton;
+use waraq::keymap::Mods;
+use waraq::ui::canvas::ContextSource;
+use waraq::ui::runtime::windows::{Released, WindowHost};
 use egui::{Modifiers, ViewportId, vec2};
 use serde_json::json;
 
 use super::{ContextPopup, MenuKind, context_popup};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
@@ -16,8 +16,8 @@ const INSIDE: [f64; 2] = [18.0, 15.0];
 const TOOLS: [Tool; 7] =
     [Tool::RectMarquee, Tool::EllipseMarquee, Tool::SingleRowMarquee, Tool::SingleColumnMarquee, Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso];
 
-fn app(tool: Tool, selected: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool, selected: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 60, "background": "white"})).unwrap();
     if selected {
         app.run("select.rect", json!({"x": 12, "y": 10, "width": 20, "height": 15})).unwrap();
@@ -27,7 +27,7 @@ fn app(tool: Tool, selected: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut PhotowaraqApp, host: &WindowHost) {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {

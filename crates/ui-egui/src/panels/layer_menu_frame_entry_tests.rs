@@ -1,8 +1,8 @@
 //! The Layers row menu has one frame entry, as in the reference (#17327): "Convert to Frame" (no
 //! ellipsis) on type and shape rows, "Frame from Layers…" on every other row.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Layer, LayerContent, ShapeLayer, TextLayer};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Layer, LayerContent, ShapeLayer, TextLayer};
 
 use super::entries;
 

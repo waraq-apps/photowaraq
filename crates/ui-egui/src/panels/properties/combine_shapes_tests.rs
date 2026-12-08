@@ -14,8 +14,8 @@ const OPERATIONS: [(&str, &str); 5] = [
     ("layer.combineShapes.mergeShapeComponents", "Merge Shape Components"),
 ];
 
-fn fixture() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn fixture() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 96, "height": 64})).unwrap();
     let a = app.run("shape.create", json!({"kind": "rect", "rect": [8, 8, 40, 32], "fill": "#cc4422"})).unwrap()["layer"].as_u64().unwrap();
     app.run("shape.create", json!({"kind": "rect", "rect": [28, 20, 40, 32], "fill": "#2266cc"})).unwrap();
@@ -23,7 +23,7 @@ fn fixture() -> Box<PhotocraftApp> {
     app
 }
 
-fn harness(mut app: Box<PhotocraftApp>, width: f32, scale: f32) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(mut app: Box<PhotowaraqApp>, width: f32, scale: f32) -> Harness<'static, Box<PhotowaraqApp>> {
     // The shape tool's options can offer similarly named actions; this witness addresses Properties.
     app.ui.tool = crate::state::Tool::Brush;
     let mut h = Harness::builder()
@@ -46,10 +46,10 @@ fn properties_combine_buttons_match_menu_and_whole_document_undo_redo() {
         assert!(crate::menus::is_enabled(&app, command), "menu control: {command}");
         let before = state.doc.clone();
         let history = state.history.past_len();
-        let mut reference = photocraft_engine::Session::new();
+        let mut reference = photowaraq_engine::Session::new();
         reference.add_document((*before).clone(), None);
         reference.restore_layer_selection(state.active_layer, state.selected_layers(), state.layer_anchor).unwrap();
-        let mut reference = PhotocraftApp::new(reference, crate::Services::default());
+        let mut reference = PhotowaraqApp::new(reference, crate::Services::default());
         let mut h = harness(app, 1200.0, 1.0);
         assert!(std::sync::Arc::ptr_eq(&before, &h.state().session.active().unwrap().doc), "drawing must not edit");
         h.get_by_label(label).click();
@@ -73,7 +73,7 @@ fn properties_combine_buttons_match_menu_and_whole_document_undo_redo() {
 #[test]
 fn properties_combine_is_hidden_without_multiple_selected_layers() {
     for selection in ["empty", "none", "single"] {
-        let mut app = if selection == "empty" { PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()) } else { fixture() };
+        let mut app = if selection == "empty" { PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default()) } else { fixture() };
         if selection == "none" {
             app.run("select.deselectLayers", json!({})).unwrap();
         } else if selection == "single" {
@@ -178,10 +178,10 @@ fn properties_combine_follows_the_menu_lock_policy() {
         let (bottom, top, top_locks) = (bottom.id, top.id, top.locks);
         let before = state.doc.clone();
         let history = state.history.past_len();
-        let mut reference = photocraft_engine::Session::new();
+        let mut reference = photowaraq_engine::Session::new();
         reference.add_document((*before).clone(), None);
         reference.restore_layer_selection(state.active_layer, selected, state.layer_anchor).unwrap();
-        let mut reference = PhotocraftApp::new(reference, crate::Services::default());
+        let mut reference = PhotowaraqApp::new(reference, crate::Services::default());
         assert!(crate::menus::is_enabled(&reference, command), "{command}: menu accepts locked shapes");
         let ctx = reference.ctx().clone();
         crate::menus::invoke(&mut reference, &ctx, command, json!({})).unwrap();

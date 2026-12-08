@@ -5,19 +5,19 @@
 //!
 //! A live gradient is laid out on the canvas ("Align with layer" off), so its handles stay put
 //! when its mask changes. Its start/end points are stored as the fill's angle, scale and centre
-//! offset (`photocraft_compose::gradient_fill`), which is what a PSD Gradient Fill holds, and it
+//! offset (`photowaraq_compose::gradient_fill`), which is what a PSD Gradient Fill holds, and it
 //! renders the same pixels as painting the same drag with `paint.gradient`.
 //!
 //! Every edit is one command, so one history step per gesture: the UI previews a drag with
 //! [`apply_set`] and commits it once on release.
 
 use crate::presets::PresetsExt;
-use photocraft_color::Color;
-use photocraft_compose::gradient_fill as gf;
-use photocraft_doc::effects::GradientInterpolation;
-use photocraft_doc::{ColorMode, Document, Fill, GradientStyle, Layer, LayerContent, LayerId};
-use photocraft_geom::Rect;
-use photocraft_io::gradient_bake;
+use photowaraq_color::Color;
+use photowaraq_compose::gradient_fill as gf;
+use photowaraq_doc::effects::GradientInterpolation;
+use photowaraq_doc::{ColorMode, Document, Fill, GradientStyle, Layer, LayerContent, LayerId};
+use photowaraq_geom::Rect;
+use photowaraq_io::gradient_bake;
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, check_pixels_unlocked, layer_param, parse_blend};
@@ -164,7 +164,7 @@ fn gradient_of(s: &Session, id: LayerId, cmd: &str) -> Result<(Fill, Rect)> {
     let d = s.active().ok_or(EngineError::NoDocument)?;
     let l = d.doc.layer(id).ok_or(EngineError::NoLayer(id))?;
     match &l.content {
-        LayerContent::Fill(f @ Fill::Gradient { .. }) => Ok((f.clone(), photocraft_compose::fill_frame(l, d.doc.bounds()))),
+        LayerContent::Fill(f @ Fill::Gradient { .. }) => Ok((f.clone(), photowaraq_compose::fill_frame(l, d.doc.bounds()))),
         _ => Err(bad(cmd, format!("layer \"{}\" is not a gradient fill layer", l.name))),
     }
 }
@@ -187,7 +187,7 @@ pub(crate) fn clamp_scale(v: f32) -> f32 {
 fn frame_with_align(layer: &Layer, f: &Fill, canvas: Rect) -> Rect {
     let mut l = layer.clone();
     l.content = LayerContent::Fill(f.clone());
-    photocraft_compose::fill_frame(&l, canvas)
+    photowaraq_compose::fill_frame(&l, canvas)
 }
 
 /// Applies `gradient.fill.set` params to a gradient fill (`layer` gives its frame; `fg`/`bg`
@@ -328,7 +328,7 @@ pub fn new_layer(s: &Session, doc: &Document, p: &Value) -> Result<Layer> {
     let dither = p.get("dither").and_then(Value::as_bool).unwrap_or(true);
     let opacity = num(p, "opacity").unwrap_or(100.0).clamp(0.0, 100.0) / 100.0;
     let blend = match p.get("mode").and_then(Value::as_str) {
-        None | Some("") => photocraft_color::BlendMode::Normal,
+        None | Some("") => photowaraq_color::BlendMode::Normal,
         Some(m) => parse_blend(m).ok_or_else(|| bad(CMD, format!("unknown blend mode `{m}`")))?,
     };
     let canvas = doc.bounds();
@@ -356,7 +356,7 @@ pub fn new_layer(s: &Session, doc: &Document, p: &Value) -> Result<Layer> {
     l.blend = blend;
     l.mask = crate::commands::selection_mask(doc)?;
     if l.mask.is_none() && crate::commands::layer_panel_option(s, "useDefaultMasksOnFillLayers", true) {
-        l.mask = Some(crate::commands::mask_at_depth(photocraft_doc::LayerMask::reveal_all(), doc.depth)?);
+        l.mask = Some(crate::commands::mask_at_depth(photowaraq_doc::LayerMask::reveal_all(), doc.depth)?);
     }
     Ok(l)
 }

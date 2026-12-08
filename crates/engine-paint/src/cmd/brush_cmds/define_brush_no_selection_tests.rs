@@ -4,7 +4,7 @@ const COMMANDS: [&str; 2] = ["edit.defineBrushPreset", "brush.defineFromSelectio
 
 fn source(depth: u32) -> Session {
     let mut s = crate::session();
-    s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+    s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
     s.execute("file.new", json!({"width": 200, "height": 150, "depth": depth, "background": "#ffffff"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Tip"})).unwrap();
     s.edit("BrushSrc", |doc, active| {
@@ -66,7 +66,7 @@ fn an_existing_selection_still_limits_the_tip_to_the_grey_square() {
 #[test]
 fn a_partial_selection_keeps_coverage_alpha_and_canvas_clipping() {
     let mut s = crate::session();
-    s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+    s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
     s.execute("file.new", json!({"width": 8, "height": 8, "background": "transparent"})).unwrap();
     s.edit("Half opaque source", |doc, active| {
         let bounds = doc.bounds();
@@ -91,7 +91,7 @@ fn a_partial_selection_keeps_coverage_alpha_and_canvas_clipping() {
 #[test]
 fn no_document_is_disabled_and_a_group_active_capture_uses_visible_pixels() {
     let mut s = crate::session();
-    s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+    s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
     for command in COMMANDS {
         assert!(!s.is_enabled(command));
         assert!(s.execute(command, json!({"name": "No document"})).is_err());
@@ -108,7 +108,7 @@ fn no_document_is_disabled_and_a_group_active_capture_uses_visible_pixels() {
 #[test]
 fn a_large_canvas_is_trimmed_before_the_existing_tip_side_limit() {
     let mut s = crate::session();
-    s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+    s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
     s.execute("file.new", json!({"width": MAX_DEFINED_TIP, "height": 2, "background": "#ffffff"})).unwrap();
     s.edit("One black pixel", |doc, active| {
         let x = MAX_DEFINED_TIP as i32 - 1;
@@ -154,14 +154,14 @@ fn a_canvas_capture_allocation_failure_leaves_the_source_and_presets_unchanged()
 // bounds would require gigabytes of dense sampling buffers.
 fn budget_source(width: u32, height: u32, selected: bool) -> Session {
     let mut s = crate::session();
-    s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+    s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
     s.execute("file.new", json!({"width": width, "height": height, "background": "transparent"})).unwrap();
     s.edit("Sparse budget source", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
         surf.fill_rect(Rect::new(0, 0, 1, 1), &[0.0, 0.0, 0.0, 1.0]);
         assert_eq!(surf.tile_count(), 1);
         if selected {
-            let mut mask = photocraft_raster::Surface::new(photocraft_color::PixelFormat::GRAY8);
+            let mut mask = photowaraq_raster::Surface::new(photowaraq_color::PixelFormat::GRAY8);
             mask.fill_rect(Rect::new(0, 0, 1, 1), &[1.0]);
             mask.fill_rect(Rect::new(width as i32 - 1, height as i32 - 1, width as i32, height as i32), &[1.0]);
             assert_eq!(mask.tile_count(), 2);

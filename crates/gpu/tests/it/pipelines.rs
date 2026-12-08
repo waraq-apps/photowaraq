@@ -9,10 +9,10 @@
 //!
 //! The Windows CI runners have no GPU: their adapter is WARP over DX12, so this runs FXC there.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::Document;
-use photocraft_geom::Size;
-use photocraft_gpu::{Compositor, render_to_vec};
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::Document;
+use photowaraq_geom::Size;
+use photowaraq_gpu::{Compositor, render_to_vec};
 
 use crate::GPU_LOCK;
 
@@ -57,7 +57,7 @@ fn every_compositor_pipeline_builds() {
             // Draws build only the pipelines they use; this builds every one.
             // GLES shares one adapter-context lock. Building every pipeline on
             // available_parallelism() threads panics with "Could not lock adapter
-            // context. This is most-likely a deadlock." on the artcraft k8s runners,
+            // context. This is most-likely a deadlock." on the waraq k8s runners,
             // which expose both Vulkan and GL on llvmpipe and can report dozens of CPUs.
             let threads = match info.backend {
                 wgpu::Backend::Gl => 1,

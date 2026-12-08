@@ -8,25 +8,25 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 const OPTIONS_BUTTON: &str = "Choose an object and have the adjustment applied to it";
 const TASK_BAR_BUTTON: &str = "Apply to object";
 
 /// A 400 x 300 document with `tool`, the options bar above the canvas.
 fn harness(tool: Tool) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
     app.ui.panels.context_task_bar = true;
     app.ui.tool = tool;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1200.0, 700.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut PhotowaraqApp| {
             egui::CentralPanel::default().show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let tool = app.ui.tool;
@@ -69,7 +69,7 @@ fn bar_shows_under_the_canvas_with_dropdown_button_and_size_in_order() {
     assert_eq!(bar["visible"], json!(true), "the Adjustment Brush with a document shows the task bar: {bar}");
     let rect: Vec<f32> = bar["rect"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as f32).collect();
     let view = crate::canvas::testing::view(h.state()).unwrap();
-    let bottom = view.to_screen(craft::behavior::kurbo::Point::new(200.0, 300.0));
+    let bottom = view.to_screen(waraq::behavior::kurbo::Point::new(200.0, 300.0));
     assert!(rect[1] > bottom.y, "below the canvas: bar top {} vs canvas bottom {}", rect[1], bottom.y);
     assert!(rect[0] < bottom.x && rect[2] > bottom.x, "centred under the canvas: {rect:?} around {}", bottom.x);
     let order = ["Adjustment", TASK_BAR_BUTTON, "Size:", "More options"];
@@ -151,7 +151,7 @@ fn size_field_sets_the_brush_size_the_options_bar_uses() {
 #[test]
 fn dropdown_sets_the_kind_the_options_bar_shows() {
     let mut h = harness(Tool::AdjustmentBrush);
-    let entries = photocraft_engine::adjustment_brush_cmds::ENTRIES;
+    let entries = photowaraq_engine::adjustment_brush_cmds::ENTRIES;
     let current = super::kind(h.state());
     let other = entries.iter().find(|e| e.kind != current && e.kind != entries[0].kind).unwrap();
     h.get_by_label("Adjustment").click();

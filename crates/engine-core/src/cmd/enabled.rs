@@ -35,7 +35,7 @@ pub fn has_pixel_or_channel(s: &Session) -> std::result::Result<(), String> {
 
 /// Surface a paint command writes to: the layer's pixels, its mask with `"target":"mask"`, or a
 /// smart object's filter mask with `"target":"filterMask"`.
-pub fn paint_surface<'a>(doc: &'a mut Document, id: LayerId, p: &Value) -> Result<&'a mut photocraft_raster::Surface> {
+pub fn paint_surface<'a>(doc: &'a mut Document, id: LayerId, p: &Value) -> Result<&'a mut photowaraq_raster::Surface> {
     if is_mask_target(p) {
         check_all_unlocked(doc, id)?;
     } else {
@@ -59,7 +59,7 @@ pub const GROUP_LOCKED: &str = "Could not complete your request because its grou
 /// The refusal of an edit to the layer `id` that `refuses` (given a set of locks): the layer's own
 /// locks name the layer; a Lock all inherited from a group names the group. Other inherited locks
 /// keep the layer's message.
-fn locked_refusal(doc: &Document, id: LayerId, refuses: impl Fn(photocraft_doc::Locks) -> bool) -> Result<()> {
+fn locked_refusal(doc: &Document, id: LayerId, refuses: impl Fn(photowaraq_doc::Locks) -> bool) -> Result<()> {
     let l = doc.layer(id).ok_or(EngineError::NoLayer(id))?;
     let locks = doc.effective_locks(id);
     if !refuses(locks) {

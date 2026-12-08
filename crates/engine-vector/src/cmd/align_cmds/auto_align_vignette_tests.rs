@@ -1,8 +1,8 @@
 //! Auto-Align's Vignette Removal (#14197): one falloff estimated from the layers' overlaps, as Photomerge does, and
 //! divided out of every aligned layer; off, and under Collage or Reposition, the layers come out as before.
 
-use photocraft_color::convert::{lab_to_srgb, srgb_to_lab};
-use photocraft_color::{ColorMode, PixelFormat};
+use photowaraq_color::convert::{lab_to_srgb, srgb_to_lab};
+use photowaraq_color::{ColorMode, PixelFormat};
 
 use super::*;
 

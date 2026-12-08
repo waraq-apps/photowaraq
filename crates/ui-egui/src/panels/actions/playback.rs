@@ -7,16 +7,16 @@
 //! redraws between them. Esc, the panel's Stop button, an edit of the action list or a new recording end
 //! it there, keeping the steps already applied. Programmatic playback never waits.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
-use photocraft_engine::actions_cmds::ActionsExt;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 use web_time::{Duration, Instant};
 
-use photocraft_engine::prefs::{Actions, PlaybackPerformance};
+use photowaraq_engine::prefs::{Actions, PlaybackPerformance};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::params::{self, ParamFamily};
 
 /// The marker a paced playback leaves where a step dialog's id would be (see [`super::waiting_dialog`]).
@@ -42,13 +42,13 @@ pub(crate) struct Timer {
 }
 
 /// Native Play and control-channel menu clicks may open editors and wait between steps.
-pub(super) fn is_interactive(app: &PhotocraftApp) -> bool {
+pub(super) fn is_interactive(app: &PhotowaraqApp) -> bool {
     !app.automation_input && !app.programmatic_playback
 }
 
 /// How long a person's Play waits after a step, or `None` when it goes straight on (Accelerated,
 /// and always for agents).
-pub(super) fn step_pause(app: &PhotocraftApp) -> Option<Duration> {
+pub(super) fn step_pause(app: &PhotowaraqApp) -> Option<Duration> {
     if !is_interactive(app) {
         return None;
     }
@@ -62,7 +62,7 @@ pub(super) fn step_pause(app: &PhotocraftApp) -> Option<Duration> {
 
 /// Park `action` after its step `i` (`ran` steps of it so far): it continues from the next step
 /// after `wait`. Returns the `paused` value the runner reports.
-pub(super) fn pace(app: &mut PhotocraftApp, action: &str, i: usize, id: &str, ran: u64, wait: Duration) -> Value {
+pub(super) fn pace(app: &mut PhotowaraqApp, action: &str, i: usize, id: &str, ran: u64, wait: Duration) -> Value {
     let rev = app.session.actions().list.revision();
     let gate = app.session.authorize;
     let pb = &mut app.paused_playbacks;
@@ -80,18 +80,18 @@ pub(super) fn pace(app: &mut PhotocraftApp, action: &str, i: usize, id: &str, ra
 }
 
 /// The token of the paced playback that is waiting, if any.
-pub(super) fn waiting(app: &PhotocraftApp) -> Option<u64> {
+pub(super) fn waiting(app: &PhotowaraqApp) -> Option<u64> {
     app.paused_playbacks.timer.map(|t| t.token)
 }
 
 /// Whether a paced playback is waiting for its next step.
-pub(crate) fn pending(app: &PhotocraftApp) -> bool {
+pub(crate) fn pending(app: &PhotowaraqApp) -> bool {
     app.paused_playbacks.timer.is_some()
 }
 
 /// End a waiting paced playback where it is: the steps it applied stay, in one history state when
 /// the option is on. Returns whether one was waiting.
-pub(crate) fn stop(app: &mut PhotocraftApp) -> bool {
+pub(crate) fn stop(app: &mut PhotowaraqApp) -> bool {
     let Some(timer) = app.paused_playbacks.timer.take() else { return false };
     super::runner::stopped(app, timer.token);
     true
@@ -100,7 +100,7 @@ pub(crate) fn stop(app: &mut PhotocraftApp) -> bool {
 /// Once per frame: play the next step when its wait is over, or end the playback on Esc, an edit of
 /// the action list or a new recording. A frame's Esc belongs to its first pass; a second pass of the frame finds
 /// the wait already ended (or no Esc) and applies only its own input.
-pub(crate) fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let Some(timer) = app.paused_playbacks.timer else { return };
     let esc = !app.dialog_open() && crate::window_keys::take_escape(ctx);
     let changed = timer.rev != app.session.actions().list.revision() || app.session.recording.target.is_some();
@@ -147,7 +147,7 @@ fn rows(performance: &str, seconds: f64, single: bool) -> Vec<Param> {
 }
 
 /// Playback Options…: the saved options, Pause For's seconds kept while another mode is chosen.
-pub(super) fn open_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub(super) fn open_dialog(app: &mut PhotowaraqApp) -> Result<Value, String> {
     let saved = &app.session.prefs().actions;
     let (performance, seconds, single) = (saved.performance.name().to_owned(), f64::from(saved.pause_seconds()), saved.create_single_history_state);
     let id = params::open_param(app, KEY, DialogFields::new(), Value::Null, move |fields: &mut DialogFields| {
@@ -157,7 +157,7 @@ pub(super) fn open_dialog(app: &mut PhotocraftApp) -> Result<Value, String> {
 }
 
 /// Refuses seconds that are not a whole number in range, which the field cannot show.
-fn check(_app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+fn check(_app: &mut PhotowaraqApp, result: &ParamResult) -> Result<(), Label> {
     match result.fields.number("seconds").and_then(whole_seconds) {
         Some(_) => Ok(()),
         None => Err(Label::from(tl!("Pause For takes a whole number of seconds"))),
@@ -165,7 +165,7 @@ fn check(_app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
 }
 
 /// OK: stores the options (`actions.setPlayback`) as the dialog holds them.
-fn run(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+fn run(app: &mut PhotowaraqApp, _ctx: &egui::Context, result: ParamResult) {
     let fields = &result.fields;
     let request = json!({
         "performance": fields.text("performance"),

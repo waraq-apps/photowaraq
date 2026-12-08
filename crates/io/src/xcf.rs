@@ -1,4 +1,4 @@
-//! GIMP XCF import. `craft-xcf` owns XCF parsing, decompression and pixel decoding; this module
+//! GIMP XCF import. `waraq-xcf` owns XCF parsing, decompression and pixel decoding; this module
 //! maps its neutral document representation into PhotoWaraq's model.
 
 #[cfg(test)]
@@ -6,11 +6,11 @@ mod tests;
 
 use std::sync::Arc;
 
-use craft_xcf::{BaseType, Orientation, Pixels, TreeNode};
-use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{AlphaChannel, Document, LabelColor, Layer, LayerContent, LayerMask};
-use photocraft_geom::{Rect, Size};
-use photocraft_raster::{Interrupt, Surface};
+use waraq_xcf::{BaseType, Orientation, Pixels, TreeNode};
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{AlphaChannel, Document, LabelColor, Layer, LayerContent, LayerMask};
+use photowaraq_geom::{Rect, Size};
+use photowaraq_raster::{Interrupt, Surface};
 
 use crate::ora::Warnings;
 use crate::{ImportResult, IoError};
@@ -18,28 +18,28 @@ use crate::{ImportResult, IoError};
 type Result<T> = std::result::Result<T, IoError>;
 
 #[cfg(test)]
-pub(crate) const MAX_SIDE: u32 = craft_xcf::MAX_SIDE;
-pub(crate) const MAX_PIXEL_BYTES: usize = craft_xcf::MAX_PIXEL_BYTES;
+pub(crate) const MAX_SIDE: u32 = waraq_xcf::MAX_SIDE;
+pub(crate) const MAX_PIXEL_BYTES: usize = waraq_xcf::MAX_PIXEL_BYTES;
 
 fn invalid(message: impl Into<String>) -> IoError {
     IoError::Xcf(message.into())
 }
 
-fn map_error(error: craft_xcf::Error) -> IoError {
+fn map_error(error: waraq_xcf::Error) -> IoError {
     match error {
-        craft_xcf::Error::Invalid(message) => invalid(message),
-        craft_xcf::Error::Cancelled => IoError::Cancelled,
+        waraq_xcf::Error::Invalid(message) => invalid(message),
+        waraq_xcf::Error::Cancelled => IoError::Cancelled,
     }
 }
 
 /// `true` for a gzip stream named `.xcf.gz` / `.xcfgz`.
 pub(crate) fn is_gzipped_xcf(name: &str, bytes: &[u8]) -> bool {
-    craft_xcf::is_gzipped_xcf(name, bytes)
+    waraq_xcf::is_gzipped_xcf(name, bytes)
 }
 
-/// Inflates a gzipped XCF with craft-xcf's size bound.
+/// Inflates a gzipped XCF with waraq-xcf's size bound.
 pub(crate) fn gunzip(bytes: &[u8]) -> Result<Vec<u8>> {
-    craft_xcf::gunzip(bytes).map_err(map_error)
+    waraq_xcf::gunzip(bytes).map_err(map_error)
 }
 
 fn blend_mode(mode: u32) -> (BlendMode, Option<&'static str>) {
@@ -112,7 +112,7 @@ fn write_pixels(surface: &mut Surface, pixels: &Pixels, x: i32, y: i32, budget: 
     if surface.channels() != pixels.channels || pixels.data.len() != pixels.width as usize * pixels.height as usize * pixels.channels {
         return Err(invalid("pixel data does not match the drawable"));
     }
-    let bytes = usize::try_from(photocraft_raster::tile_storage_bytes(rect, &surface.format())).unwrap_or(usize::MAX);
+    let bytes = usize::try_from(photowaraq_raster::tile_storage_bytes(rect, &surface.format())).unwrap_or(usize::MAX);
     if bytes > *budget {
         return Err(invalid("the layers exceed the 1 GiB pixel limit"));
     }
@@ -120,12 +120,12 @@ fn write_pixels(surface: &mut Surface, pixels: &Pixels, x: i32, y: i32, budget: 
     surface.write_region(rect, &pixels.data);
     surface.prune();
     let added = surface.tile_count().saturating_sub(before) as u64;
-    *budget = budget.saturating_sub(usize::try_from(photocraft_raster::stored_tiles_bytes(added, &surface.format())).unwrap_or(usize::MAX));
+    *budget = budget.saturating_sub(usize::try_from(photowaraq_raster::stored_tiles_bytes(added, &surface.format())).unwrap_or(usize::MAX));
     Ok(())
 }
 
 struct Mapper<'a, 'c> {
-    xcf: &'a craft_xcf::Xcf<'a>,
+    xcf: &'a waraq_xcf::Xcf<'a>,
     ctl: &'c Interrupt<'c>,
     fmt: PixelFormat,
     mask_fmt: PixelFormat,
@@ -241,7 +241,7 @@ impl Mapper<'_, '_> {
 }
 
 pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<ImportResult> {
-    let xcf = craft_xcf::Xcf::parse_with(bytes, &|| !ctl.cancelled()).map_err(map_error)?;
+    let xcf = waraq_xcf::Xcf::parse_with(bytes, &|| !ctl.cancelled()).map_err(map_error)?;
     let image = xcf.image();
     let mode = if image.base_type == BaseType::Gray { ColorMode::Grayscale } else { ColorMode::Rgb };
     let mode = if image.base_type == BaseType::Indexed { ColorMode::Rgb } else { mode };
@@ -252,8 +252,8 @@ pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<Im
         (true, _) => SampleType::F32,
     };
     let mut warnings = Warnings::default();
-    if image.version > craft_xcf::KNOWN_VERSION {
-        warnings.note(&format!("XCF version {} is newer than this reader (version {}); unknown parts were skipped", image.version, craft_xcf::KNOWN_VERSION));
+    if image.version > waraq_xcf::KNOWN_VERSION {
+        warnings.note(&format!("XCF version {} is newer than this reader (version {}); unknown parts were skipped", image.version, waraq_xcf::KNOWN_VERSION));
     }
     if image.base_type == BaseType::Indexed {
         warnings.note("the indexed image opens as RGB");
@@ -320,13 +320,13 @@ pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<Im
             if icc.is_some() {
                 mapper.warnings.note("the linear-light image's own profile was replaced by linear gray");
             }
-            Some(craft_cms::builtin::linear_gray().to_bytes())
+            Some(waraq_cms::builtin::linear_gray().to_bytes())
         }
         (true, icc, _) => {
             if icc.is_some() {
                 mapper.warnings.note("the linear-light image's own profile was replaced by linear sRGB");
             }
-            Some(craft_cms::Builtin::LinearSrgb.profile().to_bytes())
+            Some(waraq_cms::Builtin::LinearSrgb.profile().to_bytes())
         }
         (false, Some(icc), _) => Some(Arc::new(icc)),
         (false, None, _) => None,

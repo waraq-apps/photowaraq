@@ -1,10 +1,10 @@
 //! Synthetic measured-layout recordings through public ATN load/save and playback.
-use craft_psd::{
+use waraq_psd::{
     atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem},
     descriptor::{Descriptor, Id, UnicodeString, Value as D},
 };
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{
+use photowaraq_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::{
     Session,
     actions_cmds::{Action, ActionList, ActionsFile},
     atn_cmds,

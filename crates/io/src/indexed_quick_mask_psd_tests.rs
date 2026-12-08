@@ -1,11 +1,11 @@
 //! An Indexed Color document saved as PSD in Quick Mask reopens as Indexed Color, in Quick Mask
 //! (#19866).
 
-use craft_psd::{ColorMode as PsdMode, PsdFile};
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{AlphaChannel, ColorIndicates, ColorTable, Document, Size};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use waraq_psd::{ColorMode as PsdMode, PsdFile};
+use photowaraq_color::{Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{AlphaChannel, ColorIndicates, ColorTable, Document, Size};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 /// A 16-colour Indexed document in Quick Mask over 50,25-150,75, with a non-default overlay.
 fn indexed_in_quick_mask() -> Document {

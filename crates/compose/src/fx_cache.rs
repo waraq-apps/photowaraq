@@ -8,7 +8,7 @@ use super::{BufferAlloc, InfallibleBufferAlloc, Layer, LayerContent, Rect, Surfa
 
 /// Identity of a surface's pixels: its format, default pixel and copy-on-write tile pointers,
 /// each tile passed to `pin` (see [`layer_identity`]).
-fn surface_fp(s: &Surface, pin: &mut dyn FnMut(&std::sync::Arc<photocraft_raster::Tile>)) -> u64 {
+fn surface_fp(s: &Surface, pin: &mut dyn FnMut(&std::sync::Arc<photowaraq_raster::Tile>)) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     s.format().hash(&mut h);
@@ -31,7 +31,7 @@ fn surface_fp(s: &Surface, pin: &mut dyn FnMut(&std::sync::Arc<photocraft_raster
 /// Pixels are identified by their copy-on-write tile pointers. `pin` sees every tile hashed: a
 /// cache entry keeps a [`std::sync::Weak`] to each, which reserves the tile's address (so no
 /// other tile can reuse it and match the key) without keeping its pixels alive (#4530).
-pub(crate) fn layer_identity(layer: &Layer, h: &mut std::collections::hash_map::DefaultHasher, pin: &mut dyn FnMut(&std::sync::Arc<photocraft_raster::Tile>)) {
+pub(crate) fn layer_identity(layer: &Layer, h: &mut std::collections::hash_map::DefaultHasher, pin: &mut dyn FnMut(&std::sync::Arc<photowaraq_raster::Tile>)) {
     use std::hash::{Hash, Hasher};
     layer.id.0.hash(h);
     // The same display surface can blend differently before and after rasterizing a text child.
@@ -90,7 +90,7 @@ pub(crate) fn layer_identity(layer: &Layer, h: &mut std::collections::hash_map::
 struct FxEntry {
     maps: std::sync::Arc<effects::FxMaps>,
     /// The tiles the key identifies (see [`layer_identity`]): their addresses, not their pixels.
-    _pin: Vec<std::sync::Weak<photocraft_raster::Tile>>,
+    _pin: Vec<std::sync::Weak<photowaraq_raster::Tile>>,
     /// What the reserved tile addresses keep allocated. The maps' arrays may be shared with other
     /// entries (a move rebases them), so they are counted per allocation in [`FxCache::arrays`].
     bytes: usize,
@@ -169,8 +169,8 @@ pub fn purge_effect_cache() -> usize {
 /// caches are not purged again on every call while one document stays unreadable.
 pub fn discard_unreadable_pixel_caches() {
     static SEEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let generation = photocraft_raster::spill::read_error_generation();
-    if SEEN.swap(generation, std::sync::atomic::Ordering::AcqRel) != generation && photocraft_raster::spill::any_failed() {
+    let generation = photowaraq_raster::spill::read_error_generation();
+    if SEEN.swap(generation, std::sync::atomic::Ordering::AcqRel) != generation && photowaraq_raster::spill::any_failed() {
         purge_effect_cache();
         super::bounds::purge();
         super::masks::purge();
@@ -274,7 +274,7 @@ pub(crate) fn effect_maps_with<A: BufferAlloc>(layer: &Layer, rect: Rect, cx: &C
         region = Rect::EMPTY;
     }
     static NO_CACHE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *NO_CACHE.get_or_init(|| std::env::var_os("PHOTOCRAFT_FX_NOCACHE").is_some()) {
+    if *NO_CACHE.get_or_init(|| std::env::var_os("PHOTOWARAQ_FX_NOCACHE").is_some()) {
         let shape = if region.is_empty() { Vec::new() } else { effect_shape_with(layer, region, cx, alloc)? };
         return Ok(std::sync::Arc::new(effects::build_maps_prepared(layer, shape, region, &cx.light, &texture_ctx(layer, region, cx), cx.patterns)));
     }
@@ -318,18 +318,18 @@ fn fill_slot(
 ) -> std::sync::Arc<effects::FxMaps> {
     let mut pin = Vec::new();
     let mut readable = true;
-    let mut keep = |t: &std::sync::Arc<photocraft_raster::Tile>| {
+    let mut keep = |t: &std::sync::Arc<photowaraq_raster::Tile>| {
         readable &= t.scratch_health().is_ok();
         pin.push(std::sync::Arc::downgrade(t));
     };
     layer_identity(layer, &mut std::collections::hash_map::DefaultHasher::new(), &mut keep);
     // The textures' tiles too: [`move_key`] identifies them by address.
     texture_identity(layer, cx, &mut std::collections::hash_map::DefaultHasher::new(), &mut keep);
-    if !readable || photocraft_raster::spill::check_since(generation).is_err() {
+    if !readable || photowaraq_raster::spill::check_since(generation).is_err() {
         // Built from a scratch placeholder: use it for this frame, never cache it.
         return maps;
     }
-    let bytes = pin.len().saturating_mul(std::mem::size_of::<photocraft_raster::Tile>() + 2 * std::mem::size_of::<usize>());
+    let bytes = pin.len().saturating_mul(std::mem::size_of::<photowaraq_raster::Tile>() + 2 * std::mem::size_of::<usize>());
     #[cfg(test)]
     let entry = FxEntry { maps: maps.clone(), _pin: pin, bytes, anchor, layer: layer.id.0 };
     #[cfg(not(test))]
@@ -415,12 +415,12 @@ fn move_key(layer: &Layer, region: Rect, clipped: bool, cx: &Ctx) -> Option<u64>
 /// [`crate::pattern::PatternSpace`] they are painted in, not only its colour mode: the ordinary
 /// and the profile-aware Grayscale preparation share a mode but sample different greys. The
 /// cached entry pins those tiles, so a redefined pattern can't take their addresses.
-fn texture_identity(layer: &Layer, cx: &Ctx, h: &mut std::collections::hash_map::DefaultHasher, pin: &mut dyn FnMut(&std::sync::Arc<photocraft_raster::Tile>)) {
+fn texture_identity(layer: &Layer, cx: &Ctx, h: &mut std::collections::hash_map::DefaultHasher, pin: &mut dyn FnMut(&std::sync::Arc<photowaraq_raster::Tile>)) {
     use std::hash::Hash;
     let mut any = false;
     for t in bevel_textures(layer) {
         any = true;
-        match photocraft_doc::pattern::find(cx.patterns.source(), &t.id, &t.name) {
+        match photowaraq_doc::pattern::find(cx.patterns.source(), &t.id, &t.name) {
             Some(p) => (1u8, p.width, p.height, p.is_paintable(), surface_fp(&p.surface, pin)).hash(h),
             None => 0u8.hash(h),
         }
@@ -431,9 +431,9 @@ fn texture_identity(layer: &Layer, cx: &Ctx, h: &mut std::collections::hash_map:
 }
 
 /// The enabled bevels' textures: the only map input that reads the texture anchor.
-fn bevel_textures(layer: &Layer) -> impl Iterator<Item = &photocraft_doc::BevelTexture> {
+fn bevel_textures(layer: &Layer) -> impl Iterator<Item = &photowaraq_doc::BevelTexture> {
     layer.effects.items.iter().filter(|e| e.enabled()).filter_map(|e| match e {
-        photocraft_doc::Effect::BevelEmboss(b) => b.texture.as_ref(),
+        photowaraq_doc::Effect::BevelEmboss(b) => b.texture.as_ref(),
         _ => None,
     })
 }
@@ -576,7 +576,7 @@ fn cached_effect_maps_with<A: BufferAlloc>(
     let maps = match slot.get() {
         Some(e) => e.maps.clone(),
         None => {
-            let generation = photocraft_raster::spill::read_error_generation();
+            let generation = photowaraq_raster::spill::read_error_generation();
             let mk = move_key(layer, region, clipped, cx);
             let build = || -> Result<std::sync::Arc<effects::FxMaps>, A::Error> {
                 let shape = match mk {

@@ -67,7 +67,7 @@ fn color_mode_commands_discard_only_vibrance_in_one_edit() {
         for id in [group, hidden, upper, other_id] {
             assert!(doc(&s).layer(id).is_some());
         }
-        assert_eq!(photocraft_compose::flatten(doc(&s)).px, photocraft_compose::flatten(doc(&control)).px);
+        assert_eq!(photowaraq_compose::flatten(doc(&s)).px, photowaraq_compose::flatten(doc(&control)).px);
         assert_eq!(history_len(&s), before + 1);
         let active = s.active().unwrap().active_layer.unwrap();
         assert!(doc(&s).layer(active).is_some());
@@ -82,10 +82,10 @@ fn color_mode_commands_discard_only_vibrance_in_one_edit() {
 fn floating_conversion_bakes_the_composite_and_leaves_independent_layers() {
     for blend in [BlendMode::PassThrough, BlendMode::Normal] {
         let (source, vibrance, group, hidden, upper) = fixture(blend);
-        let before = photocraft_compose::flatten(&source);
+        let before = photowaraq_compose::flatten(&source);
         let mut without = source.clone();
         without.remove(vibrance);
-        assert_ne!(before.px, photocraft_compose::flatten(&without).px, "fixture must visibly adjust the colors");
+        assert_ne!(before.px, photowaraq_compose::flatten(&without).px, "fixture must visibly adjust the colors");
         let mut s = session(source);
         s.select_layer(upper).unwrap();
         let steps = history_len(&s);
@@ -100,8 +100,8 @@ fn floating_conversion_bakes_the_composite_and_leaves_independent_layers() {
         }
         assert_eq!(s.active().unwrap().active_layer, Some(upper));
         assert_eq!(history_len(&s), steps + 1);
-        let after = photocraft_compose::flatten(result);
-        let transfer = photocraft_compose::adjust::Transfer::for_document(ColorMode::Rgb, SampleType::U8);
+        let after = photowaraq_compose::flatten(result);
+        let transfer = photowaraq_compose::adjust::Transfer::for_document(ColorMode::Rgb, SampleType::U8);
         for (encoded, linear) in before.px.iter().zip(&after.px) {
             for channel in 0..3 {
                 assert!((encoded[channel] - transfer.encode(linear[channel])).abs() < 0.0001, "{blend:?}: {encoded:?} vs {linear:?}");
@@ -143,7 +143,7 @@ fn explicit_flatten_converts_the_rendered_image_in_one_edit() {
         s.execute(command, json!({"flatten": true})).unwrap();
         assert_eq!(doc(&s).layer_count(), 1);
         assert!(doc(&s).background().is_some());
-        assert_eq!(photocraft_compose::flatten(doc(&s)).px, photocraft_compose::flatten(doc(&control)).px);
+        assert_eq!(photowaraq_compose::flatten(doc(&s)).px, photowaraq_compose::flatten(doc(&control)).px);
         assert_eq!(history_len(&s), before + 1);
         s.execute("edit.undo", json!({})).unwrap();
         assert!(doc(&s).layer(vibrance).is_some() && doc(&s).layer(upper).is_some());

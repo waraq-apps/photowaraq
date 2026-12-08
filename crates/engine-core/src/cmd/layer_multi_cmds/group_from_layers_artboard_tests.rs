@@ -1,7 +1,7 @@
 //! #18190: Layer › New › Group from Layers… (`layer.new.groupFromLayers`) is disabled whenever an
 //! artboard is among the selected layers, instead of opening the dialog and failing on OK.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Session};
@@ -21,7 +21,7 @@ fn select(s: &mut Session, ids: &[LayerId]) {
     assert_eq!(s.active().unwrap().active_layer, ids.last().copied());
 }
 
-fn snapshot(s: &Session) -> (photocraft_doc::layer_tree::LayerTree, Vec<LayerId>, Option<LayerId>, Vec<String>) {
+fn snapshot(s: &Session) -> (photowaraq_doc::layer_tree::LayerTree, Vec<LayerId>, Option<LayerId>, Vec<String>) {
     let d = s.active().unwrap();
     (d.doc.layers.clone(), d.selected_layers().to_vec(), d.active_layer, d.history.entries())
 }

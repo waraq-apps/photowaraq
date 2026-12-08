@@ -1,7 +1,7 @@
 //! #17627: a flat brush's long axis lies across the pen's lean, with upright input unchanged.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use crate::dynamics::{StepInput, control_angle, control_value};
 use crate::{BrushSettings, Control, Dynamic, ShapeDynamics, Smoothing, Stroke, StrokePoint, dabs, render_stroke};

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::color_cmds::ColorExt;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// 64 x 48, transparent, with two boards: "Clear" (transparent, 32 wide, centred on a 16 wide
 /// red square, so its left and right quarters are empty, #14568) and "White" (white background,
@@ -15,7 +15,7 @@ fn session() -> (Session, u64, u64) {
     s.edit("Red", |doc, active| {
         let fmt = doc.pixel_format();
         let mut l = Layer::raster("Red", fmt);
-        l.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 16, 24), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+        l.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 16, 24), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
         let id = doc.insert_above(None, l);
         *active = Some(id);
         Ok(id)
@@ -38,7 +38,7 @@ fn export(s: &mut Session, dir: &str, board: u64, format: &str, extra: Value) ->
 
 /// A fresh, empty folder for one test's files.
 fn tmp(name: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("photocraft-13636-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-13636-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir.to_string_lossy().into_owned()
@@ -79,7 +79,7 @@ fn without_options_the_files_are_as_before() {
     let tif = export(&mut s, dir, white, "tiff", json!({}));
     assert_eq!(tiff_tag(&tif, 259), Some(1), "uncompressed");
     let psd = export(&mut s, dir, clear, "psd", json!({}));
-    let doc = photocraft_io::import("x.psd", &psd).unwrap().document;
+    let doc = photowaraq_io::import("x.psd", &psd).unwrap().document;
     assert_eq!(doc.artboards().len(), 1, "the board is kept");
     assert!(doc.icc_profile.is_none(), "a document without a profile of its own writes a PSD without one, as before");
     // Explicit nulls are the same as no option.
@@ -98,8 +98,8 @@ fn bmp_depth_reaches_the_file() {
     assert_eq!(bits(&b32), 32);
     let b24 = export(&mut s, dir, clear, "bmp", json!({"bmpBits": 24}));
     assert_eq!(bits(&b24), 24);
-    let img = photocraft_io::import("x.bmp", &b24).unwrap().document;
-    let px = photocraft_compose::flatten(&img).px.clone();
+    let img = photowaraq_io::import("x.bmp", &b24).unwrap().document;
+    let px = photowaraq_compose::flatten(&img).px.clone();
     // The empty right quarter of the board is white, the square in the middle red.
     assert_eq!(px[(10 * 32 + 28) as usize], [1.0, 1.0, 1.0, 1.0]);
     assert_eq!(px[(10 * 32 + 12) as usize], [1.0, 0.0, 0.0, 1.0]);
@@ -125,13 +125,13 @@ fn png_interlace_and_transparency_reach_the_file() {
     assert_eq!(png_header(&png), (6, 0));
     let png = export(&mut s, dir, clear, "png", json!({"transparency": false}));
     assert_eq!(png_header(&png).0, 2, "Transparency off writes RGB without alpha");
-    let img = photocraft_io::import("x.png", &png).unwrap().document;
-    let px = photocraft_compose::flatten(&img).px.clone();
+    let img = photowaraq_io::import("x.png", &png).unwrap().document;
+    let px = photowaraq_compose::flatten(&img).px.clone();
     assert_eq!(px[(10 * 32 + 28) as usize], [1.0, 1.0, 1.0, 1.0], "the empty part is white");
     assert_eq!(px[(10 * 32 + 12) as usize], [1.0, 0.0, 0.0, 1.0]);
     // Transparency is a PNG option: a PSD keeps its transparent board.
     let psd = export(&mut s, dir, clear, "psd", json!({"transparency": false}));
-    let doc = photocraft_io::import("x.psd", &psd).unwrap().document;
+    let doc = photowaraq_io::import("x.psd", &psd).unwrap().document;
     assert_eq!(doc.layers.len(), 1, "no Background added");
 }
 
@@ -145,7 +145,7 @@ fn include_icc_profile_reaches_the_file() {
         assert_eq!(has(&export(&mut s, dir, white, "jpg", p.clone()), b"ICC_PROFILE\0"), on, "jpg {on}");
         assert_eq!(tiff_tag(&export(&mut s, dir, white, "tiff", p.clone()), 34675).is_some(), on, "tiff {on}");
         let psd = export(&mut s, dir, clear, "psd", p);
-        assert_eq!(photocraft_io::import("x.psd", &psd).unwrap().document.icc_profile.is_some(), on, "psd {on}");
+        assert_eq!(photowaraq_io::import("x.psd", &psd).unwrap().document.icc_profile.is_some(), on, "psd {on}");
     }
     // The source document is not given one.
     assert!(s.active().unwrap().doc.icc_profile.is_none());
@@ -173,7 +173,7 @@ fn layered_artboard_export_embeds_the_session_profile_only_for_untagged_document
         let dir = &tmp("working-icc");
         let embedded = |s: &mut Session, format, options| {
             let bytes = export(s, dir, clear, format, options);
-            photocraft_io::import(&format!("board.{format}"), &bytes).unwrap().document.icc_profile
+            photowaraq_io::import(&format!("board.{format}"), &bytes).unwrap().document.icc_profile
         };
         for format in ["psd", "psb"] {
             assert_eq!(embedded(&mut s, format, json!({"iccProfile": true})), Some(expected.clone()));
@@ -206,7 +206,7 @@ fn flat_artboard_export_embeds_the_session_profile_without_changing_samples() {
         let expected = s.color().working(mode).to_bytes();
         assert!(original.icc_profile.is_none());
         let dir = &tmp("flat-working-icc");
-        let decode = |s: &mut Session, format, options| photocraft_codecs::decode(&export(s, dir, clear, format, options)).unwrap();
+        let decode = |s: &mut Session, format, options| photowaraq_codecs::decode(&export(s, dir, clear, format, options)).unwrap();
         let formats: &[&str] = if mode == ColorMode::Rgb { &["png", "jpg", "tiff", "webp"] } else { &["png", "jpg", "tiff"] };
         for &format in formats {
             let tagged_file = decode(&mut s, format, json!({"iccProfile": true}));
@@ -246,7 +246,7 @@ fn webp_artboard_export_converts_working_gray_before_expanding_to_rgb() {
     let original = s.active().unwrap().doc.clone();
     assert!(original.icc_profile.is_none());
     let dir = &tmp("webp-working-gray");
-    let decode = |s: &mut Session, options| photocraft_codecs::decode(&export(s, dir, clear, "webp", options)).unwrap();
+    let decode = |s: &mut Session, options| photowaraq_codecs::decode(&export(s, dir, clear, "webp", options)).unwrap();
     let legacy = decode(&mut s, json!({}));
     let output = decode(&mut s, json!({"iccProfile": true}));
     assert!(output.layout().is_rgb(), "WebP reads back RGB after expanding grayscale");
@@ -303,18 +303,18 @@ fn denied_artboard_working_profile_leaves_the_selection_floating_and_writes_noth
 fn psd_options_reach_the_file() {
     let (mut s, clear, _) = session();
     let dir = &tmp("psd");
-    let merged = |b: &[u8]| craft_psd::PsdFile::from_bytes(b).unwrap().has_real_merged_data();
+    let merged = |b: &[u8]| waraq_psd::PsdFile::from_bytes(b).unwrap().has_real_merged_data();
     for on in [true, false] {
         assert_eq!(merged(&export(&mut s, dir, clear, "psd", json!({"maximizeCompatibility": on}))), Some(on), "{on}");
     }
     let psd = export(&mut s, dir, clear, "psd", json!({"preserveArtboard": false}));
-    let doc = photocraft_io::import("x.psd", &psd).unwrap().document;
+    let doc = photowaraq_io::import("x.psd", &psd).unwrap().document;
     assert!(doc.artboards().is_empty(), "written as a plain group");
     let group = doc.layers.first().unwrap();
     assert_eq!(group.name, "Clear");
     assert_eq!(group.children().unwrap().first().unwrap().name, "Red");
     let psd = export(&mut s, dir, clear, "psd", json!({"preserveArtboard": true}));
-    assert_eq!(photocraft_io::import("x.psd", &psd).unwrap().document.artboards().len(), 1);
+    assert_eq!(photowaraq_io::import("x.psd", &psd).unwrap().document.artboards().len(), 1);
     // The source document keeps its board.
     assert_eq!(s.active().unwrap().doc.artboards().len(), 2);
 }

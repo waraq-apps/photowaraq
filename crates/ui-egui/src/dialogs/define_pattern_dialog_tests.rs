@@ -3,15 +3,15 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{ColorMode, Document, Layer, LayerMask, PixelFormat, SampleType, Size};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_doc::{ColorMode, Document, Layer, LayerMask, PixelFormat, SampleType, Size};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 use serde_json::json;
 
 use super::define_pattern_dialog::thumbnail;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
-fn source(depth: SampleType) -> Box<PhotocraftApp> {
+fn source(depth: SampleType) -> Box<PhotowaraqApp> {
     let mut doc = Document::new("Tile.jpg", Size::new(8, 4), ColorMode::Rgb, depth);
     let mut pixels = Layer::raster("Tile", doc.pixel_format());
     pixels.surface_mut().unwrap().fill_rect(doc.bounds(), &[0.0, 1.0, 0.0, 1.0]);
@@ -27,19 +27,19 @@ fn source(depth: SampleType) -> Box<PhotocraftApp> {
     let mut selection = Surface::new(PixelFormat::GRAY8);
     selection.fill_rect(Rect::new(2, 1, 6, 3), &[1.0]);
     doc.selection = Some(selection);
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.add_document(doc, None);
-    PhotocraftApp::new(session, Services::default())
+    PhotowaraqApp::new(session, Services::default())
 }
 
-fn dialog() -> Harness<'static, Box<PhotocraftApp>> {
+fn dialog() -> Harness<'static, Box<PhotowaraqApp>> {
     let mut app = source(SampleType::U8);
     super::filter_dialog::open(&mut app, "edit.definePattern").unwrap();
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 700.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
@@ -75,7 +75,7 @@ fn no_selection_uses_canvas_and_preview_allocation_is_bounded() {
     let image = thumbnail(&app).unwrap();
     assert_eq!(image.size, [64, 64]);
     assert_eq!(image.pixels.len(), 64 * 64);
-    assert_eq!(photocraft_engine::pattern_cmds::default_capture_bounds(&app.session).unwrap(), Rect::new(0, 0, 512, 256));
+    assert_eq!(photowaraq_engine::pattern_cmds::default_capture_bounds(&app.session).unwrap(), Rect::new(0, 0, 512, 256));
     std::sync::Arc::make_mut(app.session.active_mut().unwrap().doc_mut()).size = Size::new(8001, 1);
     assert!(thumbnail(&app).unwrap_err().contains("8000"), "command size refusal happens before rendering");
 }
@@ -153,7 +153,7 @@ fn automation_keeps_the_text_field_type_and_normal_confirmation_path() {
 fn replacement_name_row_keeps_the_document_derived_persistence_opt_out() {
     let mut app = source(SampleType::U8);
     let command = "edit.definePattern";
-    let spec = photocraft_engine::commands::find(command).unwrap();
+    let spec = photowaraq_engine::commands::find(command).unwrap();
     let params = super::filter_dialog::params(&mut app, command, spec.params);
     let fields = super::filter_dialog::fields(&app, command, &params);
     let params = super::define_pattern_dialog::rows(&app, &fields, params).unwrap();

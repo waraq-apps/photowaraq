@@ -2,7 +2,7 @@
 //! sets a grey foreground; back on the composite it shows its own mode again. Layer mask and Quick Mask targets keep
 //! today's panel.
 
-use craft::color_ui::ui::{ColorPanelMode, ColorPanelRamp};
+use waraq::color_ui::ui::{ColorPanelMode, ColorPanelRamp};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -10,11 +10,11 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::alpha_target;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// An RGB document with a pixel layer "Top", foreground 0,200,0, an alpha channel "Alpha 1", the panel in RGB Sliders.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 60, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#00c800"})).unwrap();
@@ -25,22 +25,22 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// The Color tab for `app` in a 300 x 200 pt group.
-fn color_tab(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn color_tab(app: Box<PhotowaraqApp>) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(300.0, 200.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<PhotowaraqApp>| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::panels::color::panel(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::studio());
     h.run_steps(3);
     h
 }
 
 /// The channels of the panel's slider rows, by their accessible names (the K row is named "Gray").
-fn letters(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn letters(h: &Harness<'_, Box<PhotowaraqApp>>) -> Vec<String> {
     ["Red", "Green", "Blue", "Gray", "Cyan", "Magenta", "Yellow", "Black"]
         .into_iter()
         .filter(|l| h.query_all_by_role(Role::Slider).any(|n| n.accesskit_node().label().is_some_and(|label| label == *l)))
@@ -58,7 +58,7 @@ fn an_alpha_target_shows_one_k_slider_and_the_composite_its_own_mode() {
     let mut h = color_tab(app);
     assert_eq!(letters(&h), ["Gray"], "one K slider");
     assert_eq!(h.state().ui.color_panel.panel.mode, ColorPanelMode::RgbSliders, "the stored mode stays");
-    assert_eq!(h.state().session.tools.foreground, photocraft_engine::ToolState::MASK_COLORS[0], "Alpha uses the mask foreground");
+    assert_eq!(h.state().session.tools.foreground, photowaraq_engine::ToolState::MASK_COLORS[0], "Alpha uses the mask foreground");
 
     // Drag along the K slider: the foreground becomes a grey.
     let rect = h.query_all_by_role(Role::Slider).find(|n| n.accesskit_node().label().is_some_and(|l| l == "Gray")).expect("the K slider").rect();

@@ -2,10 +2,10 @@
 //! consent) and the AI models that helped. build.rs bakes the tables into the binary from
 //! contributors/contributors.json; nothing is read at run time. The framework's `AboutDialog` draws them.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{AboutInfo, AboutLink, AboutTab, Contributor as CreditedPerson, Credits, HostedAbout, HostedReport, ModelCredit};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{AboutInfo, AboutLink, AboutTab, Contributor as CreditedPerson, Credits, HostedAbout, HostedReport, ModelCredit};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// One contributor row as build.rs bakes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,8 +78,8 @@ pub fn credits() -> Credits {
 }
 
 /// The About tab's contents: name, blurb, version, the community button and the project links.
-pub fn about_info(_app: &PhotocraftApp) -> AboutInfo {
-    about_info_for(crate::os_window::identity(), photocraft_engine::build_info::long_version(), photocraft_engine::build_info::git_sha())
+pub fn about_info(_app: &PhotowaraqApp) -> AboutInfo {
+    about_info_for(crate::os_window::identity(), photowaraq_engine::build_info::long_version(), photowaraq_engine::build_info::git_sha())
 }
 
 fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, commit: Option<&str>) -> AboutInfo {
@@ -103,13 +103,13 @@ fn nightly_about_version(version: &str, commit: Option<&str>) -> String {
 }
 
 /// Opens the About dialog on `tab`.
-pub fn open_about(app: &mut PhotocraftApp, tab: AboutTab) -> DialogId {
+pub fn open_about(app: &mut PhotowaraqApp, tab: AboutTab) -> DialogId {
     let dialog = HostedAbout::new(about_info(app), credits()).tab(tab);
     app.framework.dialogs.open(dialog)
 }
 
 /// Opens Help › System Info: the version line as the summary, the platform and graphics facts as lines.
-pub fn open_system_info(app: &mut PhotocraftApp) -> DialogId {
+pub fn open_system_info(app: &mut PhotowaraqApp) -> DialogId {
     let mut lines = crate::gpu_status::system_info_ui(app);
     let summary = if lines.is_empty() { String::new() } else { lines.remove(0) };
     app.framework.dialogs.open(HostedReport::new(tl!("System Info"), summary, lines))
@@ -117,7 +117,7 @@ pub fn open_system_info(app: &mut PhotocraftApp) -> DialogId {
 
 /// The result pump (a `TAKERS` row): opens a link the About dialog took and copies System Info. Each call takes only
 /// what the dialogs filed since the last call.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     if let Some(url) = app.framework.dialogs.get_mut::<HostedAbout>().and_then(HostedAbout::take_link) {
         crate::links::open(app, ctx, &url);
     }

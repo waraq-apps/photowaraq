@@ -1,5 +1,5 @@
-use photocraft_color::{PixelFormat, blend, dither_noise};
-use photocraft_raster::Surface;
+use photowaraq_color::{PixelFormat, blend, dither_noise};
+use photowaraq_raster::Surface;
 
 use super::{BlendMode, FillMode, GradientShape, Rect, paint_gradient, sample_stops, tool_gradient_t};
 

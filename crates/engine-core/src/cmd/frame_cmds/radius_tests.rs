@@ -11,13 +11,13 @@ fn session() -> Session {
     s
 }
 
-fn frame(s: &mut Session, p: Value) -> photocraft_doc::Frame {
+fn frame(s: &mut Session, p: Value) -> photowaraq_doc::Frame {
     let r = s.execute("layer.new.frame", p).unwrap();
-    let id = photocraft_doc::LayerId(r["layer"].as_u64().unwrap());
+    let id = photowaraq_doc::LayerId(r["layer"].as_u64().unwrap());
     *s.active().unwrap().doc.layer(id).unwrap().frame.clone().unwrap()
 }
 
-fn anchors(f: &photocraft_doc::Frame) -> Vec<[f64; 2]> {
+fn anchors(f: &photowaraq_doc::Frame) -> Vec<[f64; 2]> {
     f.outline().subpaths.iter().flat_map(|sp| sp.knots.iter().map(|k| [k.anchor.x, k.anchor.y])).collect()
 }
 

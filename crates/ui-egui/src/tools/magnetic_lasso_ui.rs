@@ -1,7 +1,7 @@
 //! Magnetic Lasso Tool (L): the app side of the framework's `MagneticLassoTool`.
 //!
 //! The tool (pointer rules, fastening, close, retract, width keys, cursor and outline paint) lives in
-//! `craft::imaging::ui::select` and is held by `SelectionTools::magnetic`. This module supplies what
+//! `waraq::imaging::ui::select` and is held by `SelectionTools::magnetic`. This module supplies what
 //! only the app knows:
 //!
 //! - [`PcEdges`], the edge finder over the document's pixels (the engine's `EdgeSource`);
@@ -12,17 +12,17 @@
 //! - [`inspect`], the border in progress for `ui.inspect`.
 //!
 //! The border follows the edges of the visible composite, whichever layer is active; documents that
-//! are not RGB keep following the active layer's own pixels (`photocraft_engine::magnetic_cmds`).
+//! are not RGB keep following the active layer's own pixels (`photowaraq_engine::magnetic_cmds`).
 
-use craft::behavior::kurbo::Point;
-use craft::imaging::ui::select::{EdgeSearch, EdgeTracer, MagneticLassoTool};
-use craft::keymap::Mods;
-use photocraft_algo::magnetic::Settings;
-use photocraft_engine::Session;
-use photocraft_engine::magnetic_cmds::EdgeSource;
+use waraq::behavior::kurbo::Point;
+use waraq::imaging::ui::select::{EdgeSearch, EdgeTracer, MagneticLassoTool};
+use waraq::keymap::Mods;
+use photowaraq_algo::magnetic::Settings;
+use photowaraq_engine::Session;
+use photowaraq_engine::magnetic_cmds::EdgeSource;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::tool_feedback::mode_name;
 
 /// The Info panel's hint for the Magnetic Lasso (#19899): what a click does, what Shift does, and the temporary Move
@@ -81,13 +81,13 @@ impl EdgeTracer for PcEdges {
 
 /// Gives the tool this pass's app state, before the host runs it: the edge snapshot, the options
 /// bar's settings.
-pub(crate) fn prepare(app: &PhotocraftApp, tool: &mut MagneticLassoTool<PcEdges>) {
+pub(crate) fn prepare(app: &PhotowaraqApp, tool: &mut MagneticLassoTool<PcEdges>) {
     tool.tracer_mut().sync(&app.session);
     *tool.settings_mut() = app.ui.tool_options.magnetic;
 }
 
 /// Writes the tool's settings back after the run, so `[` and `]` reach the options store.
-pub(crate) fn store(app: &mut PhotocraftApp, tool: &MagneticLassoTool<PcEdges>) {
+pub(crate) fn store(app: &mut PhotowaraqApp, tool: &MagneticLassoTool<PcEdges>) {
     if app.ui.tool_options.magnetic != *tool.settings() {
         app.ui.tool_options.magnetic = *tool.settings();
     }
@@ -95,7 +95,7 @@ pub(crate) fn store(app: &mut PhotocraftApp, tool: &MagneticLassoTool<PcEdges>) 
 
 /// Selects the closed border as drawn, in `mode` (the family's operation-to-mode name). Fewer than
 /// three points select nothing; an error goes to the status line.
-pub(crate) fn commit(app: &mut PhotocraftApp, points: &[Point], mode: &str) {
+pub(crate) fn commit(app: &mut PhotowaraqApp, points: &[Point], mode: &str) {
     if points.len() < 3 {
         return;
     }
@@ -110,7 +110,7 @@ pub(crate) fn commit(app: &mut PhotocraftApp, points: &[Point], mode: &str) {
 
 /// The border in progress for `ui.inspect`: `path`, `anchors` (indices into `path`), `live` and the
 /// selection `mode`; empty and `""` when no border is open.
-pub(crate) fn inspect(app: &PhotocraftApp) -> Value {
+pub(crate) fn inspect(app: &PhotowaraqApp) -> Value {
     let Some(o) = app.canvas_tools.selection.magnetic.outline() else {
         return json!({"path": [], "anchors": [], "live": [], "mode": ""});
     };

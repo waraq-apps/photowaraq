@@ -13,32 +13,32 @@
 //! Shown while the Crop tool shows a frame on the active document, Window › Contextual Task Bar
 //! is ticked and no dialog is open.
 
-use craft::behavior::IconId;
-use craft::behavior::geometry::CropBox;
-use craft::behavior::kurbo::Point;
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::canvas_controls::TaskBar;
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::runtime::env::Label;
+use waraq::behavior::IconId;
+use waraq::behavior::geometry::CropBox;
+use waraq::behavior::kurbo::Point;
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::canvas_controls::TaskBar;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::runtime::env::Label;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::crop_ui;
 use crate::state::{TaskBarContext, Tool};
 
 /// The bar shows: the Crop tool with a frame, the Window toggle on, no dialog over the canvas, and the
 /// editor's chrome not hidden by Tab in Standard Screen Mode (#16841).
-fn wanted(app: &PhotocraftApp) -> bool {
+fn wanted(app: &PhotowaraqApp) -> bool {
     app.ui.tool == Tool::Crop && app.ui.panels.context_task_bar && !app.dialog_open() && app.session.active().is_some() && !crate::view_cmds::chrome_hiding(app)
 }
 
 /// Whether the bar can show now: [`wanted`] and a crop frame. `ui.inspect` checks it, so a bar
 /// hidden by `ui.set` before the next draw no longer reports last frame's rect.
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &PhotowaraqApp) -> bool {
     wanted(app) && app.canvas_tools.crop.tool.frame().is_some()
 }
 
 /// Shows the bar under the active document's crop frame, inside `area` (the canvas body's rect).
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
+pub fn show(app: &mut PhotowaraqApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
     // The canvas run that shows the bar reports where; a replay of that run shows it there still.
     app.ui.task_bar_shown = None;
     // A crop applied or discarded while the bar is hidden still ends that frame's context.
@@ -84,10 +84,10 @@ pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> boo
 /// canvas takes that view only in the next pass; the frame already shows through it. The bar maps its anchor through
 /// this pass's view, so the corners go through the moved view and back, and the bar stays with the frame instead of
 /// jumping by the drag step for a pass.
-fn shown_corners(app: &PhotocraftApp, ui: &egui::Ui, frame: CropBox) -> [Point; 4] {
+fn shown_corners(app: &PhotowaraqApp, ui: &egui::Ui, frame: CropBox) -> [Point; 4] {
     let corners = frame.corners();
     let Some(mut moved) = app.canvas_tools.crop.tool.pending_view() else { return corners };
-    let Some(space) = craft::ui::canvas::canvas_space(&craft::ui::runtime::env::Env::of(ui).view()) else { return corners };
+    let Some(space) = waraq::ui::canvas::canvas_space(&waraq::ui::runtime::env::Env::of(ui).view()) else { return corners };
     // The drag's view comes from the press: it shows in this pass's canvas rect, as the canvas settles it.
     moved.rect = space.view.rect;
     corners.map(|corner| space.view.to_doc(moved.to_screen(corner)))
@@ -98,7 +98,7 @@ fn label(text: &str) -> Label {
 }
 
 /// Counts the crop frames that end (applied or discarded) on every pass, whether the bar shows or not.
-fn track_crop_frame(app: &mut PhotocraftApp) {
+fn track_crop_frame(app: &mut PhotowaraqApp) {
     let pending = app.canvas_tools.crop.tool.session().pending();
     let track = &mut app.ui.task_bar_track;
     if track.crop_pending && !pending {
@@ -108,7 +108,7 @@ fn track_crop_frame(app: &mut PhotocraftApp) {
 }
 
 /// A new crop frame (the last one applied or discarded) or another document is a new context for the bar (#16758).
-fn enter_context(app: &mut PhotocraftApp) {
+fn enter_context(app: &mut PhotowaraqApp) {
     let Some(doc) = app.session.active().map(|d| d.doc.id.0) else { return };
     let frame = app.ui.task_bar_track.crop_frame;
     app.ui.enter_task_bar_context(TaskBarContext::Crop { doc, frame });

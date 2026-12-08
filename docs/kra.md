@@ -1,15 +1,15 @@
 # Krita documents
 
-PhotoCraft opens Krita's native documents (`.kra`, and the `.krz` archive variant) with their
+PhotoWaraq opens Krita's native documents (`.kra`, and the `.krz` archive variant) with their
 layers. File › Open, recent files, drops, the CLI (`convert`, `info`, `batch`) and automation
-(`doc.open`, MCP) all use the import in `photocraft-io`, on craft-libs' `craft-kra` reader; the browser build accepts them too. A
+(`doc.open`, MCP) all use the import in `photowaraq-io`, on waraq-libs' `waraq-kra` reader; the browser build accepts them too. A
 file is recognised by its `mimetype` entry (`application/x-krita`). Krita files are import-only:
-Save suggests OpenRaster (`.ora`), which Krita opens with its layers, and `.pcraft` keeps
+Save suggests OpenRaster (`.ora`), which Krita opens with its layers, and `.pwaraq` keeps
 everything.
 
 ## What is read
 
-| Krita | PhotoCraft |
+| Krita | PhotoWaraq |
 |---|---|
 | Paint layers, 8 and 16-bit RGBA, 8 and 16-bit gray | pixel layers, at the document's depth (a gray layer in an RGB document is converted) |
 | Layer position (`x`, `y`), tiles anywhere, also off-canvas | kept |
@@ -41,11 +41,11 @@ children (checked against Krita's merged image).
 
 ## Limits and safety
 
-The shared `craft-kra` reader uses `craft-zip` for the archive (including ZIP64 directories,
-CRC-checked entry reads, and at most 100,000 entries) and `craft-xml` for `maindoc.xml`. The XML
+The shared `waraq-kra` reader uses `waraq-zip` for the archive (including ZIP64 directories,
+CRC-checked entry reads, and at most 100,000 entries) and `waraq-xml` for `maindoc.xml`. The XML
 has a 32 MiB input limit and 512-level nesting limit; Krita's public DTD is not fetched, and an
 internal DTD subset is refused. A layer tile file may inflate to at most 1 GiB, and an ICC profile
-to 16 MiB. `craft-kra` also decodes tiles, with a bounds-checked LZF decoder that must produce
+to 16 MiB. `waraq-kra` also decodes tiles, with a bounds-checked LZF decoder that must produce
 exactly one tile. Tiles are at most 1024 px a side; canvases at most 300,000 px a side and 1 GiB
 of decoded pixels; 8,192 nodes; nesting at most `MAX_GROUP_DEPTH`. Version 1 tile files (Krita
 1.x) are refused. Malformed archives, XML, numbers, tile headers and tile data return errors;
@@ -58,16 +58,16 @@ check layers, groups, pass-through, offsets, opacity, visibility, locks, masks, 
 16-bit and gray conversion, the merged-image fallback, LZF edge cases and malformed input.
 `crates/automation/tests/it/krita.rs` opens a `.kra` through the agent surface, edits it and saves
 it as OpenRaster. `crates/engine/tests/it/kra.rs` (opt-in) opens a Krita-authored 16-bit file in a
-session, checks it is read-only, edits with undo and saves as `.ora` and `.pcraft`.
+session, checks it is read-only, edits with undo and saves as `.ora` and `.pwaraq`.
 
 Real-file checks use the Krita-authored oracles in
-[photocraft-corpus](https://github.com/storytold/photocraft-corpus) (`krita/`, made by
+[photowaraq-corpus](https://github.com/storytold/photowaraq-corpus) (`krita/`, made by
 `tools/krita-oracles/generate.py`, which removes Krita's embedded third-party ICC profiles so
 the files are sRGB):
 
 ```sh
-KRITA_TEST_DIR=/path/to/photocraft-corpus/krita cargo test -p photocraft-io --test it -- krita_corpus:: --ignored --nocapture
-KRITA_TEST_DIR=/path/to/photocraft-corpus/krita cargo test -p photocraft-engine --test it -- kra:: --ignored
+KRITA_TEST_DIR=/path/to/photowaraq-corpus/krita cargo test -p photowaraq-io --test it -- krita_corpus:: --ignored --nocapture
+KRITA_TEST_DIR=/path/to/photowaraq-corpus/krita cargo test -p photowaraq-engine --test it -- kra:: --ignored
 ```
 
 2026-10-09, Krita 5.2.9: 31 of 35 `.kra` files render within 3/255 of Krita's merged image; the

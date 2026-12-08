@@ -1,5 +1,5 @@
 use super::{LayerId, Session, Value, json, place_bytes};
-use photocraft_codecs::{ChannelLayout, Format, Image, encode};
+use photowaraq_codecs::{ChannelLayout, Format, Image, encode};
 
 fn frame_session(locked: bool) -> (Session, LayerId) {
     let mut session = crate::session();

@@ -2,31 +2,31 @@
 //! Brush and Eraser do; its size and hardness keys and the Alt+right-drag still change the tool.
 //! Driven through real egui input on the real canvas.
 
-use craft::behavior::{Cursor, CursorIcon, PaintedCursor};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, CursorIcon, PaintedCursor};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::{Key, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
 const BLOCKED: Option<Cursor> = Some(Cursor::System(CursorIcon::NotAllowed));
 
-fn pixel_layer() -> Harness<'static, Box<PhotocraftApp>> {
+fn pixel_layer() -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = harness(Tool::ColorReplacement);
     h.state_mut().run("layer.new.layer", json!({})).unwrap();
     h.state_mut().run("edit.fill", json!({"color": "#ff0000"})).unwrap();
     h
 }
 
-fn cursor(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32) -> Option<Cursor> {
+fn cursor(h: &mut Harness<'static, Box<PhotowaraqApp>>, x: f32) -> Option<Cursor> {
     hover(h, x, 150.0, Modifiers::NONE);
     h.state().canvas_tools.last_response.as_ref().and_then(|response| response.cursor.clone())
 }
 
-fn lock_all(h: &mut Harness<'static, Box<PhotocraftApp>>, on: bool) {
+fn lock_all(h: &mut Harness<'static, Box<PhotowaraqApp>>, on: bool) {
     h.state_mut().run("layer.lockLayers", json!({"all": on})).unwrap();
 }
 

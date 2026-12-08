@@ -1,15 +1,15 @@
 //! #13941: Layer Comps to Files has a checkbox, ticked by default, that turns the running index in the file names on or
 //! off.
-use crate::PhotocraftApp;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use crate::PhotowaraqApp;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Value, json};
 use std::path::Path;
 
 const COMMAND: &str = "file.export.layerCompsToFiles";
 
-fn app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> (Box<PhotowaraqApp>, egui::Context) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     app.run("layerComp.new", json!({"name": "Comp A"})).unwrap();
     app.sync_views();
@@ -17,13 +17,13 @@ fn app() -> (Box<PhotocraftApp>, egui::Context) {
     (app, ctx)
 }
 
-fn open(app: &mut PhotocraftApp, ctx: &egui::Context) -> DialogId {
+fn open(app: &mut PhotowaraqApp, ctx: &egui::Context) -> DialogId {
     let reply = crate::menus::invoke(app, ctx, COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
     app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|d| d.value().to_string() == want).unwrap()
 }
 
-fn set(app: &mut PhotocraftApp, ctx: &egui::Context, dialog: DialogId, key: &str, value: Value) {
+fn set(app: &mut PhotowaraqApp, ctx: &egui::Context, dialog: DialogId, key: &str, value: Value) {
     app.framework.dialogs.set_json_field(ctx, dialog, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 

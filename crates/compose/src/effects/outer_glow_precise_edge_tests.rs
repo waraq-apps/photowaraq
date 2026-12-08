@@ -7,9 +7,9 @@
 //! 213 and x 17..19 255. On the diagonal, (16, 16) reads 0, (17, 17) 161 and (18, 18) 255.
 
 use super::{Contour, Effect, FxPaint, Glow, GlowSource, GlowTechnique};
-use photocraft_color::{BlendMode, Color, ColorMode, SampleType};
-use photocraft_doc::{Document, FxCommon, Layer, adjust::CurvePoint};
-use photocraft_geom::{Rect, Size};
+use photowaraq_color::{BlendMode, Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, FxCommon, Layer, adjust::CurvePoint};
+use photowaraq_geom::{Rect, Size};
 
 fn outer_glow(contour: Contour) -> Glow {
     Glow {

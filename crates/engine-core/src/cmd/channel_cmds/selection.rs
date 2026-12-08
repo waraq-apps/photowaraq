@@ -5,7 +5,7 @@ use super::{
     AlphaChannel, ColorIndicates, ColorMode, Document, EngineError, PixelFormat, Rect, Result, SelectionMode, Session, Surface, Value, json, operation, sel,
 };
 use crate::color_cmds::{ColorExt, cms_err, document_profile};
-use craft_cms::TransformOptions;
+use waraq_cms::TransformOptions;
 
 pub(super) fn save_selection(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "select.saveSelection";
@@ -107,7 +107,7 @@ fn composite_luminosity(s: &Session, p: &Value, cmd: &str) -> Result<Option<Vec<
     let [red, green, blue] = planes.as_slice() else { return Ok(None) };
     let color = s.color();
     let options = TransformOptions { intent: color.settings.intent(), bpc: color.settings.bpc, ..TransformOptions::default() };
-    let transform = craft_cms::cached(&document_profile(doc), &color.working(ColorMode::Grayscale), options).map_err(cms_err)?;
+    let transform = waraq_cms::cached(&document_profile(doc), &color.working(ColorMode::Grayscale), options).map_err(cms_err)?;
     let mut gray = vec![0.0f32; red.len()];
     let mut rgb = Vec::with_capacity(BAND * 3);
     for (((out, r), g), b) in gray.chunks_mut(BAND).zip(red.chunks(BAND)).zip(green.chunks(BAND)).zip(blue.chunks(BAND)) {

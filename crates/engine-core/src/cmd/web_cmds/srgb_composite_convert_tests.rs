@@ -1,11 +1,11 @@
 //! Quick Export and Save for Web convert the measured original-size composite.
 use super::{Session, json, optimizer};
-use photocraft_doc::Layer;
-use photocraft_geom::Rect;
+use photowaraq_doc::Layer;
+use photowaraq_geom::Rect;
 use std::path::Path;
 
-fn decode(path: &Path) -> photocraft_codecs::Image {
-    photocraft_codecs::decode(&std::fs::read(path).unwrap()).unwrap()
+fn decode(path: &Path) -> photowaraq_codecs::Image {
+    photowaraq_codecs::decode(&std::fs::read(path).unwrap()).unwrap()
 }
 
 /// The document of #13796: 200x150, a wide-gamut profile assigned, a red/white background, a blue
@@ -16,7 +16,7 @@ fn wide_gamut_session() -> Session {
     s.execute("edit.assignProfile", json!({"profile": "adobe-rgb-compat"})).unwrap();
     s.edit("paint", |doc, active| {
         let fmt = doc.pixel_format();
-        let rgb = |r: f32, g: f32, b: f32| photocraft_raster::from_rgba(&fmt, [r / 255.0, g / 255.0, b / 255.0, 1.0]);
+        let rgb = |r: f32, g: f32, b: f32| photowaraq_raster::from_rgba(&fmt, [r / 255.0, g / 255.0, b / 255.0, 1.0]);
         let mut bg = Layer::raster("Background", fmt);
         let surf = bg.surface_mut().unwrap();
         surf.fill_rect(Rect::new(0, 0, 100, 150), &rgb(200.0, 30.0, 30.0));
@@ -36,7 +36,7 @@ fn wide_gamut_session() -> Session {
     s
 }
 
-fn rgb_at(img: &photocraft_codecs::Image, x: u32, y: u32) -> [i32; 3] {
+fn rgb_at(img: &photowaraq_codecs::Image, x: u32, y: u32) -> [i32; 3] {
     let px = img.to_rgba8();
     let i = (y as usize * img.width() as usize + x as usize) * 4;
     [px[i].into(), px[i + 1].into(), px[i + 2].into()]
@@ -72,7 +72,7 @@ fn quick_export_convert_to_srgb_keeps_transparency() {
     s.edit("paint", |doc, active| {
         let fmt = doc.pixel_format();
         let mut half = Layer::raster("Half", fmt);
-        half.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 10, 20), &photocraft_raster::from_rgba(&fmt, [0.8, 0.1, 0.1, 1.0]));
+        half.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 10, 20), &photowaraq_raster::from_rgba(&fmt, [0.8, 0.1, 0.1, 1.0]));
         *active = Some(doc.insert_above(None, half));
         Ok(())
     })
@@ -157,7 +157,7 @@ fn flatten_before_srgb_is_only_the_measured_case() {
     let mut multiply = wide_gamut_session();
     multiply
         .edit("blend", |d, _| {
-            d.layers.last_mut().unwrap().blend = photocraft_doc::BlendMode::Multiply;
+            d.layers.last_mut().unwrap().blend = photowaraq_doc::BlendMode::Multiply;
             Ok(())
         })
         .unwrap();
@@ -171,7 +171,7 @@ fn flatten_before_srgb_is_only_the_measured_case() {
 #[test]
 fn flatten_before_srgb_ignores_hidden_layers_and_refuses_unmeasured_features() {
     let doc = |s: &Session| (*s.active().unwrap().doc).clone();
-    let changed = |f: &dyn Fn(&mut photocraft_doc::Layer)| {
+    let changed = |f: &dyn Fn(&mut photowaraq_doc::Layer)| {
         let mut s = wide_gamut_session();
         s.edit("change", |d, _| {
             f(d.layers.last_mut().unwrap());
@@ -182,7 +182,7 @@ fn flatten_before_srgb_ignores_hidden_layers_and_refuses_unmeasured_features() {
     };
 
     let hidden = changed(&|l| {
-        l.blend = photocraft_doc::BlendMode::Multiply;
+        l.blend = photowaraq_doc::BlendMode::Multiply;
         l.visible = false;
     });
     assert!(optimizer::flattens_before_srgb(&doc(&hidden)), "a hidden Multiply layer");
@@ -190,7 +190,7 @@ fn flatten_before_srgb_ignores_hidden_layers_and_refuses_unmeasured_features() {
     hidden_group
         .edit("hidden group", |d, _| {
             let mut inner = Layer::raster("Inner", d.pixel_format());
-            inner.blend = photocraft_doc::BlendMode::Screen;
+            inner.blend = photowaraq_doc::BlendMode::Screen;
             let mut g = Layer::group("G", vec![inner]);
             g.visible = false;
             d.layers.push(g);
@@ -201,12 +201,12 @@ fn flatten_before_srgb_ignores_hidden_layers_and_refuses_unmeasured_features() {
 
     let shadow = changed(&|l| {
         l.effects.enabled = true;
-        l.effects.items.push(photocraft_doc::Effect::default_drop_shadow());
+        l.effects.items.push(photowaraq_doc::Effect::default_drop_shadow());
     });
     assert!(!optimizer::flattens_before_srgb(&doc(&shadow)), "a Multiply drop shadow");
     let shadow_off = changed(&|l| {
         l.effects.enabled = false;
-        l.effects.items.push(photocraft_doc::Effect::default_drop_shadow());
+        l.effects.items.push(photowaraq_doc::Effect::default_drop_shadow());
     });
     assert!(optimizer::flattens_before_srgb(&doc(&shadow_off)), "effects turned off do not render");
 
@@ -221,7 +221,7 @@ fn flatten_before_srgb_ignores_hidden_layers_and_refuses_unmeasured_features() {
     assert!(!optimizer::flattens_before_srgb(&doc(&fill)), "a fill layer");
     // Groups that draw something of their own: an (empty) Frame Tool frame, an imported frame with
     // a frame stroke, and an artboard with its background.
-    let group = |f: &dyn Fn(&mut photocraft_doc::Layer)| {
+    let group = |f: &dyn Fn(&mut photowaraq_doc::Layer)| {
         let mut s = wide_gamut_session();
         s.edit("group", |d, _| {
             let mut g = Layer::group("G", Vec::new());
@@ -234,31 +234,31 @@ fn flatten_before_srgb_ignores_hidden_layers_and_refuses_unmeasured_features() {
     };
     assert!(optimizer::flattens_before_srgb(&doc(&group(&|_| {}))), "a plain empty group");
     let frame = group(&|g| {
-        g.frame = Some(Box::new(photocraft_doc::Frame { path: photocraft_doc::Path::default(), transform: photocraft_geom::Affine::IDENTITY, stroke: None }));
+        g.frame = Some(Box::new(photowaraq_doc::Frame { path: photowaraq_doc::Path::default(), transform: photowaraq_geom::Affine::IDENTITY, stroke: None }));
     });
     assert!(!optimizer::flattens_before_srgb(&doc(&frame)), "a Frame Tool frame");
     let frame_stroke = group(&|g| {
-        if let photocraft_doc::LayerContent::Group(grp) = &mut g.content {
-            grp.frame_stroke = Some(photocraft_doc::ShapeStroke::default());
+        if let photowaraq_doc::LayerContent::Group(grp) = &mut g.content {
+            grp.frame_stroke = Some(photowaraq_doc::ShapeStroke::default());
         }
     });
     assert!(!optimizer::flattens_before_srgb(&doc(&frame_stroke)), "an imported frame's stroke");
     let artboard = group(&|g| {
-        if let photocraft_doc::LayerContent::Group(grp) = &mut g.content {
-            grp.artboard = Some(photocraft_doc::Artboard::new(photocraft_geom::Rect::from_xywh(0, 0, 8, 8)));
+        if let photowaraq_doc::LayerContent::Group(grp) = &mut g.content {
+            grp.artboard = Some(photowaraq_doc::Artboard::new(photowaraq_geom::Rect::from_xywh(0, 0, 8, 8)));
         }
     });
     assert!(!optimizer::flattens_before_srgb(&doc(&artboard)), "an artboard");
-    let video = changed(&|l| l.video = Some(photocraft_doc::VideoData::new(Vec::new(), 30.0)));
+    let video = changed(&|l| l.video = Some(photowaraq_doc::VideoData::new(Vec::new(), 30.0)));
     assert!(!optimizer::flattens_before_srgb(&doc(&video)), "a video layer");
 
     let blend_if = changed(&|l| {
-        l.blend_if.set(0, [photocraft_doc::BlendRange { black: [40, 40], white: [255, 255] }, photocraft_doc::BlendRange::default()]);
+        l.blend_if.set(0, [photowaraq_doc::BlendRange { black: [40, 40], white: [255, 255] }, photowaraq_doc::BlendRange::default()]);
     });
     assert!(!optimizer::flattens_before_srgb(&doc(&blend_if)), "Blend If");
     let excluded = changed(&|l| l.excluded_channels = 1);
     assert!(!optimizer::flattens_before_srgb(&doc(&excluded)), "an excluded channel");
-    let knockout = changed(&|l| l.advanced.knockout = photocraft_doc::Knockout::Shallow);
+    let knockout = changed(&|l| l.advanced.knockout = photowaraq_doc::Knockout::Shallow);
     assert!(!optimizer::flattens_before_srgb(&doc(&knockout)), "knockout");
 }
 
@@ -269,7 +269,7 @@ fn unmeasured_documents_keep_the_per_layer_srgb_conversion() {
     let multiply = || {
         let mut s = wide_gamut_session();
         s.edit("blend", |d, _| {
-            d.layers.last_mut().unwrap().blend = photocraft_doc::BlendMode::Multiply;
+            d.layers.last_mut().unwrap().blend = photowaraq_doc::BlendMode::Multiply;
             Ok(())
         })
         .unwrap();

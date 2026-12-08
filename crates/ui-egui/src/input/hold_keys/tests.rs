@@ -3,11 +3,11 @@
 //! pending crop, and Space right-click opens the Hand's view menu. Keys and buttons go in as
 //! window events, so they reach the runtime and come back as fired commands.
 
-use craft::behavior::cursor::{Cursor, PaintedCursor};
-use craft::behavior::kurbo::Point;
+use waraq::behavior::cursor::{Cursor, PaintedCursor};
+use waraq::behavior::kurbo::Point;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use super::*;
@@ -15,10 +15,10 @@ use crate::canvas::testing;
 use crate::canvas_tool_menu::MenuKind;
 
 /// A 400 × 300 document in the whole app, shown at 100 %, with `tool` selected.
-fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness(tool: Tool) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.ui.tool = tool;
         app
@@ -30,17 +30,17 @@ fn harness(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The screen point of the document point (`x`, `y`) in the canvas the app shows.
-fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) -> Pos2 {
+fn screen(h: &Harness<'static, Box<PhotowaraqApp>>, x: f32, y: f32) -> Pos2 {
     testing::to_screen(h.state(), [f64::from(x), f64::from(y)])
 }
 
 /// The document point at the centre of the shown canvas.
-fn center(h: &Harness<'static, Box<PhotocraftApp>>) -> Point {
+fn center(h: &Harness<'static, Box<PhotowaraqApp>>) -> Point {
     testing::view(h.state()).expect("the canvas shows a view").center
 }
 
 /// The shown canvas's zoom.
-fn zoom(h: &Harness<'static, Box<PhotocraftApp>>) -> f64 {
+fn zoom(h: &Harness<'static, Box<PhotowaraqApp>>) -> f64 {
     testing::view(h.state()).expect("the canvas shows a view").zoom
 }
 
@@ -58,7 +58,7 @@ fn platform(m: Modifiers) -> Modifiers {
     out
 }
 
-fn key(h: &mut Harness<'static, Box<PhotocraftApp>>, k: Key, pressed: bool, m: Modifiers) {
+fn key(h: &mut Harness<'static, Box<PhotowaraqApp>>, k: Key, pressed: bool, m: Modifiers) {
     let m = platform(m);
     h.event(Event::ModifiersChanged(m));
     h.event(Event::Key { key: k, physical_key: None, pressed, repeat: false, modifiers: m });
@@ -67,7 +67,7 @@ fn key(h: &mut Harness<'static, Box<PhotocraftApp>>, k: Key, pressed: bool, m: M
 }
 
 /// A quick press and release in one frame (a tool letter held across frames springs, #2672).
-fn tap(h: &mut Harness<'static, Box<PhotocraftApp>>, k: Key, m: Modifiers) {
+fn tap(h: &mut Harness<'static, Box<PhotowaraqApp>>, k: Key, m: Modifiers) {
     let m = platform(m);
     h.input_mut().events.extend([
         Event::ModifiersChanged(m),
@@ -79,18 +79,18 @@ fn tap(h: &mut Harness<'static, Box<PhotocraftApp>>, k: Key, m: Modifiers) {
     h.run_steps(1);
 }
 
-fn button(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2, down: bool, m: Modifiers) {
+fn button(h: &mut Harness<'static, Box<PhotowaraqApp>>, p: Pos2, down: bool, m: Modifiers) {
     h.event(Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: down, modifiers: platform(m) });
     h.run_steps(1);
 }
 
-fn move_to(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
+fn move_to(h: &mut Harness<'static, Box<PhotowaraqApp>>, x: f32, y: f32) {
     let p = screen(h, x, y);
     h.event(Event::PointerMoved(p));
     h.run_steps(2);
 }
 
-fn press_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
+fn press_at(h: &mut Harness<'static, Box<PhotowaraqApp>>, x: f32, y: f32) {
     let p = screen(h, x, y);
     h.event(Event::PointerMoved(p));
     h.run_steps(1);
@@ -98,16 +98,16 @@ fn press_at(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32) {
     move_to(h, x + 8.0, y + 6.0);
 }
 
-fn release(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, m: Modifiers) {
+fn release(h: &mut Harness<'static, Box<PhotowaraqApp>>, x: f32, y: f32, m: Modifiers) {
     let p = screen(h, x, y);
     button(h, p, false, m);
 }
 
-fn selection(h: &Harness<'static, Box<PhotocraftApp>>) -> Rect {
+fn selection(h: &Harness<'static, Box<PhotowaraqApp>>) -> Rect {
     h.state().session.active().unwrap().doc.selection.as_ref().map_or(Rect::EMPTY, |s| s.content_bounds())
 }
 
-fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, m: Modifiers) {
+fn click(h: &mut Harness<'static, Box<PhotowaraqApp>>, x: f32, y: f32, m: Modifiers) {
     let p = screen(h, x, y);
     h.event(Event::PointerMoved(p));
     h.run_steps(1);
@@ -117,7 +117,7 @@ fn click(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f32, y: f32, m: Modifi
 }
 
 /// Changes only the held modifiers, as pressing or releasing ⌥ / ⌘ does with a key already down.
-fn hold_mods(h: &mut Harness<'static, Box<PhotocraftApp>>, m: Modifiers) {
+fn hold_mods(h: &mut Harness<'static, Box<PhotowaraqApp>>, m: Modifiers) {
     h.event(Event::ModifiersChanged(platform(m)));
     h.run_steps(1);
 }
@@ -213,7 +213,7 @@ fn space_repositions_the_drag_being_drawn() {
 }
 
 /// The open paths the last frame painted, as their screen points.
-fn painted_paths(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<Vec<Pos2>> {
+fn painted_paths(h: &Harness<'static, Box<PhotowaraqApp>>) -> Vec<Vec<Pos2>> {
     fn walk(s: &egui::Shape, out: &mut Vec<Vec<Pos2>>) {
         match s {
             egui::Shape::Path(p) if !p.closed => out.push(p.points.clone()),
@@ -259,7 +259,7 @@ fn the_pen_path_being_drawn_stays_visible_while_space_pans() {
     assert_eq!(st.ui.tool, Tool::Pen);
 }
 
-fn rgba(h: &Harness<'static, Box<PhotocraftApp>>, x: i32, y: i32) -> [f32; 4] {
+fn rgba(h: &Harness<'static, Box<PhotowaraqApp>>, x: i32, y: i32) -> [f32; 4] {
     h.state().session.active().unwrap().doc.layers.last().unwrap().surface().unwrap().rgba(x, y)
 }
 
@@ -279,7 +279,7 @@ fn fill_key_on_a_locked_layer_reports_instead_of_crashing() {
 #[test]
 fn agents_reposition_a_marquee_with_space() {
     use crate::control::{ControlRequest, Reply, handle};
-    fn call(app: &mut PhotocraftApp, p: serde_json::Value) {
+    fn call(app: &mut PhotowaraqApp, p: serde_json::Value) {
         let ctx = testing::ctx(app);
         let (req, _rx) = ControlRequest::new("ui.pointer", p);
         assert!(matches!(handle(app, &ctx, &req), Reply::Done(_)));
@@ -287,7 +287,7 @@ fn agents_reposition_a_marquee_with_space() {
             testing::frame(app);
         }
     }
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     testing::frame(&mut app);
     call(&mut app, json!({"tool": "rectMarquee", "events": [{"kind": "down", "x": 20, "y": 20}, {"kind": "move", "x": 120, "y": 80}]}));
@@ -299,7 +299,7 @@ fn agents_reposition_a_marquee_with_space() {
 
 /// A red square on a new layer for the ⌘ (Move) tests; Auto-Select, snapping and smart guides
 /// off so the drag offsets are exact.
-fn with_layer(h: &mut Harness<'static, Box<PhotocraftApp>>) -> photocraft_doc::LayerId {
+fn with_layer(h: &mut Harness<'static, Box<PhotowaraqApp>>) -> photowaraq_doc::LayerId {
     let app = h.state_mut();
     app.run("layer.new.layer", json!({})).unwrap();
     let id = app.session.active().unwrap().active_layer.unwrap();
@@ -316,17 +316,17 @@ fn with_layer(h: &mut Harness<'static, Box<PhotocraftApp>>) -> photocraft_doc::L
     id
 }
 
-fn bounds(h: &Harness<'static, Box<PhotocraftApp>>, id: photocraft_doc::LayerId) -> Rect {
+fn bounds(h: &Harness<'static, Box<PhotowaraqApp>>, id: photowaraq_doc::LayerId) -> Rect {
     h.state().session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds()
 }
 
 /// A drag with `m` held throughout (the modifiers go down before the press, as on a keyboard).
-fn drag_with(h: &mut Harness<'static, Box<PhotocraftApp>>, m: Modifiers, x: f32, y: f32, x2: f32, y2: f32) {
+fn drag_with(h: &mut Harness<'static, Box<PhotowaraqApp>>, m: Modifiers, x: f32, y: f32, x2: f32, y2: f32) {
     drag_raw(h, platform(m), x, y, x2, y2);
 }
 
 /// [`drag_with`] with the modifiers exactly as given, for one platform's layout on any host.
-fn drag_raw(h: &mut Harness<'static, Box<PhotocraftApp>>, m: Modifiers, x: f32, y: f32, x2: f32, y2: f32) {
+fn drag_raw(h: &mut Harness<'static, Box<PhotowaraqApp>>, m: Modifiers, x: f32, y: f32, x2: f32, y2: f32) {
     h.event(Event::ModifiersChanged(m));
     h.run_steps(1);
     let p = screen(h, x, y);
@@ -445,7 +445,7 @@ fn the_command_stand_in_rule_is_the_table() {
 }
 
 /// A ⌘-drag with `tool`, one that keeps ⌘ for itself, leaves a fresh layer where it is.
-fn keeps_the_layer(h: &mut Harness<'static, Box<PhotocraftApp>>, tool: Tool) {
+fn keeps_the_layer(h: &mut Harness<'static, Box<PhotowaraqApp>>, tool: Tool) {
     let id = with_layer(h);
     drag_with(h, Modifiers::COMMAND, 130.0, 130.0, 170.0, 150.0);
     assert_eq!(bounds(h, id), Rect::new(100, 100, 160, 160), "{tool:?}: the layer stays");
@@ -492,7 +492,7 @@ fn cmd_drag_with_the_brush_inside_the_selection_floats_the_selected_pixels() {
     let n0 = h.state().session.active().unwrap().doc.layers.len();
     drag_with(&mut h, Modifiers::COMMAND, 130.0, 130.0, 170.0, 150.0);
     let st = h.state().session.active().unwrap();
-    let f = photocraft_engine::float_cmds::floating(st).expect("a floating piece");
+    let f = photowaraq_engine::float_cmds::floating(st).expect("a floating piece");
     assert_eq!((f.layer, f.offset), (id, (40, 20)));
     assert_eq!(st.doc.layers.len(), n0, "no layer was added");
     assert_eq!(bounds(&h, id), Rect::new(100, 100, 160, 160), "the layer itself stayed");
@@ -535,13 +535,13 @@ fn cmd_with_the_hand_tool_is_not_a_zoom_during_free_transform() {
 }
 
 /// The params of the last brush stroke (`paint.stroke`, or the Pencil's `paint.pencil`).
-fn last_stroke(app: &PhotocraftApp) -> serde_json::Value {
+fn last_stroke(app: &PhotowaraqApp) -> serde_json::Value {
     let journal = &app.session.journal;
     journal.iter().rev().find(|(id, _)| id == "paint.stroke" || id == "paint.pencil").map(|(_, p)| p.clone()).unwrap_or_default()
 }
 
 /// The `erase` flag of the last brush stroke.
-fn last_stroke_erases(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<bool> {
+fn last_stroke_erases(h: &Harness<'static, Box<PhotowaraqApp>>) -> Option<bool> {
     last_stroke(h.state())["erase"].as_bool()
 }
 
@@ -615,12 +615,12 @@ fn a_held_key_keeps_a_pending_crop_and_another_tools_key_commits_it() {
     key(&mut h, Key::Space, false, Modifiers::NONE);
     h.run_steps(2);
     assert_eq!(h.state().ui.tool, Tool::Crop);
-    assert_eq!(h.state().session.active().unwrap().doc.size, photocraft_doc::Size::new(400, 300));
+    assert_eq!(h.state().session.active().unwrap().doc.size, photowaraq_doc::Size::new(400, 300));
     assert!(crate::crop_ui::pending(h.state()));
     tap(&mut h, Key::V, Modifiers::NONE);
     h.run_steps(2);
     assert_eq!(h.state().ui.tool, Tool::Move);
-    assert_eq!(h.state().session.active().unwrap().doc.size, photocraft_doc::Size::new(300, 200));
+    assert_eq!(h.state().session.active().unwrap().doc.size, photowaraq_doc::Size::new(300, 200));
 }
 
 /// Right-click while Space holds the Hand over another tool: the Hand tool's view menu, as in
@@ -717,7 +717,7 @@ fn command_or_alt_space_right_click_opens_no_view_menu() {
 }
 
 /// A right-click at `p` with Space already held (the Hand over the selected tool).
-fn right_click_at(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2) {
+fn right_click_at(h: &mut Harness<'static, Box<PhotowaraqApp>>, p: Pos2) {
     h.event(Event::PointerMoved(p));
     h.run_steps(1);
     h.event(Event::PointerButton { pos: p, button: PointerButton::Secondary, pressed: true, modifiers: Modifiers::NONE });
@@ -727,7 +727,7 @@ fn right_click_at(h: &mut Harness<'static, Box<PhotocraftApp>>, p: Pos2) {
 }
 
 /// A pending crop frame on the Crop tool, as the held-key test above sets one up: the bottom-right handle dragged in.
-fn with_pending_crop(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn with_pending_crop(h: &mut Harness<'static, Box<PhotowaraqApp>>) {
     drag_with(h, Modifiers::NONE, 400.0, 300.0, 300.0, 200.0);
     h.run_steps(2);
     assert!(crate::crop_ui::pending(h.state()));
@@ -827,18 +827,18 @@ fn space_after_an_alt_tap_or_f10_pans_and_opens_no_menu() {
             h.event(Event::ModifiersChanged(Modifiers::NONE));
             h.run_steps(2);
         }
-        assert!(craft::ui::menu::bar::is_focused(&h.ctx), "f10 {f10}, clicked {clicked}: the keyboard is on the bar");
+        assert!(waraq::ui::menu::bar::is_focused(&h.ctx), "f10 {f10}, clicked {clicked}: the keyboard is on the bar");
         let before = center(&h);
         key(&mut h, Key::Space, true, Modifiers::NONE);
-        assert!(!craft::ui::menu::bar::is_open(&h.ctx), "f10 {f10}, clicked {clicked}: Space opens no menu");
-        assert!(!craft::ui::menu::bar::is_focused(&h.ctx), "f10 {f10}, clicked {clicked}: Space takes the keyboard off the bar");
+        assert!(!waraq::ui::menu::bar::is_open(&h.ctx), "f10 {f10}, clicked {clicked}: Space opens no menu");
+        assert!(!waraq::ui::menu::bar::is_focused(&h.ctx), "f10 {f10}, clicked {clicked}: Space takes the keyboard off the bar");
         button(&mut h, p, true, Modifiers::NONE);
         move_to(&mut h, 250.0, 180.0);
         let q = screen(&h, 250.0, 180.0);
         button(&mut h, q, false, Modifiers::NONE);
         key(&mut h, Key::Space, false, Modifiers::NONE);
         h.run_steps(2);
-        assert!(!craft::ui::menu::bar::is_open(&h.ctx), "f10 {f10}, clicked {clicked}: no menu after the drag");
+        assert!(!waraq::ui::menu::bar::is_open(&h.ctx), "f10 {f10}, clicked {clicked}: no menu after the drag");
         assert_ne!(center(&h), before, "f10 {f10}, clicked {clicked}: Space and a drag pan the view");
         assert_eq!(h.state().session.documents().len(), 1, "f10 {f10}, clicked {clicked}: no new document");
         assert_eq!(h.state().ui.tool, Tool::Brush, "f10 {f10}, clicked {clicked}: the tool comes back");

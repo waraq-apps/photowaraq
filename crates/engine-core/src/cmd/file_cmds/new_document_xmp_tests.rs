@@ -1,8 +1,8 @@
 //! Starting XMP belongs to newly created documents, never to an opened file.
 use super::*;
 use chrono::{DateTime, Local};
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_geom::Size;
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_geom::Size;
 
 const PROPERTIES: [&str; 7] =
     ["xmp:CreatorTool", "xmp:CreateDate", "xmp:ModifyDate", "xmp:MetadataDate", "dc:format", "photoshop:ColorMode", "photoshop:ICCProfile"];
@@ -24,8 +24,8 @@ fn assert_starting_packet(s: &Session, before: i64, after: i64, rgb: bool, profi
         ("dc", "http://purl.org/dc/elements/1.1/"),
         ("photoshop", "http://ns.adobe.com/photoshop/1.0/"),
     ];
-    let canonical = craft_xml::Canonical::new(&namespaces);
-    let xml = craft_xml::Options::canonical(&canonical).strict().parse(xmp.as_bytes()).expect("starting XMP is well-formed namespace-aware XML");
+    let canonical = waraq_xml::Canonical::new(&namespaces);
+    let xml = waraq_xml::Options::canonical(&canonical).strict().parse(xmp.as_bytes()).expect("starting XMP is well-formed namespace-aware XML");
     assert_eq!(property(xmp, "xmp:CreatorTool"), Some(format!("PhotoWaraq {}", env!("CARGO_PKG_VERSION")).as_str()));
     assert_eq!(property(xmp, "dc:format"), Some("image/vnd.adobe.photoshop"));
     assert_eq!(property(xmp, "photoshop:ColorMode"), rgb.then_some("3"));

@@ -32,7 +32,7 @@ fn strips(depth: u64) -> Session {
         let fmt = surf.format();
         let mut data = Vec::new();
         for c in STRIPS {
-            data.extend(photocraft_raster::from_rgba(&fmt, [0, 1, 2, 3].map(|i| c.get(i).map_or(1.0, |v| f32::from(*v) / 255.0))));
+            data.extend(photowaraq_raster::from_rgba(&fmt, [0, 1, 2, 3].map(|i| c.get(i).map_or(1.0, |v| f32::from(*v) / 255.0))));
         }
         surf.write_region(b, &data);
         Ok(())
@@ -165,7 +165,7 @@ fn a_smart_filter_keeps_both_orders() {
         assert_eq!(sf.params["dataOrder"], "bgr");
         assert_eq!(sf.params["tableOrder"], "bgr");
         // The filter re-runs from its recorded params: BGR data + BGR table undoes the file's swap.
-        let flat = photocraft_compose::flatten(&d.doc).into_px();
+        let flat = photowaraq_compose::flatten(&d.doc).into_px();
         let got: Vec<[f32; 3]> = flat.iter().take(STRIPS.len()).map(|p| [p[0] * 255.0, p[1] * 255.0, p[2] * 255.0]).collect();
         assert_strips(&got, |c| c, &format!("smart filter, {depth} bit"));
     }

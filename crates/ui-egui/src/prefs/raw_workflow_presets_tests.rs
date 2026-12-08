@@ -5,19 +5,19 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::prefs::{RawColorSpace, RawDefaults, RawDepth, RawSharpen, RawSharpenAmount, SavedPrefsExt};
+use photowaraq_engine::prefs::{RawColorSpace, RawDefaults, RawDepth, RawSharpen, RawSharpenAmount, SavedPrefsExt};
 use serde_json::json;
 
 use super::super::{apply_window, save_preferences, window_open};
 use super::raw_workflow_presets::{choose, save, shown, untitled};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const PROMPT: &str = "New Workflow Preset";
 
 /// Preferences open on RAW Defaults, on a store in memory.
-fn window(files: &std::sync::Arc<craft::settings::testing::MemoryFiles>, setup: impl FnOnce(&mut PhotocraftApp) + 'static) -> H {
+fn window(files: &std::sync::Arc<waraq::settings::testing::MemoryFiles>, setup: impl FnOnce(&mut PhotowaraqApp) + 'static) -> H {
     let h = super::super::tests::prefs_harness(files, "rawDefaults", egui::vec2(1280.0, 800.0), setup);
     assert!(window_open(h.state()), "Preferences did not open");
     h
@@ -155,7 +155,7 @@ fn the_suggested_name_skips_names_in_use() {
 /// Settings saved before presets load with Custom and none; automation sets both with `prefs.set`.
 #[test]
 fn settings_without_presets_load_as_custom_and_prefs_set_reaches_them() {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     let saved = json!({"rawDefaults": {"colorSpace": "srgb", "resolution": 200}}).to_string();
     assert!(s.load_prefs_json(&saved).unwrap().is_empty());
     let raw = &s.prefs().raw_defaults;
@@ -178,7 +178,7 @@ fn a_reopened_window_starts_without_the_prompt() {
     h.event(egui::Event::Text("Unfinished".into()));
     h.run_steps(2);
     let ctx = h.ctx.clone();
-    assert!(h.state_mut().framework.dialogs.cancel_by_id(&ctx, craft::ui::dialog::dialog_id("photocraft.preferences")));
+    assert!(h.state_mut().framework.dialogs.cancel_by_id(&ctx, waraq::ui::dialog::dialog_id("photowaraq.preferences")));
     h.run_steps(4);
     assert!(!window_open(h.state()));
     assert!(h.query_by_role_and_label(Role::Dialog, PROMPT).is_none(), "the prompt goes with the window");

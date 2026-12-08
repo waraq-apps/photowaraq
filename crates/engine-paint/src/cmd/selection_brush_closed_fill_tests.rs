@@ -4,7 +4,7 @@
 
 use std::f64::consts::PI;
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use super::selection_brush_cmds::StrokeCoverage;

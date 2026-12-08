@@ -2,25 +2,25 @@
 
 use std::sync::Arc;
 
-use craft::behavior::geometry::SelectionOperation;
-use craft::behavior::kurbo::Rect;
-use craft::imaging::ui::select::SelectionShape;
-use craft::ui::dialog::{HostedAlert, StandardPrompt};
+use waraq::behavior::geometry::SelectionOperation;
+use waraq::behavior::kurbo::Rect;
+use waraq::imaging::ui::select::SelectionShape;
+use waraq::ui::dialog::{HostedAlert, StandardPrompt};
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::Queryable;
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 use crate::state::Tool;
 
 const MESSAGE: &str = "No pixels are more than 50% selected. The selection edges will not be visible.";
 
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(depth: u32) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 64, "depth": depth})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::EllipseMarquee;
@@ -32,24 +32,24 @@ fn app(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn warning(app: &PhotocraftApp) -> bool {
+fn warning(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.get::<HostedAlert>().is_some()
 }
 
-fn mask(app: &PhotocraftApp) -> Vec<f32> {
+fn mask(app: &PhotowaraqApp) -> Vec<f32> {
     let doc = &app.session.active().unwrap().doc;
     doc.selection.as_ref().unwrap().read_region(doc.bounds())
 }
 
-fn max_level(app: &PhotocraftApp) -> u8 {
+fn max_level(app: &PhotowaraqApp) -> u8 {
     mask(app).into_iter().map(|v| (v * 255.0).round() as u8).max().unwrap_or(0)
 }
 
-fn drag(app: &mut PhotocraftApp, size: f64) {
+fn drag(app: &mut PhotowaraqApp, size: f64) {
     let mods = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: 8.0, y: 8.0, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: 24.0, y: 24.0, pressure: 1.0 }, mods);

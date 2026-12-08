@@ -1,7 +1,7 @@
 //! #18295: each Layer › Smart Objects › Stack Mode entry adds one History state named "Rendering Image Stack <entry>",
 //! as the reference application names it, instead of "Stack Mode: <entry>". None keeps "Stack Mode: None".
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

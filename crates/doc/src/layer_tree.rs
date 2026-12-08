@@ -139,7 +139,7 @@ impl DerefMut for LayerTree {
 // without it, and every lookup answers the same whether it is built or not. Its one observable trace is
 // `LayerIndex::serial`, a rebuild probe for tests that no view reads. So a shared reference can't change what readers
 // see, and a `Tracked` document's revision covers the tree.
-impl craft_tracked::PlainData for LayerTree {}
+impl waraq_tracked::PlainData for LayerTree {}
 
 impl Clone for LayerTree {
     fn clone(&self) -> Self {

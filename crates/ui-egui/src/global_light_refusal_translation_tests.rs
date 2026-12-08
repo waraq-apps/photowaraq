@@ -9,8 +9,8 @@ const ENGLISH: &str = "the document has only the Background layer";
 const CATALOG: &str = "\tthe document has only the Background layer\tle document n'a que le calque d'arrière-plan\n";
 const GLOBAL_LIGHT: &str = "layer.layerStyle.globalLight";
 
-fn background_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn background_app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
     app
 }
@@ -73,7 +73,7 @@ fn a_greyed_brightness_contrast_run_shows_only_the_translated_alert() {
     app.run("layer.new.layer", json!({})).unwrap();
     let layer = app.session.active().and_then(|st| st.active_layer).unwrap();
     app.run("layer.setProps", json!({"layer": layer.0, "visible": false})).unwrap();
-    let alert = photocraft_engine::adjust_cmds::BRIGHTNESS_CONTRAST_UNAVAILABLE;
+    let alert = photowaraq_engine::adjust_cmds::BRIGHTNESS_CONTRAST_UNAVAILABLE;
     let catalog: &'static str = format!("\t{alert}\tCommande indisponible\n").leak();
     let result =
         crate::i18n::with_language(crate::i18n::fixture_lang("fr", catalog), || app.run("image.adjustments.brightnessContrast", json!({"brightness": 10})));
@@ -87,7 +87,7 @@ fn a_greyed_brightness_contrast_run_shows_only_the_translated_alert() {
 #[test]
 fn a_failed_step_on_a_greyed_command_drops_the_engine_wrapper() {
     let mut app = background_app();
-    let alert = photocraft_engine::adjust_cmds::BRIGHTNESS_CONTRAST_UNAVAILABLE;
+    let alert = photowaraq_engine::adjust_cmds::BRIGHTNESS_CONTRAST_UNAVAILABLE;
     let catalog: &'static str = format!("\t{alert}\tCommande indisponible\n{CATALOG}").leak();
     let french = crate::i18n::fixture_lang("fr", catalog);
     let cases =

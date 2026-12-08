@@ -1,13 +1,13 @@
 //! Noninteractive RAW opening for Batch, using the same developer and workflow as Camera Raw.
 
-use photocraft_algo::camera_raw::CameraRaw;
-use photocraft_io::{ImportResult, raw::RawTuning};
+use photowaraq_algo::camera_raw::CameraRaw;
+use photowaraq_io::{ImportResult, raw::RawTuning};
 
 use super::{EngineError, Result, Session, Value, json};
 use crate::prefs::RawColorSpace;
 
 /// The prior settings of a sidecar, and its crop (in the raw's stored orientation).
-type Prior = (CameraRaw, Option<photocraft_io::camera_raw_xmp::Crop>);
+type Prior = (CameraRaw, Option<photowaraq_io::camera_raw_xmp::Crop>);
 
 /// Read only a bounded regular XMP file. No ambient sidecar reads are granted to gated sessions.
 #[cfg(not(target_arch = "wasm32"))]
@@ -23,7 +23,7 @@ fn prior_settings(path: Option<&str>) -> Result<Option<Prior>> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(EngineError::Other(format!("{sidecar}: {error}"))),
     };
-    let cap = photocraft_io::camera_raw_xmp::MAX_XMP_BYTES;
+    let cap = photowaraq_io::camera_raw_xmp::MAX_XMP_BYTES;
     if !meta.is_file() || meta.len() > cap as u64 {
         return Err(EngineError::Other(format!("{sidecar}: RAW settings must be a regular file of at most {cap} bytes")));
     }
@@ -31,7 +31,7 @@ fn prior_settings(path: Option<&str>) -> Result<Option<Prior>> {
     let mut bytes = Vec::new();
     file.take(cap as u64 + 1).read_to_end(&mut bytes).map_err(|error| EngineError::Other(format!("{sidecar}: {error}")))?;
     let mut settings = CameraRaw::default();
-    let report = photocraft_io::camera_raw_xmp::load(&mut settings, &bytes).map_err(|error| EngineError::Other(format!("{sidecar}: {error}")))?;
+    let report = photowaraq_io::camera_raw_xmp::load(&mut settings, &bytes).map_err(|error| EngineError::Other(format!("{sidecar}: {error}")))?;
     if !report.ignored.is_empty() {
         return Err(EngineError::Other(format!("{sidecar}: unsupported prior RAW settings: {}", report.ignored.join(", "))));
     }
@@ -44,7 +44,7 @@ fn prior_settings(path: Option<&str>) -> Result<Option<Prior>> {
 }
 
 /// Sample the existing content at the Camera Raw histogram spacing, without a full proxy image.
-fn auto_sample(surface: &photocraft_raster::Surface) -> Vec<[f32; 4]> {
+fn auto_sample(surface: &photowaraq_raster::Surface) -> Vec<[f32; 4]> {
     let area = surface.content_bounds();
     let (w, h) = (area.x1.saturating_sub(area.x0).max(0) as usize, area.y1.saturating_sub(area.y0).max(0) as usize);
     if w == 0 || h == 0 {
@@ -55,7 +55,7 @@ fn auto_sample(surface: &photocraft_raster::Surface) -> Vec<[f32; 4]> {
     let mut row = vec![[0.0; 4]; w];
     for y in (0..h).step_by(k) {
         let yy = area.y0.saturating_add(y as i32);
-        surface.read_rgba_into(photocraft_geom::Rect::new(area.x0, yy, area.x1, yy.saturating_add(1)), &mut row);
+        surface.read_rgba_into(photowaraq_geom::Rect::new(area.x0, yy, area.x1, yy.saturating_add(1)), &mut row);
         out.extend(row.iter().step_by(k).copied());
     }
     out
@@ -71,12 +71,12 @@ pub(super) fn prepare(
     bytes: &[u8],
 ) -> Result<Option<(ImportResult, CameraRaw)>> {
     // An error names the file as chosen and, for Open As, the format asked for, like the other Open As path.
-    let fail = |error: photocraft_io::IoError| match as_ext {
+    let fail = |error: photowaraq_io::IoError| match as_ext {
         Some(ext) => crate::error::io_open_as_error(shown, ext, error),
         None => crate::error::io_open_error(shown, error),
     };
     let Some(defaults) = &s.batch_raw_open else { return Ok(None) };
-    if !photocraft_io::raw::is_raw(bytes) {
+    if !photowaraq_io::raw::is_raw(bytes) {
         return Ok(None);
     }
     if s.authorize.is_some() || crate::jobs::authorization_installed() {
@@ -87,8 +87,8 @@ pub(super) fn prepare(
     let prior = prior.map(|(settings, _)| settings);
     let mut settings = prior.clone().unwrap_or_default();
     let opts = crate::jobs::import_options(s.prefs());
-    let mut imported = photocraft_io::import_with_options(name, bytes, &opts).map_err(fail)?;
-    if imported.preview_only || !imported.warnings.iter().any(|warning| warning.contains(photocraft_io::raw::DEVELOPED_NOTE)) {
+    let mut imported = photowaraq_io::import_with_options(name, bytes, &opts).map_err(fail)?;
+    if imported.preview_only || !imported.warnings.iter().any(|warning| warning.contains(photowaraq_io::raw::DEVELOPED_NOTE)) {
         return Err(match as_ext {
             Some(ext) => crate::error::open_as_failure(shown, ext, "complete RAW development is required"),
             None => EngineError::Other(format!("{shown}: complete RAW development is required")),
@@ -96,7 +96,7 @@ pub(super) fn prepare(
     }
     if prior.is_none() && defaults.apply_auto_tone {
         let surface = imported.document.layers.iter().find_map(|layer| layer.surface()).ok_or(EngineError::NoDocument)?;
-        photocraft_algo::camera_raw::auto_tone(&auto_sample(surface), &mut settings);
+        photowaraq_algo::camera_raw::auto_tone(&auto_sample(surface), &mut settings);
     }
     let tuning = RawTuning {
         temperature: settings.temperature,
@@ -113,7 +113,7 @@ pub(super) fn prepare(
     };
     if tuning != (RawTuning { demosaic: opts.demosaic, ..Default::default() }) {
         super::open::raw_defaults(s, &imported.warnings, &mut imported.document);
-        let (mut developed, wb) = photocraft_io::raw::import_raw_tuned(name, bytes, &tuning).map_err(fail)?;
+        let (mut developed, wb) = photowaraq_io::raw::import_raw_tuned(name, bytes, &tuning).map_err(fail)?;
         developed.document.resolution_dpi = imported.document.resolution_dpi;
         imported = developed;
         settings.exposure = 0.0;

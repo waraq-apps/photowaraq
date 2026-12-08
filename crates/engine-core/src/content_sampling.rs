@@ -2,17 +2,17 @@
 //! Crop tool, the Content-Aware Fill workspace, the retouching tools) and the composite the
 //! retouching tools sample.
 
-use photocraft_algo::content_aware::FillOptions;
-use photocraft_color::PixelFormat;
-use photocraft_doc::{Document, LayerId};
-use photocraft_geom::Rect;
-use photocraft_paint::retouch::Region;
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use photowaraq_algo::content_aware::FillOptions;
+use photowaraq_color::PixelFormat;
+use photowaraq_doc::{Document, LayerId};
+use photowaraq_geom::Rect;
+use photowaraq_paint::retouch::Region;
+use photowaraq_raster::{Surface, from_rgba_into, to_rgba};
 
 use crate::pixel_fill::Source;
 use crate::{EngineError, Result};
 
-/// The selection filled from its surroundings (`photocraft_algo::content_aware`), as straight
+/// The selection filled from its surroundings (`photowaraq_algo::content_aware`), as straight
 /// RGBA over the sampling window. Only the selected pixels are used.
 pub fn content_aware(surf: &Surface, sel: &Surface, canvas: Rect, options: &FillOptions) -> Result<Source<'static>> {
     let hole_bounds = sel.content_bounds().intersect(&canvas);
@@ -27,7 +27,7 @@ pub fn content_aware(surf: &Surface, sel: &Surface, canvas: Rect, options: &Fill
 }
 
 /// The pixels `is_hole` picks inside `hole_bounds` filled from their surroundings
-/// (`photocraft_algo::content_aware`): Photoshop's sampling window around `hole_bounds`, sampling
+/// (`photowaraq_algo::content_aware`): Photoshop's sampling window around `hole_bounds`, sampling
 /// only the non-hole pixels `usable` allows. Returns the window and its pixels in the surface's
 /// own channels (the hole filled, the rest as read). Shared by Edit › Fill › Content-Aware and the
 /// Crop tool's Content-Aware fill (#3823).
@@ -45,7 +45,7 @@ pub fn content_aware_native(
 
 /// The adaptation defaults shared by Fill and Content-Aware Crop.
 pub fn content_aware_options(color_adaptation: bool, seed: u64) -> FillOptions {
-    FillOptions { color_adaptation: photocraft_algo::content_aware::color_level(if color_adaptation { "default" } else { "none" }), seed, ..Default::default() }
+    FillOptions { color_adaptation: photowaraq_algo::content_aware::color_level(if color_adaptation { "default" } else { "none" }), seed, ..Default::default() }
 }
 
 /// Fill the bounded sampling window with native channel values and the requested adaptations.
@@ -57,7 +57,7 @@ fn content_aware_native_with_options(
     is_hole: impl Fn(i32, i32) -> bool,
     usable: impl Fn(i32, i32) -> bool,
 ) -> Result<(Rect, Vec<f32>)> {
-    use photocraft_algo::content_aware::fill;
+    use photowaraq_algo::content_aware::fill;
     let window = sampling_window(hole_bounds, canvas);
     let n = surf.format().channels();
     let (w, h) = window_size(window)?;
@@ -80,11 +80,11 @@ fn content_aware_native_with_options(
 }
 
 /// Photoshop's Content-Aware sampling window around the selection bounds `hole`
-/// ([`photocraft_algo::content_aware::sampling_window`]): Edit › Fill, the workspace's Rectangular
+/// ([`photowaraq_algo::content_aware::sampling_window`]): Edit › Fill, the workspace's Rectangular
 /// and Auto areas and the retouching tools all copy from within it. Worked out in i64, so a loaded
 /// document declaring an absurd selection can't overflow it (#963).
 pub fn sampling_window(hole: Rect, canvas: Rect) -> Rect {
-    photocraft_algo::content_aware::sampling_window(hole.intersect(&canvas), canvas)
+    photowaraq_algo::content_aware::sampling_window(hole.intersect(&canvas), canvas)
 }
 
 /// The size of a Content-Aware sampling window, or an error for a window too large to read and
@@ -160,7 +160,7 @@ pub fn composite_region(pre: &Document, id: Option<LayerId>, which: SampleLayers
             }
         }
     }
-    let buf = photocraft_compose::render(&doc, rect);
+    let buf = photowaraq_compose::render(&doc, rect);
     let n = fmt.channels();
     let mut out = Region::new(rect, n);
     let mut enc = [0.0f32; 8];

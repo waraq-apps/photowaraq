@@ -3,9 +3,9 @@
 //! test devices), and use synthetic pixels instead of event photographs.
 
 use super::*;
-use photocraft_compose::Buffer;
-use photocraft_doc::SampleType;
-use photocraft_geom::Rect;
+use photowaraq_compose::Buffer;
+use photowaraq_doc::SampleType;
+use photowaraq_geom::Rect;
 
 fn read_mips(gpu: &GpuCanvas, key: u64) -> Vec<Vec<[f32; 4]>> {
     let renderer = gpu.rs.renderer.read();
@@ -62,7 +62,7 @@ fn read_mips(gpu: &GpuCanvas, key: u64) -> Vec<Vec<[f32; 4]>> {
 
 #[test]
 fn canvas_mips_preserve_opaque_pixels_and_partial_updates() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let rs = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| egui_kittest::wgpu::create_render_state(wgpu_setup(), Default::default())));
     let Ok(rs) = rs else {
         eprintln!("skipping mip readback: no GPU adapter");
@@ -140,7 +140,7 @@ fn check_mips(gpu: &GpuCanvas) {
     // (259 and 129), followed by whole levels. Both stored formats use this path
     // on each backend, and the thin horizontal and vertical cases reach 1 × 1.
     // U16 and F32 use the same float texture and mip pipeline for these values.
-    let depths_and_sizes: &[(SampleType, u32, u32)] = if photocraft_testkit::full_sweep() {
+    let depths_and_sizes: &[(SampleType, u32, u32)] = if photowaraq_testkit::full_sweep() {
         &[(U8, 767, 431), (U8, 513, 1), (U8, 1, 513), (U16, 767, 431), (U16, 513, 1), (U16, 1, 513), (F32, 767, 431), (F32, 513, 1), (F32, 1, 513)]
     } else {
         &[(U8, 519, 267), (U16, 519, 267), (F32, 1, 513), (U8, 513, 1)]
@@ -185,7 +185,7 @@ fn check_mips(gpu: &GpuCanvas) {
 /// both depths and compares every level with a full rebuild of the same pixels.
 #[test]
 fn partial_updates_match_a_full_rebuild_at_every_mip_level() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let rs = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| egui_kittest::wgpu::create_render_state(wgpu_setup(), Default::default())));
     let Ok(rs) = rs else {
         eprintln!("skipping mip rebuild comparison: no GPU adapter");
@@ -197,7 +197,7 @@ fn partial_updates_match_a_full_rebuild_at_every_mip_level() {
     // scissor regression was observed, and in the full sweep. Software adapters
     // still exercise both texture formats, whole and partial redraws, and both dabs.
     let sizes: &[(SampleType, u32, u32)] =
-        if photocraft_testkit::full_sweep() || (adapter.backend == wgpu::Backend::Vulkan && adapter.device_type != wgpu::DeviceType::Cpu) {
+        if photowaraq_testkit::full_sweep() || (adapter.backend == wgpu::Backend::Vulkan && adapter.device_type != wgpu::DeviceType::Cpu) {
             &[(SampleType::U8, 255, 255), (SampleType::U8, 1024, 768), (SampleType::F32, 512, 512), (SampleType::F32, 1791, 1083)]
         } else {
             &[(SampleType::U8, 255, 255), (SampleType::F32, 519, 267)]
@@ -235,8 +235,8 @@ fn partial_updates_match_a_full_rebuild_at_every_mip_level() {
 
 /// A CPU-created texture stays valid when a newly built compositor updates only a damage rect.
 fn background_compositor_switch_preserves_pixels(gpu: &GpuCanvas) {
-    use photocraft_doc::{ColorMode, Document, Layer, LayerContent};
-    let mut doc = Document::new("background build", photocraft_geom::Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
+    use photowaraq_doc::{ColorMode, Document, Layer, LayerContent};
+    let mut doc = Document::new("background build", photowaraq_geom::Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
     let mut layer = Layer::raster("pixels", doc.pixel_format());
     if let LayerContent::Raster(surface) = &mut layer.content {
         surface.fill_rect(Rect::new(0, 0, 64, 64), &[0.2, 0.4, 0.6, 1.0]);
@@ -248,7 +248,7 @@ fn background_compositor_switch_preserves_pixels(gpu: &GpuCanvas) {
     assert_eq!(first.kind, "full");
     assert_eq!(first.fallback, Some(CpuReason::CompositorBuilding));
     assert!(gpu.compositor_failed().is_none());
-    let built = photocraft_gpu::Compositor::try_new_with_format(&gpu.rs.device, photocraft_gpu::Compositor::preferred_acc_format(&gpu.rs.adapter));
+    let built = photowaraq_gpu::Compositor::try_new_with_format(&gpu.rs.device, photowaraq_gpu::Compositor::preferred_acc_format(&gpu.rs.adapter));
     let Ok(comp) = built else { return };
     *gpu.compositor_build.lock().unwrap() = compositor_build::BuildState::Ready(Box::new(comp));
     let damage = Rect::new(8, 8, 16, 16);
@@ -258,7 +258,7 @@ fn background_compositor_switch_preserves_pixels(gpu: &GpuCanvas) {
     let second = gpu.refresh(key, &doc, Some(damage), None);
     assert_eq!(second.kind, "gpu-rect", "{:?}", second.fallback);
     let (_, _, actual) = gpu.read_texels(key).expect("read updated canvas");
-    let expected = photocraft_compose::render(&doc, doc.bounds());
+    let expected = photowaraq_compose::render(&doc, doc.bounds());
     assert_eq!(actual.len(), expected.px.len());
     for (got, want) in actual.iter().zip(expected.px.iter()) {
         for (g, w) in got.iter().zip(want.iter()) {

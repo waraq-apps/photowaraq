@@ -71,18 +71,18 @@ fn a_zero_height_source_or_an_overflow_is_an_error() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn an_import_reports_outside_and_keeps_the_history_step() {
-    let mut src = Document::new("src", photocraft_doc::Size::new(600, 400), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
+    let mut src = Document::new("src", photowaraq_doc::Size::new(600, 400), photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U8);
     src.notes = source();
-    let bytes = photocraft_format::save_to_bytes(&src, &Default::default()).unwrap();
+    let bytes = photowaraq_format::save_to_bytes(&src, &Default::default()).unwrap();
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 1200, "height": 1600})).unwrap();
     let before = s.active().unwrap().history.past_len();
-    let r = import_notes_from(&mut s, "notes.pcraft", &bytes).unwrap();
+    let r = import_notes_from(&mut s, "notes.pwaraq", &bytes).unwrap();
     assert_eq!(r["imported"], json!(3));
     assert_eq!(r["outside"], json!(true));
     assert_eq!(s.active().unwrap().history.past_len(), before + 1);
     assert_eq!(s.active().unwrap().doc.notes[2].position, [2328.0, 1480.0]);
     s.execute("file.new", json!({"width": 300, "height": 200})).unwrap();
-    let r = import_notes_from(&mut s, "notes.pcraft", &bytes).unwrap();
+    let r = import_notes_from(&mut s, "notes.pwaraq", &bytes).unwrap();
     assert_eq!(r["outside"], json!(false));
 }

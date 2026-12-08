@@ -5,27 +5,27 @@
 
 use std::sync::Arc;
 
-use craft::behavior::EditEvent;
-use craft::behavior::kurbo::{Rect as DocRect, Size};
-use craft::draw::ui::artboard::{ArtboardBackground as BoardBackground, ArtboardItem, ArtboardPreset, ArtboardProperties};
-use craft::theme::Srgba;
-use craft::ui::canvas::PageFrame;
-use photocraft_doc::{ArtboardBackground, Document, Layer, LayerContent};
+use waraq::behavior::EditEvent;
+use waraq::behavior::kurbo::{Rect as DocRect, Size};
+use waraq::draw::ui::artboard::{ArtboardBackground as BoardBackground, ArtboardItem, ArtboardPreset, ArtboardProperties};
+use waraq::theme::Srgba;
+use waraq::ui::canvas::PageFrame;
+use photowaraq_doc::{ArtboardBackground, Document, Layer, LayerContent};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A document rect in the framework's document units. Each i32 coordinate widens on its own
 /// before any arithmetic: a board near ±2^30, or one whose far edge saturated at `i32::MAX`,
 /// overflows an i32 sum (#981).
-fn doc_rect(r: photocraft_geom::Rect) -> DocRect {
+fn doc_rect(r: photowaraq_geom::Rect) -> DocRect {
     DocRect::new(f64::from(r.x0), f64::from(r.y0), f64::from(r.x1), f64::from(r.y1))
 }
 
 /// One frame per artboard of document `idx`, in `doc.artboards()` order. The active layer's board
 /// is the active frame, the others are marked inactive. The frames carry no fill: the document
 /// picture paints each board's background.
-pub(crate) fn pages(app: &PhotocraftApp, idx: usize) -> Arc<[PageFrame]> {
+pub(crate) fn pages(app: &PhotowaraqApp, idx: usize) -> Arc<[PageFrame]> {
     let Some(st) = app.session.documents().get(idx) else { return Arc::new([]) };
     let show_names = app.ui.view.shows(!app.session.prefs().artboard_names_hidden);
     app.doc_queries.pages(&app.session, st, show_names, || {
@@ -54,7 +54,7 @@ pub(crate) fn uncovered(doc: &Document) -> Vec<DocRect> {
     let mut has_canvas_wide_pixels = false;
     let mut has_canvas_wide_fill = false;
     for layer in doc.layers.iter().filter(|l| l.visible && !is_artboard(l) && Some(l.id) != background_id) {
-        let Some(bounds) = photocraft_compose::composite_bounds(layer, canvas) else {
+        let Some(bounds) = photowaraq_compose::composite_bounds(layer, canvas) else {
             has_canvas_wide_layer = true;
             has_canvas_wide_fill |= matches!(layer.content, LayerContent::Fill(_));
             continue;
@@ -78,16 +78,16 @@ pub(crate) fn uncovered(doc: &Document) -> Vec<DocRect> {
 }
 
 fn is_artboard(l: &Layer) -> bool {
-    matches!(&l.content, photocraft_doc::LayerContent::Group(g) if g.artboard.is_some())
+    matches!(&l.content, photowaraq_doc::LayerContent::Group(g) if g.artboard.is_some())
 }
 
 /// The size presets the Properties section offers, from the engine's list.
 fn presets() -> Vec<ArtboardPreset> {
-    photocraft_engine::artboard_cmds::PRESETS.iter().map(|&(name, w, h)| ArtboardPreset::new(name, Size::new(f64::from(w), f64::from(h)))).collect()
+    photowaraq_engine::artboard_cmds::PRESETS.iter().map(|&(name, w, h)| ArtboardPreset::new(name, Size::new(f64::from(w), f64::from(h)))).collect()
 }
 
 /// The framework's snapshot of the artboard `layer` holds.
-fn board_item(layer: &Layer, a: &photocraft_doc::Artboard) -> ArtboardItem {
+fn board_item(layer: &Layer, a: &photowaraq_doc::Artboard) -> ArtboardItem {
     let mut item = ArtboardItem::new(layer.name.clone(), doc_rect(a.rect));
     item.background = match a.background {
         ArtboardBackground::White => BoardBackground::White,
@@ -99,7 +99,7 @@ fn board_item(layer: &Layer, a: &photocraft_doc::Artboard) -> ArtboardItem {
 }
 
 /// Properties panel for an artboard.
-pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer) {
+pub fn properties(app: &mut PhotowaraqApp, ui: &mut egui::Ui, layer: &Layer) {
     let Some(a) = layer.artboard() else { return };
     let item = board_item(layer, a);
     let presets = presets();
@@ -154,8 +154,8 @@ pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer) {
 mod tests {
     use super::*;
 
-    fn app() -> (Box<PhotocraftApp>, egui::Context) {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app() -> (Box<PhotowaraqApp>, egui::Context) {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 50})).unwrap();
         app.sync_views();
         let ctx = app.ctx().clone();
@@ -170,8 +170,8 @@ mod tests {
         let mut doc = (*app.session.active().unwrap().doc).clone();
         // Only the loose layer should open the pasteboard in this case.
         doc.background_mut().unwrap().visible = false;
-        let mut px = photocraft_doc::Layer::raster("Work", doc.pixel_format());
-        px.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(60, 10, 80, 30), &[1.0, 0.0, 0.0, 1.0]);
+        let mut px = photowaraq_doc::Layer::raster("Work", doc.pixel_format());
+        px.surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(60, 10, 80, 30), &[1.0, 0.0, 0.0, 1.0]);
         doc.layers.insert(0, px);
         assert_eq!(uncovered(&doc), vec![DocRect::new(60.0, 10.0, 80.0, 30.0)]);
     }
@@ -184,7 +184,7 @@ mod tests {
         let mut doc = (*app.session.active().unwrap().doc).clone();
         let canvas = doc.bounds();
         assert!(doc.background().unwrap().visible);
-        let mut px = photocraft_doc::Layer::raster("Wash", doc.pixel_format());
+        let mut px = photowaraq_doc::Layer::raster("Wash", doc.pixel_format());
         px.surface_mut().unwrap().fill_rect(canvas, &[0.0, 0.0, 1.0, 1.0]);
         doc.layers.push(px);
         assert_eq!(uncovered(&doc), vec![doc_rect(canvas)], "a visible Background does not hide the full-canvas layer");
@@ -208,9 +208,9 @@ mod tests {
 
         // An opaque default can paint anywhere even without allocated raster tiles.
         let mut wash = Layer::raster("Opaque wash", fmt);
-        *wash.surface_mut().unwrap() = photocraft_raster::Surface::with_default(fmt, &[0.0, 0.0, 1.0, 1.0]);
+        *wash.surface_mut().unwrap() = photowaraq_raster::Surface::with_default(fmt, &[0.0, 0.0, 1.0, 1.0]);
         for layer in [wash.clone(), Layer::group("Wash group", vec![wash])] {
-            assert!(photocraft_compose::composite_bounds(&layer, canvas).is_none());
+            assert!(photowaraq_compose::composite_bounds(&layer, canvas).is_none());
             let mut shown = doc.clone();
             shown.layers.push(layer);
             assert!(uncovered(&shown).is_empty());

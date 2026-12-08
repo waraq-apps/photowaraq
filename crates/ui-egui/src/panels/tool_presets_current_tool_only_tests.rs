@@ -3,21 +3,21 @@
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::presets::{PresetsExt, tools::ToolPreset};
+use photowaraq_engine::presets::{PresetsExt, tools::ToolPreset};
 use serde_json::json;
 
 use crate::input::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services, Tool};
+use crate::{PhotowaraqApp, Services, Tool};
 
 const FILTER: &str = "Current Tool Only";
 const BRUSH: &str = "Filter fixture brush";
 const CROP: &str = "Filter fixture crop";
 const EMPTY: &str = "No tool presets are defined for the current tool.";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn open_panel(services: Services) -> Result<H, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 64, "height": 48}))?;
     app.ui.tool = Tool::Brush;
     app.session.presets_mut().tool_presets =
@@ -55,11 +55,11 @@ fn tool_presets_filter_a_fresh_profile_and_explain_an_empty_current_tool() -> Re
 fn tool_presets_keep_the_unchecked_filter_after_a_restart() -> Result<(), String> {
     use std::sync::Arc;
 
-    let files = Arc::new(craft::settings::testing::MemoryFiles::new());
-    let dir = std::env::temp_dir().join("photocraft-tool-presets-current-tool-only");
+    let files = Arc::new(waraq::settings::testing::MemoryFiles::new());
+    let dir = std::env::temp_dir().join("photowaraq-tool-presets-current-tool-only");
     let launch = || {
-        let options = photocraft_engine::prefs::store_options(Some(&dir)).files(files.clone());
-        open_panel(Services { settings: Some(craft::settings::SettingsStore::open_with(options)), ..Default::default() })
+        let options = photowaraq_engine::prefs::store_options(Some(&dir)).files(files.clone());
+        open_panel(Services { settings: Some(waraq::settings::SettingsStore::open_with(options)), ..Default::default() })
     };
     let mut h = launch()?;
     h.get_by_role_and_label(Role::CheckBox, FILTER).click();

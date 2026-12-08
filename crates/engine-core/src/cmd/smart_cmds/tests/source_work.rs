@@ -1,6 +1,6 @@
 use super::*;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_geom::Size;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_geom::Size;
 use std::io::Write;
 
 fn drawing(label: &str, omitted: bool) -> Vec<u8> {
@@ -35,8 +35,8 @@ fn saved_svgz_refresh_keeps_native_size_pixels_and_place_reports_omissions() {
     assert!(warnings.iter().any(|warning| warning.as_str().is_some_and(|warning| warning.contains("embedded image was omitted"))));
     let state = session.active().unwrap();
     let layer = state.active_layer.unwrap();
-    let saved = photocraft_format::save_to_bytes(&state.doc, &Default::default()).unwrap();
-    let mut doc = photocraft_format::load_from_bytes(&saved).unwrap();
+    let saved = photowaraq_format::save_to_bytes(&state.doc, &Default::default()).unwrap();
+    let mut doc = photowaraq_format::load_from_bytes(&saved).unwrap();
     let format = doc.pixel_format();
     let mut changed = doc.layer(layer).unwrap().clone();
     let LayerContent::Smart(sm) = &mut changed.content else { panic!("saved SVGZ smart object") };
@@ -48,7 +48,7 @@ fn saved_svgz_refresh_keeps_native_size_pixels_and_place_reports_omissions() {
     let source = crate::file_cmds::import(name, &encoded).unwrap();
     let bounds = source.bounds();
     let source = super::super::source::flattened_source(&source, format).unwrap();
-    let expected = photocraft_algo::warp::place_source(&source, bounds, &sm.transform, None).unwrap();
+    let expected = photowaraq_algo::warp::place_source(&source, bounds, &sm.transform, None).unwrap();
     assert_eq!(source_box(&doc, sm), Some([0., 0., 8., 8.]));
     assert!(refresh_layer(&doc, &mut changed).unwrap());
     let LayerContent::Smart(sm) = &mut changed.content else { panic!("refreshed SVGZ smart object") };
@@ -83,7 +83,7 @@ fn memo_prices_owned_output_and_does_not_retain_encoded_capacity() {
     let bytes = Arc::new(reserved);
     let weak = Arc::downgrade(&bytes);
     let sm = object("reserved.svg", bytes);
-    let tile = photocraft_raster::tile_storage_bytes(doc.bounds(), &doc.pixel_format()) as usize;
+    let tile = photowaraq_raster::tile_storage_bytes(doc.bounds(), &doc.pixel_format()) as usize;
     let mut memo = WarningRenderSources::with_limits(&doc, tile + 4096, 32);
     let decodes = source_cache_statistics().svg_decodes;
     let first = render_with_warnings_using(&sm, &mut memo).unwrap();
@@ -112,8 +112,8 @@ fn empty_memo_with_stale_accounting_recovers_without_panicking() {
 
 #[test]
 fn raster_named_svg_keeps_the_ordinary_import_path() {
-    let image = photocraft_codecs::Image::from_u8(1, 1, photocraft_codecs::ChannelLayout::Rgb, vec![0, 255, 0]).unwrap();
-    let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let image = photowaraq_codecs::Image::from_u8(1, 1, photowaraq_codecs::ChannelLayout::Rgb, vec![0, 255, 0]).unwrap();
+    let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     let doc = document();
     let sm = object("renamed.svg", Arc::new(png));
     let rendered = render(&doc, &sm).unwrap().unwrap();
@@ -127,13 +127,13 @@ fn raster_named_svg_keeps_the_ordinary_import_path() {
 mod warning_sources {
     use super::*;
     use base64::Engine as _;
-    use photocraft_color::PixelFormat;
+    use photowaraq_color::PixelFormat;
     use serde_json::json;
 
     fn artwork(width: u32, height: u32) -> String {
         let image =
-            photocraft_codecs::Image::from_u8(width, height, photocraft_codecs::ChannelLayout::Rgb, [0, 255, 0].repeat((width * height) as usize)).unwrap();
-        let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+            photowaraq_codecs::Image::from_u8(width, height, photowaraq_codecs::ChannelLayout::Rgb, [0, 255, 0].repeat((width * height) as usize)).unwrap();
+        let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
         let encoded = base64::engine::general_purpose::STANDARD.encode(png);
         format!(
             r##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><image width="8" height="16" preserveAspectRatio="none" href="data:image/png;base64,{encoded}"/><rect x="8" width="8" height="16" fill="#808080"/><image width="1" height="1" href="data:image/png;base64,A"/></svg>"##
@@ -157,8 +157,8 @@ mod warning_sources {
     #[test]
     fn warning_source_profile_context_stays_lazy_for_non_svg_and_missing_sources() {
         let doc = Document::new("Raster", Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
-        let image = photocraft_codecs::Image::from_u8(2, 2, photocraft_codecs::ChannelLayout::Rgb, [0, 255, 0].repeat(4)).unwrap();
-        let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let image = photowaraq_codecs::Image::from_u8(2, 2, photowaraq_codecs::ChannelLayout::Rgb, [0, 255, 0].repeat(4)).unwrap();
+        let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
         let sm = object("Raster.png", Arc::new(png));
         let expected = render(&doc, &sm).unwrap();
         let mut sources = WarningRenderSources::new(&doc);
@@ -184,9 +184,9 @@ mod warning_sources {
         // Reads the command registry before any session exists.
         crate::install().unwrap();
         let mut doc = Document::new("Profile", Size::new(64, 64), ColorMode::Rgb, SampleType::F32);
-        doc.icc_profile = Some(craft_cms::Builtin::Srgb.profile().to_bytes());
+        doc.icc_profile = Some(waraq_cms::Builtin::Srgb.profile().to_bytes());
         let mut linear = doc.clone();
-        linear.icc_profile = Some(craft_cms::Builtin::LinearSrgb.profile().to_bytes());
+        linear.icc_profile = Some(waraq_cms::Builtin::LinearSrgb.profile().to_bytes());
         let first = memo_object(&artwork(4, 4));
         let mut moved = first.clone();
         moved.transform = Affine::translate(20., 0.);
@@ -220,11 +220,11 @@ mod warning_sources {
     #[test]
     fn local_svg_source_memo_evicts_and_oversize_entries_render_without_retention() {
         let mut doc = Document::new("Budget", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
-        doc.icc_profile = Some(craft_cms::Builtin::Srgb.profile().to_bytes());
+        doc.icc_profile = Some(waraq_cms::Builtin::Srgb.profile().to_bytes());
         let first = memo_object(&artwork(4, 4));
         let mut scaled = first.clone();
         scaled.transform = Affine { m: [2., 0., 0., 2., 0., 0.] };
-        let tile = photocraft_raster::tile_storage_bytes(Rect::new(0, 0, 32, 32), &PixelFormat::RGBA8) as usize;
+        let tile = photowaraq_raster::tile_storage_bytes(Rect::new(0, 0, 32, 32), &PixelFormat::RGBA8) as usize;
         for (budget, limit) in [(tile + 4096, 32), (usize::MAX, 1)] {
             let mut sources = WarningRenderSources::with_limits(&doc, budget, limit);
             let start = decodes();
@@ -267,7 +267,7 @@ fn native_preview_digest_is_reused_per_source_allocation_and_rechecked_after_rep
     let LayerContent::Smart(sm) = &doc.layer(id).unwrap().content else { panic!("smart") };
     let mut sm = sm.clone();
     // What saving an EPS with its SVG preview stores: the source and the preview verified for it.
-    sm.vector_preview = Some(photocraft_doc::VectorPreview { source_hash: *blake3::hash(&changed).as_bytes(), svg: Arc::new(BLUE.to_vec()) });
+    sm.vector_preview = Some(photowaraq_doc::VectorPreview { source_hash: *blake3::hash(&changed).as_bytes(), svg: Arc::new(BLUE.to_vec()) });
     // A fresh allocation of the same bytes: nothing about it can be remembered yet.
     sm.source = SmartSource::Embedded { file_name: "Logo.eps".into(), bytes: Arc::new(changed.clone()) };
     let hashed = || source_cache_statistics().native_hash_bytes;

@@ -5,7 +5,7 @@ use super::{ColorMode, DocState, Document, Serialize, Session};
 // View state
 
 /// What pixel commands edit (Channels panel click / ⌘2…⌘9).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase", tag = "kind", content = "index")]
 pub enum ChannelTarget {
     /// The layers (all colour channels). In Quick Mask mode this edits the Quick Mask.
@@ -22,7 +22,7 @@ pub enum ChannelTarget {
 }
 
 /// Per-document Channels panel state: the target and the eye toggles. Not part of history.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub struct ChannelView {
     pub target: ChannelTarget,
@@ -81,7 +81,7 @@ impl ChannelView {
             && self.shown_layer_mask(doc).is_none()
     }
     /// The layer mask shown on the canvas (#196) and how, if its layer still has a mask.
-    pub fn shown_layer_mask<'a>(&self, doc: &'a Document) -> Option<(&'a photocraft_doc::LayerMask, crate::mask_view_cmds::MaskViewMode)> {
+    pub fn shown_layer_mask<'a>(&self, doc: &'a Document) -> Option<(&'a photowaraq_doc::LayerMask, crate::mask_view_cmds::MaskViewMode)> {
         let v = self.layer_mask?;
         Some((crate::mask_view_cmds::viewed_mask(doc.layer(v.layer)?, v.filter)?, v.mode))
     }

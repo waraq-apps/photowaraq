@@ -15,7 +15,7 @@ fn red_blue_session() -> Session {
 /// Red and blue channels of the flattened row 4 at `xs`.
 fn row(s: &Session, xs: &[usize]) -> Vec<(f32, f32)> {
     let d = s.active().unwrap();
-    let flat = photocraft_compose::flatten(&d.doc);
+    let flat = photowaraq_compose::flatten(&d.doc);
     xs.iter().map(|x| flat.px[4 * 80 + x]).map(|p| (p[0], p[2])).collect()
 }
 

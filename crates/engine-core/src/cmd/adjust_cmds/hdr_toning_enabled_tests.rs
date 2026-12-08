@@ -84,7 +84,7 @@ fn unmeasured_documents_keep_todays_behaviour() {
     let mut duotone = new_doc("grayscale", 8);
     duotone
         .edit("duotone", |d, _| {
-            d.mode = photocraft_color::ColorMode::Duotone;
+            d.mode = photowaraq_color::ColorMode::Duotone;
             Ok(())
         })
         .unwrap();

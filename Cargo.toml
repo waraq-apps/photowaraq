@@ -1,87 +1,87 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-default-members = ["crates/*", "apps/photocraft", "apps/photocraft-cli", "xtask"]
+default-members = ["crates/*", "apps/photowaraq", "apps/photowaraq-cli", "xtask"]
 
 [workspace.package]
-version = "0.24.4"
+version = "0.24.5"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
 
 [workspace.dependencies]
-# The craft framework through its facade (`craft::ui::…`). The egui `[patch]` below must match
-# `craft::egui_fork::REV` (checked by `cargo xtask ci`).
-craft = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac", default-features = false }
-craft-font-catalog = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac", default-features = false }
-craft-font-manager = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac", default-features = false }
-craft-tracked = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-ui-macros = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
+# The waraq framework through its facade (`waraq::ui::…`). The egui `[patch]` below must match
+# `waraq::egui_fork::REV` (checked by `cargo xtask ci`).
+waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq", default-features = false }
+waraq-font-catalog = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq", default-features = false }
+waraq-font-manager = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq", default-features = false }
+waraq-tracked = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-ui-macros = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
 # internal
-photocraft-geom = { path = "crates/geom" }
-photocraft-color = { path = "crates/color" }
-photocraft-raster = { path = "crates/raster" }
-photocraft-doc = { path = "crates/doc" }
-photocraft-ops = { path = "crates/ops" }
-craft-plist = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-psd = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-photocraft-codecs = { package = "craft-image-codecs", git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-photocraft-formats = { package = "craft-file-formats", git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac", features = ["raster-codecs", "pdf", "svg", "ora", "kra", "xcf", "pdn", "raw", "psd", "affinity", "pcraft"] }
-photocraft-raw = { path = "crates/raw" }
-craft-affinity = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-photocraft-compose = { path = "crates/compose" }
-photocraft-gpu = { path = "crates/gpu" }
-photocraft-paint = { path = "crates/paint" }
-photocraft-algo = { path = "crates/algo" }
-photocraft-io = { path = "crates/io" }
-photocraft-text = { path = "crates/text" }
-photocraft-vector = { path = "crates/vector" }
-photocraft-format = { path = "crates/format" }
-photocraft-automation = { path = "crates/automation" }
-photocraft-plugins = { path = "crates/plugins" }
-photocraft-engine = { path = "crates/engine" }
-photocraft-engine-core = { path = "crates/engine-core" }
-photocraft-engine-paint = { path = "crates/engine-paint" }
-photocraft-engine-vector = { path = "crates/engine-vector" }
-photocraft-ui-egui = { path = "crates/ui-egui" }
-photocraft-testkit = { path = "crates/testkit" }
-photocraft-tablet = { path = "crates/tablet" }
-photocraft-ipp = { path = "crates/ipp" }
+photowaraq-geom = { path = "crates/geom" }
+photowaraq-color = { path = "crates/color" }
+photowaraq-raster = { path = "crates/raster" }
+photowaraq-doc = { path = "crates/doc" }
+photowaraq-ops = { path = "crates/ops" }
+waraq-plist = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+photowaraq-codecs = { package = "waraq-image-codecs", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+photowaraq-formats = { package = "waraq-file-formats", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq", features = ["raster-codecs", "pdf", "svg", "ora", "kra", "xcf", "pdn", "raw", "psd", "affinity", "pwaraq"] }
+photowaraq-raw = { path = "crates/raw" }
+waraq-affinity = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+photowaraq-compose = { path = "crates/compose" }
+photowaraq-gpu = { path = "crates/gpu" }
+photowaraq-paint = { path = "crates/paint" }
+photowaraq-algo = { path = "crates/algo" }
+photowaraq-io = { path = "crates/io" }
+photowaraq-text = { path = "crates/text" }
+photowaraq-vector = { path = "crates/vector" }
+photowaraq-format = { path = "crates/format" }
+photowaraq-automation = { path = "crates/automation" }
+photowaraq-plugins = { path = "crates/plugins" }
+photowaraq-engine = { path = "crates/engine" }
+photowaraq-engine-core = { path = "crates/engine-core" }
+photowaraq-engine-paint = { path = "crates/engine-paint" }
+photowaraq-engine-vector = { path = "crates/engine-vector" }
+photowaraq-ui-egui = { path = "crates/ui-egui" }
+photowaraq-testkit = { path = "crates/testkit" }
+photowaraq-tablet = { path = "crates/tablet" }
+photowaraq-ipp = { path = "crates/ipp" }
 
 # external
-# ICC colour management: the shared crate (replaces crates/cms; craft-libs#779).
-craft-cms = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-print = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-# HEIC/HEIF: the shared decoder (replaces crates/heif; craft-libs#784).
-craft-heif = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac", features = ["raster", "write-raster"] }
-craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-jpeg = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-pcraft-format = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-pcraft-bundle = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-ora = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-kra = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-xcf = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-pdn = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
+# ICC colour management: the shared crate (replaces crates/cms; waraq-libs#779).
+waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-print = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+# HEIC/HEIF: the shared decoder (replaces crates/heif; waraq-libs#784).
+waraq-heif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq", features = ["raster", "write-raster"] }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-pwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-pwaraq-bundle = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-ora = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-kra = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-xcf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-pdn = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
 # Keep the shared embedded-image validation API until the framework revision includes it.
-craft-svg = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac", features = ["tree-render", "tree-render-system-fonts"] }
-craft-raw = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-tiff = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-# Camera-field EXIF reader/writer, shared prerequisite craft-libs#1563.
-craft-metadata = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-crs = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-develop = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-craft-develop-model = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-# Interface translations: lookup, fallback, CLDR plurals and language names over the craft-i18n
-# catalogs that `crates/ui-egui/build.rs` embeds from `CRAFT_I18N_DIR` (storytold/craft-i18n, at
-# the commit in `craft-i18n.rev`). Already in the tree through craft.
-craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-# craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac", features = ["ui"] }
+waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq", features = ["tree-render", "tree-render-system-fonts"] }
+waraq-raw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+# Camera-field EXIF reader/writer, shared prerequisite waraq-libs#1563.
+waraq-metadata = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-crs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-develop = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-develop-model = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+# Interface translations: lookup, fallback, CLDR plurals and language names over the waraq-i18n
+# catalogs that `crates/ui-egui/build.rs` embeds from `WARAQ_I18N_DIR` (waraq-apps/waraq-i18n, at
+# the commit in `waraq-i18n.rev`). Already in the tree through waraq.
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+# waraq-update: app-specific pretend versions apply to startup and manual checks.
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.1-photowaraq", features = ["ui"] }
 # Self-contained nightly profile isolation, launch protocol, and security fence.
-craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
@@ -122,19 +122,19 @@ wildcard_imports = "deny"
 dbg_macro = "warn"
 todo = "warn"
 
-# The settings of craft-libs' `tools/cl` for this workspace (craft-libs docs/development.md, "App workspaces").
+# The settings of waraq-libs' `tools/cl` for this workspace (waraq-libs docs/development.md, "App workspaces").
 [workspace.metadata.cl]
 # Every cl command selects these packages: each brings features the others lack, so a command that drops one
-# builds a second copy of egui, photocraft-io or craft-affinity and of everything above them.
+# builds a second copy of egui, photowaraq-io or waraq-affinity and of everything above them.
 selection = [
-    "photocraft-ui-egui", "photocraft-engine", "photocraft-engine-core", "photocraft-engine-paint", "photocraft-engine-vector", "photocraft", "photocraft-algo", "photocraft-automation",
-    "photocraft-text", "photocraft-tablet", "photocraft-cli", "photocraft-paint", "photocraft-io", "photocraft-gpu",
+    "photowaraq-ui-egui", "photowaraq-engine", "photowaraq-engine-core", "photowaraq-engine-paint", "photowaraq-engine-vector", "photowaraq", "photowaraq-algo", "photowaraq-automation",
+    "photowaraq-text", "photowaraq-tablet", "photowaraq-cli", "photowaraq-paint", "photowaraq-io", "photowaraq-gpu",
 ]
 # Crates whose new builds cl names after a command, besides the framework's.
-tracked = ["egui", "eframe", "photocraft-ui-egui", "photocraft-io", "craft-affinity"]
-# Each changes a build input (the text crate's build script tracks CRAFT_FONTS_DIR), so a command run with a
+tracked = ["egui", "eframe", "photowaraq-ui-egui", "photowaraq-io", "waraq-affinity"]
+# Each changes a build input (the text crate's build script tracks WARAQ_FONTS_DIR), so a command run with a
 # different value rebuilds.
-unset_env = ["RUST_MIN_STACK", "CARGO_INCREMENTAL", "CRAFT_FONTS_DIR"]
+unset_env = ["RUST_MIN_STACK", "CARGO_INCREMENTAL", "WARAQ_FONTS_DIR"]
 # The tests keep a 5% scratch reserve, which a TMPDIR on a nearly full disk trips.
 set_env = { TMPDIR = "/tmp" }
 run_slots = 3
@@ -143,22 +143,22 @@ test_threads = 4
 # The one build of each crate a target dir holds after the selection's test build (`cl doctor` compares).
 [workspace.metadata.cl.expected_features]
 egui = ["bytemuck", "default_fonts", "monochrome_emoji_fonts", "persistence", "ron", "serde"]
-photocraft-io = ["pdf-editable", "testgen"]
-craft-affinity = ["synth"]
-craft-ui-contract = ["default", "snapshot", "testing"]
-craft-imaging = ["default", "screen-testing", "ui"]
+photowaraq-io = ["pdf-editable", "testgen"]
+waraq-affinity = ["synth"]
+waraq-ui-contract = ["default", "snapshot", "testing"]
+waraq-imaging = ["default", "screen-testing", "ui"]
 
 # The ui-egui lib binary holds most of the unit tests; split, it no longer sets the run's wall time.
 [workspace.metadata.cl.shard]
-"photocraft-ui-egui/photocraft_ui_egui" = 3
+"photowaraq-ui-egui/photowaraq_ui_egui" = 3
 
 # Seconds per test binary, ordering the first run longest first (later runs use the recorded times).
 [workspace.metadata.cl.default_seconds]
-"photocraft-ui-egui/photocraft_ui_egui" = 389.0
-"photocraft-ui-egui/it" = 221.0
-"photocraft-engine-core/photocraft_engine_core" = 62.0
-"photocraft-engine-paint/photocraft_engine_paint" = 35.0
-"photocraft-engine-vector/photocraft_engine_vector" = 6.0
+"photowaraq-ui-egui/photowaraq_ui_egui" = 389.0
+"photowaraq-ui-egui/it" = 221.0
+"photowaraq-engine-core/photowaraq_engine_core" = 62.0
+"photowaraq-engine-paint/photowaraq_engine_paint" = 35.0
+"photowaraq-engine-vector/photowaraq_engine_vector" = 6.0
 
 # Dependencies carry no debug info: their frames in a backtrace lose file:line, and the target dir
 # and link times shrink. The test profile inherits both settings.
@@ -179,104 +179,106 @@ debug = "line-tables-only"
 # tests run no heavier pixel code of their own (that lives in the crates that stay optimized).
 # Measured on CI: Windows build 18.9 -> 15.4 min, test run 10.0 -> 10.5. `cargo run` and
 # `cargo build` use the dev profile and are unaffected.
-[profile.test.package.photocraft-ui-egui]
+[profile.test.package.photowaraq-ui-egui]
 opt-level = 0
 
 # Test builds compile the engine without optimization. Every test job compiles it, and at 0 its
 # test build is about 20% shorter on both Linux and Windows, while its tests run 7-8% longer
 # (measured against crates the setting doesn't touch). Its pixel-heavy neighbours (algo) stay at
 # the dev profile's 1.
-[profile.test.package.photocraft-engine]
+[profile.test.package.photowaraq-engine]
 opt-level = 0
-[profile.test.package.photocraft-engine-core]
+[profile.test.package.photowaraq-engine-core]
 opt-level = 0
-[profile.test.package.photocraft-engine-paint]
+[profile.test.package.photowaraq-engine-paint]
 opt-level = 0
-[profile.test.package.photocraft-engine-vector]
+[profile.test.package.photowaraq-engine-vector]
 opt-level = 0
 
 # Only the exhaustive rounding proof needs maximum optimization; algo stays at its usual level.
-[profile.test.package.photocraft-oil-round-proof]
+[profile.test.package.photowaraq-oil-round-proof]
 opt-level = 3
 
-# Test builds compile the craft UI framework (the `craft` facade and the craft-libs crates behind
+# Test builds compile the waraq UI framework (the `waraq` facade and the waraq-libs crates behind
 # it) below the opt-level 2 of `package."*"` above. The workspace unifies the facade's features, so
-# every crate that uses `craft`, photocraft-text included, waits for the whole framework. At 2 the
-# chain from craft-host to the facade took 38 of the 77 build minutes of the Windows unit leg, and
+# every crate that uses `waraq`, photowaraq-text included, waits for the whole framework. At 2 the
+# chain from waraq-host to the facade took 38 of the 77 build minutes of the Windows unit leg, and
 # rustc shares no generic instantiations across crates at 2 (it does at 0 and 1).
 # The runtime every frame passes through (contract, shell, canvas, panels, widgets, host) builds at
 # 1, as do the crates with per-frame or per-pixel code (theme, behavior, imaging, text, font
 # loading). At 0 the whole-app UI tests ran about 60% longer on Linux and 30% longer on Windows,
 # measured against crates the setting doesn't touch, while the framework comes from the CI cache
-# and compiles only when the craft-libs pin moves (7 of 290 main merges in the week to 19 Nov).
-# The panels, tools and services around the runtime build at 0, as in craft-libs. `cargo run` and
+# and compiles only when the waraq-libs pin moves (7 of 290 main merges in the week to 19 Nov).
+# The panels, tools and services around the runtime build at 0, as in waraq-libs. `cargo run` and
 # `cargo build` use the dev profile and are unaffected.
-[profile.test.package.craft]
+[profile.test.package.waraq]
 opt-level = 1
-[profile.test.package.craft-ui]
+[profile.test.package.waraq-ui]
 opt-level = 1
-[profile.test.package.craft-ui-contract]
+[profile.test.package.waraq-ui-contract]
 opt-level = 1
-[profile.test.package.craft-ui-shell]
+[profile.test.package.waraq-ui-shell]
 opt-level = 1
-[profile.test.package.craft-ui-canvas]
+[profile.test.package.waraq-ui-canvas]
 opt-level = 1
-[profile.test.package.craft-ui-panels]
+[profile.test.package.waraq-ui-panels]
 opt-level = 1
-[profile.test.package.craft-ui-widgets]
+[profile.test.package.waraq-ui-widgets]
 opt-level = 1
-[profile.test.package.craft-host]
+[profile.test.package.waraq-host]
 opt-level = 1
-[profile.test.package.craft-theme]
+[profile.test.package.waraq-theme]
 opt-level = 1
-[profile.test.package.craft-behavior]
+[profile.test.package.waraq-behavior]
 opt-level = 1
-[profile.test.package.craft-imaging]
+[profile.test.package.waraq-imaging]
 opt-level = 1
-[profile.test.package.craft-text]
+[profile.test.package.waraq-text]
 opt-level = 1
-[profile.test.package.craft-font-catalog]
+[profile.test.package.waraq-font-catalog]
 opt-level = 1
-[profile.test.package.craft-ui-patterns]
+[profile.test.package.waraq-ui-patterns]
 opt-level = 0
-[profile.test.package.craft-draw]
+[profile.test.package.waraq-draw]
 opt-level = 0
-[profile.test.package.craft-color-ui]
+[profile.test.package.waraq-color-ui]
 opt-level = 0
-[profile.test.package.craft-font-manager]
+[profile.test.package.waraq-font-manager]
 opt-level = 0
-[profile.test.package.craft-font-store]
+[profile.test.package.waraq-font-store]
 opt-level = 0
-[profile.test.package.craft-menu]
+[profile.test.package.waraq-menu]
 opt-level = 0
-[profile.test.package.craft-timeline]
+[profile.test.package.waraq-timeline]
 opt-level = 0
-[profile.test.package.craft-layers]
+[profile.test.package.waraq-layers]
 opt-level = 0
-[profile.test.package.craft-automation]
+[profile.test.package.waraq-automation]
 opt-level = 0
-[profile.test.package.craft-theme-store]
+[profile.test.package.waraq-theme-store]
 opt-level = 0
-[profile.test.package.craft-update]
+[profile.test.package.waraq-update]
 opt-level = 0
-[profile.test.package.craft-keymap]
+[profile.test.package.waraq-keymap]
 opt-level = 0
-[profile.test.package.craft-dialogs]
+[profile.test.package.waraq-dialogs]
 opt-level = 0
-[profile.test.package.craft-settings]
+[profile.test.package.waraq-settings]
 opt-level = 0
-[profile.test.package.craft-platform]
+[profile.test.package.waraq-platform]
 opt-level = 0
-[profile.test.package.craft-window]
+[profile.test.package.waraq-window]
 opt-level = 0
 
 [profile.release]
 lto = "thin"
 codegen-units = 1
+strip = true
+debug = 0
 
-# The browser build (apps/photocraft-web, `data-cargo-profile` in its index.html). Hosts cap the
+# The browser build (apps/photowaraq-web, `data-cargo-profile` in its index.html). Hosts cap the
 # size of a single file (Cloudflare Pages/Workers: 25 MiB), and the wasm is downloaded on every
-# visit, so this profile optimizes for size: opt-level "z" for PhotoCraft's own crates,
+# visit, so this profile optimizes for size: opt-level "z" for PhotoWaraq's own crates,
 # "s" for dependencies and for the crates that decode files, and 3 for pixel processing (filters
 # and compositing). Dependencies stay at "s": at "z" the whole wasm grows (by 0.4 MB, measured).
 # panic stays the target default (wasm32-unknown-unknown aborts; AGENTS.md's `panic = "unwind"`
@@ -295,25 +297,25 @@ strip = "debuginfo"
 opt-level = "s"
 
 # Decoding and rasterizing keep their speed.
-[profile.wasm-release.package.craft-image-codecs]
+[profile.wasm-release.package.waraq-image-codecs]
 opt-level = "s"
-[profile.wasm-release.package.photocraft-raw]
+[profile.wasm-release.package.photowaraq-raw]
 opt-level = "s"
-[profile.wasm-release.package.craft-heif]
+[profile.wasm-release.package.waraq-heif]
 opt-level = "s"
-[profile.wasm-release.package.photocraft-vector]
+[profile.wasm-release.package.photowaraq-vector]
 opt-level = "s"
 
 # Large crates off the per-frame and per-pixel paths: the document model, file parsers run once
 # per open/save, JSON (settings, presets, control channel), SVG parsing, and shader translation
 # (runs when a pipeline is created). "z" keeps the wasm well under the size gate.
-[profile.wasm-release.package.photocraft-doc]
+[profile.wasm-release.package.photowaraq-doc]
 opt-level = "z"
-[profile.wasm-release.package.craft-psd]
+[profile.wasm-release.package.waraq-psd]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-format]
+[profile.wasm-release.package.photowaraq-format]
 opt-level = "z"
-[profile.wasm-release.package.craft-affinity]
+[profile.wasm-release.package.waraq-affinity]
 opt-level = "z"
 [profile.wasm-release.package.serde_json]
 opt-level = "z"
@@ -338,32 +340,32 @@ opt-level = "z"
 # every interactive filter application; "z" there is the size lever of last resort (−331 KB),
 # taken because the gate is enforced in CI: if browser filters feel too slow, restore 3 here
 # and reclaim the bytes from a feature-gated decoder instead.
-[profile.wasm-release.package.photocraft-raster]
+[profile.wasm-release.package.photowaraq-raster]
 opt-level = 3
-[profile.wasm-release.package.photocraft-color]
+[profile.wasm-release.package.photowaraq-color]
 opt-level = 3
-[profile.wasm-release.package.craft-cms]
+[profile.wasm-release.package.waraq-cms]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-compose]
+[profile.wasm-release.package.photowaraq-compose]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-algo]
+[profile.wasm-release.package.photowaraq-algo]
 opt-level = "z"
-[profile.wasm-release.package.photocraft-paint]
+[profile.wasm-release.package.photowaraq-paint]
 opt-level = 3
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 
 [patch.crates-io]
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-hayro = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-vello_common = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+vello_common = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+vello_cpu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }

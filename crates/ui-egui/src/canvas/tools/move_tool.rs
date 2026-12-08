@@ -8,21 +8,21 @@
 //! method of [`MoveRun`] never reads `app.canvas_tools.mover` through the app.
 
 use super::{FamilyTool, ToolScope};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::snap_ui;
 use crate::state::Tool;
-use craft::behavior::geometry::{ConstrainStyle, Directions, EqualGap, MoveGesture, SnapKinds, SnapLine, SnapTargets, across_axis};
-use craft::behavior::kurbo::{self, Point};
-use craft::behavior::{Axis, CancelReason, Cursor, CursorIcon, PaintedCursor, PointerGlyph};
-use craft::keymap::{Chord, Key, Mods};
-use craft::ui::canvas::{CanvasTool, Snap, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::canvas_controls::Measure;
-use craft::ui::dialog::DialogId;
-use craft::ui::primitives::{Draw, PaintShape, StrokeColor, StrokeWidth};
-use craft::ui::runtime::env::Label;
-use photocraft_engine::float_cmds::Floating;
-use photocraft_engine::snap::{PointTypeGuides, point_type_guides};
+use waraq::behavior::geometry::{ConstrainStyle, Directions, EqualGap, MoveGesture, SnapKinds, SnapLine, SnapTargets, across_axis};
+use waraq::behavior::kurbo::{self, Point};
+use waraq::behavior::{Axis, CancelReason, Cursor, CursorIcon, PaintedCursor, PointerGlyph};
+use waraq::keymap::{Chord, Key, Mods};
+use waraq::ui::canvas::{CanvasTool, Snap, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::canvas_controls::Measure;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::primitives::{Draw, PaintShape, StrokeColor, StrokeWidth};
+use waraq::ui::runtime::env::Label;
+use photowaraq_engine::float_cmds::Floating;
+use photowaraq_engine::snap::{PointTypeGuides, point_type_guides};
 use serde_json::json;
 
 /// What a press of the Move tool started.
@@ -166,10 +166,10 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut MoveTool, host: 
 }
 
 /// A canvas by its document and window: unlike its tab index, they stay when a tab opens before it.
-type CanvasKey = (photocraft_doc::DocId, Option<u64>);
+type CanvasKey = (photowaraq_doc::DocId, Option<u64>);
 
 /// The document and window of canvas `host`.
-fn canvas_of(app: &PhotocraftApp, host: CanvasHost) -> Option<CanvasKey> {
+fn canvas_of(app: &PhotowaraqApp, host: CanvasHost) -> Option<CanvasKey> {
     app.session.documents().get(host.idx).map(|st| (st.doc.id, host.window))
 }
 
@@ -177,8 +177,8 @@ fn canvas_of(app: &PhotocraftApp, host: CanvasHost) -> Option<CanvasKey> {
 /// ↩ drops pixels left floating by a move.
 const DROP_KEYS: &[Chord] = &[Chord::plain(Key::Enter)];
 
-fn floating(app: &PhotocraftApp) -> bool {
-    app.session.active().is_some_and(|st| photocraft_engine::float_cmds::floating(st).is_some())
+fn floating(app: &PhotowaraqApp) -> bool {
+    app.session.active().is_some_and(|st| photowaraq_engine::float_cmds::floating(st).is_some())
 }
 
 pub(crate) struct MoveRun<'a> {
@@ -193,55 +193,55 @@ pub(crate) struct MoveRun<'a> {
 }
 
 /// Auto-Select's pick moved the active layer: the Layers panel's reveal honours it (`layer_reveal`).
-fn note_move_pick(app: &mut PhotocraftApp, active_before: Option<photocraft_doc::LayerId>) {
+fn note_move_pick(app: &mut PhotowaraqApp, active_before: Option<photowaraq_doc::LayerId>) {
     let active_after = app.session.active().and_then(|st| st.active_layer);
     if active_after != active_before {
         app.move_pick = active_after.map(|id| (id, app.session.active_layer_changes()));
     }
 }
 
-fn covers(sel: &photocraft_raster::Surface, p: [f64; 2]) -> bool {
+fn covers(sel: &photowaraq_raster::Surface, p: [f64; 2]) -> bool {
     let mut v = [0.0f32];
     sel.read_pixel(p[0].floor() as i32, p[1].floor() as i32, &mut v);
     v[0] > 0.0
 }
 
-fn inside_selection(app: &PhotocraftApp, p: [f64; 2]) -> bool {
+fn inside_selection(app: &PhotowaraqApp, p: [f64; 2]) -> bool {
     app.session.active().and_then(|st| st.doc.selection.as_ref()).is_some_and(|sel| covers(sel, p))
 }
 
-fn rect4(r: photocraft_geom::Rect) -> [f64; 4] {
+fn rect4(r: photowaraq_geom::Rect) -> [f64; 4] {
     [f64::from(r.x0), f64::from(r.y0), f64::from(r.x1), f64::from(r.y1)]
 }
 
 /// The box of what a drag moves, where it is at the press: the selected pixels' outline (the float's
 /// piece once cut), else the union of the frames of what moves: a group carries its layers and linked layers go
 /// along.
-fn moving_box(app: &PhotocraftApp, pixels: bool) -> Option<[f64; 4]> {
+fn moving_box(app: &PhotowaraqApp, pixels: bool) -> Option<[f64; 4]> {
     let st = app.session.active()?;
     if pixels {
         let sel = st.doc.selection.as_ref()?;
-        let b = match photocraft_engine::float_cmds::floating(st) {
+        let b = match photowaraq_engine::float_cmds::floating(st) {
             Some(f) => f.parts.outline().unwrap_or(sel).content_bounds().translate(f.offset.0, f.offset.1),
             None => sel.content_bounds(),
         };
         return (!b.is_empty()).then(|| rect4(b));
     }
-    photocraft_engine::layer_multi_cmds::move_targets(&st.doc, st.selected_layers())
+    photowaraq_engine::layer_multi_cmds::move_targets(&st.doc, st.selected_layers())
         .into_iter()
         .filter_map(|id| crate::snap_ui::tree_rect(&st.doc, id))
         .reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])])
 }
 
-fn moving_type_guides(app: &PhotocraftApp) -> Option<PointTypeGuides> {
+fn moving_type_guides(app: &PhotowaraqApp) -> Option<PointTypeGuides> {
     let st = app.session.active()?;
-    let movers = photocraft_engine::layer_multi_cmds::move_targets(&st.doc, st.selected_layers());
+    let movers = photowaraq_engine::layer_multi_cmds::move_targets(&st.doc, st.selected_layers());
     let [id] = movers.as_slice() else { return None };
     point_type_guides(&st.doc, st.doc.layer(*id)?)
 }
 
 /// The press: Auto-Select's pick, the refusals, then the kind of drag it starts.
-fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainStyle) -> (ToolAction, Option<Run>) {
+fn press_at(app: &mut PhotowaraqApp, p: [f64; 2], mods: Mods, style: ConstrainStyle) -> (ToolAction, Option<Run>) {
     // The Cmd stand-in for a painting tool, or the Move tool itself.
     let standing_in = app.ui.tool != Tool::Move;
     // A selection tool's ⌘ press that moves the layer is refused on a locked layer before any pick or marquee
@@ -250,7 +250,7 @@ fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainSt
     if standing_in && super::family(app.ui.tool) == super::Family::Selection && crate::move_lock::blocked(app, true) {
         return (ToolAction::Claimed, Some(Run::plain(Kind::Refused, p)));
     }
-    let marquee = |app: &mut PhotocraftApp, add: bool, auto: bool, clear: bool| {
+    let marquee = |app: &mut PhotowaraqApp, add: bool, auto: bool, clear: bool| {
         // PLAN: assumed `move_box::begin(app, p, add, move_auto_select, clear_on_empty)` as today.
         crate::move_box::begin(app, p, add, auto, clear);
         (ToolAction::Claimed, Some(Run::plain(Kind::Marquee, p)))
@@ -258,7 +258,7 @@ fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainSt
     let pixels_now = crate::move_ui::moves_selected_pixels_with(app, Tool::Move);
     let mut picked = false;
     // A press that doesn't drag the floating piece drops it first.
-    if !pixels_now && app.session.active().is_some_and(|st| photocraft_engine::float_cmds::floating(st).is_some()) {
+    if !pixels_now && app.session.active().is_some_and(|st| photowaraq_engine::float_cmds::floating(st).is_some()) {
         let _ = app.run("select.drop", json!({}));
     }
     // PLAN: `multiple_color_target` lives in `canvas/strokes.rs`; its owner may move it.
@@ -300,8 +300,8 @@ fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainSt
             let locked_hit = !auto
                 && probe.as_ref().ok().and_then(|v| v["layer"].as_u64()).is_some_and(|id| {
                     app.session.active().is_some_and(|st| {
-                        let id = photocraft_doc::LayerId(id);
-                        let locks = photocraft_engine::layer_multi_cmds::move_locks(&st.doc, id);
+                        let id = photowaraq_doc::LayerId(id);
+                        let locks = photowaraq_engine::layer_multi_cmds::move_locks(&st.doc, id);
                         locks.position || locks.all || st.doc.is_background(id)
                     })
                 });
@@ -338,7 +338,7 @@ fn press_at(app: &mut PhotocraftApp, p: [f64; 2], mods: Mods, style: ConstrainSt
     // With a selection: cut the selected pixels (⌥ copies them) and drag them as a floating piece,
     // from anywhere.
     if crate::move_ui::moves_selected_pixels_with(app, Tool::Move) {
-        let before = app.session.active().and_then(photocraft_engine::float_cmds::floating).cloned();
+        let before = app.session.active().and_then(photowaraq_engine::float_cmds::floating).cloned();
         if !crate::move_ui::float_selected_for_drag(app, mods.alt) {
             return (ToolAction::Done, None);
         }
@@ -367,10 +367,10 @@ const EXACT: f64 = 1e-6;
 /// offset the drag commits) that line up exactly with another layer's, as in the reference application: nothing
 /// pulls, the line only marks the coincidence (#16857). Snap on draws its lines through `snap_rect`; Smart Guides off
 /// or the suspend key held draws none.
-fn exact_lines(app: &PhotocraftApp, cx: &mut ToolContext<'_>, moved: kurbo::Rect, mods: Mods, moving_pixels: bool) {
+fn exact_lines(app: &PhotowaraqApp, cx: &mut ToolContext<'_>, moved: kurbo::Rect, mods: Mods, moving_pixels: bool) {
     let Some(idx) = app.session.active_index() else { return };
     let options = crate::canvas::snap_ui::options(app, app.session.documents().get(idx).map(|st| st.doc.id));
-    if options.on || !options.smart_guides || craft::ui::canvas::snap_suspended(mods, craft::keymap::Platform::current(), options.suspend, false) {
+    if options.on || !options.smart_guides || waraq::ui::canvas::snap_suspended(mods, waraq::keymap::Platform::current(), options.suspend, false) {
         return;
     }
     let targets = crate::canvas::snap_ui::move_snap_targets(app, idx, options, moving_pixels);
@@ -382,10 +382,10 @@ fn exact_lines(app: &PhotocraftApp, cx: &mut ToolContext<'_>, moved: kurbo::Rect
 /// layers beside it in a row or a column, as the reference application marks them: an arrow across each gap with its
 /// length in the ruler unit beside it (#16854, #19830). The suspend key held marks none; Snap off is not measured and marks
 /// none either.
-fn equal_gaps(app: &PhotocraftApp, moved: kurbo::Rect, mods: Mods) -> Vec<Measure> {
+fn equal_gaps(app: &PhotowaraqApp, moved: kurbo::Rect, mods: Mods) -> Vec<Measure> {
     let Some(idx) = app.session.active_index() else { return Vec::new() };
     let options = crate::canvas::snap_ui::options(app, app.session.documents().get(idx).map(|st| st.doc.id));
-    if !options.on || !options.smart_guides || craft::ui::canvas::snap_suspended(mods, craft::keymap::Platform::current(), options.suspend, false) {
+    if !options.on || !options.smart_guides || waraq::ui::canvas::snap_suspended(mods, waraq::keymap::Platform::current(), options.suspend, false) {
         return Vec::new();
     }
     let Some(st) = app.session.documents().get(idx) else { return Vec::new() };
@@ -402,10 +402,10 @@ fn equal_gaps(app: &PhotocraftApp, moved: kurbo::Rect, mods: Mods) -> Vec<Measur
 /// The lines a locked drag keeps on the canvas while its alert is open (#19855): those the box at the offset it reached
 /// lines up with exactly, under the drag's Snap, Smart Guides and suspend-key rules. With Snap on the drag's start box
 /// `start` is a target, as in the canvas snap the drag used; with Snap off the targets are [`exact_lines`]'.
-fn held_lines(app: &PhotocraftApp, moved: kurbo::Rect, start: [f64; 4], mods: Mods) -> Vec<SnapLine> {
+fn held_lines(app: &PhotowaraqApp, moved: kurbo::Rect, start: [f64; 4], mods: Mods) -> Vec<SnapLine> {
     let Some(idx) = app.session.active_index() else { return Vec::new() };
     let options = snap_ui::options(app, app.session.documents().get(idx).map(|st| st.doc.id));
-    if !(options.on || options.smart_guides) || craft::ui::canvas::snap_suspended(mods, craft::keymap::Platform::current(), options.suspend, false) {
+    if !(options.on || options.smart_guides) || waraq::ui::canvas::snap_suspended(mods, waraq::keymap::Platform::current(), options.suspend, false) {
         return Vec::new();
     }
     let start = options.on.then_some(start);
@@ -415,7 +415,7 @@ fn held_lines(app: &PhotocraftApp, moved: kurbo::Rect, start: [f64; 4], mods: Mo
 /// Each axis takes its nearest alignment from the glyph edges, the old layer center, or the baseline origin.
 /// The same target set, view-scaled reach and suspend key as the ordinary Move drag apply.
 fn snap_moving_type(
-    app: &PhotocraftApp,
+    app: &PhotowaraqApp,
     cx: &mut ToolContext<'_>,
     guides: &PointTypeGuides,
     box_rect: Option<[f64; 4]>,
@@ -427,7 +427,7 @@ fn snap_moving_type(
     if !(options.on || options.smart_guides) {
         return kurbo::Vec2::ZERO;
     }
-    let Some(reach) = craft::ui::canvas::snap_tolerance(&space.view, mods, craft::keymap::Platform::current(), options.suspend, false) else {
+    let Some(reach) = waraq::ui::canvas::snap_tolerance(&space.view, mods, waraq::keymap::Platform::current(), options.suspend, false) else {
         return kurbo::Vec2::ZERO;
     };
     let (delta, reach) = if options.on { (delta, reach) } else { (kurbo::Vec2::new(delta.x.round(), delta.y.round()), EXACT) };
@@ -504,7 +504,7 @@ fn snap_moving_type(
 }
 
 /// Use the host's exact snap reach and modifiers with targets rebuilt after a deferred press.
-fn snap_after_pick(app: &PhotocraftApp, cx: &mut ToolContext<'_>, snap: &Snap, moved: kurbo::Rect, moving_pixels: bool) -> kurbo::Vec2 {
+fn snap_after_pick(app: &PhotowaraqApp, cx: &mut ToolContext<'_>, snap: &Snap, moved: kurbo::Rect, moving_pixels: bool) -> kurbo::Vec2 {
     let (Some(idx), Some(reach)) = (app.session.active_index(), snap.reach(cx.mods, false)) else { return kurbo::Vec2::ZERO };
     let targets = crate::canvas::snap_ui::move_snap_targets(app, idx, snap.options(), moving_pixels);
     let (offset, lines) = targets.snap_rect_of(moved, reach, SnapKinds::ALL);
@@ -516,7 +516,7 @@ fn snap_after_pick(app: &PhotocraftApp, cx: &mut ToolContext<'_>, snap: &Snap, m
 /// (`readout`), the readout; the release applies its last sample without one.
 /// A pass applies only its own pointer sample, so a second pass of a frame moves the offset to
 /// the sample it is given and never re-applies an earlier one.
-fn follow(run: &mut Run, app: &mut PhotocraftApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>, readout: bool, pre_pick_snap: Option<&Snap>) {
+fn follow(run: &mut Run, app: &mut PhotowaraqApp, pointer: &ToolPointer, cx: &mut ToolContext<'_>, readout: bool, pre_pick_snap: Option<&Snap>) {
     let Some(space) = cx.space() else { return };
     let Some(gesture) = run.gesture.as_mut() else { return };
     let zoom = space.view.zoom;
@@ -788,7 +788,7 @@ impl CanvasTool for MoveRun<'_> {
                     st.doc.quick_mask.is_some()
                         && st.doc.quick_mask_unselected
                         && st.doc.selection.is_none()
-                        && !matches!(st.channel_view.target, photocraft_engine::channel_cmds::ChannelTarget::Alpha(_))
+                        && !matches!(st.channel_view.target, photowaraq_engine::channel_cmds::ChannelTarget::Alpha(_))
                 })
             {
                 return Cursor::System(CursorIcon::Default);

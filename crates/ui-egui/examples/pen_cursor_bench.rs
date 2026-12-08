@@ -5,15 +5,15 @@
 
 use std::{sync::Arc, time::Instant};
 
-use craft::behavior::CanvasView;
-use craft::behavior::kurbo::{Point, Size};
-use craft::draw::ui::pen::PenTool;
-use craft::host::target::{Backend, Os, Runtime, ShellInfo};
-use craft::ui::canvas::{Canvas, CanvasTool, ToolHost, tool_pass};
-use craft::ui::contract::{Props as _, ShowContainer as _};
-use craft::ui::testing::{Frames, install_spec, pointer};
+use waraq::behavior::CanvasView;
+use waraq::behavior::kurbo::{Point, Size};
+use waraq::draw::ui::pen::PenTool;
+use waraq::host::target::{Backend, Os, Runtime, ShellInfo};
+use waraq::ui::canvas::{Canvas, CanvasTool, ToolHost, tool_pass};
+use waraq::ui::contract::{Props as _, ShowContainer as _};
+use waraq::ui::testing::{Frames, install_spec, pointer};
 use egui::{CursorIcon, Event, pos2};
-use photocraft_testkit::perf::{Summary, report, row, write_report};
+use photowaraq_testkit::perf::{Summary, report, row, write_report};
 use serde_json::json;
 
 const BENCH: &str = "pen_cursor_bench";
@@ -23,7 +23,7 @@ fn frames(shell: ShellInfo) -> Result<Frames, String> {
     let mut frames = Frames::uninstalled();
     let mut spec = install_spec();
     spec.shell_info = shell;
-    craft::ui::install(&frames.ctx, spec).map_err(|err| format!("install the cursor fixture: {err}"))?;
+    waraq::ui::install(&frames.ctx, spec).map_err(|err| format!("install the cursor fixture: {err}"))?;
     frames.pixels_per_point(SCALE);
     Ok(frames)
 }

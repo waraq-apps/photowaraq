@@ -4,14 +4,14 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::ToolEvent;
 use crate::state::Tool;
 
 /// An 800x600 RGB document with an empty pixel layer "Top" active, the Gradient tool and the
 /// view at `zoom` (1 = 100 %).
-fn app(classic: bool, zoom: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(classic: bool, zoom: f32) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
     app.ui.tool = Tool::Gradient;
@@ -30,7 +30,7 @@ fn none() -> egui::Modifiers {
 }
 
 /// Press at (100, 300) in document pixels, move `moves` along x, release at the last one.
-fn drag(app: &mut PhotocraftApp, moves: &[f64]) {
+fn drag(app: &mut PhotowaraqApp, moves: &[f64]) {
     crate::canvas::tool_event(app, ToolEvent::Down { x: 100.0, y: 300.0, pressure: 1.0 }, none());
     for &x in moves {
         crate::canvas::tool_event(app, ToolEvent::Move { x, y: 300.0, pressure: 1.0 }, none());
@@ -40,9 +40,9 @@ fn drag(app: &mut PhotocraftApp, moves: &[f64]) {
 }
 
 /// (layer count, History length, the Top layer's pixels as painted bounds).
-fn state(app: &PhotocraftApp) -> (usize, usize, photocraft_geom::Rect) {
+fn state(app: &PhotowaraqApp) -> (usize, usize, photowaraq_geom::Rect) {
     let st = app.session.active().unwrap();
-    let top = st.doc.layers.iter().find(|l| l.name == "Top").and_then(|l| l.surface()).map_or(photocraft_geom::Rect::EMPTY, |s| s.content_bounds());
+    let top = st.doc.layers.iter().find(|l| l.name == "Top").and_then(|l| l.surface()).map_or(photowaraq_geom::Rect::EMPTY, |s| s.content_bounds());
     (st.doc.layers.len(), st.history.past_len(), top)
 }
 

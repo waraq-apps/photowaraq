@@ -1,5 +1,5 @@
 use super::*;
-use craft::behavior::kurbo::Point;
+use waraq::behavior::kurbo::Point;
 use egui::{Rect, pos2};
 
 fn picture(shows: Shows, k: u32, growth: [f32; 2]) -> GpuPicture {

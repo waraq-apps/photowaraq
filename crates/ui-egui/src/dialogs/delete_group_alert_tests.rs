@@ -3,8 +3,8 @@ use egui_kittest::kittest::Queryable;
 
 /// A document with Background, then the group "Folder" holding Low (bottom) and High (top), the
 /// group active and selected alone; also returns the ids of Background, Folder, Low and High.
-fn grouped() -> (photocraft_engine::Session, [LayerId; 4]) {
-    let mut s = photocraft_engine::Session::new();
+fn grouped() -> (photowaraq_engine::Session, [LayerId; 4]) {
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width":8,"height":8})).unwrap();
     let background = s.active().unwrap().active_layer.unwrap();
     let low = LayerId(s.execute("layer.new.layer", json!({"name":"Low"})).unwrap()["layer"].as_u64().unwrap());
@@ -15,19 +15,19 @@ fn grouped() -> (photocraft_engine::Session, [LayerId; 4]) {
     (s, [background, folder, low, high])
 }
 
-fn app_with(session: photocraft_engine::Session) -> Box<PhotocraftApp> {
-    PhotocraftApp::new(session, crate::Services::default())
+fn app_with(session: photowaraq_engine::Session) -> Box<PhotowaraqApp> {
+    PhotowaraqApp::new(session, crate::Services::default())
 }
 
-fn pending(app: &PhotocraftApp) -> craft::ui::dialog::DialogId {
+fn pending(app: &PhotowaraqApp) -> waraq::ui::dialog::DialogId {
     alerts::prompt_tagged::<PendingGroupDelete>(app).expect("the group question is open")
 }
 
-fn past(app: &PhotocraftApp) -> usize {
+fn past(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn exists(app: &PhotocraftApp, id: LayerId) -> bool {
+fn exists(app: &PhotowaraqApp, id: LayerId) -> bool {
     app.session.active().unwrap().doc.layer(id).is_some()
 }
 
@@ -83,7 +83,7 @@ fn cancel_deletes_nothing() {
 
 #[test]
 fn an_empty_group_and_a_plain_layer_are_deleted_without_asking() {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width":8,"height":8})).unwrap();
     let ink = LayerId(s.execute("layer.new.layer", json!({"name":"Ink"})).unwrap()["layer"].as_u64().unwrap());
     let empty = LayerId(s.execute("layer.new.group", json!({"name":"Empty"})).unwrap()["layer"].as_u64().unwrap());
@@ -121,8 +121,8 @@ fn scripted_deletes_never_ask_and_group_only_is_a_param() {
 #[test]
 fn the_panels_delete_button_asks_about_a_group() {
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), grouped().0, crate::Services::default())
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), grouped().0, crate::Services::default())
     });
     h.run_steps(4);
     let folder = h.state().session.active().unwrap().active_layer.unwrap();

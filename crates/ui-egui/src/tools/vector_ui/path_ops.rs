@@ -1,16 +1,16 @@
 use super::overlay::selected_saved_path_index;
 use super::paths_panel::{PathEntry, PathRow, path_rows};
 use super::pen::pen_commit;
-use super::{Affine, Document, LayerContent, Path, PhotocraftApp, Tool, Value, json};
+use super::{Affine, Document, LayerContent, Path, PhotowaraqApp, Tool, Value, json};
 use crate::direct_select::PathRef;
-use craft::behavior::kurbo::Point as EditPoint;
-use craft::draw::ui::pen::{EditPath, EditSubpath, Knot as EditKnot};
-use craft::ui::runtime::env::{Label, UnitKind, Units};
+use waraq::behavior::kurbo::Point as EditPoint;
+use waraq::draw::ui::pen::{EditPath, EditSubpath, Knot as EditKnot};
+use waraq::ui::runtime::env::{Label, UnitKind, Units};
 
 /// The path that path commands act on without a name: the one selected in the Paths panel, else
 /// the work path while it is shown (not after Make Selection hid it, #6079), else the selected
 /// layer's shape path or vector mask; `None` when there's none.
-pub fn active_path_name(app: &PhotocraftApp) -> Option<String> {
+pub fn active_path_name(app: &PhotowaraqApp) -> Option<String> {
     let st = app.session.active()?;
     let rows = path_rows(&st.doc, st.active_layer);
     let key = |r: &PathEntry| match r.kind {
@@ -29,7 +29,7 @@ pub fn takes_path_mask(id: &str) -> bool {
 }
 
 /// The work or saved path explicitly selected in the Paths panel (not a layer's own path).
-pub fn selected_document_path(app: &PhotocraftApp) -> Option<String> {
+pub fn selected_document_path(app: &PhotowaraqApp) -> Option<String> {
     let st = app.session.active()?;
     let sel = app.ui.selected_path.as_deref()?;
     let listed = path_rows(&st.doc, st.active_layer).iter().any(|r| match r.kind {
@@ -44,7 +44,7 @@ pub fn selected_document_path(app: &PhotocraftApp) -> Option<String> {
 /// as in Photoshop (#1419): the command gets it as `"path"` unless the caller set one (`null`
 /// opts out). Only an explicitly selected work or saved path counts; deselect it by clicking the
 /// panel's empty area.
-pub fn with_active_path(app: &PhotocraftApp, id: &str, params: Value) -> Value {
+pub fn with_active_path(app: &PhotowaraqApp, id: &str, params: Value) -> Value {
     if !takes_path_mask(id) || params.get("path").is_some() {
         return params;
     }
@@ -61,7 +61,7 @@ pub fn with_active_path(app: &PhotocraftApp, id: &str, params: Value) -> Value {
 /// ⌘↩ / Ctrl+Enter (#306): load a path as a selection, like Photoshop with a Pen or Path
 /// Selection tool or a path selected in the Paths panel. A path being drawn with the Pen is
 /// finished first and loads; otherwise [`active_path_name`]. `params` may set feather, mode…
-pub fn path_to_selection(app: &mut PhotocraftApp, params: Value) -> Result<Value, String> {
+pub fn path_to_selection(app: &mut PhotowaraqApp, params: Value) -> Result<Value, String> {
     if app.ui.pen.as_ref().is_some_and(|p| p.draft.knots.len() >= 2) {
         // The finished path becomes the work path, or a shape layer's path or a vector mask.
         if !pen_commit(app, false) {
@@ -84,7 +84,7 @@ pub fn path_to_selection(app: &mut PhotocraftApp, params: Value) -> Result<Value
 /// stays), see [`super::pen::make_shape_from_draft`]. A shape layer's own path or vector mask
 /// isn't copied. The Work Path becomes the shape's path, so it is no longer selected in the Paths
 /// panel.
-pub fn make_shape(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub fn make_shape(app: &mut PhotowaraqApp) -> Result<Value, String> {
     // #12910 measured: with the Pen in an Indexed Color document the reference application shows this
     // alert with OK and changes nothing, so return before the draft is touched or any command runs.
     // The alert names the tool: #12840 measures the Freeform Pen with different wording, and the
@@ -117,13 +117,13 @@ pub fn make_shape(app: &mut PhotocraftApp) -> Result<Value, String> {
 /// Whether the active document is Indexed Color: the colour mode the reference application refuses the
 /// Pen for (#12910; the Freeform Pen's own wording is #12840). Bitmap, Duotone and Multichannel were
 /// not measured and keep today's behaviour.
-pub(super) fn indexed_document(app: &PhotocraftApp) -> bool {
-    app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Indexed)
+pub(super) fn indexed_document(app: &PhotowaraqApp) -> bool {
+    app.session.active().is_some_and(|st| st.doc.mode == photowaraq_doc::ColorMode::Indexed)
 }
 
 /// The path Make Shape makes a shape from without a draft: [`active_path_name`] when it is the
 /// Work Path or a saved path, never a layer's own path (that would duplicate the shape or mask).
-pub fn shape_source_path(app: &PhotocraftApp) -> Option<String> {
+pub fn shape_source_path(app: &PhotowaraqApp) -> Option<String> {
     active_path_name(app).filter(|n| n != "layer")
 }
 
@@ -132,7 +132,7 @@ pub fn shape_source_path(app: &PhotocraftApp) -> Option<String> {
 /// path itself stays (#6079). The Work Path is hidden too when a saved path was loaded, so no
 /// path is the target path afterwards. A shape layer's path or vector mask (`"layer"`) stays the active
 /// path, so layer targeting is unchanged.
-pub(crate) fn deselect_loaded_path(app: &mut PhotocraftApp, name: &str) {
+pub(crate) fn deselect_loaded_path(app: &mut PhotowaraqApp, name: &str) {
     if name == "layer" {
         return;
     }
@@ -144,7 +144,7 @@ pub(crate) fn deselect_loaded_path(app: &mut PhotocraftApp, name: &str) {
 
 /// Path Selection has components of the saved path targeted in the Paths panel selected: what its bare Enter and
 /// Esc deselect (#13287).
-pub(crate) fn saved_path_components_selected(app: &PhotocraftApp) -> bool {
+pub(crate) fn saved_path_components_selected(app: &PhotowaraqApp) -> bool {
     selected_saved_path_index(app).is_some_and(|(index, _)| matches!(crate::path_components::selected(app), Some((PathRef::Saved(i), ..)) if i == index))
 }
 
@@ -152,14 +152,14 @@ pub(crate) fn saved_path_components_selected(app: &PhotocraftApp) -> bool {
 /// [`deselect_loaded_path`] hid it, until the Work Path is selected again in the Paths panel (which
 /// ends the hide; a saved path or a layer's path doesn't show it) or it changes (a new one drawn, Make Work Path,
 /// `path.set`…) (#6079).
-pub(crate) fn work_path_shown(app: &PhotocraftApp) -> bool {
+pub(crate) fn work_path_shown(app: &PhotowaraqApp) -> bool {
     app.session.active().is_none_or(|st| work_path_shown_in(app, &st.doc))
 }
 
 /// [`work_path_shown`] for `doc`, which the canvas may draw while another document is already
 /// active (the frame a click into another arranged tile activates it). The Paths panel's
 /// selection belongs to the active document only.
-pub(crate) fn work_path_shown_in(app: &PhotocraftApp, doc: &Document) -> bool {
+pub(crate) fn work_path_shown_in(app: &PhotowaraqApp, doc: &Document) -> bool {
     let active = app.session.active().is_some_and(|st| st.doc.id == doc.id);
     if active && app.ui.selected_path.as_deref() == Some("work") {
         return true;
@@ -173,7 +173,7 @@ pub(crate) fn work_path_shown_in(app: &PhotocraftApp, doc: &Document) -> bool {
 
 /// The work or saved path explicitly selected in the Paths panel, by name, and its geometry. Only
 /// such a selection overrides the active layer's path.
-pub(super) fn selected_document_geometry(app: &PhotocraftApp) -> Option<(String, &Path)> {
+pub(super) fn selected_document_geometry(app: &PhotowaraqApp) -> Option<(String, &Path)> {
     let st = app.session.active()?;
     match app.ui.selected_path.as_deref()? {
         "work" => st.doc.work_path.as_ref().map(|p| ("work".into(), p)),
@@ -183,32 +183,32 @@ pub(super) fn selected_document_geometry(app: &PhotocraftApp) -> Option<(String,
 }
 
 /// The targeted vector mask of the active layer, if the Layers panel targets it.
-pub(crate) fn targeted_vector_mask(app: &PhotocraftApp) -> Option<(u64, Path)> {
+pub(crate) fn targeted_vector_mask(app: &PhotowaraqApp) -> Option<(u64, Path)> {
     let id = targeted_vector_mask_id(app)?;
-    let mask = app.session.active()?.doc.layer(photocraft_doc::LayerId(id))?.vector_mask.as_ref()?;
+    let mask = app.session.active()?.doc.layer(photowaraq_doc::LayerId(id))?.vector_mask.as_ref()?;
     Some((id, mask.path.clone()))
 }
 
-pub(super) fn targeted_vector_mask_id(app: &PhotocraftApp) -> Option<u64> {
+pub(super) fn targeted_vector_mask_id(app: &PhotowaraqApp) -> Option<u64> {
     let st = app.session.active()?;
     let l = st.active_layer.and_then(|id| st.doc.layer(id))?;
-    let targeted = app.ui.vector_mask_target || st.channel_view.target == photocraft_engine::channel_cmds::ChannelTarget::VectorMask;
+    let targeted = app.ui.vector_mask_target || st.channel_view.target == photowaraq_engine::channel_cmds::ChannelTarget::VectorMask;
     (targeted && !matches!(l.content, LayerContent::Shape(_))).then_some(())?;
     l.vector_mask.as_ref().map(|_| l.id.0)
 }
 
 /// The active type layer's path in document space, if it is type on a path (#9114).
-pub(crate) fn active_type_path(app: &PhotocraftApp) -> Option<(u64, Path)> {
+pub(crate) fn active_type_path(app: &PhotowaraqApp) -> Option<(u64, Path)> {
     let st = app.session.active()?;
     let l = st.active_layer.and_then(|id| st.doc.layer(id))?;
     match &l.content {
-        LayerContent::Text(t) => photocraft_engine::type_extra_cmds::type_path(t).map(|p| (l.id.0, p)),
+        LayerContent::Text(t) => photowaraq_engine::type_extra_cmds::type_path(t).map(|p| (l.id.0, p)),
         _ => None,
     }
 }
 
 /// The active shape layer's path, if the active layer is a shape layer.
-pub(crate) fn active_shape_path(app: &PhotocraftApp) -> Option<(u64, Path)> {
+pub(crate) fn active_shape_path(app: &PhotowaraqApp) -> Option<(u64, Path)> {
     let st = app.session.active()?;
     let l = st.active_layer.and_then(|id| st.doc.layer(id))?;
     match &l.content {
@@ -222,7 +222,7 @@ pub(crate) fn active_shape_path(app: &PhotocraftApp) -> Option<(u64, Path)> {
 /// shape layer or targeted vector mask in front of it), as in Photoshop (#5702, #12695). It was
 /// drawn whenever one of these tools was active, but the key reached Edit › Clear, so it looked
 /// impossible to delete. A selected anchor goes first (the overlay's own key).
-pub(crate) fn delete_key_deletes_work_path(app: &PhotocraftApp) -> bool {
+pub(crate) fn delete_key_deletes_work_path(app: &PhotowaraqApp) -> bool {
     matches!(app.ui.tool, Tool::Pen | Tool::FreeformPen | Tool::CurvaturePen | Tool::PathSelection)
         && app.ui.pen.is_none()
         && app.ui.transform.is_none()
@@ -239,7 +239,7 @@ pub(crate) fn delete_key_deletes_work_path(app: &PhotocraftApp) -> bool {
 /// shape layer, a saved path or a vector mask, the selected components go
 /// (`path.deleteComponents`), or with none selected the targeted saved path (#13269); the layer
 /// stays. Direct Selection's shape layer path isn't measured: the key keeps deleting the layer.
-pub(crate) fn delete_key_edits_path(app: &PhotocraftApp) -> Option<(&'static str, Value)> {
+pub(crate) fn delete_key_edits_path(app: &PhotowaraqApp) -> Option<(&'static str, Value)> {
     if delete_key_deletes_work_path(app) {
         return Some(("path.delete", json!({"name": "work"})));
     }
@@ -296,11 +296,11 @@ pub(crate) fn delete_key_edits_path(app: &PhotocraftApp) -> Option<(&'static str
 
 /// The path Path Selection edits: the selected Work or saved path, the targeted vector mask, the
 /// active shape layer's path (both `PathRef::Layer`), else the work path.
-pub(super) fn target_path(app: &PhotocraftApp) -> Option<(PathRef, Path)> {
+pub(super) fn target_path(app: &PhotowaraqApp) -> Option<(PathRef, Path)> {
     target_path_ref(app).map(|(target, path)| (target, path.clone()))
 }
 
-fn target_path_ref(app: &PhotocraftApp) -> Option<(PathRef, &Path)> {
+fn target_path_ref(app: &PhotowaraqApp) -> Option<(PathRef, &Path)> {
     let st = app.session.active()?;
     match app.ui.selected_path.as_deref() {
         Some("work") => {
@@ -316,7 +316,7 @@ fn target_path_ref(app: &PhotocraftApp) -> Option<(PathRef, &Path)> {
         _ => {}
     }
     if let Some(id) = targeted_vector_mask_id(app)
-        && let Some(mask) = st.doc.layer(photocraft_doc::LayerId(id)).and_then(|layer| layer.vector_mask.as_ref())
+        && let Some(mask) = st.doc.layer(photowaraq_doc::LayerId(id)).and_then(|layer| layer.vector_mask.as_ref())
     {
         return Some((PathRef::Layer(id), &mask.path));
     }
@@ -335,8 +335,8 @@ const RETRACTED: f64 = 1e-9;
 /// The overlay's `EditPath` of a document path, keyed `key` (`PathRef::key`). A Type Path takes no copies of its
 /// subpaths: Direct Selection's ⌥ drag on its segment moves the subpath.
 pub(crate) fn edit_path(path: &Path, key: u64) -> EditPath {
-    let point = |p: &photocraft_geom::Point| EditPoint::new(p.x, p.y);
-    let handle = |anchor: EditPoint, h: &photocraft_geom::Point| {
+    let point = |p: &photowaraq_geom::Point| EditPoint::new(p.x, p.y);
+    let handle = |anchor: EditPoint, h: &photowaraq_geom::Point| {
         let h = point(h);
         if h.distance(anchor) < RETRACTED { anchor } else { h }
     };
@@ -369,7 +369,7 @@ pub(crate) fn edit_path(path: &Path, key: u64) -> EditPath {
 /// selection spanning no area (one straight anchor, anchors on one line) frames its whole component
 /// and moves only those anchors (#19684). A shape layer's path, a vector mask, anchors across
 /// subpaths, a segment on its own and no selection keep today's whole-path transform.
-pub(crate) fn free_transform_path(app: &PhotocraftApp) -> Option<(Value, Path)> {
+pub(crate) fn free_transform_path(app: &PhotowaraqApp) -> Option<(Value, Path)> {
     if !matches!(app.ui.tool, Tool::PathSelection | Tool::DirectSelection) {
         return None;
     }
@@ -387,7 +387,7 @@ pub(crate) fn free_transform_path(app: &PhotocraftApp) -> Option<(Value, Path)> 
 /// whole-path transform. Every index addresses a knot of `path` and the selection is still the one
 /// this document and revision made, so a selection left over from elsewhere cannot name a point that
 /// is not there.
-fn free_transform_anchor_selection(app: &PhotocraftApp, target: PathRef, path: &Path) -> Option<Vec<[usize; 2]>> {
+fn free_transform_anchor_selection(app: &PhotowaraqApp, target: PathRef, path: &Path) -> Option<Vec<[usize; 2]>> {
     if app.ui.tool != Tool::DirectSelection || !matches!(target, PathRef::Work | PathRef::Saved(_)) {
         return None;
     }
@@ -463,7 +463,7 @@ fn point_frame(path: &Path, anchors: &[[usize; 2]]) -> Option<(f64, f64, f64, f6
     frame
 }
 
-fn point_in_subpath(sp: &photocraft_doc::vector::Subpath, pt: [f64; 2]) -> bool {
+fn point_in_subpath(sp: &photowaraq_doc::vector::Subpath, pt: [f64; 2]) -> bool {
     if !sp.closed || sp.knots.len() < 3 {
         return false;
     }
@@ -486,7 +486,7 @@ fn point_in_subpath(sp: &photocraft_doc::vector::Subpath, pt: [f64; 2]) -> bool 
 /// The topmost visible shape layer under `at` (document coordinates):
 /// hits the shape path or anchor within `tol`, or any non-transparent pixel of the shape's raster surface,
 /// or point inside the shape's filled geometry.
-pub fn pick_shape_at(doc: &Document, at: [f64; 2], tol: f64) -> Option<photocraft_doc::LayerId> {
+pub fn pick_shape_at(doc: &Document, at: [f64; 2], tol: f64) -> Option<photowaraq_doc::LayerId> {
     let (x, y) = (at[0].floor() as i32, at[1].floor() as i32);
     for (path, _, l) in doc.walk().iter().rev() {
         if !l.visible || !(1..=path.len()).all(|n| doc.layer_at(&path[..n]).is_some_and(|a| a.visible)) {
@@ -497,18 +497,18 @@ pub fn pick_shape_at(doc: &Document, at: [f64; 2], tol: f64) -> Option<photocraf
             continue;
         }
         if let LayerContent::Shape(sh) = &l.content {
-            if near_outline(&sh.path, at, tol) && photocraft_vector::edit::hit(&sh.path, photocraft_geom::Point::new(at[0], at[1]), tol, &[]).is_some() {
+            if near_outline(&sh.path, at, tol) && photowaraq_vector::edit::hit(&sh.path, photowaraq_geom::Point::new(at[0], at[1]), tol, &[]).is_some() {
                 return Some(l.id);
             }
             if sh.fill.is_some() {
                 if let Some(surf) = l.surface() {
                     let mut px = [[0.0f32; 4]; 1];
-                    surf.read_rgba_into(photocraft_doc::Rect::from_xywh(x, y, 1, 1), &mut px);
+                    surf.read_rgba_into(photowaraq_doc::Rect::from_xywh(x, y, 1, 1), &mut px);
                     if px[0][3] > 0.0 {
                         return Some(l.id);
                     }
                 }
-                if let Some(photocraft_doc::LiveShape::Rect { rect, .. }) = &sh.live {
+                if let Some(photowaraq_doc::LiveShape::Rect { rect, .. }) = &sh.live {
                     let x0 = rect[0].min(rect[0] + rect[2]);
                     let x1 = rect[0].max(rect[0] + rect[2]);
                     let y0 = rect[1].min(rect[1] + rect[3]);
@@ -517,7 +517,7 @@ pub fn pick_shape_at(doc: &Document, at: [f64; 2], tol: f64) -> Option<photocraf
                         return Some(l.id);
                     }
                 }
-                if let Some(photocraft_doc::LiveShape::Ellipse { rect }) = &sh.live {
+                if let Some(photowaraq_doc::LiveShape::Ellipse { rect }) = &sh.live {
                     let rx = rect[2].abs() / 2.0;
                     let ry = rect[3].abs() / 2.0;
                     if rx > 1e-6 && ry > 1e-6 {
@@ -568,9 +568,9 @@ fn snapped_offset(start: [f64; 2], end: [f64; 2], snap: [f64; 2]) -> Option<[f64
 }
 
 /// The bounds of `path`'s outline (its curves, not their handles), which a Path Selection drag snaps.
-fn outline_bounds(path: &Path) -> Option<craft::behavior::kurbo::Rect> {
-    use craft::behavior::kurbo::{CubicBez, ParamCurveExtrema, Rect};
-    let point = |p: photocraft_geom::Point| EditPoint::new(p.x, p.y);
+fn outline_bounds(path: &Path) -> Option<waraq::behavior::kurbo::Rect> {
+    use waraq::behavior::kurbo::{CubicBez, ParamCurveExtrema, Rect};
+    let point = |p: photowaraq_geom::Point| EditPoint::new(p.x, p.y);
     let mut bounds: Option<Rect> = None;
     let mut add = |r: Rect| bounds = Some(bounds.map_or(r, |b| b.union(r)));
     for sub in &path.subpaths {
@@ -593,7 +593,7 @@ fn outline_bounds(path: &Path) -> Option<craft::behavior::kurbo::Rect> {
 /// shape that is no longer a live box (rotated, skewed, drawn with the Pen) and one with Align
 /// Edges are not measured and move unsnapped, as before. With its bounds come the path and the
 /// shape layer it belongs to: a shape's snap draws smart guides, a saved path snaps with none (#19818).
-fn snapped_outline(app: &PhotocraftApp) -> Option<(craft::behavior::kurbo::Rect, &Path, Option<photocraft_doc::LayerId>)> {
+fn snapped_outline(app: &PhotowaraqApp) -> Option<(waraq::behavior::kurbo::Rect, &Path, Option<photowaraq_doc::LayerId>)> {
     if crate::path_components::moved_selected(app, [0.0; 2]).is_some() {
         return None;
     }
@@ -605,14 +605,14 @@ fn snapped_outline(app: &PhotocraftApp) -> Option<(craft::behavior::kurbo::Rect,
             if targeted_vector_mask_id(app) == Some(id) || st.selected_layers().len() > 1 || !crate::direct_select::writable(app, &target) {
                 return None;
             }
-            let LayerContent::Shape(shape) = &st.doc.layer(photocraft_doc::LayerId(id))?.content else { return None };
+            let LayerContent::Shape(shape) = &st.doc.layer(photowaraq_doc::LayerId(id))?.content else { return None };
             let live_box = matches!(
                 shape.live,
                 Some(
-                    photocraft_doc::LiveShape::Rect { .. }
-                        | photocraft_doc::LiveShape::Ellipse { .. }
-                        | photocraft_doc::LiveShape::Polygon { .. }
-                        | photocraft_doc::LiveShape::Triangle { .. }
+                    photowaraq_doc::LiveShape::Rect { .. }
+                        | photowaraq_doc::LiveShape::Ellipse { .. }
+                        | photowaraq_doc::LiveShape::Polygon { .. }
+                        | photowaraq_doc::LiveShape::Triangle { .. }
                 )
             );
             if !live_box || shape.use_aligned_rendering {
@@ -622,7 +622,7 @@ fn snapped_outline(app: &PhotocraftApp) -> Option<(craft::behavior::kurbo::Rect,
         PathRef::Work | PathRef::Pen | PathRef::TypePath(_) => return None,
     }
     let shape = match target {
-        PathRef::Layer(id) => Some(photocraft_doc::LayerId(id)),
+        PathRef::Layer(id) => Some(photowaraq_doc::LayerId(id)),
         _ => None,
     };
     Some((outline_bounds(path)?, path, shape))
@@ -634,18 +634,18 @@ fn snapped_outline(app: &PhotocraftApp) -> Option<(craft::behavior::kurbo::Rect,
 /// the host, each ending where the moved outline meets its line ([`meeting_line`]); a saved path snaps with none
 /// (#19818).
 fn outline_snap(
-    app: &PhotocraftApp,
-    cx: &mut craft::ui::canvas::ToolContext<'_>,
+    app: &PhotowaraqApp,
+    cx: &mut waraq::ui::canvas::ToolContext<'_>,
     path: &Path,
-    moved: craft::behavior::kurbo::Rect,
-    travel: craft::behavior::kurbo::Vec2,
-    shape: Option<photocraft_doc::LayerId>,
-) -> craft::behavior::kurbo::Vec2 {
-    use craft::behavior::geometry::{SNAP_PX, SnapKinds};
-    use craft::behavior::kurbo::Vec2;
+    moved: waraq::behavior::kurbo::Rect,
+    travel: waraq::behavior::kurbo::Vec2,
+    shape: Option<photowaraq_doc::LayerId>,
+) -> waraq::behavior::kurbo::Vec2 {
+    use waraq::behavior::geometry::{SNAP_PX, SnapKinds};
+    use waraq::behavior::kurbo::Vec2;
     let (Some(idx), Some(reach)) = (app.session.active_index(), cx.space().map(|space| space.view.doc_len(SNAP_PX as f32))) else { return Vec2::ZERO };
     let options = crate::canvas::snap_ui::options(app, app.session.documents().get(idx).map(|st| st.doc.id));
-    if !options.on || craft::ui::canvas::snap_suspended(cx.mods, craft::keymap::Platform::current(), options.suspend, false) {
+    if !options.on || waraq::ui::canvas::snap_suspended(cx.mods, waraq::keymap::Platform::current(), options.suspend, false) {
         return Vec2::ZERO;
     }
     let targets = crate::canvas::snap_ui::canvas_targets(app, idx, shape);
@@ -662,11 +662,11 @@ fn outline_snap(
 /// `path` meets the line, as in the reference application: an ellipse's edge line ends at its anchor on that edge,
 /// not at the corner of its bounds. A line over the whole canvas (guides, the canvas centre and edges) stays.
 fn meeting_line(
-    targets: &craft::behavior::geometry::SnapTargets,
+    targets: &waraq::behavior::geometry::SnapTargets,
     path: &Path,
-    line: craft::behavior::geometry::SnapLine,
-) -> craft::behavior::geometry::SnapLine {
-    use craft::behavior::geometry::SnapKinds;
+    line: waraq::behavior::geometry::SnapLine,
+) -> waraq::behavior::geometry::SnapLine {
+    use waraq::behavior::geometry::SnapKinds;
     let Some(touch) = line.span.and(meets(path, line.along, line.position)) else { return line };
     // The target the snap drew the line for: the first of its kind on that line, as `snap_rect_of` takes it.
     let Some((lo, hi)) = targets.nearest_within(line.along, line.position, Some(touch), 1e-9, SnapKinds::only(line.kind)).and_then(|t| t.span) else {
@@ -679,13 +679,13 @@ fn meeting_line(
 
 /// Where the outline of `path` meets the line at `position` that runs `along` an axis, as the extent along that line:
 /// its anchors, curve extremes and crossings on the line. `None` when it does not reach the line.
-fn meets(path: &Path, along: craft::behavior::Axis, position: f64) -> Option<(f64, f64)> {
-    use craft::behavior::Axis;
-    use craft::behavior::geometry::{across_axis, coordinate_across};
-    use craft::behavior::kurbo::{CubicBez, Line, ParamCurve, ParamCurveExtrema, PathSeg};
+fn meets(path: &Path, along: waraq::behavior::Axis, position: f64) -> Option<(f64, f64)> {
+    use waraq::behavior::Axis;
+    use waraq::behavior::geometry::{across_axis, coordinate_across};
+    use waraq::behavior::kurbo::{CubicBez, Line, ParamCurve, ParamCurveExtrema, PathSeg};
     // Snapped offsets are whole pixels; this only absorbs the rounding of a curve's extreme.
     const ON_LINE: f64 = 1e-3;
-    let point = |p: photocraft_geom::Point| EditPoint::new(p.x, p.y);
+    let point = |p: photowaraq_geom::Point| EditPoint::new(p.x, p.y);
     let across = |p: EditPoint| coordinate_across(along, p);
     let on = |p: EditPoint| coordinate_across(across_axis(along), p);
     let b = outline_bounds(path)?;
@@ -720,13 +720,13 @@ fn meets(path: &Path, along: craft::behavior::Axis, position: f64) -> Option<(f6
 
 /// The layer whose path a Path Selection drag in progress moves: it is no snap target of that drag
 /// (`snap_ui::moving_set`).
-pub(crate) fn path_selection_moving_layer(app: &PhotocraftApp) -> Option<photocraft_doc::LayerId> {
+pub(crate) fn path_selection_moving_layer(app: &PhotowaraqApp) -> Option<photowaraq_doc::LayerId> {
     let d = app.canvas_tools.vector.path_selection.drag()?;
     if !d.owner.as_ref().is_some_and(|owner| owner.valid(app)) {
         return None;
     }
     match target_path_ref(app)? {
-        (PathRef::Layer(id), _) => Some(photocraft_doc::LayerId(id)),
+        (PathRef::Layer(id), _) => Some(photowaraq_doc::LayerId(id)),
         _ => None,
     }
 }
@@ -757,7 +757,7 @@ pub(crate) struct PathSelectionDrag {
     /// The pointer's last document point.
     pub last: [f64; 2],
     /// The modifiers held at the press; the cursor keeps them for the drag.
-    pub mods: craft::keymap::Mods,
+    pub mods: waraq::keymap::Mods,
     /// What the press targeted; a drag whose owner is no longer valid shows and commits nothing.
     pub owner: Option<super::VectorOwner>,
     /// How far View › Snap To pulls the path at `last`, added to the pointer's travel (#19817).
@@ -801,7 +801,7 @@ pub(crate) struct PathSelectionPass<'a> {
     pub(crate) tool: &'a mut PathSelectionTool,
 }
 
-fn doc_point(pointer: &craft::ui::canvas::ToolPointer, cx: &craft::ui::canvas::ToolContext<'_>) -> Option<[f64; 2]> {
+fn doc_point(pointer: &waraq::ui::canvas::ToolPointer, cx: &waraq::ui::canvas::ToolContext<'_>) -> Option<[f64; 2]> {
     let p = cx.space()?.view.to_doc(pointer.pos);
     Some([p.x, p.y])
 }
@@ -810,22 +810,22 @@ impl PathSelectionPass<'_> {
     /// How far View › Snap To pulls the drag's outline ([`snapped_outline`]) with the pointer at `end`
     /// ([`outline_snap`], which also hands the host its smart guides). Nothing for a click, an outline that does not
     /// snap or a drag whose owner changed.
-    fn snap_at(&self, drag: &PathSelectionDrag, end: [f64; 2], cx: &mut craft::ui::canvas::ToolContext<'_>) -> [f64; 2] {
+    fn snap_at(&self, drag: &PathSelectionDrag, end: [f64; 2], cx: &mut waraq::ui::canvas::ToolContext<'_>) -> [f64; 2] {
         if path_selection_offset(drag.start, end).is_none() {
             return [0.0; 2];
         }
-        let travel = craft::behavior::kurbo::Vec2::new(end[0] - drag.start[0], end[1] - drag.start[1]);
+        let travel = waraq::behavior::kurbo::Vec2::new(end[0] - drag.start[0], end[1] - drag.start[1]);
         let pull = self.scope.with_app(|app| {
             if !drag.owner.as_ref().is_some_and(|owner| owner.valid(app)) {
-                return craft::behavior::kurbo::Vec2::ZERO;
+                return waraq::behavior::kurbo::Vec2::ZERO;
             }
-            let Some((outline, path, shape)) = snapped_outline(app) else { return craft::behavior::kurbo::Vec2::ZERO };
+            let Some((outline, path, shape)) = snapped_outline(app) else { return waraq::behavior::kurbo::Vec2::ZERO };
             outline_snap(app, cx, path, outline + travel, travel, shape)
         });
         if pull.x.is_finite() && pull.y.is_finite() { [pull.x, pull.y] } else { [0.0; 2] }
     }
 
-    fn show_drag_readout(&self, drag: &PathSelectionDrag, cx: &mut craft::ui::canvas::ToolContext<'_>) {
+    fn show_drag_readout(&self, drag: &PathSelectionDrag, cx: &mut waraq::ui::canvas::ToolContext<'_>) {
         let Some(offset) = snapped_offset(drag.start, drag.last, drag.snap).filter(|o| o.iter().all(|v| v.is_finite())) else { return };
         let can_move = self.scope.with_app(|app| {
             if !drag.owner.as_ref().is_some_and(|owner| owner.valid(app)) {
@@ -844,8 +844,8 @@ impl PathSelectionPass<'_> {
     }
 }
 
-impl craft::ui::canvas::CanvasTool for PathSelectionPass<'_> {
-    fn each_pass(&mut self, cx: &mut craft::ui::canvas::ToolContext<'_>) {
+impl waraq::ui::canvas::CanvasTool for PathSelectionPass<'_> {
+    fn each_pass(&mut self, cx: &mut waraq::ui::canvas::ToolContext<'_>) {
         if cx.gesture_id().is_some()
             && let Some(owner) = self.tool.drag.as_ref().and_then(|drag| drag.owner.as_ref())
             && !self.scope.with_app(|app| owner.valid(app))
@@ -855,14 +855,14 @@ impl craft::ui::canvas::CanvasTool for PathSelectionPass<'_> {
         }
     }
 
-    fn press(&mut self, pointer: &craft::ui::canvas::ToolPointer, cx: &mut craft::ui::canvas::ToolContext<'_>) -> craft::ui::canvas::ToolAction {
-        let Some(at) = doc_point(pointer, cx) else { return craft::ui::canvas::ToolAction::Ignored };
+    fn press(&mut self, pointer: &waraq::ui::canvas::ToolPointer, cx: &mut waraq::ui::canvas::ToolContext<'_>) -> waraq::ui::canvas::ToolAction {
+        let Some(at) = doc_point(pointer, cx) else { return waraq::ui::canvas::ToolAction::Ignored };
         self.tool.drag = Some(PathSelectionDrag { start: at, last: at, mods: pointer.mods, owner: None, snap: [0.0; 2] });
         self.tool.events.push(PathSelectionEvent::Press { at, shift: pointer.mods.shift });
-        craft::ui::canvas::ToolAction::Claimed
+        waraq::ui::canvas::ToolAction::Claimed
     }
 
-    fn drag(&mut self, pointer: &craft::ui::canvas::ToolPointer, cx: &mut craft::ui::canvas::ToolContext<'_>) {
+    fn drag(&mut self, pointer: &waraq::ui::canvas::ToolPointer, cx: &mut waraq::ui::canvas::ToolContext<'_>) {
         if let (Some(d), Some(at)) = (&mut self.tool.drag, doc_point(pointer, cx)) {
             d.last = at;
         }
@@ -877,14 +877,14 @@ impl craft::ui::canvas::CanvasTool for PathSelectionPass<'_> {
         }
     }
 
-    fn release(&mut self, pointer: &craft::ui::canvas::ToolPointer, cx: &mut craft::ui::canvas::ToolContext<'_>) {
+    fn release(&mut self, pointer: &waraq::ui::canvas::ToolPointer, cx: &mut waraq::ui::canvas::ToolContext<'_>) {
         let Some(d) = self.tool.drag.take() else { return };
         let end = doc_point(pointer, cx).unwrap_or(d.last);
         let snap = self.snap_at(&d, end, cx);
         self.tool.events.push(PathSelectionEvent::Release { start: d.start, end, snap, owner: d.owner });
     }
 
-    fn cancel(&mut self, _reason: craft::behavior::CancelReason, _cx: &mut craft::ui::canvas::ToolContext<'_>) {
+    fn cancel(&mut self, _reason: waraq::behavior::CancelReason, _cx: &mut waraq::ui::canvas::ToolContext<'_>) {
         self.tool.drag = None;
     }
 
@@ -892,8 +892,8 @@ impl craft::ui::canvas::CanvasTool for PathSelectionPass<'_> {
     /// components and also untargets the path (its row and outline go), with no History step. With no component of
     /// that path selected, or a modifier held, Enter passes on. Esc is the window's idle Esc (`shortcuts::escape_keys`),
     /// after its pixel deselect.
-    fn key(&mut self, key: &craft::ui::canvas::ToolKey, cx: &mut craft::ui::canvas::ToolContext<'_>) -> bool {
-        if !matches!(key, craft::ui::canvas::ToolKey::Submit) || cx.mods != craft::keymap::Mods::NONE || self.tool.drag.is_some() {
+    fn key(&mut self, key: &waraq::ui::canvas::ToolKey, cx: &mut waraq::ui::canvas::ToolContext<'_>) -> bool {
+        if !matches!(key, waraq::ui::canvas::ToolKey::Submit) || cx.mods != waraq::keymap::Mods::NONE || self.tool.drag.is_some() {
             return false;
         }
         self.scope.with_app(|app| {
@@ -908,15 +908,15 @@ impl craft::ui::canvas::CanvasTool for PathSelectionPass<'_> {
         })
     }
 
-    fn command_form(&self) -> craft::ui::canvas::ToolPath {
-        craft::ui::canvas::ToolPath::Command("the Paths panel and Edit › Transform Path")
+    fn command_form(&self) -> waraq::ui::canvas::ToolPath {
+        waraq::ui::canvas::ToolPath::Command("the Paths panel and Edit › Transform Path")
     }
 
     // The moved path shows through the overlay (`show_paths`), so the tool paints nothing.
-    fn paint(&self, _draw: &craft::ui::primitives::Draw<'_>, _cx: &craft::ui::canvas::ToolContext<'_>) {}
+    fn paint(&self, _draw: &waraq::ui::primitives::Draw<'_>, _cx: &waraq::ui::canvas::ToolContext<'_>) {}
 
     /// `cursor_policy::path_selection_cursor`, with the press's modifiers and point while a drag runs.
-    fn cursor(&self, cx: &craft::ui::canvas::ToolContext<'_>) -> craft::behavior::Cursor {
+    fn cursor(&self, cx: &waraq::ui::canvas::ToolContext<'_>) -> waraq::behavior::Cursor {
         let (mods, at) = match &self.tool.drag {
             Some(d) => (d.mods, Some(d.start)),
             None => (cx.mods, cx.pointer.as_ref().and_then(|p| doc_point(p, cx))),
@@ -937,7 +937,7 @@ pub(crate) enum MovedPath {
 
 /// The outline of a Path Selection drag, moved to the offset used by [`path_selection_finish`].
 /// The preview never edits the document. A vector mask keeps its ordinary outline during a drag.
-pub(crate) fn path_selection_preview(app: &PhotocraftApp, doc: &Document) -> Option<(MovedPath, Path)> {
+pub(crate) fn path_selection_preview(app: &PhotowaraqApp, doc: &Document) -> Option<(MovedPath, Path)> {
     let d = app.canvas_tools.vector.path_selection.drag().filter(|d| d.owner.as_ref().is_some_and(|o| o.valid(app)))?;
     if app.session.active().is_none_or(|st| st.doc.id != doc.id) {
         return None;
@@ -951,12 +951,12 @@ pub(crate) fn path_selection_preview(app: &PhotocraftApp, doc: &Document) -> Opt
     Some((moved, path.transform(&Affine::translate(dx, dy))))
 }
 
-fn preview_kind(app: &PhotocraftApp, doc: &Document, target: PathRef, path: &Path) -> Option<MovedPath> {
+fn preview_kind(app: &PhotowaraqApp, doc: &Document, target: PathRef, path: &Path) -> Option<MovedPath> {
     match target {
         PathRef::Work => Some(MovedPath::Work),
         PathRef::Saved(_) => Some(MovedPath::Saved),
         PathRef::Layer(id) => {
-            let layer = doc.layer(photocraft_doc::LayerId(id))?;
+            let layer = doc.layer(photowaraq_doc::LayerId(id))?;
             if !matches!(&layer.content, LayerContent::Shape(_)) || !crate::direct_select::writable(app, &target) {
                 return None;
             }
@@ -974,12 +974,12 @@ fn preview_kind(app: &PhotocraftApp, doc: &Document, target: PathRef, path: &Pat
     }
 }
 
-pub fn path_selection_finish(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2]) {
+pub fn path_selection_finish(app: &mut PhotowaraqApp, start: [f64; 2], end: [f64; 2]) {
     path_selection_finish_snapped(app, start, end, [0.0; 2]);
 }
 
 /// [`path_selection_finish`] for a drag View › Snap To pulled `snap` further than the pointer went (#19817).
-pub(super) fn path_selection_finish_snapped(app: &mut PhotocraftApp, start: [f64; 2], end: [f64; 2], snap: [f64; 2]) {
+pub(super) fn path_selection_finish_snapped(app: &mut PhotowaraqApp, start: [f64; 2], end: [f64; 2], snap: [f64; 2]) {
     let tol = 6.0 / f64::from(app.point_zoom().max(0.01));
     let Some([dx, dy]) = snapped_offset(start, end, snap) else {
         let Some(st) = app.session.active() else { return };
@@ -1007,7 +1007,7 @@ pub(super) fn path_selection_finish_snapped(app: &mut PhotocraftApp, start: [f64
         return;
     }
     let Some((target, path)) = target_path(app) else { return };
-    let moved_json = || photocraft_engine::vector_cmds::path_json(&path.transform(&Affine::translate(dx, dy)));
+    let moved_json = || photowaraq_engine::vector_cmds::path_json(&path.transform(&Affine::translate(dx, dy)));
     let _ = match target {
         // The targeted vector mask's pixels move through its own command; a shape layer's through the shape's.
         PathRef::Layer(id) if targeted_vector_mask(app).is_some_and(|(mask, _)| mask == id) => {

@@ -1,9 +1,9 @@
 //! Tests that run vector commands, moved from the engine-core `type_extra_cmds` tests: 2 test(s).
 
-use photocraft_doc::text::TextShape;
-use photocraft_doc::vector::{Path, Subpath};
-use photocraft_doc::{LayerContent, LayerId, TextLayer};
-use photocraft_engine::Session;
+use photowaraq_doc::text::TextShape;
+use photowaraq_doc::vector::{Path, Subpath};
+use photowaraq_doc::{LayerContent, LayerId, TextLayer};
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn session(depth: u32) -> Session {
@@ -24,7 +24,7 @@ fn text(s: &Session, id: LayerId) -> &TextLayer {
     }
 }
 
-fn ink(s: &Session, id: LayerId) -> photocraft_geom::Rect {
+fn ink(s: &Session, id: LayerId) -> photowaraq_geom::Rect {
     s.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds()
 }
 
@@ -42,7 +42,7 @@ fn type_follows_its_path_when_the_path_is_edited() {
     .unwrap();
     s.execute("type.attachToPath", json!({"start": 4})).unwrap();
     // In document space, the type path is where the work path was.
-    let path = photocraft_engine::type_extra_cmds::type_path(text(&s, id)).unwrap();
+    let path = photowaraq_engine::type_extra_cmds::type_path(text(&s, id)).unwrap();
     let ends: Vec<(f64, f64)> = path.subpaths[0].knots.iter().map(|k| (k.anchor.x, k.anchor.y)).collect();
     assert!(ends.iter().zip([(150.0, 10.0), (150.0, 110.0)]).all(|(a, b)| (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6), "{ends:?}");
     let listed = s.execute("path.list", json!({})).unwrap();
@@ -79,13 +79,13 @@ fn a_vector_mask_on_type_on_a_path_is_edited_not_the_type_path() {
     s.execute("layer.vectorMask.add", json!({"layer": id.0, "path": rect})).unwrap();
     let listed = s.execute("path.list", json!({})).unwrap();
     assert_eq!((listed["layerPath"]["kind"].as_str(), listed["typePath"]["kind"].as_str()), (Some("vectorMask"), Some("typePath")), "{listed}");
-    let type_path = |s: &Session| photocraft_engine::type_extra_cmds::type_path(text(s, id)).unwrap();
+    let type_path = |s: &Session| photowaraq_engine::type_extra_cmds::type_path(text(s, id)).unwrap();
     let before = type_path(&s);
     let mask = |s: &Session| s.active().unwrap().doc.layer(id).unwrap().vector_mask.as_ref().unwrap().path.subpaths[0].knots[0].anchor;
     s.execute("path.moveAnchors", json!({"name": "layer", "layer": id.0, "anchors": [[0, 0]], "move": [10, 0]})).unwrap();
-    assert_eq!(mask(&s), photocraft_geom::Point::new(20.0, 10.0), "the mask's corner moved");
+    assert_eq!(mask(&s), photowaraq_geom::Point::new(20.0, 10.0), "the mask's corner moved");
     assert_eq!(type_path(&s), before, "the Type Path stays");
     s.execute("path.moveAnchors", json!({"name": "layer", "layer": id.0, "typePath": true, "anchors": [[0, 1]], "move": [20, 0]})).unwrap();
     assert!((type_path(&s).subpaths[0].knots[1].anchor.x - before.subpaths[0].knots[1].anchor.x - 20.0).abs() < 1e-6, "the Type Path moved");
-    assert_eq!(mask(&s), photocraft_geom::Point::new(20.0, 10.0), "the mask stays");
+    assert_eq!(mask(&s), photowaraq_geom::Point::new(20.0, 10.0), "the mask stays");
 }

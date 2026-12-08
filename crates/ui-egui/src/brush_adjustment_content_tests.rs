@@ -11,17 +11,17 @@ use super::*;
 const CONTENT_ALERT: &str = "Could not use the brush tool because the content of the layer is not directly editable.";
 
 /// The fixture's painted layer, then a Levels adjustment layer above it with its Reveal All mask.
-fn levels(tool: Tool) -> Box<PhotocraftApp> {
+fn levels(tool: Tool) -> Box<PhotowaraqApp> {
     let mut app = app(tool);
     app.run("layer.newAdjustmentLayer.levels", json!({})).unwrap();
     app.sync_views();
     let st = app.session.active().unwrap();
     let layer = st.doc.layer(st.active_layer.unwrap()).unwrap();
-    assert!(matches!(layer.content, photocraft_doc::LayerContent::Adjustment(_)) && layer.mask.is_some());
+    assert!(matches!(layer.content, photowaraq_doc::LayerContent::Adjustment(_)) && layer.mask.is_some());
     app
 }
 
-fn mask_level(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn mask_level(app: &PhotowaraqApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().mask.as_ref().unwrap().surface.pixel(x, y)[0]
 }

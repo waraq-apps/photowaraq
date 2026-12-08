@@ -1,18 +1,18 @@
 //! The Freeform Pen on the tool host: the framework's outline draft traces the pointer, and the closed trace goes to
 //! `freeform_finish_owned` after the pass.
 
-use craft::behavior::geometry::{DraftEvent, DraftKind, DraftPoint, DraftReach, OutlineDraft};
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CancelReason, Cursor, CursorBadge, CursorIcon, PaintedCursor, PointerButton};
-use craft::imaging::ui::select::paint_outline;
-use craft::keymap::Mods;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::primitives::Draw;
+use waraq::behavior::geometry::{DraftEvent, DraftKind, DraftPoint, DraftReach, OutlineDraft};
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CancelReason, Cursor, CursorBadge, CursorIcon, PaintedCursor, PointerButton};
+use waraq::imaging::ui::select::paint_outline;
+use waraq::keymap::Mods;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::primitives::Draw;
 use egui::Vec2;
 
 use super::options::selected_shape;
 use super::pen::pen_path_op;
-use super::{PenOwner, PhotocraftApp};
+use super::{PenOwner, PhotowaraqApp};
 use crate::direct_select::{PathRef, still_valid};
 use crate::state::Tool;
 
@@ -80,8 +80,8 @@ impl Default for FreeformPenTool {
 }
 
 /// Refuse a Freeform stroke before drawing when its selected shape cannot be edited.
-pub(crate) fn freeform_locked_shape(app: &PhotocraftApp) -> bool {
-    if app.ui.tool_options.vector_mode != craft::draw::ui::VectorMode::Shape || pen_path_op(&app.ui.tool_options).is_none() {
+pub(crate) fn freeform_locked_shape(app: &PhotowaraqApp) -> bool {
+    if app.ui.tool_options.vector_mode != waraq::draw::ui::VectorMode::Shape || pen_path_op(&app.ui.tool_options).is_none() {
         return false;
     }
     let Some(id) = selected_shape(&app.session) else { return false };
@@ -98,13 +98,13 @@ impl FreeformPenTool {
     }
 
     /// The measured case is a normal Freeform trace into the displayed Work Path.
-    pub(super) fn work_path_ends(&mut self, app: &PhotocraftApp, document: usize) {
+    pub(super) fn work_path_ends(&mut self, app: &PhotowaraqApp, document: usize) {
         self.ends.clear();
         if self.admit != Admit::Open
             || app.session.active_index() != Some(document)
             || self.draft.is_open()
             || app.ui.selected_path.as_deref() != Some("work")
-            || app.ui.tool_options.vector_mode != craft::draw::ui::VectorMode::Path
+            || app.ui.tool_options.vector_mode != waraq::draw::ui::VectorMode::Path
             || super::targeted_vector_mask_id(app).is_some()
         {
             return;

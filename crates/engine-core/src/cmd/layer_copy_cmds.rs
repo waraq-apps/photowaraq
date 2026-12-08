@@ -12,10 +12,10 @@ use crate::color_cmds::ColorExt;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use photocraft_color::ColorMode;
-use photocraft_doc::text_styles::{CharacterStyleDef, ParagraphStyleDef};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId, SmartContentsId, TextStyles};
-use photocraft_geom::Rect;
+use photowaraq_color::ColorMode;
+use photowaraq_doc::text_styles::{CharacterStyleDef, ParagraphStyleDef};
+use photowaraq_doc::{Document, Layer, LayerContent, LayerId, SmartContentsId, TextStyles};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;

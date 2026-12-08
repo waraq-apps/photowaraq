@@ -1,8 +1,8 @@
-use craft::text::ui::editor::CharToggle;
-use craft::ui::runtime::focus::{self, FocusTarget};
+use waraq::text::ui::editor::CharToggle;
+use waraq::ui::runtime::focus::{self, FocusTarget};
 
 use super::layout::{hit_layer, is_vertical, offset_at, shows_own_layout};
-use super::{LayerId, PhotocraftApp, TextEdit, TextLayer, active_doc_id, byte_range, current_text, json, session_key, text_layer};
+use super::{LayerId, PhotowaraqApp, TextEdit, TextLayer, active_doc_id, byte_range, current_text, json, session_key, text_layer};
 
 /// Marks the session's editor to take the keyboard in the pass that first shows it: the framework knows an editor's
 /// doc key only once it has been shown, so a request made before that finds nothing.
@@ -10,7 +10,7 @@ pub(crate) fn focus_editor(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique(FOCUS_WANTED), true));
 }
 
-const FOCUS_WANTED: &str = "photocraft.type-editor-focus-wanted";
+const FOCUS_WANTED: &str = "photowaraq.type-editor-focus-wanted";
 
 /// Moves the keyboard to the editor just shown when a session start asked for it ([`focus_editor`]).
 pub(super) fn take_editor_focus(ctx: &egui::Context) {
@@ -22,7 +22,7 @@ pub(super) fn take_editor_focus(ctx: &egui::Context) {
 /// Start editing an existing type layer. Like Photoshop, editing shows the text as the type
 /// engine lays it out, so a PSD layer is re-rendered first (inside the edit session's history
 /// step, so Cancel brings Photoshop's pixels back).
-pub(super) fn begin_edit(app: &mut PhotocraftApp, ctx: &egui::Context, id: LayerId, key: &str) -> Result<(), String> {
+pub(super) fn begin_edit(app: &mut PhotowaraqApp, ctx: &egui::Context, id: LayerId, key: &str) -> Result<(), String> {
     let st = app.session.active().ok_or("no document open")?;
     let doc = st.doc.clone();
     if let Some(t) = text_layer(&doc, id)
@@ -36,7 +36,7 @@ pub(super) fn begin_edit(app: &mut PhotocraftApp, ctx: &egui::Context, id: Layer
 
 /// Edit the active type layer from its thumbnail, selecting all text like Photoshop. Reuse the
 /// current session when already editing it, so Cancel and undo still cover the whole edit.
-pub fn edit_active(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<(), String> {
+pub fn edit_active(app: &mut PhotowaraqApp, ctx: &egui::Context) -> Result<(), String> {
     app.ui.type_insertion_style = None;
     let st = app.session.active().ok_or("no document open")?;
     let id = st.active_layer.ok_or("no active layer")?;
@@ -65,7 +65,7 @@ pub fn edit_active(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<(), S
 /// Double-click with the Move tool (Photoshop CC 2019+): edit the type layer under document
 /// point (`x`, `y`) with the caret on the glyph there, switching to the Type tool. False when no
 /// type is there.
-pub fn edit_at(app: &mut PhotocraftApp, ctx: &egui::Context, x: f64, y: f64) -> bool {
+pub fn edit_at(app: &mut PhotowaraqApp, ctx: &egui::Context, x: f64, y: f64) -> bool {
     let Some(id) = hit_layer(app, x, y) else { return false };
     let previous_tool = app.ui.tool;
     commit(app);
@@ -91,7 +91,7 @@ pub fn edit_at(app: &mut PhotocraftApp, ctx: &egui::Context, x: f64, y: f64) -> 
 /// Alt+←/→: kern the pair before the caret by `by` (1/1000 em). No pair (caret at a text or line
 /// edge): nothing happens, like Photoshop. The press joins the typing session's history state with
 /// the typing and the size and metric keys, as in the reference application (#17904).
-pub(super) fn kern_pair(app: &mut PhotocraftApp, id: LayerId, caret: usize, by: f32) {
+pub(super) fn kern_pair(app: &mut PhotowaraqApp, id: LayerId, caret: usize, by: f32) {
     let Some(text) = current_text(app, id) else { return };
     let before = caret.checked_sub(1).and_then(|i| text.chars().nth(i));
     let after = text.chars().nth(caret);
@@ -107,9 +107,9 @@ pub(super) fn kern_pair(app: &mut PhotocraftApp, id: LayerId, caret: usize, by: 
 }
 
 /// Whether the toggle is on for a character style.
-fn char_on(which: CharToggle, st: &photocraft_doc::text::CharStyle) -> bool {
+fn char_on(which: CharToggle, st: &photowaraq_doc::text::CharStyle) -> bool {
     match which {
-        CharToggle::AllCaps => st.caps == photocraft_doc::text::Caps::AllCaps,
+        CharToggle::AllCaps => st.caps == photowaraq_doc::text::Caps::AllCaps,
         CharToggle::Underline => st.underline,
         CharToggle::FauxBold => st.faux_bold,
         CharToggle::FauxItalic => st.faux_italic,
@@ -132,7 +132,7 @@ fn char_param(which: CharToggle, on: bool) -> Option<(&'static str, serde_json::
 
 /// The character styles of the selection, or of the typing style when the text is empty. Empty
 /// when nothing is selected in non-empty text.
-pub(super) fn selected_styles(t: &TextLayer, a: usize, b: usize) -> Vec<photocraft_doc::text::CharStyle> {
+pub(super) fn selected_styles(t: &TextLayer, a: usize, b: usize) -> Vec<photowaraq_doc::text::CharStyle> {
     let runs = t.char_runs();
     if t.text.is_empty() {
         return runs.into_iter().take(1).map(|r| r.style).collect();
@@ -154,7 +154,7 @@ pub(super) fn selected_styles(t: &TextLayer, a: usize, b: usize) -> Vec<photocra
 /// text's typing style. `None` for a collapsed caret in non-empty text: Photoshop would style the
 /// next characters typed, which the document model can't hold apart from the text, so the keys
 /// do nothing there (rather than restyle a word the user didn't select).
-fn format_range(app: &PhotocraftApp, ed: &TextEdit) -> Option<(usize, usize)> {
+fn format_range(app: &PhotowaraqApp, ed: &TextEdit) -> Option<(usize, usize)> {
     let t = text_layer(&app.session.active()?.doc, LayerId(ed.layer))?;
     let n = t.text.chars().count();
     let (a, b) = (ed.caret.min(ed.anchor).min(n), ed.caret.max(ed.anchor).min(n));
@@ -165,7 +165,7 @@ fn format_range(app: &PhotocraftApp, ed: &TextEdit) -> Option<(usize, usize)> {
 /// are one history step per press: each takes a fresh key of its own ([`session_step_key`]). The ⌥
 /// metric steps share the typing session's state with the typing and the size keys, as in the
 /// reference application (#17904).
-fn set_style(app: &mut PhotocraftApp, ed: &TextEdit, range: (usize, usize), mut p: serde_json::Value, own_step: bool) {
+fn set_style(app: &mut PhotowaraqApp, ed: &TextEdit, range: (usize, usize), mut p: serde_json::Value, own_step: bool) {
     crate::type_transform::finish(app);
     p["layer"] = json!(ed.layer);
     p["range"] = json!([range.0, range.1]);
@@ -178,7 +178,7 @@ fn set_style(app: &mut PhotocraftApp, ed: &TextEdit, range: (usize, usize), mut 
 
 /// ⇧⌘K/U/B/I/: flips a character style over the selection: off when every selected character
 /// already has it, else on.
-pub(crate) fn toggle_char_style(app: &mut PhotocraftApp, which: CharToggle) {
+pub(crate) fn toggle_char_style(app: &mut PhotowaraqApp, which: CharToggle) {
     let Some(ed) = app.ui.text_edit.clone() else { return };
     let Some(range) = format_range(app, &ed) else { return };
     let Some(styles) = app.session.active().and_then(|s| text_layer(&s.doc, LayerId(ed.layer))).map(|t| selected_styles(t, range.0, range.1)) else {
@@ -193,7 +193,7 @@ pub(crate) fn toggle_char_style(app: &mut PhotocraftApp, which: CharToggle) {
 /// own value (`key` is `leadingBy`, `baselineShiftBy` or `trackingBy`). With a bare caret in
 /// non-empty text, baseline shift sets the caret's pending typing style (#17903); leading keeps
 /// doing nothing.
-pub(crate) fn step_char_metric(app: &mut PhotocraftApp, key: &str, by: f32) {
+pub(crate) fn step_char_metric(app: &mut PhotowaraqApp, key: &str, by: f32) {
     let Some(ed) = app.ui.text_edit.clone() else { return };
     let Some(range) = format_range(app, &ed) else {
         if key == "baselineShiftBy" {
@@ -217,7 +217,7 @@ fn bare_caret_baseline_step(by: f32) -> f32 {
 /// ⇧⌘> / ⇧⌘< (with or without ⌥) while editing non-empty text with a bare caret (#17903): steps
 /// only the caret's pending typing size so existing characters stay unchanged. Returns `false` when
 /// the command should run on the selection, empty layer or whole layer as usual.
-pub(crate) fn step_bare_caret_size(app: &mut PhotocraftApp, id: &str) -> bool {
+pub(crate) fn step_bare_caret_size(app: &mut PhotowaraqApp, id: &str) -> bool {
     let by = match id {
         // The plain key steps a bare caret's size by 1 pt, as measured (#17903); the ⌥ variant was
         // not measured and keeps its 10 pt step.
@@ -232,7 +232,7 @@ pub(crate) fn step_bare_caret_size(app: &mut PhotocraftApp, id: &str) -> bool {
 
 /// ⌥⇧⌘H: flips Hyphenate for the paragraphs the selection (or the caret) is in: off when all of
 /// them hyphenate, else on.
-pub(crate) fn toggle_hyphenate(app: &mut PhotocraftApp) {
+pub(crate) fn toggle_hyphenate(app: &mut PhotowaraqApp) {
     let Some(ed) = app.ui.text_edit.clone() else { return };
     let Some(t) = app.session.active().and_then(|s| text_layer(&s.doc, LayerId(ed.layer))) else { return };
     let n = t.text.chars().count();
@@ -256,21 +256,21 @@ pub(crate) fn toggle_hyphenate(app: &mut PhotocraftApp) {
 }
 
 /// End the editing session. A new layer left empty is deleted; a new layer is named after its text.
-pub fn commit(app: &mut PhotocraftApp) {
+pub fn commit(app: &mut PhotowaraqApp) {
     commit_with(app, egui::Modifiers::NONE);
 }
 
 /// [`commit`] from a click, button or key that has modifiers held. They no longer change the
 /// result, since a Type Mask always replaces the selection (#12073); the parameter stays so its
 /// callers don't change.
-pub fn commit_with(app: &mut PhotocraftApp, _mods: egui::Modifiers) {
+pub fn commit_with(app: &mut PhotowaraqApp, _mods: egui::Modifiers) {
     commit_ending(app, true);
 }
 
 /// A Layers panel row click commits the edit before selecting the row (#19595), whether or not
 /// it was the edited layer. A multi-row selection still behaves as a layer switch when it leaves
 /// the edited layer out.
-pub(crate) fn commit_before_selecting(app: &mut PhotocraftApp, selected: &[u64]) {
+pub(crate) fn commit_before_selecting(app: &mut PhotowaraqApp, selected: &[u64]) {
     let switches = selected.len() > 1 && app.ui.text_edit.as_ref().is_some_and(|ed| !selected.contains(&ed.layer));
     commit_ending(app, !switches);
 }
@@ -278,7 +278,7 @@ pub(crate) fn commit_before_selecting(app: &mut PhotocraftApp, selected: &[u64])
 /// [`commit_with`]'s body. `by_user`: the user ended the edit (a commit gesture), rather than a
 /// layer or document change that takes the work over implicitly and records nothing for an
 /// unchanged session (#12050).
-fn commit_ending(app: &mut PhotocraftApp, by_user: bool) {
+fn commit_ending(app: &mut PhotowaraqApp, by_user: bool) {
     app.ui.type_insertion_style = None;
     // A box drag in progress keeps the box it reached, as when every move was applied.
     crate::type_box_preview::flush(app);
@@ -310,7 +310,7 @@ fn commit_ending(app: &mut PhotocraftApp, by_user: bool) {
 }
 
 /// Index of the document an edit belongs to; `None` once it is closed.
-pub(super) fn edit_home(app: &PhotocraftApp, ed: &TextEdit) -> Option<usize> {
+pub(super) fn edit_home(app: &PhotowaraqApp, ed: &TextEdit) -> Option<usize> {
     match ed.document {
         Some(d) => app.session.documents().iter().position(|st| st.doc.id.0 == d),
         None => app.session.active_index(),
@@ -318,7 +318,7 @@ pub(super) fn edit_home(app: &PhotocraftApp, ed: &TextEdit) -> Option<usize> {
 }
 
 /// A horizontal point edit in a mode that uses the Type Mask look for ordinary Type.
-pub(crate) fn special_mode_mask_layer(app: &PhotocraftApp, document: usize) -> Option<LayerId> {
+pub(crate) fn special_mode_mask_layer(app: &PhotowaraqApp, document: usize) -> Option<LayerId> {
     let ed = app.ui.text_edit.as_ref()?;
     if ed.mask || !ed.created || app.session.active_index() != Some(document) || edit_home(app, ed) != Some(document) {
         return None;
@@ -326,7 +326,7 @@ pub(crate) fn special_mode_mask_layer(app: &PhotocraftApp, document: usize) -> O
     let doc = &app.session.documents().get(document)?.doc;
     let id = LayerId(ed.layer);
     let text = text_layer(doc, id)?;
-    use photocraft_doc::{
+    use photowaraq_doc::{
         ColorMode,
         text::{Orientation, TextShape},
     };
@@ -337,7 +337,7 @@ pub(crate) fn special_mode_mask_layer(app: &PhotocraftApp, document: usize) -> O
 }
 
 /// [`commit_with`] in the active document, which is the edit's own.
-fn commit_here(app: &mut PhotocraftApp, by_user: bool) {
+fn commit_here(app: &mut PhotowaraqApp, by_user: bool) {
     // Read before the tool and the layer move on below: #12050 measures the commits the user
     // makes, and an unchanged edit that ends because a tool switch or another layer took the
     // work over (#6483) keeps today's behaviour of recording nothing.
@@ -371,7 +371,7 @@ fn commit_here(app: &mut PhotocraftApp, by_user: bool) {
     // #12041: an Indexed Color or Bitmap document has no type layer to keep. The session's working
     // layer remains available to the editor while typing. The commit turns the glyphs into the
     // selection and removes that layer in the typing session's one "New Type Layer" history step.
-    // `photocraft_engine::type_cmds::commits_as_selection` holds the ticket's scope - the two modes
+    // `photowaraq_engine::type_cmds::commits_as_selection` holds the ticket's scope - the two modes
     // and the measured horizontal point text - and why the check belongs to the commit and not to
     // the `type.create` command. Three cases are not measured in these modes and keep today's
     // behaviour: an edit of a layer the session did not create (`ed.created`), paragraph (box) and
@@ -381,10 +381,10 @@ fn commit_here(app: &mut PhotocraftApp, by_user: bool) {
     let converts = app
         .session
         .active()
-        .is_some_and(|st| text_layer(&st.doc, session_layer).is_some_and(|t| photocraft_engine::type_cmds::commits_as_selection(st.doc.mode, t)));
+        .is_some_and(|st| text_layer(&st.doc, session_layer).is_some_and(|t| photowaraq_engine::type_cmds::commits_as_selection(st.doc.mode, t)));
     // #17919: a Multichannel document prints the glyphs into its active inks as well; the same
     // conversion runs with `fillInks`, in the same one step.
-    let fills_inks = app.session.active().is_some_and(|st| photocraft_engine::type_cmds::commits_as_ink_fill(st, session_layer));
+    let fills_inks = app.session.active().is_some_and(|st| photowaraq_engine::type_cmds::commits_as_ink_fill(st, session_layer));
     let leaves_a_selection = ed.created && !text.trim().is_empty() && (converts || fills_inks);
     if leaves_a_selection {
         let mut params = json!({"layer": ed.layer, "removeLayer": true, "operation": "new", "coalesce": ed.session});
@@ -398,13 +398,13 @@ fn commit_here(app: &mut PhotocraftApp, by_user: bool) {
             app.ui.status_error = true;
             return;
         }
-        photocraft_engine::type_cmds::name_selection_commit(&mut app.session);
+        photowaraq_engine::type_cmds::name_selection_commit(&mut app.session);
         return;
     }
     if text.trim().is_empty() && ed.created {
         let _ = app.run("layer.delete", json!({"layer": ed.layer}));
     } else if ed.created {
-        let name = photocraft_engine::type_cmds::layer_name(&text);
+        let name = photowaraq_engine::type_cmds::layer_name(&text);
         let _ = app.run("type.edit", json!({"layer": ed.layer, "name": name, "coalesce": ed.session}));
     } else if ends_an_edit && worked_on_layer(app, &ed) && !session_recorded(app, &ed) {
         // Ending an edit of an existing layer is a step of its own even when the session changed
@@ -419,7 +419,7 @@ fn commit_here(app: &mut PhotocraftApp, by_user: bool) {
 /// measured, #17904), so each press takes a fresh key and no two presses share a state. The key
 /// still names the session, which is how [`session_recorded`] knows the session already opened a
 /// state and must not add an empty one when the edit ends (#12050).
-fn session_step_key(app: &mut PhotocraftApp, session: &str) -> String {
+fn session_step_key(app: &mut PhotowaraqApp, session: &str) -> String {
     format!("{session}-{}", app.ui.alloc_id())
 }
 
@@ -429,7 +429,7 @@ fn session_step_key(app: &mut PhotocraftApp, session: &str) -> String {
 /// step the user just made is already there, and an empty state behind it would be a History row
 /// that undoes nothing. A state left by an *earlier* session carries that session's key, so a
 /// later unchanged edit of the same layer still records its own (#12050).
-fn session_recorded(app: &PhotocraftApp, ed: &TextEdit) -> bool {
+fn session_recorded(app: &PhotowaraqApp, ed: &TextEdit) -> bool {
     let pressed = format!("{}-", ed.session);
     app.session.active().is_some_and(|st| st.coalesce.as_deref().is_some_and(|k| k == ed.session || k.starts_with(pressed.as_str())))
 }
@@ -437,7 +437,7 @@ fn session_recorded(app: &PhotocraftApp, ed: &TextEdit) -> bool {
 /// Is a Type tool still the tool holding this session? The frame commits the edit when a tool
 /// switch takes the work on (#6483), also between the Type tools and the Type Mask tools; that is
 /// not an edit of the layer, so #12050's state is not opened for it.
-fn user_ends_the_edit(app: &PhotocraftApp) -> bool {
+fn user_ends_the_edit(app: &PhotowaraqApp) -> bool {
     app.ui.tool.is_type() && app.ui.text_edit.as_ref().is_some_and(|ed| ed.mask == app.ui.tool.is_type_mask())
 }
 
@@ -447,7 +447,7 @@ fn user_ends_the_edit(app: &PhotocraftApp) -> bool {
 /// document switch cannot be told from an in-place commit here: [`commit_ending`] already found the
 /// switch and passes `by_user` false, which is what keeps the unchanged edit from recording there
 /// (#12050 review c4502824764).
-fn worked_on_layer(app: &PhotocraftApp, ed: &TextEdit) -> bool {
+fn worked_on_layer(app: &PhotowaraqApp, ed: &TextEdit) -> bool {
     app.session.active().is_some_and(|st| st.active_layer == Some(LayerId(ed.layer)))
 }
 
@@ -455,7 +455,7 @@ fn worked_on_layer(app: &PhotocraftApp, ed: &TextEdit) -> bool {
 /// active (a Layers panel menu, the canvas layer picker, automation) or another document did (a
 /// tab, File ▸ New/Open). Photoshop commits then; left open, the session took single-key
 /// shortcuts as typing and typed into whichever document was active.
-pub fn end_if_left(app: &mut PhotocraftApp) {
+pub fn end_if_left(app: &mut PhotowaraqApp) {
     let Some(ed) = app.ui.text_edit.as_ref() else { return };
     let layer = LayerId(ed.layer);
     if edit_home(app, ed).is_none_or(|h| Some(h) != app.session.active_index()) {
@@ -476,7 +476,7 @@ pub fn end_if_left(app: &mut PhotocraftApp) {
 }
 
 /// Cancel the editing session: undo it back to where it started (removes a new layer).
-pub fn cancel(app: &mut PhotocraftApp) {
+pub fn cancel(app: &mut PhotowaraqApp) {
     app.ui.type_insertion_style = None;
     // The session is undone below, which took the dragged box with it before too.
     crate::type_box_preview::discard(app);
@@ -491,7 +491,7 @@ pub fn cancel(app: &mut PhotocraftApp) {
 }
 
 /// Undo the session's history step, if it is still the latest.
-fn undo_session(app: &mut PhotocraftApp, ed: &TextEdit) {
+fn undo_session(app: &mut PhotowaraqApp, ed: &TextEdit) {
     let coalesced = app.session.active().is_some_and(|s| s.coalesce.as_deref() == Some(ed.session.as_str()));
     if coalesced {
         let _ = app.run("edit.undo", json!({}));
@@ -504,24 +504,24 @@ mod bare_caret_pending_style_tests;
 
 /// #12041: what the Type tool's commit does in a document whose colour mode has no type layers to
 /// keep. The engine side - the mode check, the conversion it reuses and the step's name - is pinned
-/// in `photocraft-engine`'s `cmd::type_indexed_mode_tests`; this is the tool's own commit, which is
+/// in `photowaraq-engine`'s `cmd::type_indexed_mode_tests`; this is the tool's own commit, which is
 /// where the difference is measured.
 #[cfg(test)]
 mod indexed_commit_tests {
     use super::commit;
-    use crate::PhotocraftApp;
+    use crate::PhotowaraqApp;
     use crate::state::Tool;
     use crate::tools::type_tool::host::type_text;
 
     use crate::canvas::testing::{ToolEvent, tool_event};
     use egui::Modifiers;
-    use photocraft_doc::{ColorMode, LayerContent, LayerId, TextLayer};
+    use photowaraq_doc::{ColorMode, LayerContent, LayerId, TextLayer};
     use serde_json::json;
 
     /// A new transparent document in `mode`: `rgb` keeps today's behaviour, `indexed` and `bitmap`
     /// are the two the issue is about.
-    fn app(mode: &str) -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app(mode: &str) -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 200, "background": "transparent"})).unwrap();
         match mode {
             "indexed" => {
@@ -546,7 +546,7 @@ mod indexed_commit_tests {
 
     /// Opens a session with the tool in hand: a click, or a drag from `from` to `to` for a paragraph box.
     // PLAN: tools-w21's shared `type_new` helper replaces this setup.
-    fn open(app: &mut PhotocraftApp, from: (f64, f64), to: (f64, f64)) {
+    fn open(app: &mut PhotowaraqApp, from: (f64, f64), to: (f64, f64)) {
         tool_event(app, ToolEvent::Down { x: from.0, y: from.1, pressure: 1.0 }, Modifiers::NONE);
         if from != to {
             tool_event(app, ToolEvent::Move { x: to.0, y: to.1, pressure: 1.0 }, Modifiers::NONE);
@@ -554,32 +554,32 @@ mod indexed_commit_tests {
         tool_event(app, ToolEvent::Up { x: to.0, y: to.1 }, Modifiers::NONE);
     }
 
-    fn doc_mode(app: &PhotocraftApp) -> ColorMode {
+    fn doc_mode(app: &PhotowaraqApp) -> ColorMode {
         app.session.active().unwrap().doc.mode
     }
 
-    fn text_of(app: &PhotocraftApp, id: LayerId) -> Option<TextLayer> {
+    fn text_of(app: &PhotowaraqApp, id: LayerId) -> Option<TextLayer> {
         let doc = app.session.active().unwrap().doc.clone();
         super::text_layer(&doc, id).cloned()
     }
 
-    fn text_layers(app: &PhotocraftApp) -> usize {
+    fn text_layers(app: &PhotowaraqApp) -> usize {
         app.session.active().unwrap().doc.walk().into_iter().filter(|(_, _, l)| matches!(l.content, LayerContent::Text(_))).count()
     }
 
-    fn layers(app: &PhotocraftApp) -> usize {
+    fn layers(app: &PhotowaraqApp) -> usize {
         app.session.active().unwrap().doc.walk().len()
     }
 
-    fn states(app: &PhotocraftApp) -> usize {
+    fn states(app: &PhotowaraqApp) -> usize {
         app.session.active().unwrap().history.entries().len()
     }
 
-    fn last_state(app: &PhotocraftApp) -> Option<String> {
+    fn last_state(app: &PhotowaraqApp) -> Option<String> {
         app.session.active().unwrap().history.entries().last().cloned()
     }
 
-    fn selection(app: &PhotocraftApp) -> Option<photocraft_geom::Rect> {
+    fn selection(app: &PhotowaraqApp) -> Option<photowaraq_geom::Rect> {
         app.session.active().unwrap().doc.selection.as_ref().map(|m| m.content_bounds())
     }
 
@@ -651,7 +651,7 @@ mod indexed_commit_tests {
     /// back a box that reflows or a column that runs down the page, so their editable layer stays.
     #[test]
     fn paragraph_and_vertical_text_keep_their_type_layer_in_indexed_and_bitmap() {
-        use photocraft_doc::text::{Orientation, TextShape};
+        use photowaraq_doc::text::{Orientation, TextShape};
 
         for mode in ["indexed", "bitmap"] {
             // A dragged paragraph box.

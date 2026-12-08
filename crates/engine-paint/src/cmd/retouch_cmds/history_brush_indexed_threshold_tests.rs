@@ -7,8 +7,8 @@
 //! - Bitmap Darken and Lighten compare pixel by pixel.
 //! - RGB, Grayscale, CMYK and Lab documents paint as today.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{ColorTable, Document, Size};
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{ColorTable, Document, Size};
 use serde_json::json;
 
 use crate::Session;
@@ -35,7 +35,7 @@ fn indexed_session() -> Session {
     doc.color_table = Some(ColorTable { colors: vec![GREY, GREEN, RED], transparent: None });
     {
         let surf = doc.layers[0].surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [f32::from(GREEN[0]) / 255.0, f32::from(GREEN[1]) / 255.0, f32::from(GREEN[2]) / 255.0, 1.0]);
+        let px = photowaraq_raster::from_rgba(&surf.format(), [f32::from(GREEN[0]) / 255.0, f32::from(GREEN[1]) / 255.0, f32::from(GREEN[2]) / 255.0, 1.0]);
         for y in 0..80 {
             for x in 40..80 {
                 surf.write_pixel(x, y, &px);
@@ -56,7 +56,7 @@ fn bitmap_session(fill_hex: &str) -> Session {
     let mut doc = Document::with_background("bmp", Size::new(80, 80), ColorMode::Bitmap, SampleType::U8, Color::BLACK);
     {
         let surf = doc.layers[0].surface_mut().unwrap();
-        let white = photocraft_raster::from_rgba(&surf.format(), [1.0, 1.0, 1.0, 1.0]);
+        let white = photowaraq_raster::from_rgba(&surf.format(), [1.0, 1.0, 1.0, 1.0]);
         for y in 0..80 {
             for x in 40..80 {
                 surf.write_pixel(x, y, &white);
@@ -212,7 +212,7 @@ fn indexed_threshold_keeps_locked_partial_alpha() {
         let st = s.active_mut().unwrap();
         let doc = std::sync::Arc::make_mut(st.doc_mut());
         let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 0.25]);
+        let px = photowaraq_raster::from_rgba(&surf.format(), [1.0, 0.0, 0.0, 0.25]);
         for y in 0..80 {
             for x in 0..80 {
                 surf.write_pixel(x, y, &px);

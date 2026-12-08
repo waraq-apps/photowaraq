@@ -108,7 +108,7 @@ pub(super) fn native_pixels(doc: &Document, layer: Option<LayerId>) -> Result<(V
                 Some(s) => s,
                 None => {
                     if let LayerContent::Shape(shape) = &l.content {
-                        return Ok((photocraft_vector::render_shape(shape, fmt, r).read_region(r), n));
+                        return Ok((photowaraq_vector::render_shape(shape, fmt, r).read_region(r), n));
                     }
                     return Err(EngineError::Other(format!("layer \"{}\" has no pixels", l.name)));
                 }
@@ -124,7 +124,7 @@ pub(super) fn native_pixels(doc: &Document, layer: Option<LayerId>) -> Result<(V
         None => {
             // The composite is straight RGBA f32.
             crate::allocation::check_dense(r, 16u64.saturating_add(out), "reading this channel source")?;
-            let buf = photocraft_compose::render(doc, r);
+            let buf = photowaraq_compose::render(doc, r);
             Ok((buf.px.iter().flat_map(|p| from_rgba(&fmt, *p)).collect(), n))
         }
     }
@@ -201,7 +201,7 @@ fn ref_planes(doc: &Document, layer: Option<LayerId>, active: Option<LayerId>, r
                 // Use its existing renderer rather than treating it as a canvas-wide fill.
                 None => match &l.content {
                     LayerContent::Shape(shape) => vec![
-                        photocraft_vector::CompiledShape::new(shape, photocraft_vector::DEFAULT_TOLERANCE, area)
+                        photowaraq_vector::CompiledShape::new(shape, photowaraq_vector::DEFAULT_TOLERANCE, area)
                             .render_rgba(area)
                             .into_iter()
                             .map(|p| p[3])
@@ -223,8 +223,8 @@ fn ref_planes(doc: &Document, layer: Option<LayerId>, active: Option<LayerId>, r
             let l = doc.layer(id).ok_or(EngineError::NoLayer(id))?;
             let m = l.vector_mask.as_ref().ok_or_else(|| EngineError::Other(format!("layer \"{}\" has no vector mask", l.name)))?;
             // The path's shape, whether or not the mask is enabled (as Photoshop loads it).
-            let shape = photocraft_doc::VectorMask { enabled: true, density: 1.0, feather: 0.0, ..m.clone() };
-            vec![photocraft_vector::vector_mask_values(&shape, area)]
+            let shape = photowaraq_doc::VectorMask { enabled: true, density: 1.0, feather: 0.0, ..m.clone() };
+            vec![photowaraq_vector::vector_mask_values(&shape, area)]
         }
     })
 }
@@ -240,17 +240,17 @@ pub(super) fn gray_plane(doc: &Document, layer: Option<LayerId>, active: Option<
     let fmt = doc.pixel_format();
     // This CMS transform matches the measured default sRGB/RGB8 Gray values (#14512).
     // Other profiles, depths and modes are unmeasured and must keep their existing conversion.
-    if fmt.mode == photocraft_color::ColorMode::Rgb
-        && fmt.sample == photocraft_color::SampleType::U8
+    if fmt.mode == photowaraq_color::ColorMode::Rgb
+        && fmt.sample == photowaraq_color::SampleType::U8
         && let [red, green, blue] = planes.as_slice()
     {
-        use craft_cms::{Builtin, TransformOptions};
+        use waraq_cms::{Builtin, TransformOptions};
         use rayon::prelude::*;
 
         let profile = crate::color_cmds::document_profile(doc);
         if profile.same_bytes(Builtin::Srgb.profile()) {
             let error = |e| EngineError::Other(format!("RGB to Gray conversion failed: {e}"));
-            let transform = craft_cms::cached(&profile, Builtin::GrayGamma22.profile(), TransformOptions::default()).map_err(error)?;
+            let transform = waraq_cms::cached(&profile, Builtin::GrayGamma22.profile(), TransformOptions::default()).map_err(error)?;
             return red
                 .par_iter()
                 .zip(green)
@@ -317,7 +317,7 @@ pub(super) fn source(s: &Session, p: &Value, cmd: &str, gray: bool) -> Result<Ve
     let mut planes = if r == ChanRef::Transparency && p.get("layer").is_some_and(|v| v == "merged") {
         // An explicit merged transparency source reads all visible layers. An omitted layer
         // retains the existing active-layer transparency behavior.
-        vec![photocraft_compose::render(&st.doc, st.doc.bounds()).px.iter().map(|p| p[3]).collect()]
+        vec![photowaraq_compose::render(&st.doc, st.doc.bounds()).px.iter().map(|p| p[3]).collect()]
     } else if gray {
         vec![gray_plane(&st.doc, layer, st.active_layer, r)?]
     } else {

@@ -1,6 +1,6 @@
 use super::services::{ExportSettings, FormatChoices, SAVE_OPTIONS_OPEN, SaveKind, Services, plain_raster, saved_revision_after_write};
 use super::{
-    DocId, Document, HashMap, PhotocraftApp, Session, UiState, Value, actions, canvas, delete_layer_prompt, discard_ui, file_open, gpu_canvas, gpu_status,
+    DocId, Document, HashMap, PhotowaraqApp, Session, UiState, Value, actions, canvas, delete_layer_prompt, discard_ui, file_open, gpu_canvas, gpu_status,
     histogram_panel, i18n, jobs_ui, json, kys_import, last_brush, layers_panel_ui, mask_thumbs_ui, mask_trash_prompt, monitor_status, native_menu, notices,
     open_prompt, paint_mouse, panel_docking, panels, prefs_ui, preset_files_ui, screen_picker, shortcuts, smart_svg_ui, state, stroke_trace, stylus, theme,
     tool_memory, transform_tool, type_tool, type_transform, updates_ui, vector_ui, view_cmds,
@@ -25,7 +25,7 @@ mod view;
 pub(crate) use targets::adjustment_layer_active;
 pub(crate) use thumbs::layer_thumb_frame;
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// Creates the application state without a window: it makes the one context it runs on,
     /// installs the framework on it ([`Self::setup_context`], the default theme) and keeps it. The
     /// desktop and web apps build theirs with [`Self::with_context`].
@@ -44,7 +44,7 @@ impl PhotocraftApp {
         // Actions automation wrote keep this gate when the user plays them. Batch and droplets
         // copy steps instead of the action, so they do not keep the gate yet.
         session.automation_gate = session.automation_gate.or(services.automation_authorize);
-        // PLAN: dialogs-w59 adds `Services::files` (assumed `Option<Arc<dyn craft::host::Files>>`).
+        // PLAN: dialogs-w59 adds `Services::files` (assumed `Option<Arc<dyn waraq::host::Files>>`).
         let framework = framework::Framework::new(services.files.clone());
         let pen_feed = stylus::StylusFeed::of(&ctx);
         let mut app = Self {
@@ -96,7 +96,7 @@ impl PhotocraftApp {
             brush_resize: Default::default(),
             move_pick: None,
             caps_lock: false,
-            opacity_keys: craft::behavior::DigitKeys::default(),
+            opacity_keys: waraq::behavior::DigitKeys::default(),
             #[cfg(not(target_arch = "wasm32"))]
             control: None,
             live_adjust: None,
@@ -124,7 +124,7 @@ impl PhotocraftApp {
             proxy_uploaded: None,
             guide_edit: None,
             filter_preview: None,
-            filter_live: craft::imaging::ui::LivePreview::new(craft::imaging::ui::PreviewLane::Dialog),
+            filter_live: waraq::imaging::ui::LivePreview::new(waraq::imaging::ui::PreviewLane::Dialog),
             adjust_open: None,
             adjust_session: None,
             properties_hidden: 0,
@@ -246,7 +246,7 @@ impl PhotocraftApp {
             doc_queries: Default::default(),
             workspaces: Default::default(),
             // Off until `prefs_ui::load` sets the saved interval.
-            autosave: craft::platform::autosave::Autosave::new(None),
+            autosave: waraq::platform::autosave::Autosave::new(None),
             // The feed the runtime was installed with: each pointer the canvas takes carries the pen's reading.
             stylus: stylus::Stylus::over(pen_feed),
             background_jobs: false,
@@ -257,7 +257,7 @@ impl PhotocraftApp {
             live_tokens: theme::live::LiveTokens::from_env(),
         };
         #[cfg(all(test, not(target_arch = "wasm32")))]
-        photocraft_raster::spill::use_test_volume_space();
+        photowaraq_raster::spill::use_test_volume_space();
         // Saved preferences are in place before the first frame; recovery starts in upkeep.
         prefs_ui::load(&mut app);
         paint_mouse::initialize_new_brush(&mut app);
@@ -271,7 +271,7 @@ impl PhotocraftApp {
         // After the saved preferences, which say whether the set was already offered.
         kys_import::offer(&mut app);
         // File › Scripts › Script Events Manager: "Start Application".
-        photocraft_engine::automate_cmds::fire_event(&mut app.session, "startApplication");
+        photowaraq_engine::automate_cmds::fire_event(&mut app.session, "startApplication");
         Box::new(app)
     }
 
@@ -282,14 +282,14 @@ impl PhotocraftApp {
     }
 }
 
-impl eframe::App for PhotocraftApp {
+impl eframe::App for PhotowaraqApp {
     fn on_exit(&mut self) {
         if let Err(err) = tool_memory::save_on_exit(self) {
             log::warn!("Preferences: could not save the final tool state: {err}");
         }
         // The window placements the frames write on a thread of their own, and the last one the write interval held
         // back, reach the file before the process ends (#20682).
-        craft::ui::runtime::windows::finish_placement_writes(&self.ctx);
+        waraq::ui::runtime::windows::finish_placement_writes(&self.ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.close_control();
         if let Some(at_exit) = self.services.at_exit.take() {
@@ -339,7 +339,7 @@ impl eframe::App for PhotocraftApp {
         // Hands the runtime the native window (on Windows it answers the window's hit test) and
         // maximizes a window bigger than its display (1440 × 900 on 1366 × 768) once (#315).
         #[cfg(not(target_arch = "wasm32"))]
-        craft::ui::shell::embed::before_ui(ui.ctx(), frame);
+        waraq::ui::shell::embed::before_ui(ui.ctx(), frame);
         #[cfg(test)]
         if let Some(mut body) = self.framework.test_body.take() {
             body(ui, self);
@@ -347,11 +347,11 @@ impl eframe::App for PhotocraftApp {
             self.framework.test_body = Some(body);
             return;
         }
-        photocraft_compose::discard_unreadable_pixel_caches();
-        if let Err(error) = photocraft_raster::spill::check_integrity() {
+        photowaraq_compose::discard_unreadable_pixel_caches();
+        if let Err(error) = photowaraq_raster::spill::check_integrity() {
             self.ui.status = error;
             self.ui.status_error = true;
-        } else if let Some(error) = photocraft_raster::spill::last_error() {
+        } else if let Some(error) = photowaraq_raster::spill::last_error() {
             self.ui.status = error;
             self.ui.status_error = true;
         }
@@ -361,7 +361,7 @@ impl eframe::App for PhotocraftApp {
 
 /// The boxed app is what the test harness holds: the 85 KiB app lives in one heap allocation, not in
 /// every frame between the test and the harness's first pass.
-impl eframe::App for Box<PhotocraftApp> {
+impl eframe::App for Box<PhotowaraqApp> {
     fn on_exit(&mut self) {
         (**self).on_exit();
     }

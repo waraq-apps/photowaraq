@@ -6,9 +6,9 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use photocraft_engine::TypeLayerRef;
+use photowaraq_engine::TypeLayerRef;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The context the catalog's worker wakes; set by the first frame once [`start`] ran.
 static WAKE: OnceLock<egui::Context> = OnceLock::new();
@@ -23,7 +23,7 @@ static PENDING: Mutex<Vec<TypeLayerRef>> = Mutex::new(Vec::new());
 /// [`on_input`] do nothing, so tests and the web build keep a catalog nothing polls.
 pub(crate) fn start() {
     if STARTED.set(()).is_ok() {
-        photocraft_text::fonts::start_catalog(|| {
+        photowaraq_text::fonts::start_catalog(|| {
             if let Some(ctx) = WAKE.get() {
                 ctx.request_repaint();
             }
@@ -34,14 +34,14 @@ pub(crate) fn start() {
 /// For the frame's raw input: a window activation checks the font folders.
 pub(crate) fn on_input(raw_input: &egui::RawInput) {
     if STARTED.get().is_some() && raw_input.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true))) {
-        photocraft_text::fonts::catalog_activated();
+        photowaraq_text::fonts::catalog_activated();
     }
 }
 
 /// Registers fonts the installed catalog gained since the last frame and re-renders the type layers that
 /// use their families (a missing font that now resolves, a style just installed). Also retries
 /// the layers of a document that was busy.
-pub(crate) fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     if STARTED.get().is_none() {
         return;
     }
@@ -50,11 +50,11 @@ pub(crate) fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// [`tick`]'s work once the catalog runs.
-fn follow_catalog(app: &mut PhotocraftApp) {
+fn follow_catalog(app: &mut PhotowaraqApp) {
     let mut layers = std::mem::take(&mut *PENDING.lock().unwrap_or_else(PoisonError::into_inner));
-    let generation = photocraft_text::fonts::installed_catalog().generation();
+    let generation = photowaraq_text::fonts::installed_catalog().generation();
     if generation != CHECKED.load(Ordering::Relaxed)
-        && let Some(engine) = photocraft_text::try_shared()
+        && let Some(engine) = photowaraq_text::try_shared()
     {
         CHECKED.store(generation, Ordering::Relaxed);
         let update = engine.lock().unwrap_or_else(PoisonError::into_inner).fonts.installed_update();

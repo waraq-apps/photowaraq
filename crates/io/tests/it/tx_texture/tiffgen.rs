@@ -1,6 +1,6 @@
 //! A tiny hand-rolled TIFF / BigTIFF writer for the `.tx` tests: either byte order, strips or
 //! tiles, several directories in one IFD chain. Trimmed from the writer that lived in
-//! `crates/codecs/tests/it/common/tiffgen.rs` before the codecs moved to craft-libs.
+//! `crates/codecs/tests/it/common/tiffgen.rs` before the codecs moved to waraq-libs.
 
 /// TIFF field types used by the tests.
 pub const SHORT: u16 = 3;

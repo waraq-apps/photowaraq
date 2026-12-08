@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_doc::Layer;
+use photowaraq_doc::Layer;
 
 const COMMANDS: [&str; 2] = ["edit.defineBrushPreset", "brush.defineFromSelection"];
 
@@ -10,7 +10,7 @@ fn tip(s: &Session) -> &GrayTile {
 
 fn source(depth: u32) -> Session {
     let mut s = crate::session();
-    s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+    s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
     s.execute("file.new", json!({"width": 200, "height": 150, "depth": depth, "background": "#ffffff"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Tip"})).unwrap();
     s.edit("Two visible squares", |doc, active| {
@@ -84,7 +84,7 @@ fn selection_limits_the_visible_composite_even_with_background_active() {
 fn visible_group_children_and_occlusion_count_but_hidden_layers_and_groups_do_not() {
     for command in COMMANDS {
         let mut s = crate::session();
-        s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+        s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
         s.execute("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
         s.edit("Visible and hidden composite contributors", |doc, active| {
             let mut black = Layer::raster("Nested visible black", doc.pixel_format());
@@ -118,7 +118,7 @@ fn composite_transparency_and_selection_coverage_are_applied_once() {
     for command in COMMANDS {
         for depth in [8, 16, 32] {
             let mut s = crate::session();
-            s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+            s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
             s.execute("file.new", json!({"width": 8, "height": 8, "depth": depth, "background": "transparent"})).unwrap();
             s.edit("Nested translucent source", |doc, active| {
                 let mut black = Layer::raster("Half black", doc.pixel_format());
@@ -156,7 +156,7 @@ fn a_hidden_black_source_over_white_or_transparency_is_empty_and_does_not_replac
     for command in COMMANDS {
         for background in ["white", "transparent"] {
             let mut s = crate::session();
-            s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+            s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
             s.execute("file.new", json!({"width": 8, "height": 8, "background": background})).unwrap();
             s.execute("layer.new.layer", json!({"name": "Hidden ink"})).unwrap();
             s.edit("Hide all ink", |doc, active| {
@@ -188,10 +188,10 @@ fn a_hidden_black_source_over_white_or_transparency_is_empty_and_does_not_replac
 fn merged_rgb_retains_the_document_profile_before_gray_conversion() {
     for command in COMMANDS {
         let mut s = crate::session();
-        s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+        s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
         s.execute("file.new", json!({"width": 8, "height": 8, "depth": 32, "background": "transparent"})).unwrap();
         s.edit("Linear gray nested under active group", |doc, active| {
-            doc.icc_profile = Some(craft_cms::Builtin::LinearSrgb.profile().to_bytes());
+            doc.icc_profile = Some(waraq_cms::Builtin::LinearSrgb.profile().to_bytes());
             let mut layer = Layer::raster("Linear half gray", doc.pixel_format());
             layer.surface_mut().unwrap().fill_rect(Rect::new(1, 1, 5, 5), &[0.5, 0.5, 0.5, 1.0]);
             let group = Layer::group("Active group", vec![layer]);
@@ -209,14 +209,14 @@ fn merged_rgb_retains_the_document_profile_before_gray_conversion() {
 
 fn sparse_budget_source(width: u32, height: u32, selected: bool) -> Session {
     let mut s = crate::session();
-    s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+    s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
     s.execute("file.new", json!({"width": width, "height": height, "background": "transparent"})).unwrap();
     s.edit("Sparse composite budget fixture", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
         surf.fill_rect(Rect::new(0, 0, 1, 1), &[0.0, 0.0, 0.0, 1.0]);
         assert_eq!(surf.tile_count(), 1);
         if selected {
-            let mut mask = Surface::new(photocraft_color::PixelFormat::GRAY8);
+            let mut mask = Surface::new(photowaraq_color::PixelFormat::GRAY8);
             mask.fill_rect(Rect::new(0, 0, 1, 1), &[1.0]);
             mask.fill_rect(Rect::new(width as i32 - 1, height as i32 - 1, width as i32, height as i32), &[1.0]);
             assert_eq!(mask.tile_count(), 2);
@@ -289,7 +289,7 @@ fn compositor_allocation_boundary_failure_preserves_source_and_preset_state() {
 #[test]
 fn a_banded_capture_that_fits_the_budget_is_not_charged_for_a_full_rgba_canvas() {
     const WIDTH: u32 = 32768;
-    let band_rows = photocraft_compose::band_rows_for(WIDTH, 0) as u64;
+    let band_rows = photowaraq_compose::band_rows_for(WIDTH, 0) as u64;
     let band_bytes = u64::from(WIDTH) * band_rows * 16;
     for selected in [false, true] {
         let sample_bytes = if selected { 8 } else { 4 };
@@ -358,7 +358,7 @@ fn selected_visible_capture_is_identical_with_background_tip_group() {
 fn visible_composite_keeps_occlusion_and_ignores_hidden_source() {
     for command in COMMANDS {
         let mut s = crate::session();
-        s.execute("edit.colorSettings", json!({"workingGray": craft_cms::Builtin::SGray.id()})).unwrap();
+        s.execute("edit.colorSettings", json!({"workingGray": waraq_cms::Builtin::SGray.id()})).unwrap();
         s.execute("file.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
         s.edit("Visible composite with hidden source", |doc, active| {
             let mut black = Layer::raster("Visible black", doc.pixel_format());

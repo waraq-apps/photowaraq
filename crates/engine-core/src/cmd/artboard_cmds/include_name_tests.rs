@@ -24,7 +24,7 @@ fn board(s: &mut Session, name: &str, rect: [i32; 4], px: Rect, rgba: [f32; 4]) 
     s.edit("px", |doc, _| {
         let fmt = doc.pixel_format();
         let mut l = Layer::raster(name.replace(" Board", ""), fmt);
-        l.surface_mut().unwrap().fill_rect(px, &photocraft_raster::from_rgba(&fmt, rgba));
+        l.surface_mut().unwrap().fill_rect(px, &photowaraq_raster::from_rgba(&fmt, rgba));
         doc.layer_mut(id).and_then(Layer::children_mut).unwrap().push(l);
         Ok(())
     })
@@ -45,7 +45,7 @@ impl std::ops::Deref for Tmp {
 }
 
 fn tmp(tag: &str) -> Tmp {
-    let dir = tempfile::Builder::new().prefix(&format!("photocraft-abname-{tag}-")).tempdir().unwrap();
+    let dir = tempfile::Builder::new().prefix(&format!("photowaraq-abname-{tag}-")).tempdir().unwrap();
     let path = dir.path().to_string_lossy().into_owned();
     Tmp { _dir: dir, path }
 }
@@ -65,7 +65,7 @@ fn export(s: &mut Session, dir: &str, extra: Value) -> Vec<(String, Document)> {
             let f = f.as_str().unwrap();
             // Files are named <prefix><artboard name>, spaces as hyphens (#13633).
             let name = if f.contains("Red-Board") { "Red" } else { "Blue" };
-            (name.to_string(), photocraft_io::import("x.png", &std::fs::read(f).unwrap()).unwrap().document)
+            (name.to_string(), photowaraq_io::import("x.png", &std::fs::read(f).unwrap()).unwrap().document)
         })
         .collect()
 }
@@ -75,7 +75,7 @@ fn find<'a>(files: &'a [(String, Document)], name: &str) -> &'a Document {
 }
 
 fn px(d: &Document, x: i32, y: i32) -> [f32; 4] {
-    photocraft_compose::flatten(d).get(x, y)
+    photowaraq_compose::flatten(d).get(x, y)
 }
 
 fn close(a: [f32; 4], b: [f32; 4]) -> bool {
@@ -104,7 +104,7 @@ fn the_boards_get_the_measured_sizes_with_their_content_unchanged_inside() {
         assert_eq!((red.size.width, red.size.height), (236, 186), "{depth} bit");
         assert_eq!((blue.size.width, blue.size.height), (240, 240), "{depth} bit");
         // Content at 18..218 x 18..168, pixel for pixel the file without the option.
-        let (before, after) = (photocraft_compose::flatten(find(&plain, "Red")), photocraft_compose::flatten(red));
+        let (before, after) = (photowaraq_compose::flatten(find(&plain, "Red")), photowaraq_compose::flatten(red));
         for y in (0..150).step_by(7) {
             for x in (0..200).step_by(7) {
                 assert!(close(before.get(x, y), after.get(x + 18, y + 18)), "{depth} bit at {x},{y}");
@@ -124,7 +124,7 @@ fn the_name_sits_in_the_top_border_from_the_boards_left_edge() {
     let mut s = session(8);
     let files = export(&mut s, &tmp("text"), on());
     for (name, border) in [("Red", 18), ("Blue", 20)] {
-        let img = photocraft_compose::flatten(find(&files, name));
+        let img = photowaraq_compose::flatten(find(&files, name));
         let w = find(&files, name).size.width as i32;
         let dark: Vec<(i32, i32)> = (0..border).flat_map(|y| (0..w).map(move |x| (x, y))).filter(|&(x, y)| img.get(x, y)[0] < 0.5).collect();
         assert!(!dark.is_empty(), "{name}: the name is drawn in the top border");
@@ -145,7 +145,7 @@ fn a_name_taller_than_the_border_never_draws_over_the_board() {
     let plain = export(&mut s, &tmp("plain-big"), json!({}));
     for size in [72, 400, 1296] {
         let named = export(&mut s, &tmp("big"), json!({"includeName": true, "fontSize": size}));
-        let (before, after) = (photocraft_compose::flatten(find(&plain, "Red")), photocraft_compose::flatten(find(&named, "Red")));
+        let (before, after) = (photowaraq_compose::flatten(find(&plain, "Red")), photowaraq_compose::flatten(find(&named, "Red")));
         for y in 0..150 {
             for x in (0..200).step_by(3) {
                 assert!(close(before.get(x, y), after.get(x + 18, y + 18)), "{size} pt at {x},{y}");
@@ -186,7 +186,7 @@ fn without_the_option_the_output_is_todays() {
     let d = tmp("psd");
     let r = s.execute("file.export.artboardsToFiles", json!({"dir": &*d, "format": "psd", "includeName": true})).unwrap();
     for f in r["files"].as_array().unwrap() {
-        let psd = photocraft_io::import("x.psd", &std::fs::read(f.as_str().unwrap()).unwrap()).unwrap().document;
+        let psd = photowaraq_io::import("x.psd", &std::fs::read(f.as_str().unwrap()).unwrap()).unwrap().document;
         assert!(matches!((psd.size.width, psd.size.height), (200, 150) | (200, 200)), "{:?}", psd.size);
     }
 }

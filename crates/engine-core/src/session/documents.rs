@@ -17,18 +17,18 @@ pub fn move_item<T>(v: &mut Vec<T>, i: usize, to: usize) -> Option<usize> {
 
 impl Session {
     /// A session on the process's command registry. It installs nothing itself: the process
-    /// installs the commands first (`photocraft_engine::Session::new()`, or an engine crate's
+    /// installs the commands first (`photowaraq_engine::Session::new()`, or an engine crate's
     /// `install()` or `session()`), and scratch sessions inside commands use that install.
     pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn documents(&self) -> &[craft_tracked::Tracked<DocState>] {
+    pub fn documents(&self) -> &[waraq_tracked::Tracked<DocState>] {
         &self.docs
     }
 
     /// IDs of the documents still open, in the order they opened. Moving tabs does not change this order.
-    pub fn document_opening_order(&self) -> &[photocraft_doc::DocId] {
+    pub fn document_opening_order(&self) -> &[photowaraq_doc::DocId] {
         &self.open_document_order
     }
 
@@ -46,7 +46,7 @@ impl Session {
     }
 
     /// The active document as the session tracks it, for views that key on its revision.
-    pub fn active_tracked(&self) -> Option<&craft_tracked::Tracked<DocState>> {
+    pub fn active_tracked(&self) -> Option<&waraq_tracked::Tracked<DocState>> {
         self.active.and_then(|i| self.docs.get(i))
     }
 
@@ -57,13 +57,13 @@ impl Session {
     }
 
     /// The open document with this id as the session tracks it, active or not.
-    pub fn tracked(&self, id: photocraft_doc::DocId) -> Option<&craft_tracked::Tracked<DocState>> {
+    pub fn tracked(&self, id: photowaraq_doc::DocId) -> Option<&waraq_tracked::Tracked<DocState>> {
         self.docs.iter().find(|d| d.doc.id == id)
     }
 
     /// The native save cache of the open document `id`, which its save workers share.
-    pub fn pcraft_cache(&self, id: photocraft_doc::DocId) -> Option<&photocraft_io::PcraftExportCache> {
-        self.pcraft_caches.get(&id)
+    pub fn pwaraq_cache(&self, id: photowaraq_doc::DocId) -> Option<&photowaraq_io::PwaraqExportCache> {
+        self.pwaraq_caches.get(&id)
     }
 
     /// Completes a successful save of the active document: the file becomes its path and names it, and its revision is
@@ -77,7 +77,7 @@ impl Session {
     }
 
     /// The open document with this id, active or not.
-    pub fn document_mut(&mut self, id: photocraft_doc::DocId) -> Option<&mut DocState> {
+    pub fn document_mut(&mut self, id: photowaraq_doc::DocId) -> Option<&mut DocState> {
         self.docs.iter_mut().find(|d| d.doc.id == id).map(|st| &mut **st)
     }
 
@@ -108,13 +108,13 @@ impl Session {
     }
 
     /// The active document and its active layer, for [`Self::note_layer_change`].
-    pub(crate) fn active_layer_stamp(&self) -> Option<(photocraft_doc::DocId, Option<LayerId>)> {
+    pub(crate) fn active_layer_stamp(&self) -> Option<(photowaraq_doc::DocId, Option<LayerId>)> {
         self.active().map(|st| (st.doc.id, st.active_layer))
     }
 
     /// Count a change of the active document or layer since `before` (from
     /// [`Self::active_layer_stamp`]). Every path that can change either calls this after it.
-    pub(crate) fn note_layer_change(&mut self, before: Option<(photocraft_doc::DocId, Option<LayerId>)>) {
+    pub(crate) fn note_layer_change(&mut self, before: Option<(photowaraq_doc::DocId, Option<LayerId>)>) {
         if self.active_layer_stamp() != before {
             self.active_layer_changes = self.active_layer_changes.wrapping_add(1);
         }
@@ -156,13 +156,13 @@ impl Session {
     /// Image Size, rotation), dropping the ones that land outside the new canvas. View state: the
     /// points stay pinned to their pixels, no history step. Cleared by the edit it is set for.
     /// The painting symmetry moves through `a` too.
-    pub(crate) fn set_sampler_map(&mut self, a: photocraft_geom::Affine) {
+    pub(crate) fn set_sampler_map(&mut self, a: photowaraq_geom::Affine) {
         self.set_canvas_map(a, a);
     }
 
     /// [`set_sampler_map`](Self::set_sampler_map) for an edit whose sampler map differs from its
     /// geometry map (a flip or rotation maps pixel centres): `geometry` moves the painting symmetry.
-    pub(crate) fn set_canvas_map(&mut self, geometry: photocraft_geom::Affine, samplers: photocraft_geom::Affine) {
+    pub(crate) fn set_canvas_map(&mut self, geometry: photowaraq_geom::Affine, samplers: photowaraq_geom::Affine) {
         self.sampler_map = Some(samplers);
         self.symmetry_map = Some(geometry);
     }
@@ -223,7 +223,7 @@ impl Session {
     }
 
     /// Relative opening-order distance between two open documents, for portable action steps.
-    pub(crate) fn document_offset_between(&self, from: photocraft_doc::DocId, to: photocraft_doc::DocId) -> Option<i64> {
+    pub(crate) fn document_offset_between(&self, from: photowaraq_doc::DocId, to: photowaraq_doc::DocId) -> Option<i64> {
         let from = self.open_document_order.iter().position(|&id| id == from)?;
         let to = self.open_document_order.iter().position(|&id| id == to)?;
         i64::try_from(to).ok()?.checked_sub(i64::try_from(from).ok()?)
@@ -237,7 +237,7 @@ impl Session {
         // a closed clone source stays invalid until the user explicitly picks a new source.
         // Persisted IDs can overlap the allocator, so check every replacement too.
         while self.docs.iter().any(|st| st.doc.id == doc.id) || crate::registry::hooks().doc_id_reserved.iter().any(|reserved| reserved(self, doc.id)) {
-            doc.id = photocraft_doc::DocId::fresh();
+            doc.id = photowaraq_doc::DocId::fresh();
         }
         self.open_document_order.push(doc.id);
         let mut st = DocState::new(doc, path);
@@ -251,8 +251,8 @@ impl Session {
             st.snapshots_mut().clear();
             st.open_snapshot = None;
         }
-        self.pcraft_caches.insert(st.doc.id, Default::default());
-        self.docs.push(craft_tracked::Tracked::new(st));
+        self.pwaraq_caches.insert(st.doc.id, Default::default());
+        self.docs.push(waraq_tracked::Tracked::new(st));
         self.documents_generation = self.documents_generation.wrapping_add(1);
         let i = self.docs.len() - 1;
         self.active = Some(i);
@@ -297,7 +297,7 @@ impl Session {
             self.link_scan = None;
         }
         let d = self.docs.remove(index).into_inner();
-        self.pcraft_caches.remove(&d.doc.id);
+        self.pwaraq_caches.remove(&d.doc.id);
         self.documents_generation = self.documents_generation.wrapping_add(1);
         self.open_document_order.retain(|&id| id != d.doc.id);
         self.active = if self.docs.is_empty() {
@@ -326,9 +326,9 @@ pub(super) fn fix_active(st: &mut DocState) {
 
 #[cfg(test)]
 mod document_generation_tests {
-    use photocraft_color::SampleType;
-    use photocraft_doc::{ColorMode, Document};
-    use photocraft_geom::Size;
+    use photowaraq_color::SampleType;
+    use photowaraq_doc::{ColorMode, Document};
+    use photowaraq_geom::Size;
 
     #[test]
     fn document_generation_tracks_open_and_close_but_not_selection() {

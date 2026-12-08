@@ -2,8 +2,8 @@
 //! selected layers, instead of quietly blending only the pixel layers; a run is refused too and
 //! changes nothing. Pixel layers alone still blend; Auto-Align's enabled state is unchanged.
 
-use photocraft_doc::{Document, LayerId};
-use photocraft_engine::Session;
+use photowaraq_doc::{Document, LayerId};
+use photowaraq_engine::Session;
 use serde_json::json;
 
 const BLEND_UNAVAILABLE: &str = "The command \"Auto-Blend Layers\" is not currently available.";

@@ -1,28 +1,28 @@
 //! Character Styles and Paragraph Styles panels: the framework's `TextStylesPanel` over the
 //! engine's `type.{character,paragraph}Style.*` commands.
 
-use craft::text::ui::style_panel::{TextStyleAction, TextStyleKind, TextStyleRow, TextStylesPanel};
-use craft::ui::contract::Bind;
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::CommandRef;
+use waraq::text::ui::style_panel::{TextStyleAction, TextStyleKind, TextStyleRow, TextStylesPanel};
+use waraq::ui::contract::Bind;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::CommandRef;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The panel menu's rows.
-pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(_app: &PhotowaraqApp) -> Vec<PanelRow> {
     TextStylesPanel::panel_rows()
 }
 
 /// The panel's commands come back to it as actions, scoped to the focused panel.
 // PLAN: the lead's ruling maps `TextStyleCommand` here into the panel's action handling, but the command carries no
 // panel kind and the panel's `Facts` (picked row, selection) are private, so the panel's own scope delivers it.
-pub(crate) fn run_fired(_app: &mut PhotocraftApp, _ctx: &egui::Context, _command: &CommandRef) -> bool {
+pub(crate) fn run_fired(_app: &mut PhotowaraqApp, _ctx: &egui::Context, _command: &CommandRef) -> bool {
     false
 }
 
 /// The styles panel of one kind, with the Style Options editor of the open style under it.
-pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui, paragraph: bool) {
+pub fn panel(app: &mut PhotowaraqApp, ui: &mut egui::Ui, paragraph: bool) {
     let prefix = if paragraph { "type.paragraphStyle" } else { "type.characterStyle" };
     let kind_index = usize::from(paragraph);
     let tgt = super::target(app);
@@ -52,7 +52,7 @@ pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui, paragraph: bool) {
 
     if let Some(message) = &output.status {
         app.ui.status = message.text.as_str().to_owned();
-        app.ui.status_error = matches!(message.tone, craft::theme::variant::Tone::Bad);
+        app.ui.status_error = matches!(message.tone, waraq::theme::variant::Tone::Bad);
     }
     match output.action {
         Some(TextStyleAction::Apply { id, clear_overrides, .. }) => {

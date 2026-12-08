@@ -1,6 +1,6 @@
 # Canvas view rotation shortcuts: issue #4911
 
-Refs https://github.com/storytold/photocraft/issues/4911
+Refs https://github.com/storytold/photowaraq/issues/4911
 
 View > Rotate View Left and Rotate View Right turn the active canvas camera by 15 degrees.
 The default bindings are Alt+Shift+, and Alt+Shift+. (Option+Shift on macOS).

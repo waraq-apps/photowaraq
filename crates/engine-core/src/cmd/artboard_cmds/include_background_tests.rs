@@ -31,9 +31,9 @@ fn session(depth: u32, background: Value) -> (Session, [u64; 3]) {
             // Edit › Fill lives in the paint crate; fill the new layer's rectangle directly.
             s.edit("Fill", |doc, active| {
                 let fmt = doc.pixel_format();
-                let area = photocraft_geom::Rect { x0: x, y0: y, x1: x + width, y1: y + height };
+                let area = photowaraq_geom::Rect { x0: x, y0: y, x1: x + width, y1: y + height };
                 let rgba = color.map(|c| f32::from(c) / 255.0);
-                doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(area, &photocraft_raster::from_rgba(&fmt, rgba));
+                doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(area, &photowaraq_raster::from_rgba(&fmt, rgba));
                 Ok(())
             })
             .unwrap();
@@ -99,8 +99,8 @@ fn export(s: &mut Session, board: u64, mut params: Value) -> Written {
     assert_eq!(files.len(), 1, "{files:?}");
     let path = files[0].as_str().unwrap();
     let bytes = std::fs::read(path).unwrap();
-    let doc = photocraft_io::import(path, &bytes).unwrap().document;
-    let px = photocraft_compose::flatten(&doc).px.iter().map(|px| px.map(|c| (c * 255.0).round() as u8)).collect();
+    let doc = photowaraq_io::import(path, &bytes).unwrap().document;
+    let px = photowaraq_compose::flatten(&doc).px.iter().map(|px| px.map(|c| (c * 255.0).round() as u8)).collect();
     Written { bytes, size: (doc.size.width, doc.size.height), px }
 }
 
@@ -186,8 +186,8 @@ fn every_board_of_an_unticked_export() {
         .unwrap()
         .iter()
         .map(|f| {
-            let doc = photocraft_io::import("x.png", &std::fs::read(f.as_str().unwrap()).unwrap()).unwrap().document;
-            (doc.size.width, doc.size.height, photocraft_compose::flatten(&doc).px[0][3] == 0.0)
+            let doc = photowaraq_io::import("x.png", &std::fs::read(f.as_str().unwrap()).unwrap()).unwrap().document;
+            (doc.size.width, doc.size.height, photowaraq_compose::flatten(&doc).px[0][3] == 0.0)
         })
         .collect();
     // Top of the Layers panel first: Empty Board keeps its white, the other two lose theirs.

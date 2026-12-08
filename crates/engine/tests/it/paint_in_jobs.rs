@@ -4,9 +4,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 
-use photocraft_engine::jobs::*;
+use photowaraq_engine::jobs::*;
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 /// A document `w`×`h` with a textured pixel layer (so blurs change every pixel).
 fn session(w: u32, h: u32) -> Session {
@@ -15,7 +15,7 @@ fn session(w: u32, h: u32) -> Session {
     s.execute("layer.new.layer", json!({})).unwrap();
     s.edit("pattern", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let r = photocraft_geom::Rect::new(0, 0, w as i32, h as i32);
+        let r = photowaraq_geom::Rect::new(0, 0, w as i32, h as i32);
         let mut px = Vec::with_capacity((w * h * 4) as usize);
         for y in 0..h {
             for x in 0..w {

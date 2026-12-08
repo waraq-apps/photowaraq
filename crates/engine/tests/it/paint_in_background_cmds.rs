@@ -1,10 +1,10 @@
 //! Tests that run paint commands, moved from the engine-core `background_cmds` tests: 3 test(s).
 
-use photocraft_doc::{Document, LayerId};
-use photocraft_engine::Session;
+use photowaraq_doc::{Document, LayerId};
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// Bottom to top: Layer 0 (the old Background, now a normal layer), A, B. A has a 4×4 red
 /// square at (2, 2); the rest of it is transparent.

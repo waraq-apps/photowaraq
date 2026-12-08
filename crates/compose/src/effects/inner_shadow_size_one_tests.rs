@@ -25,8 +25,8 @@ fn document_shape() -> Map {
 /// The issue's Inner Shadow settings: black, Normal, 100 %, global light off, Choke `spread`.
 fn shadow(size: f32, distance: f32, angle: f32, spread: f32) -> Shadow {
     Shadow {
-        common: photocraft_doc::FxCommon::new(BlendMode::Normal, 1.0),
-        color: photocraft_color::Color::BLACK,
+        common: photowaraq_doc::FxCommon::new(BlendMode::Normal, 1.0),
+        color: photowaraq_color::Color::BLACK,
         angle,
         use_global_light: false,
         distance,

@@ -624,7 +624,7 @@ fn txt2_font(fonts: &mut Vec<E>, name: &str, seed_empty: bool) -> Option<i64> {
 }
 
 /// The highest text-object number honoured here (`TextIndex`, and the slot array [`build_txt2`]
-/// sizes). PSD text objects are numbered densely from 0; a crafted file can name object
+/// sizes). PSD text objects are numbered densely from 0; a made file can name object
 /// `i32::MAX`, and sizing the array by it would make every save allocate gigabytes.
 pub const MAX_TEXT_INDEX: i32 = 0xFFFF;
 
@@ -746,7 +746,7 @@ pub fn build_txt2_at(objects: &[(i32, &TextLayer)], previous: Option<&[u8]>, dpi
     // list below; a file's own block (Photoshop's, any era) is written as before (#2374, #7698).
     let native = prev.is_none();
     let seed_empty = native;
-    // Looked up once per save, not per layer: a crafted block with many objects must not cost
+    // Looked up once per save, not per layer: a made block with many objects must not cost
     // a pass over all of them for every type layer.
     let all_stubs = prev_objects.iter().all(is_stub);
     // A template is copied once per new layer, so a large one is skipped (the stub is written).
@@ -1241,7 +1241,7 @@ pub fn build_tysh(layer: &TextLayer, dpi: f32, ink: Option<[f32; 4]>) -> Option<
 #[cfg(test)]
 mod copy_budget_tests {
     use super::{CharStyle, E, TextLayer, td_restyled, txt2_style_runs};
-    use photocraft_doc::text::TextRun;
+    use photowaraq_doc::text::TextRun;
 
     /// A style edit on a layer whose template holds an oversized value still writes the layer's
     /// style (from the compacted template), rather than giving up and keeping the old runs.

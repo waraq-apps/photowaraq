@@ -9,7 +9,7 @@
 //! Pascal uuid, Unicode file name, file type, creator, `u64` data length, open-descriptor flag (+
 //! versioned descriptor), then for `liFD` the raw file bytes.
 
-use photocraft_doc::Metadata;
+use photowaraq_doc::Metadata;
 
 /// An embedded file found in a linked-layer block.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,7 +21,7 @@ pub struct LinkedFile {
 
 /// A selected embedded item's decoded header and borrowed bytes.
 fn item_data(item: &[u8]) -> Option<(String, String, &[u8])> {
-    let header = craft_psd::smart::embedded_file_header(item).ok()?;
+    let header = waraq_psd::smart::embedded_file_header(item).ok()?;
     let bytes = header.payload(item)?;
     Some((header.uuid, header.name, bytes))
 }
@@ -34,15 +34,15 @@ pub fn embedded_file_name(meta: &Metadata, uuid: &str) -> Option<String> {
     meta.psd_global_blocks
         .iter()
         .filter(|(_, k, _)| matches!(k, b"lnk2" | b"lnk3" | b"lnkD"))
-        .flat_map(|(_, _, data)| craft_psd::smart::iter_linked_records(data))
-        .filter_map(|record| craft_psd::smart::embedded_file_header(record.item()?).ok())
+        .flat_map(|(_, _, data)| waraq_psd::smart::iter_linked_records(data))
+        .filter_map(|record| waraq_psd::smart::embedded_file_header(record.item()?).ok())
         .find(|header| header.uuid == uuid)
         .map(|header| header.name)
 }
 
 /// Every complete embedded file; malformed inner headers do not hide later records.
 pub fn parse_linked_files(data: &[u8]) -> Vec<LinkedFile> {
-    craft_psd::smart::iter_linked_records(data)
+    waraq_psd::smart::iter_linked_records(data)
         .filter_map(|record| {
             let (uuid, file_name, bytes) = item_data(record.item()?)?;
             Some(LinkedFile { uuid, file_name, bytes: bytes.to_vec() })
@@ -85,7 +85,7 @@ fn find_slice_in_blocks<'a>(blocks: impl IntoIterator<Item = (&'a [u8; 4], &'a [
     blocks
         .into_iter()
         .filter(|(key, _)| matches!(*key, b"lnk2" | b"lnk3" | b"lnkD"))
-        .flat_map(|(_, data)| craft_psd::smart::iter_linked_records(data))
+        .flat_map(|(_, data)| waraq_psd::smart::iter_linked_records(data))
         .filter_map(|record| item_data(record.item()?))
         .find(|(id, _, _)| id == uuid)
 }
@@ -95,7 +95,7 @@ fn find_slice_in_blocks<'a>(blocks: impl IntoIterator<Item = (&'a [u8; 4], &'a [
 pub(crate) fn source_size_in_blocks<'a>(
     blocks: impl IntoIterator<Item = (&'a [u8; 4], &'a [u8])>,
     uuid: &str,
-    ctl: &photocraft_raster::Interrupt,
+    ctl: &photowaraq_raster::Interrupt,
 ) -> Option<(f64, f64)> {
     let (_, _, bytes) = find_slice_in_blocks(blocks, uuid)?;
     if ctl.cancelled() {
@@ -106,8 +106,8 @@ pub(crate) fn source_size_in_blocks<'a>(
 
 /// Pixel size of an embedded source file from its header: PSD/PSB, TIFF (the default page's
 /// directory), PNG (`IHDR`) and JPEG (the frame header); WebP, GIF, BMP, EXR and the rest of
-/// `photocraft_codecs::probe_size`'s formats from their decoder's header; anything else (or a
-/// header that probe cannot read) is decoded flat by `photocraft-codecs`. It never imports a
+/// `photowaraq_codecs::probe_size`'s formats from their decoder's header; anything else (or a
+/// header that probe cannot read) is decoded flat by `photowaraq-codecs`. It never imports a
 /// document: a layered TIFF can carry PSD layer data whose `lnkD` holds another file, so a full
 /// import here would nest without bound (#2465).
 pub(crate) fn source_size_probe(bytes: &[u8]) -> Option<(f64, f64)> {
@@ -116,13 +116,13 @@ pub(crate) fn source_size_probe(bytes: &[u8]) -> Option<(f64, f64)> {
     match bytes {
         _ if crate::is_psd(bytes) => be32(18).zip(be32(14)).map(|(w, h)| size(w, h)),
         [b'I', b'I', 42, 0, ..] | [b'M', b'M', 0, 42, ..] | [b'I', b'I', 43, 0, ..] | [b'M', b'M', 0, 43, ..] => {
-            let info = photocraft_codecs::tiff_info(bytes).ok()?;
+            let info = photowaraq_codecs::tiff_info(bytes).ok()?;
             let page = info.pages.get(info.default_page()?)?;
             Some(size(page.width, page.height))
         }
         [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, ..] => be32(16).zip(be32(20)).map(|(w, h)| size(w, h)),
         [0xFF, 0xD8, ..] => jpeg_size(bytes),
-        _ => photocraft_codecs::probe_size(bytes).or_else(|_| photocraft_codecs::decode(bytes).map(|img| img.dimensions())).ok().map(|(w, h)| size(w, h)),
+        _ => photowaraq_codecs::probe_size(bytes).or_else(|_| photowaraq_codecs::decode(bytes).map(|img| img.dimensions())).ok().map(|(w, h)| size(w, h)),
     }
 }
 
@@ -161,33 +161,33 @@ fn jpeg_size(bytes: &[u8]) -> Option<(f64, f64)> {
     }
 }
 
-/// Size and resolution of a smart-object source file (PSD/PSB header, `.pcraft`, or any image).
+/// Size and resolution of a smart-object source file (PSD/PSB header, `.pwaraq`, or any image).
 /// Other formats are decoded in full, which `ctl` can cancel (its progress is left alone: this is
 /// a step of a larger operation).
-pub(crate) fn source_geometry(name: &str, bytes: &[u8], ctl: &photocraft_raster::Interrupt) -> Result<((f64, f64), f64), String> {
+pub(crate) fn source_geometry(name: &str, bytes: &[u8], ctl: &photowaraq_raster::Interrupt) -> Result<((f64, f64), f64), String> {
     if crate::is_psd(bytes) {
         let rd = |at: usize| bytes.get(at..at + 4).map(|b| f64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])));
         let (h, w) = rd(14).zip(rd(18)).ok_or("truncated PSD header")?;
         return Ok(((w, h), 72.0));
     }
     let cancel = || ctl.cancelled();
-    let doc = crate::import_with(name, bytes, &photocraft_raster::Interrupt::cancel_only(&cancel)).map_err(|e| e.to_string())?.document;
+    let doc = crate::import_with(name, bytes, &photowaraq_raster::Interrupt::cancel_only(&cancel)).map_err(|e| e.to_string())?.document;
     Ok(((f64::from(doc.size.width), f64::from(doc.size.height)), f64::from(doc.resolution_dpi)))
 }
 
 /// The four-character file type Photoshop records for an embedded file, from its contents.
 pub fn file_type(bytes: &[u8]) -> [u8; 4] {
-    craft_psd::smart::file_type(bytes)
+    waraq_psd::smart::file_type(bytes)
 }
 
 /// Encode using the shared PSD record writer.
 pub fn encode_linked_file(f: &LinkedFile) -> Vec<u8> {
-    craft_psd::smart::encode_embedded_file(&f.uuid, &f.file_name, &f.bytes)
+    waraq_psd::smart::encode_embedded_file(&f.uuid, &f.file_name, &f.bytes)
 }
 
 /// Preserve unreadable records, retaining or appending the selected embedded files.
 pub fn rebuild_block(data: &[u8], keep: &dyn Fn(&str) -> bool, add: &[LinkedFile]) -> Option<Vec<u8>> {
-    let kept = craft_psd::smart::rebuild_linked_block(data, keep, &[]);
+    let kept = waraq_psd::smart::rebuild_linked_block(data, keep, &[]);
     if add.is_empty() {
         return kept;
     }
@@ -201,14 +201,14 @@ pub fn rebuild_block(data: &[u8], keep: &dyn Fn(&str) -> bool, add: &[LinkedFile
 
 /// IDs retain the shared reader's lossy metadata decoding.
 pub fn block_uuids(data: &[u8]) -> Vec<String> {
-    craft_psd::smart::linked_uuids(data)
+    waraq_psd::smart::linked_uuids(data)
 }
 
 /// Clipboard selection requires exact identity; ambiguous selected IDs are refused.
 pub fn select_items(data: &[u8], keep: &dyn Fn(&str, &[u8]) -> bool) -> Result<Option<Vec<u8>>, crate::IoError> {
-    craft_psd::smart::select_linked_records(data, keep).map_err(|error| {
+    waraq_psd::smart::select_linked_records(data, keep).map_err(|error| {
         let message = match error {
-            craft_psd::PsdError::OutOfMemory(_) => "not enough memory to copy PSD linked-layer records",
+            waraq_psd::PsdError::OutOfMemory(_) => "not enough memory to copy PSD linked-layer records",
             _ if error.to_string().contains("not valid UTF-8") => "can't verify a PSD linked-layer source ID with invalid UTF-8",
             _ => "can't copy a truncated selected PSD linked-layer record",
         };
@@ -217,12 +217,12 @@ pub fn select_items(data: &[u8], keep: &dyn Fn(&str, &[u8]) -> bool) -> Result<O
 }
 
 pub fn contains_item(data: &[u8], record: &[u8]) -> bool {
-    craft_psd::smart::contains_linked_record(data, record)
+    waraq_psd::smart::contains_linked_record(data, record)
 }
 
 /// Preserve the app's historical lossy-ID lookup; raw payload is never rewritten.
 pub(crate) fn copy_item(data: &[u8], uuid: &str, new_uuid: &str) -> Option<Vec<u8>> {
-    craft_psd::smart::iter_linked_records(data).find(|record| record.uuid.is_some_and(|id| String::from_utf8_lossy(id) == uuid))?.copy_with_uuid(new_uuid)
+    waraq_psd::smart::iter_linked_records(data).find(|record| record.uuid.is_some_and(|id| String::from_utf8_lossy(id) == uuid))?.copy_with_uuid(new_uuid)
 }
 
 #[cfg(test)]
@@ -238,10 +238,10 @@ mod tests {
     /// and never by importing it as a document.
     #[test]
     fn source_size_probe_reads_headers() {
-        use photocraft_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+        use photowaraq_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
         let img = Image::new(7, 5, ChannelLayout::Rgb, SampleType::U8).unwrap();
         for format in [Format::Png, Format::Jpeg, Format::Tiff, Format::Bmp, Format::WebP, Format::Gif, Format::OpenExr, Format::Tga] {
-            let bytes = photocraft_codecs::encode(&img, format, &EncodeOptions::default()).unwrap();
+            let bytes = photowaraq_codecs::encode(&img, format, &EncodeOptions::default()).unwrap();
             assert_eq!(source_size_probe(&bytes), Some((7.0, 5.0)), "{format:?}");
             // A header cut short neither panics nor invents a size (the decode fallback fails too).
             assert_eq!(source_size_probe(&bytes[..10]), None, "{format:?} truncated");
@@ -300,7 +300,7 @@ mod tests {
         assert_eq!(rebuild_block(&data, &|_| true, &[]), None);
         let out = rebuild_block(&data, &|u| u != "a", std::slice::from_ref(&c)).unwrap();
         assert_eq!(parse_linked_files(&out), vec![b.clone(), c.clone()]);
-        craft_psd::TaggedBlock::new(*b"lnk2", out).check_structure().unwrap();
+        waraq_psd::TaggedBlock::new(*b"lnk2", out).check_structure().unwrap();
         assert_eq!(file_type(&b.bytes), *b"8BPB");
         assert_eq!(file_type(&a.bytes), *b"PNGf");
         // A malformed tail is kept as is.

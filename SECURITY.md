@@ -1,12 +1,12 @@
 # Security Policy
 
-PhotoCraft processes complex document and image formats and exposes CLI, JSON control, and MCP automation. Treat files, paths, metadata, automation requests, and command parameters as potentially malicious.
+PhotoWaraq processes complex document and image formats and exposes CLI, JSON control, and MCP automation. Treat files, paths, metadata, automation requests, and command parameters as potentially malicious.
 
 ## Reporting a vulnerability
 
 Please give the repository maintainers a reasonable opportunity to investigate and coordinate a fix before publishing exploitable details, proof-of-concept code, or weaponized files.
 
-Report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/storytold/photocraft/security/advisories/new). If you cannot access that channel, contact the repository maintainers through the repository owner/maintainer channels already listed in the project, provide only a minimal non-exploitable summary in public, and ask for an appropriate private transfer method before sharing sensitive details. Do not open a public issue containing a working exploit, secret, sensitive crash dump, or malicious attachment.
+Report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/storytold/photowaraq/security/advisories/new). If you cannot access that channel, contact the repository maintainers through the repository owner/maintainer channels already listed in the project, provide only a minimal non-exploitable summary in public, and ask for an appropriate private transfer method before sharing sensitive details. Do not open a public issue containing a working exploit, secret, sensitive crash dump, or malicious attachment.
 
 If no private channel can be established, withhold weaponized material and report the smallest safe description that allows maintainers to make contact.
 
@@ -14,7 +14,7 @@ If no private channel can be established, withhold weaponized material and repor
 
 A useful report includes:
 
-- affected PhotoCraft version, commit, or release artifact;
+- affected PhotoWaraq version, commit, or release artifact;
 - operating system, architecture, build profile, and relevant feature flags;
 - the affected component or path;
 - security impact and required attacker access;
@@ -36,7 +36,7 @@ Test files accepted into the repository must be minimized, free of personal or p
 
 Security reports may cover:
 
-- PSD/PSB, raster, `.pcraft`, ICC, LUT, pattern, and embedded-object parsing;
+- PSD/PSB, raster, `.pwaraq`, ICC, LUT, pattern, and embedded-object parsing;
 - decompression bombs, oversized dimensions, integer overflow, memory exhaustion, recursion, or hangs;
 - import/export and filesystem path handling, including traversal, symlinks, and unsafe overwrite behavior;
 - engine command validation and serialization/deserialization;

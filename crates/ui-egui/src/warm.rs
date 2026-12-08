@@ -6,11 +6,11 @@
 /// `interface.language` preference). Each is built once, by whichever thread asks first, so
 /// nothing the app shows changes; only the wait moves off the UI thread.
 pub fn startup(language: &str) {
-    spawn("warm-brushes", || drop(photocraft_paint::presets::builtin_shared()));
+    spawn("warm-brushes", || drop(photowaraq_paint::presets::builtin_shared()));
     spawn("warm-fonts", || {
-        drop(craft::ui::fonts::deflated_default_definitions());
-        drop(craft::ui::fonts::noto_emoji());
-        drop(craft::ui::fonts::emoji_icon_font());
+        drop(waraq::ui::fonts::deflated_default_definitions());
+        drop(waraq::ui::fonts::noto_emoji());
+        drop(waraq::ui::fonts::emoji_icon_font());
     });
     let language = language.to_owned();
     spawn("warm-i18n", move || crate::i18n::warm(&language));

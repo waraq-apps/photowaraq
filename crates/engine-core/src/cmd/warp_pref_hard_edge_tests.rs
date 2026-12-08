@@ -18,8 +18,8 @@ fn session_in(pref: &str, mode: &str, depth: u32) -> Session {
     s.execute("layer.new.layer", json!({})).unwrap();
     s.edit("fill", |doc, active| {
         let surface = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let grey = photocraft_raster::from_rgba(&surface.format(), [0.5, 0.5, 0.5, 1.0]);
-        let black = photocraft_raster::from_rgba(&surface.format(), [0.0, 0.0, 0.0, 1.0]);
+        let grey = photowaraq_raster::from_rgba(&surface.format(), [0.5, 0.5, 0.5, 1.0]);
+        let black = photowaraq_raster::from_rgba(&surface.format(), [0.0, 0.0, 0.0, 1.0]);
         surface.fill_rect(Rect::new(100, 75, 300, 225), &grey);
         for k in 0..20 {
             surface.fill_rect(Rect::new(100 + 10 * k, 75, 101 + 10 * k, 225), &black);

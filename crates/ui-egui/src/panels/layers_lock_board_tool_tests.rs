@@ -5,16 +5,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// 1000 × 700 with Board1 holding layer A, and D, a loose layer; `board` picks which is selected. Move tool.
 fn harness(board: bool) -> (H, u64) {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 1000, "height": 700, "background": "white"})).unwrap();
         app
     });
@@ -30,13 +30,13 @@ fn harness(board: bool) -> (H, u64) {
 }
 
 fn locked(h: &H, id: u64) -> bool {
-    h.state().session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().locks.all
+    h.state().session.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap().locks.all
 }
 
 #[test]
 fn a_lock_click_on_a_selected_artboard_makes_the_artboard_tool_current() {
     let (mut h, board) = harness(true);
-    assert!(h.state().session.active().unwrap().doc.layer(photocraft_doc::LayerId(board)).unwrap().artboard().is_some());
+    assert!(h.state().session.active().unwrap().doc.layer(photowaraq_doc::LayerId(board)).unwrap().artboard().is_some());
     h.get_by_label("Lock all").click();
     h.run_steps(3);
     assert!(locked(&h, board), "the board locks");

@@ -6,12 +6,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
 use super::super::test_input::harness;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
-use craft::draw::ui::VectorMode;
+use waraq::draw::ui::VectorMode;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const MAKE: [&str; 3] = ["Selection…", "Mask", "Shape"];
 
@@ -47,7 +47,7 @@ fn drag(h: &mut H, a: [f64; 2], b: [f64; 2]) {
 
 fn shape_layers(h: &H) -> usize {
     let doc = &h.state().session.active().unwrap().doc;
-    doc.walk().into_iter().filter(|(_, _, l)| matches!(l.content, photocraft_doc::LayerContent::Shape(_))).count()
+    doc.walk().into_iter().filter(|(_, _, l)| matches!(l.content, photowaraq_doc::LayerContent::Shape(_))).count()
 }
 
 #[test]

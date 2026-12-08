@@ -1,6 +1,6 @@
 //! Tests that run paint commands, moved from the engine-core `prefs` tests: 2 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 fn session() -> Session {
@@ -12,7 +12,7 @@ fn session() -> Session {
 #[test]
 fn keyboard_shortcuts_reassign_and_reset() {
     let mut s = session();
-    let undo = photocraft_engine::commands::find("edit.undo").unwrap().shortcut;
+    let undo = photowaraq_engine::commands::find("edit.undo").unwrap().shortcut;
     assert_eq!(s.prefs().shortcut("edit.undo", undo), Some("Cmd+Z"));
     // Give ⌘Z to Fill: Undo loses it (Photoshop moves a shortcut rather than duplicating it).
     let r = s.execute("edit.keyboardShortcuts", json!({"set": {"edit.fill": "Cmd+Z"}})).unwrap();

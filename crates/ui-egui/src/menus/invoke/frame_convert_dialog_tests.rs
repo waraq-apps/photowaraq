@@ -1,23 +1,23 @@
 //! #17323: Convert to Frame opens with the layer's name and current bounds.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "layer.frame.convert";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn dialog(text: bool) -> (H, DialogId, LayerId) {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         if text {
@@ -39,11 +39,11 @@ fn dialog(text: bool) -> (H, DialogId, LayerId) {
     (h, id, layer)
 }
 
-fn frame(app: &PhotocraftApp, id: LayerId) -> &photocraft_doc::Layer {
+fn frame(app: &PhotowaraqApp, id: LayerId) -> &photowaraq_doc::Layer {
     app.session.active().unwrap().doc.layer(id).unwrap()
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -65,7 +65,7 @@ fn rect_dialog_opens_with_its_name_size_and_plain_fields() {
 fn text_dialog_uses_the_existing_transform_bounds() {
     let (h, id, layer) = dialog(true);
     let st = h.state().session.active().unwrap();
-    let bounds = photocraft_engine::transform_cmds::transform_frame(&st.doc, st.doc.layer(layer).unwrap());
+    let bounds = photowaraq_engine::transform_cmds::transform_frame(&st.doc, st.doc.layer(layer).unwrap());
     assert_eq!(fields(h.state(), id).text("name"), Some("Text"));
     assert_eq!(fields(h.state(), id).number("width"), Some(f64::from(bounds.width().max(1))));
     assert_eq!(fields(h.state(), id).number("height"), Some(f64::from(bounds.height().max(1))));
@@ -127,7 +127,7 @@ fn escape_and_cancel_leave_the_layer_and_history_unchanged() {
 
 #[test]
 fn the_blank_name_fallback_is_scoped_to_convert_to_frame() {
-    let values = craft::ui::patterns::form_dialogs::DialogFields::from_pairs([("name", "")]);
+    let values = waraq::ui::patterns::form_dialogs::DialogFields::from_pairs([("name", "")]);
     let converted = crate::filter_dialog::command_params(COMMAND, &values);
     assert!(converted.get("name").is_none());
     let new_frame = crate::filter_dialog::command_params("layer.new.frame", &values);

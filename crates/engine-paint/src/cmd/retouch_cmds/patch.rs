@@ -19,7 +19,7 @@
 //! Only the selected area changes and the selection stays. It runs as a background job, like the
 //! move.
 
-use photocraft_algo::content_aware::{FillOptions, color_amount, color_level, fill_with};
+use photowaraq_algo::content_aware::{FillOptions, color_amount, color_level, fill_with};
 
 use super::{
     BlendMode, Document, EngineError, LayerId, PixelFormat, Rect, Region, Result, Session, Surface, Value, apply_coverage, bad, clamp_samples, damage_json,

@@ -1,25 +1,25 @@
 //! The Notes panel body.
 
-use craft::behavior::{DocKey, IconId};
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::text::TextField;
+use waraq::behavior::{DocKey, IconId};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::text::TextField;
 use serde_json::json;
 
 use super::{note_alerts, show_note_options};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::history_keys;
 
 /// The text field's document key, the target of the focus request a note made with a click leaves.
-const NOTE_TEXT: DocKey = DocKey::new("photocraft.note-text");
+const NOTE_TEXT: DocKey = DocKey::new("photowaraq.note-text");
 
 /// The panel body: the selected note's author and text, previous and next buttons with the position, and delete.
 /// Nothing is selected until a note is clicked, so the text field is empty and disabled and the buttons are greyed.
-pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn body(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let (n, note) = match app.session.active() {
         Some(d) => (d.doc.notes.len(), Some(&d.doc.notes)),
         None => (0, None),

@@ -1,7 +1,7 @@
 //! At the greatest and the document's least zoom, the Info panel's Zoom hint for a click that cannot zoom further is
 //! the general line (#17964).
 
-use craft::behavior::{canvas::ZoomScheme, kurbo::Size};
+use waraq::behavior::{canvas::ZoomScheme, kurbo::Size};
 use egui::Modifiers;
 
 use super::info_zoom_tool_hint_tests::{AppHarness, OUTSIDE, ZOOM_IN, ZOOM_OUT, harness, modifiers, move_pointer, shown, space};

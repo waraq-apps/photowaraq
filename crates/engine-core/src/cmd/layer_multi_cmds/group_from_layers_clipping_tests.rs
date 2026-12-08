@@ -35,8 +35,8 @@ fn select(s: &mut Session, names: &[&str]) {
 
 /// The stack top to bottom, `*` marking clipped layers and braces a group's children.
 fn stack(s: &Session) -> String {
-    fn list(layers: &[photocraft_doc::Layer]) -> String {
-        let row = |l: &photocraft_doc::Layer| {
+    fn list(layers: &[photowaraq_doc::Layer]) -> String {
+        let row = |l: &photowaraq_doc::Layer| {
             let name = format!("{}{}", l.name, if l.clipped { "*" } else { "" });
             match l.children() {
                 Some(kids) => format!("{name}{{{}}}", list(kids)),

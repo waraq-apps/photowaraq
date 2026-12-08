@@ -6,9 +6,9 @@
 //! reaches into the new strip the step is "Crop" with nothing synthesised; elsewhere it stays
 //! "Content-aware Crop".
 
-use photocraft_doc::{Color, Fill, Layer, LayerContent, LayerId, ShapeLayer, SmartObject, SmartSource, TextLayer};
-use photocraft_geom::{Affine, Rect};
-use photocraft_raster::Surface;
+use photowaraq_doc::{Color, Fill, Layer, LayerContent, LayerId, ShapeLayer, SmartObject, SmartSource, TextLayer};
+use photowaraq_geom::{Affine, Rect};
+use photowaraq_raster::Surface;
 use serde_json::json;
 
 use crate::Session;
@@ -27,10 +27,10 @@ enum Kind {
 }
 
 /// A `kind` layer covering `r` (document px), blue.
-fn layer(kind: Kind, fmt: photocraft_color::PixelFormat, r: Rect) -> Layer {
+fn layer(kind: Kind, fmt: photowaraq_color::PixelFormat, r: Rect) -> Layer {
     let surface = || {
         let mut s = Surface::new(fmt);
-        s.fill_rect(r, &photocraft_raster::from_rgba(&fmt, BLUE));
+        s.fill_rect(r, &photowaraq_raster::from_rgba(&fmt, BLUE));
         s
     };
     match kind {
@@ -40,7 +40,7 @@ fn layer(kind: Kind, fmt: photocraft_color::PixelFormat, r: Rect) -> Layer {
         }
         Kind::Type => Layer::new("Type", LayerContent::Text(TextLayer { text: "Type".into(), cache: Some(surface()), ..Default::default() })),
         Kind::Shape => {
-            let path = photocraft_vector::shapes::rect(f64::from(r.x0), f64::from(r.y0), f64::from(r.width()), f64::from(r.height()));
+            let path = photowaraq_vector::shapes::rect(f64::from(r.x0), f64::from(r.y0), f64::from(r.width()), f64::from(r.height()));
             Layer::new("Rectangle 1", LayerContent::Shape(ShapeLayer { path, fill: Some(Fill::Solid(Color::rgb(0.0, 0.0, 1.0))), ..Default::default() }))
         }
     }
@@ -56,7 +56,7 @@ fn scene(kind: Kind, r: Rect) -> (Session, LayerId) {
         .edit("Fixture", |doc, _| {
             let fmt = doc.pixel_format();
             let mut red = Layer::raster("Active", fmt);
-            red.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 80, 60), &photocraft_raster::from_rgba(&fmt, RED));
+            red.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 80, 60), &photowaraq_raster::from_rgba(&fmt, RED));
             let id = red.id;
             doc.layers.push(layer(kind, fmt, r));
             doc.layers.push(red);

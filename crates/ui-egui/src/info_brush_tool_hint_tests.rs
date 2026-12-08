@@ -1,12 +1,12 @@
 //! The Info panel shows the idle Brush hint with a document open (#17731).
 
-use craft::ui::runtime::frame::take_output;
+use waraq::ui::runtime::frame::take_output;
 use egui::accesskit::Role;
 use egui::{Event, Modifiers};
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::panel_docking;
 use crate::state::Tool;
@@ -20,7 +20,7 @@ const HINT: &str = if cfg!(target_os = "macos") {
 #[test]
 fn info_shows_the_brush_hint_only_with_a_document_and_no_modifiers() {
     let _language = crate::i18n::language_scope(crate::i18n::Lang::EN);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 240, "height": 160})).unwrap();
     crate::tool_memory::select(&mut app, Tool::Brush);
     for panel in ["navigator", "histogram", "info"] {

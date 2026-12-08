@@ -2,11 +2,11 @@
 //! See docs/guide-edit-interactions.md for the pinned runner and scenario command.
 use std::io::{self, BufRead, Write};
 
-use photocraft_ui_egui::{PhotocraftApp, Services, canvas, dialogs, guide_select, new_guide_ui};
+use photowaraq_ui_egui::{PhotowaraqApp, Services, canvas, dialogs, guide_select, new_guide_ui};
 use serde_json::{Value, json};
 
 struct Driver {
-    app: Box<PhotocraftApp>,
+    app: Box<PhotowaraqApp>,
     ctx: egui::Context,
     time: f64,
 }
@@ -14,7 +14,7 @@ struct Driver {
 impl Driver {
     /// Create a fresh synthetic document and two guides for each independent scenario.
     fn new() -> Result<Self, String> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
         app.run("file.new", json!({"width":400,"height":200,"resolution":100}))?;
         app.run("prefs.set", json!({"path":"unitsAndRulers.rulers","value":"pixels"}))?;
         app.run("view.newGuide", json!({"orientation":"vertical","position":10}))?;
@@ -54,7 +54,7 @@ impl Driver {
     }
 
     /// Locate the current guide dialog, returning an error after it has closed.
-    fn dialog(&self) -> Result<craft::ui::dialog::DialogId, String> {
+    fn dialog(&self) -> Result<waraq::ui::dialog::DialogId, String> {
         new_guide_ui::dialog_id(&self.app).ok_or("no guide dialog".into())
     }
 

@@ -3,7 +3,7 @@ use crate::presets::PresetsExt;
 use serde_json::{Value, json};
 
 use crate::Session;
-use photocraft_doc::{Fill, LayerContent, LayerId};
+use photowaraq_doc::{Fill, LayerContent, LayerId};
 
 fn session(depth: u32) -> Session {
     let mut s = crate::session();
@@ -35,8 +35,8 @@ fn style_preset_new_from_an_explicit_effect_list() {
     let d = s.active().unwrap();
     let l = d.doc.layer(d.active_layer.unwrap()).unwrap();
     assert_eq!(l.effects.items.len(), 1);
-    assert!(matches!(&l.effects.items[0], photocraft_doc::Effect::Stroke(st) if st.size == 6.0));
-    assert_eq!(l.blend, photocraft_color::BlendMode::Multiply);
+    assert!(matches!(&l.effects.items[0], photowaraq_doc::Effect::Stroke(st) if st.size == 6.0));
+    assert_eq!(l.blend, photowaraq_color::BlendMode::Multiply);
     assert!((l.fill_opacity - 0.4).abs() < 1e-6);
     // Malformed lists are graceful errors.
     assert!(s.execute("style.presets.new", json!({"effects": [["nope", {}]]})).is_err());
@@ -328,13 +328,13 @@ fn an_opacity_only_style_added_sets_just_the_opacity() {
     s.execute("style.presets.new", json!({"name": "Faded", "includeBlending": false, "effects": [["stroke", {"size": 2}]], "opacity": 40})).unwrap();
     s.edit("Blending fixture", |doc, _| {
         let l = doc.layer_mut(a).unwrap();
-        (l.blend, l.fill_opacity, l.opacity) = (photocraft_doc::BlendMode::Multiply, 0.7, 0.9);
+        (l.blend, l.fill_opacity, l.opacity) = (photowaraq_doc::BlendMode::Multiply, 0.7, 0.9);
         Ok(())
     })
     .unwrap();
     s.execute("style.presets.apply", json!({"preset": "Faded", "add": true, "layer": a.0})).unwrap();
     let l = s.active().unwrap().doc.layer(a).unwrap().clone();
-    assert_eq!((l.blend, l.fill_opacity, l.opacity), (photocraft_doc::BlendMode::Multiply, 0.7, 0.4));
+    assert_eq!((l.blend, l.fill_opacity, l.opacity), (photowaraq_doc::BlendMode::Multiply, 0.7, 0.4));
     assert_eq!(l.effects.items.len(), 1);
 }
 
@@ -361,7 +361,7 @@ fn shape_path_language_parses() {
     let p = super::shapes::parse("M 0 0 L 10 0 L 10 10 Z ! O 5 5 2").unwrap();
     assert_eq!(p.subpaths.len(), 2);
     assert_eq!(p.subpaths[0].knots.len(), 3);
-    assert_eq!(p.subpaths[1].op, photocraft_doc::vector::PathOp::Subtract);
+    assert_eq!(p.subpaths[1].op, photowaraq_doc::vector::PathOp::Subtract);
     assert!(super::shapes::parse("M 0 0 L x").is_err());
     assert!(super::shapes::parse("").is_err());
     assert!(super::shapes::parse("L 1 1").is_err());
@@ -578,10 +578,10 @@ fn clone_doc(depth: u32) -> Session {
         let mut px = Vec::new();
         for y in 0..48 {
             for x in 0..64 {
-                px.extend(photocraft_raster::from_rgba(&fmt, [x as f32 / 63.0, y as f32 / 47.0, 0.0, 1.0]));
+                px.extend(photowaraq_raster::from_rgba(&fmt, [x as f32 / 63.0, y as f32 / 47.0, 0.0, 1.0]));
             }
         }
-        surf.write_region(photocraft_geom::Rect::new(0, 0, 64, 48), &px);
+        surf.write_region(photowaraq_geom::Rect::new(0, 0, 64, 48), &px);
         Ok(())
     })
     .unwrap();
@@ -621,14 +621,14 @@ fn gradient_preset_click_fills_the_selected_shape_layer() {
     let Some(Fill::Gradient { stops, angle, style, .. }) = shape_fill(&s, id) else { panic!("not a gradient") };
     // Red_01 starts at #7f0000; a new gradient fill is linear at 90°.
     assert_eq!(stops[0].1.to_rgba8(), [0x7f, 0, 0, 0xff]);
-    assert_eq!((angle, style), (90.0, photocraft_doc::GradientStyle::Linear));
+    assert_eq!((angle, style), (90.0, photowaraq_doc::GradientStyle::Linear));
     s.execute("edit.undo", json!({})).unwrap();
     assert_eq!(shape_fill(&s, id), before);
 
     s.execute("shape.edit", json!({"layer": id.0, "fill": {"gradient": {"angle": 30, "style": "radial", "scale": 80, "reverse": true}}})).unwrap();
     s.execute("gradient.presets.select", json!({"preset": "Green_01"})).unwrap();
     let Some(Fill::Gradient { angle, style, scale, reverse, .. }) = shape_fill(&s, id) else { panic!("not a gradient") };
-    assert_eq!((angle, style, scale, reverse), (30.0, photocraft_doc::GradientStyle::Radial, 0.8, true));
+    assert_eq!((angle, style, scale, reverse), (30.0, photowaraq_doc::GradientStyle::Radial, 0.8, true));
 }
 
 /// A locked shape refuses the click before anything changes, the Gradient tool's gradient included.
@@ -847,14 +847,14 @@ fn spelled_out_file(dir: &std::path::Path) {
     let mut spelled_out = old.saved_prefs();
     spelled_out.presets = old.presets().to_json(&old);
     crate::prefs::strip_nulls(&mut spelled_out.presets);
-    let mut writer = craft::settings::SettingsStore::open_with(crate::prefs::store_options(Some(dir))).0;
+    let mut writer = waraq::settings::SettingsStore::open_with(crate::prefs::store_options(Some(dir))).0;
     writer.update(|p| *p = spelled_out);
     writer.flush().expect("the old file is written");
 }
 
 /// A launch on a store: the session takes the store's values, then the store the session's form.
 #[cfg(not(target_arch = "wasm32"))]
-fn launch(store: &mut craft::settings::SettingsStore<crate::prefs::SavedPrefs>) -> crate::Session {
+fn launch(store: &mut waraq::settings::SettingsStore<crate::prefs::SavedPrefs>) -> crate::Session {
     let mut s = crate::session();
     s.set_saved_prefs(store.get().clone());
     crate::prefs::settle_loaded(store, &s);
@@ -867,7 +867,7 @@ fn launch(store: &mut craft::settings::SettingsStore<crate::prefs::SavedPrefs>) 
 fn a_spelled_out_file_takes_the_new_form_at_its_next_save() {
     let dir = tempfile::tempdir().expect("a temp folder");
     spelled_out_file(dir.path());
-    let open = || craft::settings::SettingsStore::open_with(crate::prefs::store_options(Some(dir.path()))).0;
+    let open = || waraq::settings::SettingsStore::open_with(crate::prefs::store_options(Some(dir.path()))).0;
     let mut store = open();
     assert!(store.get().presets.get("shapes").is_some(), "the old file spells the shapes out");
     let mut s = launch(&mut store);
@@ -887,7 +887,7 @@ fn a_spelled_out_file_takes_the_new_form_at_its_next_save() {
 fn settling_at_launch_keeps_another_instances_library_change() {
     let dir = tempfile::tempdir().expect("a temp folder");
     spelled_out_file(dir.path());
-    let open = || craft::settings::SettingsStore::open_with(crate::prefs::store_options(Some(dir.path()))).0;
+    let open = || waraq::settings::SettingsStore::open_with(crate::prefs::store_options(Some(dir.path()))).0;
     let (mut a, mut b) = (open(), open());
     let mut sb = launch(&mut b);
     sb.presets_mut().shapes.clear();

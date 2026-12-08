@@ -20,8 +20,8 @@ fn layered_source(depth: u32) -> Session {
 }
 
 fn open_png(s: &mut Session) {
-    let img = photocraft_codecs::Image::from_u8(8, 8, photocraft_codecs::ChannelLayout::Rgb, vec![128; 8 * 8 * 3]).unwrap();
-    let bytes = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let img = photowaraq_codecs::Image::from_u8(8, 8, photowaraq_codecs::ChannelLayout::Rgb, vec![128; 8 * 8 * 3]).unwrap();
+    let bytes = photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     crate::file_cmds::open_bytes_as(s, "oracle.png", &bytes, None, Some("oracle.png".into())).unwrap();
 }
 
@@ -134,7 +134,7 @@ fn editing_undoing_and_redoing_a_copy_preserves_its_unsaved_duplicate_baseline()
 fn saving_a_duplicate_clears_its_dirty_mark_and_allows_ask_to_close() {
     let dir = tempfile::tempdir().unwrap();
     for merged in [false, true] {
-        let path = dir.path().join(format!("copy-{merged}.pcraft"));
+        let path = dir.path().join(format!("copy-{merged}.pwaraq"));
         let mut s = layered_source(8);
         s.execute("image.duplicate", json!({"mergedOnly": merged})).unwrap();
         assert!(s.active().unwrap().is_dirty());

@@ -1,21 +1,21 @@
 //! #15527: the Home screen uses the framework's Home layout, with Home and Learn in a left rail beside the content,
 //! the community links at the bottom of that rail and the PhotoWaraq title above the page.
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const DROP_HINT: &str = "Drop an image or PSD anywhere to open it.";
 
 fn harness() -> H {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let mut h = Harness::builder()
         .with_size(egui::vec2(1100.0, 700.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| super::start_screen(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| super::start_screen(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h
 }
@@ -45,16 +45,16 @@ fn home_and_the_links_sit_in_a_rail_left_of_the_content_at_desktop_width() {
 
 /// The width of the first recent card on a Home screen `width` points wide, with six recent files.
 fn card_width(width: f32) -> f32 {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     for n in 1..=6 {
-        app.push_recent(&format!("/tmp/photocraft-home/card-{n}.png"));
+        app.push_recent(&format!("/tmp/photowaraq-home/card-{n}.png"));
     }
     let mut h = Harness::builder()
         .with_size(egui::vec2(width, 700.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| super::start_screen(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| super::start_screen(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     rect(&h, "card-6.png").width()
 }

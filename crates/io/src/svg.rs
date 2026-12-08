@@ -12,31 +12,31 @@
 
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use craft_svg::tree::draw::{self, tiny_skia};
-use craft_svg::tree::usvg;
-use photocraft_color::blend::BlendMode;
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::effects::GradientStyle;
-use photocraft_doc::vector::{FillRule, Knot, LineCap, LineJoin, Path, PathOp, ShapeLayer, ShapeStroke, StrokeAlign, Subpath, VectorMask};
-use photocraft_doc::{Document, Fill, Group, Layer, LayerContent, MAX_GROUP_DEPTH};
-use photocraft_geom::{Point, Rect, Size};
-use photocraft_raster::Surface;
+use waraq_svg::tree::draw::{self, tiny_skia};
+use waraq_svg::tree::usvg;
+use photowaraq_color::blend::BlendMode;
+use photowaraq_color::{Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::effects::GradientStyle;
+use photowaraq_doc::vector::{FillRule, Knot, LineCap, LineJoin, Path, PathOp, ShapeLayer, ShapeStroke, StrokeAlign, Subpath, VectorMask};
+use photowaraq_doc::{Document, Fill, Group, Layer, LayerContent, MAX_GROUP_DEPTH};
+use photowaraq_geom::{Point, Rect, Size};
+use photowaraq_raster::Surface;
 
 use crate::{ImportResult, IoError};
 
 #[cfg(test)]
 mod xml_reuse_tests;
 
-/// Hard caps on the memory resvg needs to draw a subtree, checked before it draws: craft-svg's
+/// Hard caps on the memory resvg needs to draw a subtree, checked before it draws: waraq-svg's
 /// `tree::draw`, within this crate's peak pixel budget.
 #[cfg(test)]
 mod limits {
-    use craft_svg::tree::{draw::tiny_skia, usvg};
+    use waraq_svg::tree::{draw::tiny_skia, usvg};
 
-    pub(super) use craft_svg::tree::draw::{Refusal, px};
+    pub(super) use waraq_svg::tree::draw::{Refusal, px};
 
     pub(super) fn check(nodes: &[usvg::Node], ts: tiny_skia::Transform, w: u32, h: u32, held: u64) -> Result<(), Refusal> {
-        craft_svg::tree::draw::check(nodes, ts, w, h, held, super::MAX_PEAK_PIXEL_BYTES)
+        waraq_svg::tree::draw::check(nodes, ts, w, h, held, super::MAX_PEAK_PIXEL_BYTES)
     }
 }
 
@@ -85,22 +85,22 @@ pub const MAX_INFLATED_BYTES: u64 = 128 << 20;
 
 /// Does this look like an SVG document (plain XML; `.svgz` is recognised by its extension)?
 pub fn is_svg(bytes: &[u8]) -> bool {
-    craft_svg::sniff::is_svg(bytes)
+    waraq_svg::sniff::is_svg(bytes)
 }
 
-/// The fonts text runs are shaped with: the bundled craft fonts plus, on the desktop, the
+/// The fonts text runs are shaped with: the bundled waraq fonts plus, on the desktop, the
 /// system's. Loaded once per process.
 fn fonts() -> Arc<usvg::fontdb::Database> {
     static DB: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
     DB.get_or_init(|| {
         let mut db = usvg::fontdb::Database::new();
-        for f in photocraft_text::CRAFT_FONTS {
+        for f in photowaraq_text::WARAQ_FONTS {
             db.load_font_data(f.bytes.to_vec());
         }
         // The same installed files the shaper registers: one scan serves both.
         #[cfg(not(target_arch = "wasm32"))]
         {
-            for path in photocraft_text::fonts::installed_font_files() {
+            for path in photowaraq_text::fonts::installed_font_files() {
                 let _ = db.load_font_file(path);
             }
         }
@@ -111,10 +111,10 @@ fn fonts() -> Arc<usvg::fontdb::Database> {
 }
 
 /// Installed families that stand in for each generic one, best first: the metric-compatible
-/// Liberation and Croscore fonts, then common Linux defaults, then the bundled craft fonts.
-const SANS_SERIF: &[&str] = &["Liberation Sans", "Arimo", "Helvetica", "DejaVu Sans", "Noto Sans", photocraft_text::fonts::DEFAULT_FAMILY];
+/// Liberation and Croscore fonts, then common Linux defaults, then the bundled waraq fonts.
+const SANS_SERIF: &[&str] = &["Liberation Sans", "Arimo", "Helvetica", "DejaVu Sans", "Noto Sans", photowaraq_text::fonts::DEFAULT_FAMILY];
 const SERIF: &[&str] = &["Liberation Serif", "Tinos", "Times", "DejaVu Serif", "Noto Serif"];
-const MONOSPACE: &[&str] = &["Liberation Mono", "Cousine", "Courier", "DejaVu Sans Mono", "Noto Sans Mono", photocraft_text::fonts::MONO_FAMILY];
+const MONOSPACE: &[&str] = &["Liberation Mono", "Cousine", "Courier", "DejaVu Sans Mono", "Noto Sans Mono", photowaraq_text::fonts::MONO_FAMILY];
 
 /// Points the generic families (`sans-serif`, `serif`, `monospace`, `cursive`, `fantasy`) at
 /// fonts the database holds. fontdb names Windows fonts for them (Arial, Times New Roman,
@@ -338,7 +338,7 @@ fn on_svg_stack<T: Send>(operation: impl FnOnce() -> Result<T, IoError> + Send) 
         }
         std::thread::scope(|scope| {
             let worker = std::thread::Builder::new()
-                .name("photocraft-svg".into())
+                .name("photowaraq-svg".into())
                 .stack_size(PARSER_STACK_BYTES)
                 .spawn_scoped(scope, move || {
                     SVG_WORKER.with(|active| active.set(true));
@@ -392,10 +392,10 @@ fn parse_at_depth<T: Send>(depth: usize, parse: impl FnOnce() -> Result<T, IoErr
 /// installs its own bounded data-only image resolver during conversion.
 fn parse_checked_svg(
     text: &str,
-    resolver: &craft_svg::tree::ValidatedImageResolver,
+    resolver: &waraq_svg::tree::ValidatedImageResolver,
     load_fonts: fn() -> Arc<usvg::fontdb::Database>,
 ) -> Result<(usvg::Tree, bool), IoError> {
-    let checked = craft_svg::tree::preflight(text, &resolver.limits()).map_err(svg_parse_error)?;
+    let checked = waraq_svg::tree::preflight(text, &resolver.limits()).map_err(svg_parse_error)?;
     let loaded = OnceLock::new();
     let options = usvg::Options { resources_dir: None, font_resolver: font_resolver(&loaded, load_fonts), ..usvg::Options::default() };
     let tree = resolver.parse_preflight(checked, options).map_err(svg_parse_error)?;
@@ -413,7 +413,7 @@ struct Parsed {
     fontless_text: bool,
     /// Resolution may safely omit hostile/unreadable data URLs; disclose those omissions
     /// after conversion, including when editable nodes collapse to one raster layer.
-    image_usage: craft_svg::tree::ImageUsage,
+    image_usage: waraq_svg::tree::ImageUsage,
 }
 
 /// Parses a drawing, `.svgz` included. The XML is inflated and checked here, before the parser
@@ -424,8 +424,8 @@ fn parse(bytes: &[u8]) -> Result<Parsed, IoError> {
     parse_with(bytes, fonts)
 }
 
-fn tree_limits(depth: usize, raster_pixels: u64) -> craft_svg::tree::Limits {
-    craft_svg::tree::Limits {
+fn tree_limits(depth: usize, raster_pixels: u64) -> waraq_svg::tree::Limits {
+    waraq_svg::tree::Limits {
         bytes: usize::try_from(MAX_INFLATED_BYTES).unwrap_or(usize::MAX),
         // PhotoWaraq's stack guard counts open tags; the shared SVG preflight counts every
         // element, including a self-closing leaf. Allow that leaf at the same guarded depth.
@@ -461,7 +461,7 @@ fn parse_with_image_limit(bytes: &[u8], fonts: fn() -> Arc<usvg::fontdb::Databas
     // the inflated content happened to start with a nested gzip stream.
     let text = std::str::from_utf8(&xml).map_err(|_| IoError::Svg("the SVG is not valid UTF-8".into()))?;
     let limits = tree_limits(MAX_XML_DEPTH, max_image_pixels);
-    let image_resolver = craft_svg::tree::ValidatedImageResolver::new(limits);
+    let image_resolver = waraq_svg::tree::ValidatedImageResolver::new(limits);
     parse_at_depth(depth, || {
         let (tree, fontless_text) = guarded_parse(|| parse_checked_svg(text, &image_resolver, fonts))??;
         // Ordinary Open retains usable artwork and discloses optional omissions.
@@ -485,12 +485,12 @@ fn guarded_parse<T>(f: impl FnOnce() -> T) -> Result<T, IoError> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).map_err(|_| IoError::Svg("the bounded SVG worker failed; the drawing was not opened".into()))
 }
 
-fn svg_parse_error(error: craft_svg::tree::Error) -> IoError {
+fn svg_parse_error(error: waraq_svg::tree::Error) -> IoError {
     match error {
         // PhotoWaraq's bounded render walk has always reported a refusal in layer terms. The
         // shared parser can now reject expanded reference depth before usvg builds a recursive
         // tree, so retain that user-facing contract at this adapter boundary.
-        craft_svg::tree::Error::TooDeep(_) => IoError::Svg("layers are nested too deeply".into()),
+        waraq_svg::tree::Error::TooDeep(_) => IoError::Svg("layers are nested too deeply".into()),
         error => IoError::Svg(error.to_string()),
     }
 }
@@ -514,7 +514,7 @@ struct ImageBudget {
     /// stored display preview must draw completely, or it isn't used.
     strict: bool,
     error: Option<String>,
-    resolver: Arc<craft_svg::tree::ValidatedImageResolver>,
+    resolver: Arc<waraq_svg::tree::ValidatedImageResolver>,
 }
 
 /// Record the first budget or decoding failure seen while usvg resolves images. Resolver
@@ -702,7 +702,7 @@ fn parse_bounded_work_with_source_limit(
         fontless_text: false,
         strict,
         error: None,
-        resolver: Arc::new(craft_svg::tree::ValidatedImageResolver::new(tree_limits(MAX_XML_DEPTH, max_pixels.min(MAX_RASTER_PIXELS)))),
+        resolver: Arc::new(waraq_svg::tree::ValidatedImageResolver::new(tree_limits(MAX_XML_DEPTH, max_pixels.min(MAX_RASTER_PIXELS)))),
     }));
     let tree = parse_image_bounded_with(bytes, budget.clone(), fonts, source_limit)?;
     let counter = budget.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -730,8 +730,8 @@ fn inflate(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, IoError> {
 /// [`inflate`] with an explicit `limit`, which also applies to uncompressed input.
 fn inflate_with_limit(bytes: &[u8], limit: u64) -> Result<std::borrow::Cow<'_, [u8]>, IoError> {
     let limit = usize::try_from(limit).unwrap_or(usize::MAX);
-    craft_svg::svgz::inflate(bytes, limit).map_err(|e| match e {
-        craft_svg::svgz::Error::TooLarge(_) if bytes.starts_with(&[0x1f, 0x8b]) => IoError::Svg(format!("compressed SVG inflates past {limit} bytes")),
+    waraq_svg::svgz::inflate(bytes, limit).map_err(|e| match e {
+        waraq_svg::svgz::Error::TooLarge(_) if bytes.starts_with(&[0x1f, 0x8b]) => IoError::Svg(format!("compressed SVG inflates past {limit} bytes")),
         error => IoError::Svg(error.to_string()),
     })
 }
@@ -1106,7 +1106,7 @@ fn import_parsed_with_limits(
 }
 
 /// One count-only warning bounds disclosure independently of the number or length of data URLs.
-fn omitted_image_warning(usage: craft_svg::tree::ImageUsage) -> Option<String> {
+fn omitted_image_warning(usage: waraq_svg::tree::ImageUsage) -> Option<String> {
     // svg_resource_limit_images is a subset of svg_limit_images, not another omitted image.
     let count = omitted_image_count(usage);
     (count != 0).then(|| {
@@ -1115,7 +1115,7 @@ fn omitted_image_warning(usage: craft_svg::tree::ImageUsage) -> Option<String> {
     })
 }
 
-fn omitted_image_count(usage: craft_svg::tree::ImageUsage) -> usize {
+fn omitted_image_count(usage: waraq_svg::tree::ImageUsage) -> usize {
     usage.raster_limit_images.saturating_add(usage.svg_limit_images).saturating_add(usage.invalid_raster_images).saturating_add(usage.invalid_svg_images)
 }
 
@@ -1129,7 +1129,7 @@ fn complete_raster_tree(parsed: Parsed) -> Result<usvg::Tree, IoError> {
 
 /// The whole drawing rendered at `scale` (1 = its own size), as a straight-alpha RGBA buffer at
 /// the origin. Smart objects use it to stay sharp at any placement.
-pub fn rasterize(bytes: &[u8], scale: f32) -> Result<photocraft_compose::Buffer, IoError> {
+pub fn rasterize(bytes: &[u8], scale: f32) -> Result<photowaraq_compose::Buffer, IoError> {
     on_svg_stack(|| {
         let tree = complete_raster_tree(parse(bytes)?)?;
         rasterize_tree(&tree, scale)
@@ -1137,18 +1137,18 @@ pub fn rasterize(bytes: &[u8], scale: f32) -> Result<photocraft_compose::Buffer,
 }
 
 /// Render untrusted embedded SVG with intrinsic raster-image and aggregate decode budgets.
-pub fn rasterize_bounded(bytes: &[u8], scale: f32, max_decoded_pixels: u64) -> Result<photocraft_compose::Buffer, IoError> {
+pub fn rasterize_bounded(bytes: &[u8], scale: f32, max_decoded_pixels: u64) -> Result<photowaraq_compose::Buffer, IoError> {
     rasterize_bounded_mode(bytes, scale, max_decoded_pixels, true).map(|(pixels, _)| pixels)
 }
 
 /// Bounded rendering for commands that report omissions to the user. Unlike the warningless
 /// APIs, this preserves the readable drawing and returns a bounded, count-only warning.
 /// Callers must surface the warnings and must not cache these pixels in strict render caches.
-pub fn rasterize_bounded_with_warnings(bytes: &[u8], scale: f32, max_decoded_pixels: u64) -> Result<(photocraft_compose::Buffer, Vec<String>), IoError> {
+pub fn rasterize_bounded_with_warnings(bytes: &[u8], scale: f32, max_decoded_pixels: u64) -> Result<(photowaraq_compose::Buffer, Vec<String>), IoError> {
     rasterize_bounded_mode(bytes, scale, max_decoded_pixels, false)
 }
 
-fn rasterize_bounded_mode(bytes: &[u8], scale: f32, max_decoded_pixels: u64, strict: bool) -> Result<(photocraft_compose::Buffer, Vec<String>), IoError> {
+fn rasterize_bounded_mode(bytes: &[u8], scale: f32, max_decoded_pixels: u64, strict: bool) -> Result<(photowaraq_compose::Buffer, Vec<String>), IoError> {
     on_svg_stack(|| {
         let (parsed, chain) = parse_bounded_inner(bytes, max_decoded_pixels)?;
         let warnings = omitted_image_warning(parsed.image_usage).into_iter().collect();
@@ -1167,12 +1167,12 @@ fn rasterize_bounded_mode(bytes: &[u8], scale: f32, max_decoded_pixels: u64, str
 
 /// Render the whole tree at `scale` (clamped to 1/64–64) times its canvas size into a straight-alpha
 /// buffer at the origin; a result over the 24 MP rasterisation limit is an error.
-fn rasterize_tree(tree: &usvg::Tree, scale: f32) -> Result<photocraft_compose::Buffer, IoError> {
+fn rasterize_tree(tree: &usvg::Tree, scale: f32) -> Result<photowaraq_compose::Buffer, IoError> {
     let cv = canvas(tree, &mut Vec::new());
     let pixmap = render(tree, cv.scale * scale.clamp(1.0 / 64.0, 64.0))?;
     let rect = Rect::new(0, 0, pixmap.width() as i32, pixmap.height() as i32);
     let px = pixmap.pixels().iter().map(|p| rgba(p.demultiply())).collect();
-    Ok(photocraft_compose::Buffer { rect, px })
+    Ok(photowaraq_compose::Buffer { rect, px })
 }
 
 /// The whole drawing at one pixel per SVG unit, scaled down to fit [`MAX_SIDE`] a side and
@@ -1234,7 +1234,7 @@ fn surface(pixmap: &tiny_skia::Pixmap, rect: Rect, fmt: PixelFormat) -> Surface 
     let n = fmt.channels();
     let mut data = vec![0.0f32; pixmap.pixels().len() * n];
     for (p, out) in pixmap.pixels().iter().zip(data.chunks_exact_mut(n)) {
-        photocraft_raster::from_rgba_into(&fmt, rgba(p.demultiply()), out);
+        photowaraq_raster::from_rgba_into(&fmt, rgba(p.demultiply()), out);
     }
     let mut s = Surface::new(fmt);
     if !rect.is_empty() {
@@ -1604,11 +1604,11 @@ impl Conv {
         )
         .intersect(&self.canvas);
         // Whole tiles, as the cache stores them: a narrow shape keeps far more than its area.
-        let pixels = area.tile_count() * (photocraft_geom::TILE_SIZE as u64).pow(2);
+        let pixels = area.tile_count() * (photowaraq_geom::TILE_SIZE as u64).pow(2);
         if self.can_retain_pixels(pixels, pixels) {
-            let cache = photocraft_vector::render_shape(&sh, self.fmt, self.canvas);
+            let cache = photowaraq_vector::render_shape(&sh, self.fmt, self.canvas);
             // The preflight above assumed every tile of the box; the cache keeps the ones it drew.
-            let bytes = photocraft_raster::stored_tiles_bytes(cache.tile_count() as u64, &self.fmt);
+            let bytes = photowaraq_raster::stored_tiles_bytes(cache.tile_count() as u64, &self.fmt);
             sh.cache = Some(cache);
             self.pixel_budget = self.pixel_budget.saturating_sub(bytes);
             self.retained_pixel_bytes += bytes;
@@ -1684,7 +1684,7 @@ impl Conv {
         }
         // The layer keeps whole tiles over its box, however narrow the box.
         let logical = pixels;
-        let pixels = Rect::new(x0, y0, x1, y1).tile_count() * (photocraft_geom::TILE_SIZE as u64).pow(2);
+        let pixels = Rect::new(x0, y0, x1, y1).tile_count() * (photowaraq_geom::TILE_SIZE as u64).pow(2);
         if !self.can_retain_pixels(pixels, logical) {
             self.content_omitted = true;
             return None;
@@ -1727,7 +1727,7 @@ impl Conv {
         }
         let surf = surface(&pixmap, Rect::new(x0, y0, x1, y1), self.fmt);
         // Charge what the layer keeps: surface() prunes transparent tiles.
-        let bytes = photocraft_raster::stored_tiles_bytes(surf.tile_count() as u64, &self.fmt);
+        let bytes = photowaraq_raster::stored_tiles_bytes(surf.tile_count() as u64, &self.fmt);
         let layer = Layer::new(name, LayerContent::Raster(surf));
         self.pixel_budget -= bytes;
         self.retained_pixel_bytes += bytes;

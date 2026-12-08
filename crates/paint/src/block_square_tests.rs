@@ -1,8 +1,8 @@
 //! #17667: the Eraser's Block fills the square [`block_square`] gives around each pointer position,
 //! whatever else the brush carries.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use crate::StrokePoint;
 use crate::brush::{BrushSettings, TipShape};

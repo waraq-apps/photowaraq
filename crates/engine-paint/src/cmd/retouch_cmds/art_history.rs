@@ -1,10 +1,10 @@
 //! Art History Brush: stylized, oriented dabs sampled from a history state.
 
-use photocraft_algo::art_history::{self, Dab, MAX_COVERAGE, MAX_DABS, RNG_SEED, StampError, StampParams, Style};
-use photocraft_color::BlendMode;
-use photocraft_geom::Rect;
-use photocraft_paint::MAX_BRUSH_SIZE;
-use photocraft_paint::retouch::{Region, alpha_index};
+use photowaraq_algo::art_history::{self, Dab, MAX_COVERAGE, MAX_DABS, RNG_SEED, StampError, StampParams, Style};
+use photowaraq_color::BlendMode;
+use photowaraq_geom::Rect;
+use photowaraq_paint::MAX_BRUSH_SIZE;
+use photowaraq_paint::retouch::{Region, alpha_index};
 use serde_json::{Value, json};
 
 use super::{EngineError, Result, Session, bad, blend_param, damage_json, parse_brush, run_stroke};
@@ -96,7 +96,7 @@ fn union_bounds(dabs: &[Dab]) -> Result<Rect> {
     Ok(r)
 }
 
-fn selection_mask(sel: Option<&photocraft_raster::Surface>, rect: Rect) -> Option<Vec<f32>> {
+fn selection_mask(sel: Option<&photowaraq_raster::Surface>, rect: Rect) -> Option<Vec<f32>> {
     let sel = sel?;
     let w = rect.width() as usize;
     let h = rect.height() as usize;
@@ -164,7 +164,7 @@ fn stamp_region(
 }
 
 /// The reference application's alerts for the refusals below (#12638); a hidden target is
-/// [`photocraft_engine_core::hidden_target::ART_HISTORY_HIDDEN`].
+/// [`photowaraq_engine_core::hidden_target::ART_HISTORY_HIDDEN`].
 pub const LOCKED: &str = "Could not use the art history brush because the layer is locked.";
 pub const GROUP: &str = "Could not use the art history brush because the pixels in a group cannot be edited without merging the group.";
 pub const LACKS_LAYER: &str = "Could not use the art history brush because the history state lacks a corresponding layer.";
@@ -185,7 +185,7 @@ pub(super) fn enabled(s: &Session) -> std::result::Result<(), String> {
 /// The targeted layer's pixels can't be painted: a group's (also one with a mask, which the
 /// precondition lets through for its mask), or Lock All or Lock Image Pixels, refused with the
 /// alert texts. A mask or channel target keeps the shared checks (not measured).
-fn refuse_layer(s: &Session, id: Option<photocraft_doc::LayerId>, p: &Value) -> Result<()> {
+fn refuse_layer(s: &Session, id: Option<photowaraq_doc::LayerId>, p: &Value) -> Result<()> {
     let (Some(id), Some(st)) = (id, s.active()) else { return Ok(()) };
     let Some(layer) = st.doc.layer(id).filter(|_| pixel_target(p)) else { return Ok(()) };
     if layer.is_group() {
@@ -202,28 +202,28 @@ fn pixel_target(p: &Value) -> bool {
 /// An 8-bit Multichannel image whose pixels live in its ink channels (other depths were not
 /// measured and keep the earlier precondition).
 fn inks_only_8_bit(s: &Session) -> bool {
-    s.active().is_some_and(|st| st.doc.depth == photocraft_color::SampleType::U8 && st.doc.is_multichannel_inks_only())
+    s.active().is_some_and(|st| st.doc.depth == photowaraq_color::SampleType::U8 && st.doc.is_multichannel_inks_only())
 }
 
 /// True when the document is RGB, 16-bit and its only layer is a Background: the Art History
 /// Brush's 16-bit alert wins over canvas-size and source-depth checks (#18504). Measured in RGB
 /// only; other colour modes keep the earlier rule in [`refuse_format`].
-fn sixteen_bit_background_only(doc: &photocraft_doc::Document) -> bool {
-    use photocraft_color::{ColorMode, SampleType};
+fn sixteen_bit_background_only(doc: &photowaraq_doc::Document) -> bool {
+    use photowaraq_color::{ColorMode, SampleType};
     doc.mode == ColorMode::Rgb && doc.depth == SampleType::U16 && doc.layer_count() == 1 && doc.background().is_some()
 }
 
 /// Whether a 16-bit stroke takes the 16-bit text rather than "not directly editable": an RGB
 /// document whose only layer is a Background (#18504); other colour modes keep the earlier rule,
 /// one layer and a source of the same depth (not measured).
-fn sixteen_bit_text(doc: &photocraft_doc::Document, source: &photocraft_doc::Document) -> bool {
-    if doc.mode == photocraft_color::ColorMode::Rgb { sixteen_bit_background_only(doc) } else { source.depth == doc.depth && doc.layer_count() == 1 }
+fn sixteen_bit_text(doc: &photowaraq_doc::Document, source: &photowaraq_doc::Document) -> bool {
+    if doc.mode == photowaraq_color::ColorMode::Rgb { sixteen_bit_background_only(doc) } else { source.depth == doc.depth && doc.layer_count() == 1 }
 }
 
 /// The colour mode of the source the stroke would paint from, before any size check: the
 /// canvas-size refusal leaves the 16-bit text to a source of the document's own mode (#18504; a
 /// mode mismatch with another size is not measured, so it keeps the canvas-size text).
-fn source_mode(st: &crate::DocState, p: &Value) -> Option<photocraft_color::ColorMode> {
+fn source_mode(st: &crate::DocState, p: &Value) -> Option<photowaraq_color::ColorMode> {
     use crate::history_source_cmds::{parse, source, source_of};
     let src = parse(st, p, CMD).ok()?.or_else(|| source(st))?;
     source_of(st, src).map(|doc| doc.mode)
@@ -235,7 +235,7 @@ fn source_mode(st: &crate::DocState, p: &Value) -> Option<photocraft_color::Colo
 /// takes the 16-bit text, #18504), then another colour mode or a depth but 8 bits
 /// ([`refuse_format`]), then a target layer the source state lacks. A mask or channel target keeps
 /// the History Brush's texts for the source refusals (not measured).
-fn source_surface(s: &Session, id: Option<photocraft_doc::LayerId>, p: &Value) -> Result<photocraft_raster::Surface> {
+fn source_surface(s: &Session, id: Option<photowaraq_doc::LayerId>, p: &Value) -> Result<photowaraq_raster::Surface> {
     use crate::history_source::{SourceRefusal, checked_source, paint_source};
     let st = s.active().ok_or(EngineError::NoDocument)?;
     let pixels = pixel_target(p);
@@ -265,8 +265,8 @@ fn source_surface(s: &Session, id: Option<photocraft_doc::LayerId>, p: &Value) -
 /// A Bitmap pixel stroke refuses before the source-mode comparison. An Indexed Color pixel stroke
 /// checks the source mode first (#18506). Other mode and depth refusals keep their order (#12637).
 /// A 16-bit document whose only layer is a Background always takes the 16-bit text (#18504).
-fn refuse_format(doc: &photocraft_doc::Document, source: &photocraft_doc::Document, pixels: bool) -> Result<()> {
-    use photocraft_color::{ColorMode, SampleType};
+fn refuse_format(doc: &photowaraq_doc::Document, source: &photowaraq_doc::Document, pixels: bool) -> Result<()> {
+    use photowaraq_color::{ColorMode, SampleType};
     let why = if pixels && doc.mode == ColorMode::Bitmap {
         "it does not work with Bitmap images (convert image to Grayscale mode to edit)."
     } else if source.mode != doc.mode {
@@ -378,8 +378,8 @@ pub fn run(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::ColorMode;
-    use photocraft_doc::LayerContent;
+    use photowaraq_color::ColorMode;
+    use photowaraq_doc::LayerContent;
     use serde_json::json;
 
     fn session(w: u32, h: u32, depth: u64, mode: &str) -> Session {
@@ -401,7 +401,7 @@ mod tests {
             let mut data = Vec::new();
             for y in b.y0..b.y1 {
                 for x in b.x0..b.x1 {
-                    data.extend(photocraft_raster::from_rgba(&fmt, f(x, y)));
+                    data.extend(photowaraq_raster::from_rgba(&fmt, f(x, y)));
                 }
             }
             surf.write_region(b, &data);

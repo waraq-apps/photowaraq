@@ -121,7 +121,7 @@ fn a_horizon_crossing_or_collapsed_reduction_is_refused_before_sampling() {
 
 // Surface integration coverage follows. The small standalone check runs the sampling tests above.
 
-use photocraft_color::{ColorMode, SampleType};
+use photowaraq_color::{ColorMode, SampleType};
 
 #[test]
 fn axis_aligned_crop_matches_image_size_for_all_channel_models_and_depths() {
@@ -245,5 +245,5 @@ fn an_absurd_sparse_reduction_is_refused_without_a_dense_source_read() {
     src.fill_rect(Rect::new(0, 0, 1, 1), &[1.0, 0.0, 0.0, 1.0]);
     let h = Homography([0.0001, 0.0, 0.0, 0.0, 0.0001, 0.0, 0.0, 0.0, 1.0]);
     let result = warp_surface_clipped_for_crop(&src, Rect::new(0, 0, 10_000, 10_000), &h, Interp::Bilinear, Rect::new(0, 0, 1, 1));
-    assert!(matches!(result, Err(photocraft_raster::AllocationError::SizeOverflow)));
+    assert!(matches!(result, Err(photowaraq_raster::AllocationError::SizeOverflow)));
 }

@@ -2,11 +2,11 @@
 //! one 64 × 64 cell per mode, a duck over a rainbow backdrop.
 #![cfg(feature = "corpus")]
 
-use craft_psd::PsdFile;
-use photocraft_color::BlendMode;
-use photocraft_doc::Document;
-use photocraft_geom::Rect;
-use photocraft_io::{import, merged_composite};
+use waraq_psd::PsdFile;
+use photowaraq_color::BlendMode;
+use photowaraq_doc::Document;
+use photowaraq_geom::Rect;
+use photowaraq_io::{import, merged_composite};
 
 const CELL: i32 = 64;
 
@@ -31,7 +31,7 @@ fn cell_error(doc: &Document, merged: &[[f32; 4]], mode: BlendMode) -> (f32, f32
     let cell = Rect::from_xywh(x0, y0, CELL as u32, CELL as u32);
     let mut alpha = vec![[0.0f32; 4]; (CELL * CELL) as usize];
     surface.read_rgba_into(cell, &mut alpha);
-    let ours = photocraft_compose::render(doc, cell).into_px();
+    let ours = photowaraq_compose::render(doc, cell).into_px();
     let (mut max, mut sum, mut n) = (0.0f32, 0.0f32, 0u32);
     for y in 1..CELL - 1 {
         for x in 1..CELL - 1 {

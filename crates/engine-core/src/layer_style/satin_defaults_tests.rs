@@ -80,7 +80,7 @@ fn reset_to_default_restores_the_satin_factory_values() {
 }
 
 /// #14977: a Satin the document already carries keeps the values it was read with. The Layer
-/// Style dialog's OK (and so a PSD or `.pcraft` effect edited in it) goes through
+/// Style dialog's OK (and so a PSD or `.pwaraq` effect edited in it) goes through
 /// `layer.layerStyle.replace` with the effect's own snapshot: absent params leave it alone.
 #[test]
 fn a_stored_satin_keeps_its_own_values_through_replace() {
@@ -94,15 +94,15 @@ fn a_stored_satin_keeps_its_own_values_through_replace() {
     assert_eq!((kept.angle, kept.distance, kept.size), (19.0, 11.0, 14.0), "kept {kept:?}");
 }
 
-/// #14977: the same for a saved `.pcraft` round trip -- stored Satin values are read back as they
+/// #14977: the same for a saved `.pwaraq` round trip -- stored Satin values are read back as they
 /// were, whatever the factory defaults are.
 #[test]
-fn a_pcraft_satin_keeps_its_stored_values() {
+fn a_pwaraq_satin_keeps_its_stored_values() {
     let mut s = session();
     s.execute("layer.layerStyle.satin", json!({"angle": 45, "distance": 7, "size": 3, "opacity": 20})).unwrap();
     let stored = satin_of(&s);
-    let pc = photocraft_format::save_to_bytes(&s.active().unwrap().doc, &Default::default()).unwrap();
-    let again = photocraft_format::load_from_bytes(&pc).unwrap();
+    let pc = photowaraq_format::save_to_bytes(&s.active().unwrap().doc, &Default::default()).unwrap();
+    let again = photowaraq_format::load_from_bytes(&pc).unwrap();
     let read = again
         .layers
         .iter()

@@ -9,14 +9,14 @@
 //! through the layers under the pointer ([`step`]); a plain Auto-Select click then picks the layer
 //! the outline shows ([`cycled_layer`]).
 
-use craft::behavior::kurbo;
-use craft::ui::canvas_controls::{HoverOutline, HoverShape};
-use craft::ui::contract::Show as _;
-use photocraft_doc::{DocId, Document, Layer, LayerContent, LayerId};
-use photocraft_geom::Rect;
+use waraq::behavior::kurbo;
+use waraq::ui::canvas_controls::{HoverOutline, HoverShape};
+use waraq::ui::contract::Show as _;
+use photowaraq_doc::{DocId, Document, Layer, LayerContent, LayerId};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// The cached rollover target at `at` on this document revision.
@@ -51,7 +51,7 @@ const CYCLE_SLACK: i32 = 2;
 
 /// The cycle still in force with the pointer at `at` on revision `revision` of `doc`: `Some(shown)`.
 /// A cycle of another document, revision or tool, or one the pointer moved away from, ends here.
-fn live_cycle(app: &mut PhotocraftApp, doc: DocId, revision: u64, at: [i32; 2]) -> Option<Option<LayerId>> {
+fn live_cycle(app: &mut PhotowaraqApp, doc: DocId, revision: u64, at: [i32; 2]) -> Option<Option<LayerId>> {
     let c = app.move_boundary.as_ref()?;
     if c.doc == doc && c.revision == revision && c.tool == app.ui.tool && (c.at[0] - at[0]).abs() < CYCLE_SLACK && (c.at[1] - at[1]).abs() < CYCLE_SLACK {
         return Some(c.shown);
@@ -62,7 +62,7 @@ fn live_cycle(app: &mut PhotocraftApp, doc: DocId, revision: u64, at: [i32; 2]) 
 
 /// A tool switch ends the boundary cycle (#18432): back on the Move tool the outline starts again
 /// on the topmost layer, even if the pointer never moved.
-pub(crate) fn tool_switched(app: &mut PhotocraftApp) {
+pub(crate) fn tool_switched(app: &mut PhotowaraqApp) {
     app.move_boundary = None;
 }
 
@@ -78,7 +78,7 @@ pub(crate) fn boundary_command(id: &str) -> Option<bool> {
 /// The boundary command the fired brush-size key `id` runs instead: with the Move tool picking
 /// layers, `]` and `[` step the outline (Photoshop's Tools shortcuts share the keys). Auto-Select:
 /// Group keeps the brush-size keys, as do the other tools.
-pub(crate) fn bracket_command(app: &PhotocraftApp, id: &str) -> Option<&'static str> {
+pub(crate) fn bracket_command(app: &PhotowaraqApp, id: &str) -> Option<&'static str> {
     if app.ui.tool != Tool::Move || app.ui.tool_options.move_target == "group" {
         return None;
     }
@@ -94,7 +94,7 @@ pub(crate) fn bracket_command(app: &PhotocraftApp, id: &str) -> Option<&'static 
 /// layer. Changes no layer and adds no history state. `{"layer": null}` with no pointer on the
 /// canvas, or after the cycle ended until the pointer moves. A `given` layer to step from replaces
 /// the stored cycle: the step starts there, and its result is the cycle at this pointer pixel.
-pub(crate) fn step(app: &mut PhotocraftApp, at: Option<[f64; 2]>, given: Option<LayerId>, up: bool) -> Result<Value, String> {
+pub(crate) fn step(app: &mut PhotowaraqApp, at: Option<[f64; 2]>, given: Option<LayerId>, up: bool) -> Result<Value, String> {
     let id = if up { PREVIOUS_BOUNDARY } else { NEXT_BOUNDARY };
     let Some(at) = at.filter(|p| p[0].is_finite() && p[1].is_finite()) else { return Ok(json!({"layer": null})) };
     let Some(st) = app.session.active() else { return app.run(id, json!({"x": at[0], "y": at[1], "from": given.map(|l| l.0)})) };
@@ -123,7 +123,7 @@ pub(crate) fn step(app: &mut PhotocraftApp, at: Option<[f64; 2]>, given: Option<
 
 /// The layer the boundary keys show with the pointer at `p` (document px), when it has pixels
 /// there: a plain Auto-Select click picks it instead of the topmost layer.
-pub(crate) fn cycled_layer(app: &mut PhotocraftApp, p: [f64; 2]) -> Option<LayerId> {
+pub(crate) fn cycled_layer(app: &mut PhotowaraqApp, p: [f64; 2]) -> Option<LayerId> {
     if !(p[0].is_finite() && p[1].is_finite()) {
         return None;
     }
@@ -132,13 +132,13 @@ pub(crate) fn cycled_layer(app: &mut PhotocraftApp, p: [f64; 2]) -> Option<Layer
     let at = [p[0].floor() as i32, p[1].floor() as i32];
     let shown = live_cycle(app, doc, revision, at)??;
     let st = app.session.active()?;
-    photocraft_engine::pick_cmds::boundary_candidates(&st.doc, at[0], at[1]).contains(&shown).then_some(shown)
+    photowaraq_engine::pick_cmds::boundary_candidates(&st.doc, at[0], at[1]).contains(&shown).then_some(shown)
 }
 
 /// The document-space bounds to outline with the pointer at `at` (document px), or `None` when
 /// nothing is highlighted: the preference is off, another tool is current, the hover mode is
 /// inactive, the selected pixels move instead, a button is down, or a transform is under way.
-pub(crate) fn target(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<Rect> {
+pub(crate) fn target(app: &mut PhotowaraqApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<Rect> {
     let at = at.filter(|p| p[0].is_finite() && p[1].is_finite()).map(|p| [p[0].floor() as i32, p[1].floor() as i32]);
     // A pointer that leaves the cycle's pixel ends it (#18432), also while another tool is current,
     // a button is down or a transform box is open: back to the outline, it starts on the topmost
@@ -170,7 +170,7 @@ pub(crate) fn target(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: boo
     let (target_layer, bounds) = match app.move_hover.as_ref().filter(|h| h.doc == doc && h.revision == revision && h.at == at && h.group == group) {
         Some(h) => (h.target_layer, h.bounds),
         None => {
-            let target_layer = photocraft_engine::pick_cmds::move_auto_select_target(&st.doc, at[0], at[1], group);
+            let target_layer = photowaraq_engine::pick_cmds::move_auto_select_target(&st.doc, at[0], at[1], group);
             let bounds = target_layer.and_then(|id| outline(&st.doc, id));
             let target_layer = if bounds.is_some() { target_layer } else { None };
             app.move_hover = Some(Hover { doc, revision, at, group, target_layer, bounds });
@@ -182,7 +182,7 @@ pub(crate) fn target(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: boo
     // the topmost hit, the layer a click there picks (`cycled_layer`).
     let cycle = cycle.filter(|_| !group).filter(|shown| {
         let Some(id) = shown else { return true };
-        app.session.active().is_some_and(|st| photocraft_engine::pick_cmds::boundary_candidates(&st.doc, at[0], at[1]).contains(id))
+        app.session.active().is_some_and(|st| photowaraq_engine::pick_cmds::boundary_candidates(&st.doc, at[0], at[1]).contains(id))
     });
     if cycle.is_none() && !group {
         app.move_boundary = None;
@@ -224,7 +224,7 @@ fn bounds(doc: &Document, l: &Layer) -> Rect {
     if let Some(a) = l.artboard() {
         return a.rect;
     }
-    let content = |s| photocraft_compose::bounds::content_bounds(s);
+    let content = |s| photowaraq_compose::bounds::content_bounds(s);
     match &l.content {
         LayerContent::Group(_) | LayerContent::Adjustment(_) => Rect::EMPTY,
         // A fill layer covers the canvas; its mask limits it.
@@ -235,7 +235,7 @@ fn bounds(doc: &Document, l: &Layer) -> Rect {
 
 /// The document-space bounds to outline: either a layer hovered in the Layers panel, or what a
 /// click at `at` would pick with the Move tool.
-pub(crate) fn active_outline(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<Rect> {
+pub(crate) fn active_outline(app: &mut PhotowaraqApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<Rect> {
     if !app.session.prefs().tools.show_highlight_on_rollover {
         app.canvas_hover_layer = None;
         return None;
@@ -254,9 +254,9 @@ pub(crate) fn active_outline(app: &mut PhotocraftApp, at: Option<[f64; 2]>, comm
 
 /// Shows the highlight over the active document's canvas `canvas`; `pointer` is the screen hover
 /// position. The Layers panel reads `canvas_hover_layer`, so a change of it asks for a repaint.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect, pointer: Option<egui::Pos2>) {
+pub(crate) fn show(app: &mut PhotowaraqApp, ui: &mut egui::Ui, canvas: egui::Rect, pointer: Option<egui::Pos2>) {
     let prev_canvas_hover = app.canvas_hover_layer;
-    let command = craft::ui::runtime::pointer::mods(ui.ctx()).cmd;
+    let command = waraq::ui::runtime::pointer::mods(ui.ctx()).cmd;
     let pressed = crate::canvas::tools::in_gesture(app);
     let at = pointer.and_then(|p| crate::canvas::document_display::doc_point_at(app, p)).map(|p| [p.x, p.y]);
     let outline = active_outline(app, at, command, pressed);
@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn rollover_outlines_the_layer_a_click_would_pick() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.session.execute("layer.new.layer", json!({})).unwrap();
         app.session
@@ -324,7 +324,7 @@ mod tests {
 
     #[test]
     fn layer_panel_hover_outlines_layer_on_canvas() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.session.execute("layer.new.layer", json!({})).unwrap();
         app.session
@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn canvas_hover_sets_canvas_hover_layer() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
         app.session.execute("layer.new.layer", json!({})).unwrap();
         app.session

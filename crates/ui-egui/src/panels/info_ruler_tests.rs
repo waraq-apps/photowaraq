@@ -2,17 +2,17 @@
 //! L2 for a protractor), with X/Y the ruler's start point (a protractor's second arm end) and W/H
 //! its size, in ruler units and never in the measurement scale.
 
-use craft::color_ui::ui::InfoMeasure;
-use craft::ui::runtime::env::Label;
+use waraq::color_ui::ui::InfoMeasure;
+use waraq::ui::runtime::env::Label;
 use serde_json::json;
 
 use super::{RulerRows, ruler_rows};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// An 800 × 600 document at 72 ppi with the Ruler tool active and rulers in pixels.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "resolution": 72})).unwrap();
     app.run("prefs.set", json!({"path": "unitsAndRulers.rulers", "value": "pixels"})).unwrap();
     app.ui.tool = Tool::Ruler;

@@ -31,7 +31,7 @@ pub struct Imported {
 }
 
 fn photoshop_step(item: &AtnItem, label: String) -> (String, Value) {
-    let descriptor = item.descriptor.as_ref().map(|d| photocraft_paint::tile::b64_encode(&d.to_bytes()));
+    let descriptor = item.descriptor.as_ref().map(|d| photowaraq_paint::tile::b64_encode(&d.to_bytes()));
     let event_kind = match &item.event {
         AtnEvent::Code(_) => "code",
         AtnEvent::Name(_) => "name",
@@ -231,7 +231,7 @@ pub(super) fn export_item(id: &str, params: &Value, set: &str) -> Option<AtnItem
             },
         };
         let descriptor = match jstr(params, "descriptor") {
-            Some(b64) => Some(Descriptor::from_bytes(&photocraft_paint::tile::b64_decode(b64)?).ok()?),
+            Some(b64) => Some(Descriptor::from_bytes(&photowaraq_paint::tile::b64_decode(b64)?).ok()?),
             None => None,
         };
         return Some(AtnItem { event, dictionary: jstr(params, "name").unwrap_or("").as_bytes().to_vec(), descriptor, ..Default::default() });

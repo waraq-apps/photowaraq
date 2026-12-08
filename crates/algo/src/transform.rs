@@ -7,9 +7,9 @@
 //! bounded by the tile working set. Large reductions are pre-filtered with a proper resize first,
 //! so shrinking a layer doesn't alias.
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::{Interrupt, Surface};
+use photowaraq_color::PixelFormat;
+use photowaraq_geom::Rect;
+use photowaraq_raster::{Interrupt, Surface};
 use serde::{Deserialize, Serialize};
 
 use crate::resample::{Resample, resize_surface};
@@ -167,7 +167,7 @@ pub(crate) fn bicubic(t: f64) -> [f64; 4] {
 /// Warp `src` (its content inside `src_rect`) by `h` (source → destination document space).
 /// The result has the same format as `src`, with alpha added if `src` had none; pixels outside
 /// the warped quad are transparent.
-pub fn warp_surface(src: &Surface, src_rect: Rect, h: &Homography, interp: Interp) -> Result<Surface, photocraft_raster::AllocationError> {
+pub fn warp_surface(src: &Surface, src_rect: Rect, h: &Homography, interp: Interp) -> Result<Surface, photowaraq_raster::AllocationError> {
     warp(src, src_rect, h, interp, None, &Interrupt::NONE, false, None)
 }
 
@@ -178,7 +178,7 @@ pub fn warp_surface_with(
     h: &Homography,
     interp: Interp,
     ctl: &Interrupt,
-) -> Result<Option<Surface>, photocraft_raster::AllocationError> {
+) -> Result<Option<Surface>, photowaraq_raster::AllocationError> {
     let out = warp(src, src_rect, h, interp, None, ctl, false, None)?;
     Ok((!ctl.cancelled()).then_some(out))
 }
@@ -186,7 +186,7 @@ pub fn warp_surface_with(
 /// [`warp_surface`] keeping only the destination pixels inside `clip`. The work is bounded by
 /// `clip` even when part of the source lies at or beyond the map's horizon (a Perspective Crop of a
 /// layer that reaches far past the crop quad), which would make the full warped extent unbounded.
-pub fn warp_surface_clipped(src: &Surface, src_rect: Rect, h: &Homography, interp: Interp, clip: Rect) -> Result<Surface, photocraft_raster::AllocationError> {
+pub fn warp_surface_clipped(src: &Surface, src_rect: Rect, h: &Homography, interp: Interp, clip: Rect) -> Result<Surface, photowaraq_raster::AllocationError> {
     warp(src, src_rect, h, interp, Some(clip), &Interrupt::NONE, false, None)
 }
 
@@ -198,7 +198,7 @@ pub fn warp_surface_clipped_for_crop(
     h: &Homography,
     interp: Interp,
     clip: Rect,
-) -> Result<Surface, photocraft_raster::AllocationError> {
+) -> Result<Surface, photowaraq_raster::AllocationError> {
     warp(src, src_rect, h, interp, Some(clip), &Interrupt::NONE, true, None)
 }
 
@@ -212,7 +212,7 @@ pub fn warp_surface_clipped_for_crop_in_canvas(
     interp: Interp,
     clip: Rect,
     canvas: Rect,
-) -> Result<Surface, photocraft_raster::AllocationError> {
+) -> Result<Surface, photowaraq_raster::AllocationError> {
     warp(src, src_rect, h, interp, Some(clip), &Interrupt::NONE, true, Some(canvas))
 }
 
@@ -410,15 +410,15 @@ impl CropPolygon {
         polygon
     }
 
-    fn push(&mut self, point: (f64, f64)) -> Result<(), photocraft_raster::AllocationError> {
-        let slot = self.points.get_mut(self.len).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+    fn push(&mut self, point: (f64, f64)) -> Result<(), photowaraq_raster::AllocationError> {
+        let slot = self.points.get_mut(self.len).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
         *slot = point;
         self.len += 1;
         Ok(())
     }
 
-    fn clip(&mut self, axis: usize, bound: f64, greater: bool) -> Result<(), photocraft_raster::AllocationError> {
-        let points = self.points.get(..self.len).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+    fn clip(&mut self, axis: usize, bound: f64, greater: bool) -> Result<(), photowaraq_raster::AllocationError> {
+        let points = self.points.get(..self.len).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
         let Some(mut previous) = points.last().copied() else { return Ok(()) };
         let distance = |p: (f64, f64)| (if axis == 0 { p.0 } else { p.1 } - bound) * if greater { 1.0 } else { -1.0 };
         let mut previous_distance = distance(previous);
@@ -445,13 +445,13 @@ impl CropPolygon {
         Ok(())
     }
 
-    fn area(&self) -> Result<f64, photocraft_raster::AllocationError> {
-        let points = self.points.get(..self.len).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+    fn area(&self) -> Result<f64, photowaraq_raster::AllocationError> {
+        let points = self.points.get(..self.len).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
         let Some(&(x, y)) = points.first() else { return Ok(0.0) };
         // Translate before the cross products: a small footprint may sit far from the origin.
         let twice: f64 = points.windows(2).map(|p| (p[0].0 - x) * (p[1].1 - y) - (p[0].1 - y) * (p[1].0 - x)).sum();
         let area = twice.abs() * 0.5;
-        if area.is_finite() { Ok(area) } else { Err(photocraft_raster::AllocationError::SizeOverflow) }
+        if area.is_finite() { Ok(area) } else { Err(photowaraq_raster::AllocationError::SizeOverflow) }
     }
 }
 
@@ -469,7 +469,7 @@ struct CropBilinearPlan {
 }
 
 impl CropBilinearPlan {
-    fn weight(&self, x: i32, y: i32) -> Result<f64, photocraft_raster::AllocationError> {
+    fn weight(&self, x: i32, y: i32) -> Result<f64, photowaraq_raster::AllocationError> {
         let (x, y) = (f64::from(x), f64::from(y));
         if self.axis_aligned {
             // Fully covered source pixels retain uniform box weights. Fractional boundary pixels
@@ -503,14 +503,14 @@ impl CropBilinearPlan {
     }
 }
 
-fn crop_bilinear_plan(inv: &Homography, x: i32, y: i32, src: Rect) -> Result<Option<CropBilinearPlan>, photocraft_raster::AllocationError> {
+fn crop_bilinear_plan(inv: &Homography, x: i32, y: i32, src: Rect) -> Result<Option<CropBilinearPlan>, photowaraq_raster::AllocationError> {
     let (x, y) = (f64::from(x), f64::from(y));
     let corners = [(x, y), (x + 1.0, y), (x + 1.0, y + 1.0), (x, y + 1.0)];
     let points = corners.map(|(x, y)| inv.apply(x, y));
     // Leave room for endpoint arithmetic before converting a hostile projective coordinate to an integer.
     const LIMIT: f64 = (i64::MAX / 4) as f64;
     if src.is_empty() || points.iter().any(|(u, v)| !u.is_finite() || !v.is_finite() || u.abs() > LIMIT || v.abs() > LIMIT) {
-        return Err(photocraft_raster::AllocationError::SizeOverflow);
+        return Err(photowaraq_raster::AllocationError::SizeOverflow);
     }
     let lo = [points.iter().map(|p| p.0).fold(f64::INFINITY, f64::min), points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min)];
     let hi = [points.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max), points.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max)];
@@ -520,11 +520,11 @@ fn crop_bilinear_plan(inv: &Homography, x: i32, y: i32, src: Rect) -> Result<Opt
     // A projective horizon inside this pixel has no bounded convex source footprint.
     let w = corners.map(|(x, y)| inv.w(x, y));
     if !w.iter().all(|v| v.is_finite() && *v > 0.0) && !w.iter().all(|v| v.is_finite() && *v < 0.0) {
-        return Err(photocraft_raster::AllocationError::SizeOverflow);
+        return Err(photowaraq_raster::AllocationError::SizeOverflow);
     }
     let area = CropPolygon::quad(points).area()?;
     if area <= 0.0 || !area.recip().is_finite() {
-        return Err(photocraft_raster::AllocationError::SizeOverflow);
+        return Err(photowaraq_raster::AllocationError::SizeOverflow);
     }
     let bounds = Rect::new(
         lo[0].floor().clamp(f64::from(src.x0), f64::from(src.x1)) as i32,
@@ -532,9 +532,9 @@ fn crop_bilinear_plan(inv: &Homography, x: i32, y: i32, src: Rect) -> Result<Opt
         hi[0].ceil().clamp(f64::from(src.x0), f64::from(src.x1)) as i32,
         hi[1].ceil().clamp(f64::from(src.y0), f64::from(src.y1)) as i32,
     );
-    let width = usize::try_from(i64::from(bounds.x1) - i64::from(bounds.x0)).map_err(|_| photocraft_raster::AllocationError::SizeOverflow)?;
-    let height = usize::try_from(i64::from(bounds.y1) - i64::from(bounds.y0)).map_err(|_| photocraft_raster::AllocationError::SizeOverflow)?;
-    let samples = width.checked_mul(height).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+    let width = usize::try_from(i64::from(bounds.x1) - i64::from(bounds.x0)).map_err(|_| photowaraq_raster::AllocationError::SizeOverflow)?;
+    let height = usize::try_from(i64::from(bounds.y1) - i64::from(bounds.y0)).map_err(|_| photowaraq_raster::AllocationError::SizeOverflow)?;
+    let samples = width.checked_mul(height).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
     let axis_aligned = points.iter().zip(points.iter().cycle().skip(1)).all(|(a, b)| a.0 == b.0 || a.1 == b.1);
     let mut planes = [(0.0, 0.0, 0.0); 4];
     if !axis_aligned {
@@ -550,7 +550,7 @@ fn crop_bilinear_plan(inv: &Homography, x: i32, y: i32, src: Rect) -> Result<Opt
 }
 
 /// Weights already include source coverage, normalized by the whole mapped footprint (transparent outside).
-fn sample_crop_bilinear(plan: CropBilinearPlan, at: &impl Fn(i32, i32, usize) -> f64, acc: &mut [f64]) -> Result<(), photocraft_raster::AllocationError> {
+fn sample_crop_bilinear(plan: CropBilinearPlan, at: &impl Fn(i32, i32, usize) -> f64, acc: &mut [f64]) -> Result<(), photowaraq_raster::AllocationError> {
     for y in plan.bounds.y0..plan.bounds.y1 {
         for x in plan.bounds.x0..plan.bounds.x1 {
             let weight = plan.weight(x, y)?;
@@ -576,7 +576,7 @@ fn warp(
     ctl: &Interrupt,
     crop_bilinear: bool,
     canvas: Option<Rect>,
-) -> Result<Surface, photocraft_raster::AllocationError> {
+) -> Result<Surface, photowaraq_raster::AllocationError> {
     let crop_bilinear = crop_bilinear && interp == Interp::Bilinear;
     let mut fmt = src.format();
     let converted;
@@ -653,15 +653,15 @@ fn warp(
     let n = fmt.channels();
     let a = n - 1;
     let tile_count = dst.tiles().count();
-    let tile_bytes = tile_count.checked_mul(std::mem::size_of::<Rect>()).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+    let tile_bytes = tile_count.checked_mul(std::mem::size_of::<Rect>()).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
     let mut tiles = Vec::new();
-    tiles.try_reserve_exact(tile_count).map_err(|_| photocraft_raster::AllocationError::NotEnoughMemory { bytes: tile_bytes })?;
+    tiles.try_reserve_exact(tile_count).map_err(|_| photowaraq_raster::AllocationError::NotEnoughMemory { bytes: tile_bytes })?;
     tiles.extend(dst.tiles().map(|tc| tc.rect().intersect(&dst)).filter(|r| !r.is_empty()));
     let src_ref: &Surface = src;
     // Tiles finished so far, for progress reported per tile (from any worker thread).
     let finished = std::sync::atomic::AtomicUsize::new(0);
     let total = tiles.len().max(1);
-    let work = |t: &Rect| -> Result<Option<(Rect, Vec<f32>)>, photocraft_raster::AllocationError> {
+    let work = |t: &Rect| -> Result<Option<(Rect, Vec<f32>)>, photowaraq_raster::AllocationError> {
         if ctl.cancelled() {
             return Ok(None);
         }
@@ -745,10 +745,10 @@ fn warp(
         let foot_u = extent((dx.0 - o.0).abs() + (dy.0 - o.0).abs());
         let foot_v = extent((dx.1 - o.1).abs() + (dy.1 - o.1).abs());
         let w = t.width() as usize;
-        let len = w.checked_mul(t.height() as usize).and_then(|v| v.checked_mul(n)).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
-        let bytes = len.checked_mul(std::mem::size_of::<f32>()).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+        let len = w.checked_mul(t.height() as usize).and_then(|v| v.checked_mul(n)).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
+        let bytes = len.checked_mul(std::mem::size_of::<f32>()).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
         let mut outp = Vec::new();
-        outp.try_reserve_exact(len).map_err(|_| photocraft_raster::AllocationError::NotEnoughMemory { bytes })?;
+        outp.try_reserve_exact(len).map_err(|_| photowaraq_raster::AllocationError::NotEnoughMemory { bytes })?;
         outp.resize(len, 0.0f32);
         let mut any = false;
         let mut crop_samples = 0usize;
@@ -767,9 +767,9 @@ fn warp(
                 if let Some(plan) = crop {
                     // Bound hostile near-horizon footprints before any source-pixel iteration. The bound
                     // is per destination tile, independent of the source rectangle's size or sparsity.
-                    crop_samples = crop_samples.checked_add(plan.samples).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+                    crop_samples = crop_samples.checked_add(plan.samples).ok_or(photowaraq_raster::AllocationError::SizeOverflow)?;
                     if crop_samples > 1 << 26 {
-                        return Err(photocraft_raster::AllocationError::SizeOverflow);
+                        return Err(photowaraq_raster::AllocationError::SizeOverflow);
                     }
                 }
                 acc[..n].fill(0.0);
@@ -834,14 +834,14 @@ fn warp(
                 outp[o + a] = al as f32;
             }
         }
-        photocraft_raster::scratch::give(px);
+        photowaraq_raster::scratch::give(px);
         Ok(any.then_some((*t, outp)))
     };
     // Each tile is written as soon as it is warped, so only the tiles in flight hold their `f32`
     // pixels: kept until the last one was done, they cost 16 bytes a pixel of an RGBA result on
     // top of the result's own (#7807).
     let out = std::sync::Mutex::new(out);
-    let warp_and_write = |tile: &Rect| -> Result<(), photocraft_raster::AllocationError> {
+    let warp_and_write = |tile: &Rect| -> Result<(), photowaraq_raster::AllocationError> {
         if let Some((r, v)) = work(tile)? {
             out.lock().unwrap_or_else(std::sync::PoisonError::into_inner).try_write_region(r, &v)?;
         }

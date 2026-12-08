@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-ipp"
+name = "photowaraq-ipp"
 description = "A small IPP client for CUPS (list printers, default printer, print a PDF), pure Rust, no dependencies"
 version.workspace = true
 edition.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-craft-ipp = { git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
+waraq-ipp = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
 
 [lints]
 workspace = true

@@ -1,54 +1,54 @@
 use std::sync::Arc;
 
-use craft::host::{PickKind, Picked, ScriptedFiles};
-use craft::imaging::raw::RawDevelopSettings as CameraRaw;
-use craft::imaging::ui::raw_develop::RawDevelopWorkspace;
-use craft::ui::dialog::HostedWorkspace;
+use waraq::host::{PickKind, Picked, ScriptedFiles};
+use waraq::imaging::raw::RawDevelopSettings as CameraRaw;
+use waraq::imaging::ui::raw_develop::RawDevelopWorkspace;
+use waraq::ui::dialog::HostedWorkspace;
 use egui::Color32;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use super::convert::open_pixels;
 use super::open::{Coverage, Target, document_index, open_raw};
 use super::sidecar::{existing_sidecar_is_ours, read_bounded};
 use super::*;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The first raw waiting for the open-time dialog, taken off its filmstrip.
-fn take_queued(app: &mut PhotocraftApp) -> Option<RawOpen> {
+fn take_queued(app: &mut PhotowaraqApp) -> Option<RawOpen> {
     (!app.raw_shelf.is_empty()).then(|| app.raw_shelf.remove(0).raw)
 }
 
 /// One frame of the app, whose hosted dialogs show the workspace and `take` what it reports. The framework's job
 /// runtime delivers a develop only inside the app's frame.
-fn frame(app: &mut PhotocraftApp) {
+fn frame(app: &mut PhotowaraqApp) {
     crate::canvas::testing::frame(app);
 }
 
 /// The settings the open RAW Develop workspace holds. The workspace's session is `CameraRaw`
 /// itself, so there is no conversion.
-fn shown(app: &PhotocraftApp) -> CameraRaw {
+fn shown(app: &PhotowaraqApp) -> CameraRaw {
     app.framework.dialogs.get::<HostedWorkspace<RawDevelopWorkspace>>().expect("RAW Develop is open").workspace().session().clone()
 }
 
 /// The app's state beside the hosted workspace.
-fn session(app: &PhotocraftApp) -> &RawSession {
+fn session(app: &PhotowaraqApp) -> &RawSession {
     app.raw.as_ref().expect("RAW Develop is open")
 }
 
 /// The proxy pixels of the last develop that landed.
-fn processed(app: &PhotocraftApp) -> Vec<[f32; 4]> {
+fn processed(app: &PhotowaraqApp) -> Vec<[f32; 4]> {
     session(app).source.developed().expect("a develop has landed").processed.clone()
 }
 
 /// Whether the open-time dialog knows how the raw was developed (its camera tone curve).
-fn knows_raw_curve(app: &PhotocraftApp) -> bool {
+fn knows_raw_curve(app: &PhotowaraqApp) -> bool {
     session(app).source.has_raw_curve()
 }
 
 /// Runs frames until the develop of the settings in force has landed. The first pass after a
 /// change starts its develop; later passes wait for the runtime's job to deliver.
-fn settle(app: &mut PhotocraftApp) {
+fn settle(app: &mut PhotowaraqApp) {
     if app.raw.is_none() {
         return;
     }
@@ -56,7 +56,7 @@ fn settle(app: &mut PhotocraftApp) {
     for _ in 0..2000 {
         frame(app);
         // The develop waits on the framework's queue until a request finishes it, as `waitPreview` does.
-        craft::ui::runtime::pending::finish_jobs(app.ctx(), std::time::Duration::from_secs(30));
+        waraq::ui::runtime::pending::finish_jobs(app.ctx(), std::time::Duration::from_secs(30));
         frame(app);
         // The workspace's window draws a pass or two after it opens, and its first develop starts then: the frame
         // holds no histogram until that develop has landed.
@@ -80,7 +80,7 @@ fn settle(app: &mut PhotocraftApp) {
 
 /// Done on the open raw: the request queues it and the workspace's next pass answers it, so the reply is the one the
 /// result pump of that frame left.
-fn done(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<Value, String> {
+fn done(app: &mut PhotowaraqApp, ctx: &egui::Context) -> Result<Value, String> {
     menu(app, ctx, "filter.cameraRaw", &json!({"ui": {"done": true}})).unwrap()?;
     // The workspace reports the request on a pass of its own, and the pump answers it in the frame after.
     for _ in 0..50 {
@@ -88,14 +88,14 @@ fn done(app: &mut PhotocraftApp, ctx: &egui::Context) -> Result<Value, String> {
         if let Some(reply) = app.raw_reply.take() {
             return reply;
         }
-        craft::ui::runtime::pending::finish_jobs(app.ctx(), std::time::Duration::from_secs(30));
+        waraq::ui::runtime::pending::finish_jobs(app.ctx(), std::time::Duration::from_secs(30));
     }
     panic!("the frame answered Done")
 }
 
 /// A `menu` request followed by the develop it asks for. The reply describes the open dialog
 /// once its preview has landed; a request that closed the dialog answers with its own reply.
-fn develop(app: &mut PhotocraftApp, ctx: &egui::Context, params: Value) -> Value {
+fn develop(app: &mut PhotowaraqApp, ctx: &egui::Context, params: Value) -> Value {
     let reply = menu(app, ctx, "filter.cameraRaw", &params).unwrap().unwrap();
     if app.raw.is_none() {
         return reply;
@@ -106,21 +106,21 @@ fn develop(app: &mut PhotocraftApp, ctx: &egui::Context, params: Value) -> Value
 
 #[test]
 fn preview_texture_uses_linear_document_display_encoding() {
-    let mut doc = photocraft_doc::Document::new("test", photocraft_geom::Size::new(1, 1), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::F32);
-    doc.icc_profile = Some(craft::cms::Builtin::LinearSrgb.profile().to_bytes());
-    let mut color = photocraft_engine::color_cmds::ColorState::default();
+    let mut doc = photowaraq_doc::Document::new("test", photowaraq_geom::Size::new(1, 1), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::F32);
+    doc.icc_profile = Some(waraq::cms::Builtin::LinearSrgb.profile().to_bytes());
+    let mut color = photowaraq_engine::color_cmds::ColorState::default();
     color.settings.monitor_profile = "srgb".into();
     let display = color.canvas_display(&doc).unwrap();
     let px = [[0.25, 0.25, 0.25, 1.0]];
     let preview = image(&px, 1, 1, &display);
-    let expected = display.to_rgba8(&photocraft_compose::Buffer::filled(Rect::new(0, 0, 1, 1), px[0]));
+    let expected = display.to_rgba8(&photowaraq_compose::Buffer::filled(Rect::new(0, 0, 1, 1), px[0]));
     assert_eq!(preview.pixels[0].to_array(), expected.pixels[..4]);
     assert_ne!(preview.pixels[0].r(), 64, "linear light must be encoded before display");
 }
 
 #[test]
 fn histogram_follows_preview_and_view_changes_do_not_render_or_edit() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -147,8 +147,8 @@ fn histogram_follows_preview_and_view_changes_do_not_render_or_edit() {
 
 /// Develops the open dialog's source with `settings` at 100%, as the workspace asks when its view shows more pixels than
 /// the proxy has, and runs frames until the after picture shows the full-resolution develop.
-fn refine_at_full_size(app: &mut PhotocraftApp, settings: CameraRaw) {
-    let request = RawPreviewRequest::new(1, settings, None, craft::ui::canvas::PixelRect::new(0, 0, 400, 200), 1.0);
+fn refine_at_full_size(app: &mut PhotowaraqApp, settings: CameraRaw) {
+    let request = RawPreviewRequest::new(1, settings, None, waraq::ui::canvas::PixelRect::new(0, 0, 400, 200), 1.0);
     drop(session(app).source.develop(&request));
     for _ in 0..3000 {
         frame(app);
@@ -162,9 +162,9 @@ fn refine_at_full_size(app: &mut PhotocraftApp, settings: CameraRaw) {
 }
 
 /// The after picture's pixels of columns 8..14 of row 0 at 100%.
-fn after_row(app: &PhotocraftApp) -> Vec<Color32> {
+fn after_row(app: &PhotowaraqApp) -> Vec<Color32> {
     let mut out = ColorImage::filled([6, 1], Color32::TRANSPARENT);
-    session(app).source.after().read(craft::ui::canvas::PixelRect::new(8, 0, 14, 1), 1, &mut out);
+    session(app).source.after().read(waraq::ui::canvas::PixelRect::new(8, 0, 14, 1), 1, &mut out);
     out.pixels
 }
 
@@ -173,7 +173,7 @@ fn after_row(app: &PhotocraftApp) -> Vec<Color32> {
 /// the refinement, so the preview stayed the proxy scaled up: pixelated.
 #[test]
 fn the_full_resolution_preview_replaces_the_proxy_and_follows_the_settings() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 2400, "height": 1200})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -199,8 +199,8 @@ fn the_full_resolution_preview_replaces_the_proxy_and_follows_the_settings() {
 }
 
 /// A layer with tonal variation, a selection over part of it and the dialog open on it.
-fn worker_app() -> (Box<PhotocraftApp>, egui::Context) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn worker_app() -> (Box<PhotowaraqApp>, egui::Context) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -239,7 +239,7 @@ fn worker_preview_matches_the_synchronous_render_and_ends_on_the_latest_settings
     let synchronous = session(&app).source.proxy_job(&now).run();
     assert_eq!(processed(&app), synchronous.px, "the real worker develops exactly the same proxy pixels");
     assert_eq!(session(&app).source.developed().unwrap().after_histogram.channels, synchronous.histogram.channels);
-    assert!(craft::ui::runtime::pending::finish_jobs(&ctx, std::time::Duration::from_secs(30)), "all actual preview jobs have terminated");
+    assert!(waraq::ui::runtime::pending::finish_jobs(&ctx, std::time::Duration::from_secs(30)), "all actual preview jobs have terminated");
     assert_eq!(
         last["histogram"],
         single_develop_histogram(json!({"exposure": 1.0, "highlights": -60, "shadows": 45})),
@@ -262,7 +262,7 @@ impl HeldPreview {
         let (released, wake) = &*self.release;
         *released.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = true;
         wake.notify_all();
-        craft::ui::runtime::pending::finish_jobs(&self.ctx, std::time::Duration::from_secs(30))
+        waraq::ui::runtime::pending::finish_jobs(&self.ctx, std::time::Duration::from_secs(30))
     }
 }
 
@@ -274,7 +274,7 @@ impl Drop for HeldPreview {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn hold_old_preview(app: &PhotocraftApp) -> (HeldPreview, std::sync::mpsc::Receiver<u64>) {
+fn hold_old_preview(app: &PhotowaraqApp) -> (HeldPreview, std::sync::mpsc::Receiver<u64>) {
     let release = Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
     let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let (arrived, waiting) = std::sync::mpsc::channel();
@@ -297,7 +297,7 @@ fn hold_old_preview(app: &PhotocraftApp) -> (HeldPreview, std::sync::mpsc::Recei
 
 /// Observe only the newer publication: `settle` deliberately waits for the older held job too.
 #[cfg(not(target_arch = "wasm32"))]
-fn wait_for_newer_preview(app: &mut PhotocraftApp, order: u64) {
+fn wait_for_newer_preview(app: &mut PhotowaraqApp, order: u64) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
         frame(app);
@@ -359,7 +359,7 @@ fn a_stale_worker_never_replaces_a_newer_synchronous_render() {
         menu(&mut app, &ctx, "filter.cameraRaw", &json!({"ui": {"set": {"highlights": 0, "exposure": -1.0}}})).unwrap().unwrap();
         settle(&mut app);
         let landed = describe(&app);
-        assert!(craft::ui::runtime::pending::finish_jobs(&ctx, std::time::Duration::from_secs(30)), "all preview jobs have terminated");
+        assert!(waraq::ui::runtime::pending::finish_jobs(&ctx, std::time::Duration::from_secs(30)), "all preview jobs have terminated");
         frame(&mut app);
         frame(&mut app);
         let later = describe(&app);
@@ -370,7 +370,7 @@ fn a_stale_worker_never_replaces_a_newer_synchronous_render() {
 
 #[test]
 fn smart_filter_double_click_edits_the_stored_camera_raw_filter_in_its_own_dialog() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -381,8 +381,8 @@ fn smart_filter_double_click_edits_the_stored_camera_raw_filter_in_its_own_dialo
     app.run("filter.cameraRaw", json!({"exposure": 1.0, "contrast": 20})).unwrap();
     app.run("layer.smartFilter.setParams", json!({"index": 0, "params": {"pointCurve": legacy}})).unwrap();
     let layer = app.session.active().unwrap().active_layer.unwrap();
-    let smart = |app: &PhotocraftApp| match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
-        photocraft_doc::LayerContent::Smart(sm) => sm.clone(),
+    let smart = |app: &PhotowaraqApp| match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
+        photowaraq_doc::LayerContent::Smart(sm) => sm.clone(),
         _ => panic!("not a smart object"),
     };
     let steps = app.session.active().unwrap().history.past_len();
@@ -420,12 +420,12 @@ fn smart_filter_double_click_edits_the_stored_camera_raw_filter_in_its_own_dialo
 
 #[test]
 fn distant_sparse_pixels_cannot_trigger_an_unbounded_proxy_scan() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width":64,"height":48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     let layer = app.session.active().unwrap().active_layer.unwrap();
-    let mut source = photocraft_raster::Surface::new(photocraft_color::PixelFormat::RGBA8);
+    let mut source = photowaraq_raster::Surface::new(photowaraq_color::PixelFormat::RGBA8);
     source.write_region(Rect::new(30_000, 30_000, 30_001, 30_001), &[0.5, 0.5, 0.5, 1.0]);
     let result = open_pixels(&mut app, &ctx, layer, source, CameraRaw::default(), Coverage::None, Target::NewFilter);
     assert!(result.unwrap_err().contains("bounds are too large"));
@@ -434,7 +434,7 @@ fn distant_sparse_pixels_cannot_trigger_an_unbounded_proxy_scan() {
 
 #[test]
 fn dialog_drives_the_engine() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -463,16 +463,16 @@ std::thread_local! {
 
 /// An app whose importer is the real one, opening a synthetic DNG.
 ///
-/// Raw opens keep their decode in one process-wide list of two (`photocraft_io::raw`), so tests
+/// Raw opens keep their decode in one process-wide list of two (`photowaraq_io::raw`), so tests
 /// that open raws take turns: a parallel test's open would otherwise evict the decode another
 /// test is about to take. The turn is held until the test's thread ends (nextest runs each test
 /// in its own process, where this costs nothing).
-fn raw_app() -> (Box<PhotocraftApp>, Vec<u8>) {
+fn raw_app() -> (Box<PhotowaraqApp>, Vec<u8>) {
     raw_app_with_files(None)
 }
 
-fn raw_app_with_files(files: Option<Arc<dyn craft::host::Files>>) -> (Box<PhotocraftApp>, Vec<u8>) {
-    use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+fn raw_app_with_files(files: Option<Arc<dyn waraq::host::Files>>) -> (Box<PhotowaraqApp>, Vec<u8>) {
+    use photowaraq_raw::testgen::{DngSpec, mosaic, scene};
     static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
     RAW_OPEN_TURN.with(|held| {
         let mut held = held.borrow_mut();
@@ -481,8 +481,8 @@ fn raw_app_with_files(files: Option<Arc<dyn craft::host::Files>>) -> (Box<Photoc
         }
     });
     let services = crate::Services {
-        import: Some(Box::new(|name: &str, b: &[u8], opts: &photocraft_io::ImportOptions| {
-            photocraft_io::import_with_options(name, b, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
+        import: Some(Box::new(|name: &str, b: &[u8], opts: &photowaraq_io::ImportOptions| {
+            photowaraq_io::import_with_options(name, b, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
         })),
         files,
         ..Default::default()
@@ -490,14 +490,14 @@ fn raw_app_with_files(files: Option<Arc<dyn craft::host::Files>>) -> (Box<Photoc
     let (w, h) = (48, 32);
     let mut spec = DngSpec::cfa(w, h, mosaic(&scene(w, h), w, [0, 1, 1, 2], 0, 30000));
     spec.as_shot_neutral = Some([0.5, 1.0, 0.7]);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     // The pixel comparisons below read the developed ProPhoto values: no conversion on open
     // (Camera Raw Defaults › Color space is Adobe RGB otherwise).
     app.run("prefs.set", json!({"path": "rawDefaults.colorSpace", "value": "proPhoto"})).unwrap();
     (app, spec.build())
 }
 
-fn mean_red(app: &PhotocraftApp) -> f32 {
+fn mean_red(app: &PhotowaraqApp) -> f32 {
     let st = app.session.active().unwrap();
     let s = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap();
     (0..8).map(|i| s.rgba(4 + i * 4, 16)[0]).sum::<f32>() / 8.0
@@ -508,7 +508,7 @@ fn raw_opens_in_camera_raw_and_open_redevelops() {
     let (mut app, dng) = raw_app();
     let ctx = app.ctx().clone();
     let warnings = app.open_bytes("IMG_0001.dng", &dng).unwrap();
-    assert!(warnings.iter().any(|w| w.contains(photocraft_io::raw::DEVELOPED_NOTE)), "{warnings:?}");
+    assert!(warnings.iter().any(|w| w.contains(photowaraq_io::raw::DEVELOPED_NOTE)), "{warnings:?}");
     // A raw has no embedded profile (ProPhoto RGB is the space it is developed into), so Ask
     // When Opening (on by default) has nothing to ask about.
     assert!(!app.dialog_open(), "no profile prompt for a raw");
@@ -525,11 +525,11 @@ fn raw_opens_in_camera_raw_and_open_redevelops() {
     assert_eq!(app.session.documents().len(), 1);
     let st = app.session.active().unwrap();
     assert_eq!(st.saved_revision, st.revision, "Open leaves the document unmodified");
-    assert_eq!(st.doc.depth, photocraft_color::SampleType::U16);
+    assert_eq!(st.doc.depth, photowaraq_color::SampleType::U16);
     assert!(mean_red(&app) > before + 0.05, "{before} → {}", mean_red(&app));
 }
 
-fn pixels(app: &PhotocraftApp) -> Vec<f32> {
+fn pixels(app: &PhotowaraqApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
     let s = st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap();
     (0..32).flat_map(|y| (0..48).map(move |x| (x, y))).flat_map(|(x, y)| s.rgba(x, y)).collect()
@@ -540,7 +540,7 @@ fn pixels(app: &PhotocraftApp) -> Vec<f32> {
 /// the sensor data when the dialog closes.
 #[test]
 fn a_raw_open_decodes_the_file_once_and_frees_it_with_the_dialog() {
-    use photocraft_io::raw::decodes_on_this_thread;
+    use photowaraq_io::raw::decodes_on_this_thread;
     let ctx = egui::Context::default();
     let develop = |reuse: bool, commit: bool| {
         let (mut app, mut dng) = raw_app();
@@ -611,7 +611,7 @@ fn the_demosaic_method_is_chosen_at_open() {
     let document = app.session.active().unwrap().doc.id;
     queue_open_dialog(&mut app, document, "IMG_0004.dng", None, Some(&std::sync::Arc::new(dng.clone())), &warnings).unwrap();
     let raw = take_queued(&mut app).unwrap();
-    use photocraft_io::raw::Demosaic;
+    use photowaraq_io::raw::Demosaic;
     assert_eq!((raw.developed_with, raw.demosaic), (Demosaic::Bilinear, Demosaic::Bilinear));
 }
 
@@ -686,7 +686,7 @@ fn background_redevelop_keeps_the_tab_position_and_view() {
     assert_eq!(docs.len(), 3);
     assert_eq!((docs[0].doc.size.width, docs[2].doc.size.width), (10, 12), "the other tabs keep their places");
     assert_ne!(docs[1].doc.id, old_id, "re-developed");
-    assert_eq!(docs[1].doc.depth, photocraft_color::SampleType::U16);
+    assert_eq!(docs[1].doc.depth, photowaraq_color::SampleType::U16);
     assert_eq!(docs[1].saved_revision, docs[1].revision, "Open leaves the document unmodified");
     assert_eq!(app.session.active_index(), Some(1));
     assert_eq!(app.ui.views[1].zoom, 3.0, "the view carries over to the re-developed document");
@@ -867,7 +867,7 @@ fn a_raw_whose_background_develop_fails_comes_back_to_the_filmstrip() {
 /// it the same settings either way: a fine pattern that a sparse sample misreads shows it.
 #[test]
 fn auto_tone_of_a_never_shown_raw_matches_the_dialogs() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("prefs.set", json!({"path": "rawDefaults.applyAutoTone", "value": true})).unwrap();
     app.run("file.new", json!({"width": 1800, "height": 1200})).unwrap();
@@ -876,17 +876,17 @@ fn auto_tone_of_a_never_shown_raw_matches_the_dialogs() {
     let id = st.doc.layers.iter().find(|l| l.surface().is_some()).unwrap().id;
     st.set_active_layer(Some(id));
     let document = st.doc.id;
-    let Some(photocraft_doc::LayerContent::Raster(s)) = std::sync::Arc::make_mut(st.doc_mut()).layer_mut(id).map(|l| &mut l.content) else {
+    let Some(photowaraq_doc::LayerContent::Raster(s)) = std::sync::Arc::make_mut(st.doc_mut()).layer_mut(id).map(|l| &mut l.content) else {
         panic!("a pixel layer")
     };
     let format = s.format();
-    let (dark, light) = (photocraft_raster::from_rgba(&format, [0.1, 0.1, 0.1, 1.0]), photocraft_raster::from_rgba(&format, [0.9, 0.9, 0.9, 1.0]));
+    let (dark, light) = (photowaraq_raster::from_rgba(&format, [0.1, 0.1, 0.1, 1.0]), photowaraq_raster::from_rgba(&format, [0.9, 0.9, 0.9, 1.0]));
     for y in 0..1200 {
         for x in 0..1800 {
             s.write_pixel(x, y, if (x + y) % 2 == 0 { &dark } else { &light });
         }
     }
-    let method = photocraft_io::raw::Demosaic::Ahd;
+    let method = photowaraq_io::raw::Demosaic::Ahd;
     let mut raw =
         RawOpen { document, name: "pattern.dng".into(), path: None, bytes: None, decoded: None, developed_with: method, demosaic: method, crop: None };
     let (unshown, _) = filmstrip::first_settings(&app, &mut raw);
@@ -923,7 +923,7 @@ fn cancel_closes_the_raw_and_the_preference_skips_the_dialog() {
             &mut app,
             &ctx,
             RawOpen {
-                document: photocraft_doc::DocId(u64::MAX),
+                document: photowaraq_doc::DocId(u64::MAX),
                 name: "x".into(),
                 path: None,
                 bytes: None,
@@ -951,10 +951,10 @@ fn calibration_changes_the_preview_and_round_trips_through_xmp() {
         processed(&app).iter().zip(&before).any(|(a, b)| (a[0] - b[0]).abs() > 0.01 || (a[1] - b[1]).abs() > 0.01),
         "the Calibration panel changes the preview"
     );
-    let xmp = photocraft_io::camera_raw_xmp::save(&shown(&app));
+    let xmp = photowaraq_io::camera_raw_xmp::save(&shown(&app));
     assert!(xmp.contains("crs:ShadowTint=\"+100\"") && xmp.contains("crs:RedHue=\"+100\"") && xmp.contains("crs:BlueSaturation=\"-100\""), "{xmp}");
     let mut back = CameraRaw::default();
-    photocraft_io::camera_raw_xmp::load(&mut back, xmp.as_bytes()).unwrap();
+    photowaraq_io::camera_raw_xmp::load(&mut back, xmp.as_bytes()).unwrap();
     assert_eq!((back.shadow_tint, back.calibration_hue, back.calibration_sat), (100.0, [100.0, 0.0, 0.0], [0.0, 0.0, -100.0]));
     assert!(menu(&mut app, &ctx, "filter.cameraRaw", &json!({"ui": {"auto": "yes"}})).unwrap().is_err(), "auto must be a boolean");
 }
@@ -983,7 +983,7 @@ fn auto_sets_the_light_sliders_from_the_image() {
 fn a_sidecar_fills_the_dialog_and_open_writes_it_back() {
     use std::sync::{Arc, Mutex};
     let (mut app, dng) = raw_app();
-    let dir = std::env::temp_dir().join(format!("photocraft-sidecar-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-sidecar-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let raw_path = dir.join("IMG_0008.cr2").to_string_lossy().into_owned();
@@ -1057,12 +1057,12 @@ fn camera_raw_defaults_apply_when_a_raw_opens() {
     app.open_bytes("IMG_0010.dng", &dng).unwrap();
     assert!(app.raw_shelf.is_empty());
     let st = app.session.active().unwrap();
-    assert_eq!(st.doc.depth, photocraft_color::SampleType::U8, "Bit depth 8");
+    assert_eq!(st.doc.depth, photowaraq_color::SampleType::U8, "Bit depth 8");
     assert_eq!(st.doc.resolution_dpi, 240.0, "Resolution");
-    let profile = st.doc.icc_profile.as_deref().and_then(|p| craft::cms::Profile::parse(p).ok()).map(|p| p.description).unwrap_or_default();
+    let profile = st.doc.icc_profile.as_deref().and_then(|p| waraq::cms::Profile::parse(p).ok()).map(|p| p.description).unwrap_or_default();
     assert!(profile.to_lowercase().contains("srgb"), "Color space: {profile}");
     let layer = st.doc.layer(st.active_layer.unwrap()).unwrap();
-    assert!(matches!(layer.content, photocraft_doc::LayerContent::Smart(_)), "Open as Smart Object");
+    assert!(matches!(layer.content, photowaraq_doc::LayerContent::Smart(_)), "Open as Smart Object");
     assert_eq!(st.saved_revision, st.revision, "the defaults are part of opening: unmodified");
     // The dialog's Open applies them too, and reports what it applied.
     app.run("prefs.set", json!({"values": {"rawDefaults.openInCameraRaw": true, "rawDefaults.openAsSmartObject": false, "rawDefaults.bitDepth": "16"}}))
@@ -1075,7 +1075,7 @@ fn camera_raw_defaults_apply_when_a_raw_opens() {
     assert_eq!(r["defaults"], json!(["sharpenFor", "colorSpace"]), "{r}");
     assert!(r.get("filter").is_some(), "Sharpen For is a RAW Develop step: {r}");
     let st = app.session.active().unwrap();
-    assert_eq!(st.doc.depth, photocraft_color::SampleType::U16);
+    assert_eq!(st.doc.depth, photowaraq_color::SampleType::U16);
     assert_eq!(st.saved_revision, st.revision);
 }
 
@@ -1103,17 +1103,17 @@ const LIGHTROOM_SIDECAR: &str = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="
 /// `raw_app` whose `write` service records what it is asked to write, and a raw file in a fresh
 /// folder with `sidecar` beside it when given. Returns the app, the raw's bytes, the folder,
 /// the raw's path and the recorded writes.
-fn raw_with_sidecar(tag: &str, sidecar: Option<&str>) -> (Box<PhotocraftApp>, Vec<u8>, std::path::PathBuf, String, Written) {
+fn raw_with_sidecar(tag: &str, sidecar: Option<&str>) -> (Box<PhotowaraqApp>, Vec<u8>, std::path::PathBuf, String, Written) {
     raw_with_sidecar_and_files(tag, sidecar, None)
 }
 
 fn raw_with_sidecar_and_files(
     tag: &str,
     sidecar: Option<&str>,
-    files: Option<Arc<dyn craft::host::Files>>,
-) -> (Box<PhotocraftApp>, Vec<u8>, std::path::PathBuf, String, Written) {
+    files: Option<Arc<dyn waraq::host::Files>>,
+) -> (Box<PhotowaraqApp>, Vec<u8>, std::path::PathBuf, String, Written) {
     let (mut app, dng) = raw_app_with_files(files);
-    let dir = std::env::temp_dir().join(format!("photocraft-sidecar-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-sidecar-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let raw_path = dir.join("IMG_0100.cr2").to_string_lossy().into_owned();
@@ -1131,7 +1131,7 @@ fn raw_with_sidecar_and_files(
 }
 
 /// Opens the raw at `raw_path` in the open-time dialog, as File › Open does.
-fn open_dialog_at(app: &mut PhotocraftApp, ctx: &egui::Context, dng: &[u8], raw_path: &str) {
+fn open_dialog_at(app: &mut PhotowaraqApp, ctx: &egui::Context, dng: &[u8], raw_path: &str) {
     app.open_bytes("IMG_0100.cr2", dng).unwrap();
     let mut raw = take_queued(app).unwrap();
     raw.path = Some(raw_path.to_string());
@@ -1139,7 +1139,7 @@ fn open_dialog_at(app: &mut PhotocraftApp, ctx: &egui::Context, dng: &[u8], raw_
 }
 
 /// The notices about the sidecar (the open's own import notes aside).
-fn notice_titles(app: &PhotocraftApp) -> Vec<String> {
+fn notice_titles(app: &PhotowaraqApp) -> Vec<String> {
     app.ui.notices.iter().map(|n| n.title.clone()).filter(|t| t.contains(".xmp")).collect()
 }
 
@@ -1186,7 +1186,7 @@ fn a_sidecar_crop_crops_the_opened_raw() {
     let lightroom = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:RawFileName="IMG_0100.cr2" crs:HasCrop="True" crs:CropTop="0.25" crs:CropLeft="0.125" crs:CropBottom="0.75" crs:CropRight="0.625" crs:CropAngle="0"/></rdf:RDF></x:xmpmeta>"#;
     let (mut app, dng, dir, raw_path, written) = raw_with_sidecar("crop", Some(lightroom));
     let ctx = app.ctx().clone();
-    let size = |app: &PhotocraftApp| app.session.active().map(|st| (st.doc.size.width, st.doc.size.height));
+    let size = |app: &PhotowaraqApp| app.session.active().map(|st| (st.doc.size.width, st.doc.size.height));
     open_dialog_at(&mut app, &ctx, &dng, &raw_path);
     assert!(app.ui.status.contains("IMG_0100.xmp") && !app.ui.status.contains("not supported"), "{}", app.ui.status);
     assert_eq!(size(&app), Some((48, 32)), "the dialog previews the whole frame");
@@ -1206,15 +1206,15 @@ fn a_sidecar_crop_crops_the_opened_raw() {
     menu(&mut app, &ctx, "filter.cameraRaw", &json!({"ui": {"commit": true}})).unwrap().unwrap();
     assert_eq!(size(&app), Some((48, 32)));
     // PhotoWaraq's own sidecar: a changed setting rewrites it, with the crop it was opened with.
-    let crop = photocraft_io::camera_raw_xmp::Crop { top: 0.25, left: 0.125, bottom: 0.75, right: 0.625 };
-    std::fs::write(sidecar_path(&raw_path), photocraft_io::camera_raw_xmp::save_with_crop(&CameraRaw::default(), Some(crop))).unwrap();
+    let crop = photowaraq_io::camera_raw_xmp::Crop { top: 0.25, left: 0.125, bottom: 0.75, right: 0.625 };
+    std::fs::write(sidecar_path(&raw_path), photowaraq_io::camera_raw_xmp::save_with_crop(&CameraRaw::default(), Some(crop))).unwrap();
     open_dialog_at(&mut app, &ctx, &dng, &raw_path);
     menu(&mut app, &ctx, "filter.cameraRaw", &json!({"ui": {"set": {"contrast": 15}, "commit": true}})).unwrap().unwrap();
     assert_eq!(size(&app), Some((24, 16)));
     let w = written.lock().unwrap().clone();
     assert_eq!(w.len(), 1);
     let mut back = CameraRaw::default();
-    let r = photocraft_io::camera_raw_xmp::load(&mut back, &w[0].1).unwrap();
+    let r = photowaraq_io::camera_raw_xmp::load(&mut back, &w[0].1).unwrap();
     assert_eq!((back.contrast, r.crop), (15.0, Some(crop)));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1265,7 +1265,7 @@ fn opening_without_the_dialog_does_not_rewrite_the_sidecar() {
 /// develops the raw but writes no sidecar. The same Open from the dialog does.
 #[test]
 fn a_control_request_never_writes_the_sidecar() {
-    fn allow(_: &str, _: &Value) -> photocraft_engine::Result<()> {
+    fn allow(_: &str, _: &Value) -> photowaraq_engine::Result<()> {
         Ok(())
     }
     let (mut app, dng, dir, raw_path, written) = raw_with_sidecar("control", None);
@@ -1293,21 +1293,21 @@ fn a_sidecar_write_error_stays_reported() {
     let ctx = app.ctx().clone();
     open_dialog_at(&mut app, &ctx, &dng, &raw_path);
     menu(&mut app, &ctx, "filter.cameraRaw", &json!({"ui": {"set": {"exposure": 0.5, "contrast": 15}, "commit": true}})).unwrap().unwrap();
-    let errors: Vec<_> = app.ui.notices.iter().filter(|n| n.tone == craft::theme::variant::Tone::Bad).map(|n| n.title.clone()).collect();
+    let errors: Vec<_> = app.ui.notices.iter().filter(|n| n.tone == waraq::theme::variant::Tone::Bad).map(|n| n.title.clone()).collect();
     assert!(errors.iter().any(|t| t.contains("IMG_0100.xmp") && t.contains("read-only volume")), "{errors:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn open_with_settings(app: &mut PhotocraftApp, ctx: &egui::Context, dng: &[u8], name: &str) {
+fn open_with_settings(app: &mut PhotowaraqApp, ctx: &egui::Context, dng: &[u8], name: &str) {
     app.open_bytes(name, dng).unwrap();
     let raw = take_queued(app).unwrap();
     open_raw(app, ctx, raw).unwrap();
     menu(app, ctx, "filter.cameraRaw", &json!({"ui": {"set": {"exposure": 0.5, "contrast": 60, "saturation": 40, "vibrance": 30}}})).unwrap().unwrap();
 }
 
-fn profile_name(app: &PhotocraftApp) -> String {
+fn profile_name(app: &PhotowaraqApp) -> String {
     let st = app.session.active().unwrap();
-    st.doc.icc_profile.as_deref().and_then(|p| craft::cms::Profile::parse(p).ok()).map(|p| p.description).unwrap_or_default()
+    st.doc.icc_profile.as_deref().and_then(|p| waraq::cms::Profile::parse(p).ok()).map(|p| p.description).unwrap_or_default()
 }
 
 /// Camera Raw renders in its own space and converts to the workflow space last, so Open gives
@@ -1386,10 +1386,10 @@ fn two_raws_opened_back_to_back_both_finish_their_open() {
 /// one byte larger, is not read (a pipe or device named like one would never end).
 #[test]
 fn sidecars_are_read_from_small_regular_files_only() {
-    let dir = std::env::temp_dir().join(format!("photocraft-sidecar-bounded-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-sidecar-bounded-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("folder.xmp")).unwrap();
-    let cap = photocraft_io::camera_raw_xmp::MAX_XMP_BYTES;
+    let cap = photowaraq_io::camera_raw_xmp::MAX_XMP_BYTES;
     let (fits, larger) = (dir.join("fits.xmp"), dir.join("larger.xmp"));
     std::fs::write(&fits, vec![b' '; cap]).unwrap();
     std::fs::write(&larger, vec![b' '; cap + 1]).unwrap();
@@ -1425,11 +1425,11 @@ fn save_and_load_settings_round_trip_through_xmp_files() {
         files: Some(files.clone()),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     let ctx = app.ctx().clone();
     // The frames that deliver the pick: the workspace reports the event, `take` asks for the file,
     // and the app's poll hands the answer back.
-    let deliver = |app: &mut PhotocraftApp| {
+    let deliver = |app: &mut PhotowaraqApp| {
         frame(app);
         app.poll_file_dialog();
         frame(app);
@@ -1492,7 +1492,7 @@ fn done_saves_the_sidecar_and_opens_nothing() {
     let w = written.lock().unwrap().clone();
     assert_eq!(w.len(), 1);
     let mut back = CameraRaw::default();
-    photocraft_io::camera_raw_xmp::load(&mut back, &w[0].1).unwrap();
+    photowaraq_io::camera_raw_xmp::load(&mut back, &w[0].1).unwrap();
     assert_eq!((back.contrast, back.clarity), (20.0, 15.0));
     // Done is only for raws being opened, and refused per key: the other keys of the request
     // still apply.
@@ -1532,7 +1532,7 @@ fn done_keeps_the_raws_open_when_a_sidecar_write_fails() {
 }
 
 /// Runs the jobs tick until every background open has finished (bounded).
-fn finish_background_opens(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn finish_background_opens(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let t = std::time::Instant::now();
     loop {
         crate::jobs_ui::tick(app, ctx);
@@ -1577,7 +1577,7 @@ fn a_pathless_raw_held_behind_a_prompt_keeps_bytes_when_the_camera_raw_preferenc
     app.background_jobs = true;
     let ctx = egui::Context::default();
     app.run("prefs.set", json!({"path": "rawDefaults.openInCameraRaw", "value": false})).unwrap();
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
     crate::open_prompt::arrive(
         &mut app,
@@ -1616,10 +1616,10 @@ fn a_pathless_png_background_open_keeps_nothing() {
     app.background_jobs = true;
     let ctx = egui::Context::default();
     let png = {
-        let mut s = photocraft_engine::Session::new();
+        let mut s = photowaraq_engine::Session::new();
         s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
         let doc = (*s.active().unwrap().doc).clone();
-        photocraft_io::export(&doc, "a.png", &Default::default()).unwrap().bytes
+        photowaraq_io::export(&doc, "a.png", &Default::default()).unwrap().bytes
     };
     app.open_bytes("a.png", &png).unwrap();
     finish_background_opens(&mut app, &ctx);
@@ -1662,7 +1662,7 @@ fn a_pathless_raw_inline_open_hands_its_bytes_to_camera_raw() {
 }
 
 /// Ticks until no background open is left, whatever its outcome.
-fn drain_opens(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn drain_opens(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let t = std::time::Instant::now();
     while (!app.jobs.opens.is_empty() || !app.jobs.open_bytes.is_empty()) && t.elapsed() < std::time::Duration::from_secs(30) {
         crate::jobs_ui::tick(app, ctx);
@@ -1678,10 +1678,10 @@ fn a_pathless_raw_open_that_fails_frees_its_bytes() {
     app.background_jobs = true;
     let ctx = egui::Context::default();
     // The longest cut that still reads as a raw but no longer develops: the data behind the header is gone.
-    let limits = photocraft_raw::Limits::default();
+    let limits = photowaraq_raw::Limits::default();
     let cut = (1..dng.len())
         .rev()
-        .find(|&n| photocraft_io::raw::is_raw(&dng[..n]) && photocraft_raw::decode(&dng[..n], &limits).is_err())
+        .find(|&n| photowaraq_io::raw::is_raw(&dng[..n]) && photowaraq_raw::decode(&dng[..n], &limits).is_err())
         .expect("some truncation is still a raw but fails to decode");
     let broken = &dng[..cut];
     app.open_bytes("IMG_0001.dng", broken).unwrap();
@@ -1727,10 +1727,10 @@ fn a_pathless_png_keeps_no_bytes() {
     let (mut app, _) = raw_app();
     app.background_jobs = true;
     let png = {
-        let mut s = photocraft_engine::Session::new();
+        let mut s = photowaraq_engine::Session::new();
         s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
         let doc = (*s.active().unwrap().doc).clone();
-        photocraft_io::export(&doc, "a.png", &Default::default()).unwrap().bytes
+        photowaraq_io::export(&doc, "a.png", &Default::default()).unwrap().bytes
     };
     app.open_bytes("a.png", &png).unwrap();
     assert!(app.jobs.open_bytes.is_empty(), "nothing is kept for a PNG, even while the open runs");

@@ -18,10 +18,10 @@
 //!
 //! Widgets read [`Tokens::get`] instead of hard-coding colours, so every theme applies everywhere.
 
-use craft::theme::{ColorToken, ThemeDef, ThemeId};
-use craft::ui::fonts::UiFonts;
+use waraq::theme::{ColorToken, ThemeDef, ThemeId};
+use waraq::ui::fonts::UiFonts;
 use egui::{Color32, CornerRadius, FontData, FontFamily, FontId, Stroke, TextStyle, Visuals};
-use photocraft_engine::prefs::UiFontSize;
+use photowaraq_engine::prefs::UiFontSize;
 use std::sync::Arc;
 
 /// PhotoWaraq's own palettes: the suite themes it draws itself, each in the mode it has one for.
@@ -76,20 +76,20 @@ impl Palette {
     /// The suite theme id and mode the palette draws.
     fn theme(self) -> (&'static str, bool) {
         match self {
-            Palette::ProMedium => ("craft.artcraft", true),
-            Palette::Pro => ("craft.pro", true),
-            Palette::ProLight => ("craft.pro", false),
-            Palette::ProLightGray => ("craft.pro-light-gray", false),
-            Palette::Studio => ("craft.studio", true),
-            Palette::StudioLight => ("craft.studio", false),
-            Palette::Classic => ("craft.classic", false),
-            Palette::SolarizedDark => ("craft.solarized-dark", true),
-            Palette::Adwaita => ("craft.adwaita", false),
-            Palette::AdwaitaDark => ("craft.adwaita", true),
-            Palette::BreezeLight => ("craft.breeze", false),
-            Palette::BreezeDark => ("craft.breeze", true),
-            Palette::SoftDark => ("craft.soft", true),
-            Palette::SoftLight => ("craft.soft", false),
+            Palette::ProMedium => ("waraq.waraq", true),
+            Palette::Pro => ("waraq.pro", true),
+            Palette::ProLight => ("waraq.pro", false),
+            Palette::ProLightGray => ("waraq.pro-light-gray", false),
+            Palette::Studio => ("waraq.studio", true),
+            Palette::StudioLight => ("waraq.studio", false),
+            Palette::Classic => ("waraq.classic", false),
+            Palette::SolarizedDark => ("waraq.solarized-dark", true),
+            Palette::Adwaita => ("waraq.adwaita", false),
+            Palette::AdwaitaDark => ("waraq.adwaita", true),
+            Palette::BreezeLight => ("waraq.breeze", false),
+            Palette::BreezeDark => ("waraq.breeze", true),
+            Palette::SoftDark => ("waraq.soft", true),
+            Palette::SoftLight => ("waraq.soft", false),
         }
     }
 
@@ -135,7 +135,7 @@ impl Palette {
 
 /// The theme on screen: a suite theme in the mode shown, with the tokens PhotoWaraq draws it with.
 /// The themes PhotoWaraq has palettes for (see [`AppTheme::all`]) keep them; any other suite theme
-/// (a library theme, `craft.graphite`) takes its tokens from craft-theme's resolved tokens.
+/// (a library theme, `waraq.graphite`) takes its tokens from waraq-theme's resolved tokens.
 #[derive(Clone, Debug)]
 pub struct AppTheme {
     id: ThemeId,
@@ -211,8 +211,8 @@ impl AppTheme {
         Palette::of(id, dark).map(Self::from)
     }
 
-    /// Suite theme `def` shown in the dark or light mode with the tokens craft-theme resolved from it.
-    pub fn resolved(def: Arc<ThemeDef>, dark: bool, resolved: &craft::theme::Resolved) -> Self {
+    /// Suite theme `def` shown in the dark or light mode with the tokens waraq-theme resolved from it.
+    pub fn resolved(def: Arc<ThemeDef>, dark: bool, resolved: &waraq::theme::Resolved) -> Self {
         AppTheme { id: def.id.clone(), tokens: Tokens::from_resolved(&resolved.tokens, dark), library: Some(def) }
     }
 
@@ -245,8 +245,8 @@ impl AppTheme {
 
     /// The Appearance command that shows this theme in its current mode.
     #[cfg(test)]
-    pub(crate) fn command(&self) -> craft::ui::runtime::commands::CommandRef {
-        craft::menu::ThemeChoice::theme(self.id.clone(), self.is_dark()).command()
+    pub(crate) fn command(&self) -> waraq::ui::runtime::commands::CommandRef {
+        waraq::menu::ThemeChoice::theme(self.id.clone(), self.is_dark()).command()
     }
 }
 
@@ -306,9 +306,9 @@ pub struct Tokens {
 }
 
 impl Tokens {
-    /// The tokens PhotoWaraq draws a suite theme with when it has no palette for it: craft-theme's
+    /// The tokens PhotoWaraq draws a suite theme with when it has no palette for it: waraq-theme's
     /// resolved colours and radii, in the Studio layout.
-    fn from_resolved(t: &craft::theme::Tokens, dark: bool) -> Self {
+    fn from_resolved(t: &waraq::theme::Tokens, dark: bool) -> Self {
         let c = |token: ColorToken| {
             let [r, g, b, a] = t.color(token).0;
             Color32::from_rgba_unmultiplied(r, g, b, a)
@@ -877,7 +877,7 @@ impl Tokens {
 
     /// Tokens for the active theme (stored in egui's context data by [`apply`]).
     pub fn get(ctx: &egui::Context) -> Tokens {
-        ctx.data(|d| d.get_temp::<Tokens>(egui::Id::unique("photocraft-theme"))).unwrap_or_else(|| AppTheme::studio().tokens())
+        ctx.data(|d| d.get_temp::<Tokens>(egui::Id::unique("photowaraq-theme"))).unwrap_or_else(|| AppTheme::studio().tokens())
     }
 
     /// Thin RGB outlines; the filled bands use the same hues with subdued coverage.
@@ -891,8 +891,8 @@ impl Tokens {
     }
 
     /// Semantic label hues stay recognisable across themes; None keeps the normal row surface.
-    pub fn layer_label_colors(&self, label: photocraft_doc::LabelColor) -> Option<(Color32, Color32)> {
-        use photocraft_doc::LabelColor;
+    pub fn layer_label_colors(&self, label: photowaraq_doc::LabelColor) -> Option<(Color32, Color32)> {
+        use photowaraq_doc::LabelColor;
         let (swatch, eye) = match label {
             LabelColor::None => return None,
             LabelColor::Red => ([0xFC, 0x5D, 0x5B], [0x9F, 0x2F, 0x30]),
@@ -911,8 +911,8 @@ impl Tokens {
         Some((rgb(swatch), rgb(eye)))
     }
 
-    pub fn layer_label_icon(&self, label: photocraft_doc::LabelColor) -> Color32 {
-        if label == photocraft_doc::LabelColor::None { self.icon } else { Color32::from_gray(226) }
+    pub fn layer_label_icon(&self, label: photowaraq_doc::LabelColor) -> Color32 {
+        if label == photowaraq_doc::LabelColor::None { self.icon } else { Color32::from_gray(226) }
     }
 
     /// Analysis colours are semantic hues, independent of the application accent palette.
@@ -948,7 +948,7 @@ impl Tokens {
 }
 
 /// Installs the font stack and the size stack on `ctx`, not the runtime: Inter (UI) and JetBrains
-/// Mono (numbers) with the named weights, the craft-fonts faces and the loader of system fonts,
+/// Mono (numbers) with the named weights, the waraq-fonts faces and the loader of system fonts,
 /// each face at Interface › UI Font Size. A language change and a served face call it again to
 /// rebuild the stack. The runtime is installed once, when the window or context is created
 /// ([`install_runtime`]).
@@ -957,16 +957,16 @@ pub fn install_fonts(ctx: &egui::Context) {
     install_font_stack(ctx, &fonts);
 }
 
-/// PhotoWaraq's faces as the craft framework's font stack: Inter for the interface with its
+/// PhotoWaraq's faces as the waraq framework's font stack: Inter for the interface with its
 /// `medium` and `semibold` families, JetBrains Mono for numbers. The framework puts egui's default
-/// faces after them, for symbols Inter lacks, and orders the craft-fonts faces this build embeds
-/// (`cjk_fonts::craft_faces`) by `ui_language`. A web build's served faces and their fetcher come
+/// faces after them, for symbols Inter lacks, and orders the waraq-fonts faces this build embeds
+/// (`cjk_fonts::waraq_faces`) by `ui_language`. A web build's served faces and their fetcher come
 /// from `served_fonts::serve`; runtime-manifest deliveries use its owned fallback cache.
 fn ui_fonts(ctx: &egui::Context, ui_language: &str) -> UiFonts<'static> {
-    use craft::ui::fonts::{Emoji, Family, FontRef, I18nScripts, SEMIBOLD};
+    use waraq::ui::fonts::{Emoji, Family, FontRef, I18nScripts, SEMIBOLD};
     let (proportional, monospace, medium, semibold) = (FontRef::proportional(), FontRef::monospace(), FontRef::named("medium"), FontRef::named(SEMIBOLD));
     let mut faces: Vec<(String, FontData, Vec<FontRef>)> = Vec::new();
-    // The bundled fonts are inflated on first use (photocraft_text::fonts). Should one ever fail
+    // The bundled fonts are inflated on first use (photowaraq_text::fonts). Should one ever fail
     // to inflate (empty bytes), it is left out and the next face draws that text.
     let mut add = |name: &str, data: Option<FontData>, families: &[FontRef]| match data {
         Some(data) => faces.push((name.to_owned(), data, families.to_vec())),
@@ -974,21 +974,21 @@ fn ui_fonts(ctx: &egui::Context, ui_language: &str) -> UiFonts<'static> {
     };
     let bundled = |bytes: &'static [u8]| (!bytes.is_empty()).then(|| FontData::from_static(bytes));
     // Each family's own face first, then Inter behind the named weights.
-    add("Inter-Medium", bundled(photocraft_text::fonts::INTER_MEDIUM.as_slice()), std::slice::from_ref(&medium));
-    add("Inter-SemiBold", bundled(photocraft_text::fonts::INTER_SEMIBOLD.as_slice()), std::slice::from_ref(&semibold));
-    add("JetBrainsMono", bundled(photocraft_text::fonts::JETBRAINS_MONO_REGULAR.as_slice()), std::slice::from_ref(&monospace));
-    add("Inter", bundled(photocraft_text::fonts::INTER_REGULAR.as_slice()), &[proportional.clone(), medium.clone(), semibold.clone()]);
+    add("Inter-Medium", bundled(photowaraq_text::fonts::INTER_MEDIUM.as_slice()), std::slice::from_ref(&medium));
+    add("Inter-SemiBold", bundled(photowaraq_text::fonts::INTER_SEMIBOLD.as_slice()), std::slice::from_ref(&semibold));
+    add("JetBrainsMono", bundled(photowaraq_text::fonts::JETBRAINS_MONO_REGULAR.as_slice()), std::slice::from_ref(&monospace));
+    add("Inter", bundled(photowaraq_text::fonts::INTER_REGULAR.as_slice()), &[proportional.clone(), medium.clone(), semibold.clone()]);
     // Waraq font rule: Arabic is IBM Plex Sans Arabic; Latin text stays Inter, which comes first.
     add("PlexArabic-Medium", bundled(include_bytes!("../../../assets/fonts/plex-arabic/IBMPlexSansArabic-500.ttf")), std::slice::from_ref(&medium));
     add("PlexArabic-Bold", bundled(include_bytes!("../../../assets/fonts/plex-arabic/IBMPlexSansArabic-700.ttf")), std::slice::from_ref(&semibold));
     add("PlexArabic", bundled(include_bytes!("../../../assets/fonts/plex-arabic/IBMPlexSansArabic-400.ttf")), std::slice::from_ref(&proportional));
     // The monochrome emoji face egui's `default_fonts` would add; the last resort after the system fonts.
     let mut emoji = Emoji::default();
-    emoji.monochrome = craft::ui::fonts::noto_emoji();
+    emoji.monochrome = waraq::ui::fonts::noto_emoji();
     let mut fonts = UiFonts::new(&I18nScripts)
         .family(Family::named("medium").weight(500))
         .family(Family::named(SEMIBOLD).weight(600))
-        .craft_faces(&crate::cjk_fonts::craft_faces())
+        .waraq_faces(&crate::cjk_fonts::waraq_faces())
         .ui_language(ui_language)
         .emoji(emoji);
     if let Some(locale) = crate::cjk_fonts::os_locale() {
@@ -1001,12 +1001,12 @@ fn ui_fonts(ctx: &egui::Context, ui_language: &str) -> UiFonts<'static> {
     crate::served_fonts::append_loaded(ctx, fonts, ui_language)
 }
 
-/// Installs the craft runtime on `ctx` with the font stack (see [`install_fonts`]), the root
+/// Installs the waraq runtime on `ctx` with the font stack (see [`install_fonts`]), the root
 /// window's `frame` decision (`None` where the platform has none, as on the web; the frame is part
 /// of this install, never set afterwards) and the settings folder `settings` its windows' placement
-/// is saved in (`None`: not saved). It runs once, from `PhotocraftApp::setup_window` or
+/// is saved in (`None`: not saved). It runs once, from `PhotowaraqApp::setup_window` or
 /// `setup_context`, when the window or headless context is created.
-pub fn install_runtime(ctx: &egui::Context, frame: Option<craft::window::policy::Decision>, settings: Option<&std::path::Path>) {
+pub fn install_runtime(ctx: &egui::Context, frame: Option<waraq::window::policy::Decision>, settings: Option<&std::path::Path>) {
     let fonts = ui_fonts(ctx, crate::i18n::current().code());
     crate::app::framework::install(ctx, &fonts, frame, settings);
     install_font_stack(ctx, &fonts);
@@ -1039,7 +1039,7 @@ fn install_font_stack(ctx: &egui::Context, fonts: &UiFonts<'_>) {
     }
     // Installed system fonts for scripts the stack lacks are registered on demand. The loader's faces are
     // dropped with the stack and take names again, so the sizes recorded for them are forgotten.
-    for (name, ..) in craft::ui::fonts::on_demand_registered(ctx) {
+    for (name, ..) in waraq::ui::fonts::on_demand_registered(ctx) {
         ctx.data_mut(|d| d.remove_temp::<f32>(ui_fonts_id().with(name)));
     }
     crate::cjk_fonts::on_demand_fonts(language).install(ctx);
@@ -1053,7 +1053,7 @@ fn ui_fonts_active(ctx: &egui::Context) -> bool {
 }
 
 fn ui_fonts_id() -> egui::Id {
-    egui::Id::unique("photocraft-ui-fonts")
+    egui::Id::unique("photowaraq-ui-fonts")
 }
 
 fn ui_font_size(ctx: &egui::Context) -> UiFontSize {
@@ -1097,7 +1097,7 @@ struct UiFontSizePlugin {
 
 impl egui::Plugin for UiFontSizePlugin {
     fn debug_name(&self) -> &'static str {
-        "photocraft-ui-font-size"
+        "photowaraq-ui-font-size"
     }
 
     fn output_hook(&mut self, ctx: &egui::Context, _output: &mut egui::FullOutput) {
@@ -1154,7 +1154,7 @@ pub fn apply(ctx: &egui::Context, theme: &AppTheme) {
     // including when an integration or restored egui state pinned its own theme preference.
     ctx.set_theme(egui::ThemePreference::System);
     let t = theme.tokens();
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("photocraft-theme"), t));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("photowaraq-theme"), t));
     let mut v = if t.dark() { Visuals::dark() } else { Visuals::light() };
     v.panel_fill = t.chrome;
     v.window_fill = t.card;
@@ -1250,7 +1250,7 @@ mod tests;
 
 /// Development feature: live design-token overrides.
 ///
-/// Set `PHOTOCRAFT_THEME_FILE=/path/tokens.json` in a debug build; the file is polled and applied
+/// Set `PHOTOWARAQ_THEME_FILE=/path/tokens.json` in a debug build; the file is polled and applied
 /// on change, so colours, radii and sizes can be tuned without recompiling. Keys are `Tokens` field
 /// names; values are `"#rrggbb"`, `"#rrggbbaa"` or numbers. Compiled out of release builds.
 #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
@@ -1268,7 +1268,7 @@ pub mod live {
 
     impl LiveTokens {
         pub fn from_env() -> Self {
-            Self { path: std::env::var_os("PHOTOCRAFT_THEME_FILE").map(Into::into), ..Default::default() }
+            Self { path: std::env::var_os("PHOTOWARAQ_THEME_FILE").map(Into::into), ..Default::default() }
         }
 
         /// Re-apply overrides if the file changed. Returns true when tokens were updated.
@@ -1293,7 +1293,7 @@ pub mod live {
                     super::apply(ctx, theme);
                     let mut t = Tokens::get(ctx);
                     let unknown = apply_overrides(&mut t, &v);
-                    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("photocraft-theme"), t));
+                    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("photowaraq-theme"), t));
                     if !unknown.is_empty() {
                         log::warn!("unknown token keys: {unknown:?}");
                     }

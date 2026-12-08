@@ -1,6 +1,6 @@
-use photocraft_color::{BlendMode, Color, ColorMode, SampleType};
-use photocraft_doc::{Document, Effect, FxCommon, FxPaint, Gradient, GradientStyle, Layer, StrokeFx, StrokePosition};
-use photocraft_geom::{Rect, Size};
+use photowaraq_color::{BlendMode, Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, Effect, FxCommon, FxPaint, Gradient, GradientStyle, Layer, StrokeFx, StrokePosition};
+use photowaraq_geom::{Rect, Size};
 
 /// The test document of issue #14999: 400 x 300 RGB, grey Background, an orange layer rectangle
 /// at x 100..300, y 75..225 with a black-to-white 20 px gradient stroke.

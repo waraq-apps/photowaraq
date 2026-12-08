@@ -10,23 +10,23 @@
 //! shortcut whose command is disabled in the current state reports why on the status bar instead
 //! of doing nothing silently, as the greyed menu item shows.
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use std::collections::HashMap;
 
 use rustc_hash::FxHashMap;
 
-use craft::color_ui::ui::SwatchesCommand;
-use craft::keymap::{Binding, Chord, CommandDef, CommandKind, Overrides, Scope};
-use craft::layers::ui::panel::LayersPanelCommands;
-use craft::ui::canvas::{MomentaryCommands, PickStep, ViewCommands, tool_pick};
-use craft::ui::docking::WorkspaceCommands;
-use craft::ui::rails::{LastUsed, RailTool};
-use craft::ui::runtime::commands::{AppCatalog, ChromeCommand, CommandRef, CommandSet, EditCommands, FirePhase, FireSource, Fired};
-use craft::ui::runtime::frame::ChromeToggle;
-use craft::ui::shell::ScreenModeCommands;
+use waraq::color_ui::ui::SwatchesCommand;
+use waraq::keymap::{Binding, Chord, CommandDef, CommandKind, Overrides, Scope};
+use waraq::layers::ui::panel::LayersPanelCommands;
+use waraq::ui::canvas::{MomentaryCommands, PickStep, ViewCommands, tool_pick};
+use waraq::ui::docking::WorkspaceCommands;
+use waraq::ui::rails::{LastUsed, RailTool};
+use waraq::ui::runtime::commands::{AppCatalog, ChromeCommand, CommandRef, CommandSet, EditCommands, FirePhase, FireSource, Fired};
+use waraq::ui::runtime::frame::ChromeToggle;
+use waraq::ui::shell::ScreenModeCommands;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// What a dispatched shortcut did (kept for tests and `ui.inspect`-style debugging).
@@ -99,7 +99,7 @@ impl Bridged {
     }
 }
 
-/// PhotoWaraq's commands the craft runtime carries out, with the framework command each one is. Their
+/// PhotoWaraq's commands the waraq runtime carries out, with the framework command each one is. Their
 /// keys reach the runtime as keymap overrides ([`overrides`]) and the menu bar's rows fire them. App code (the menus
 /// PhotoWaraq runs, action steps, automation) asks the active document's canvas for a view row's command
 /// (`actions::runner::run_view`), which journals it; the other rows it fires through [`fire_bridged`]. The action
@@ -256,7 +256,7 @@ fn push_row(rows: &mut Vec<CommandDef>, index: &mut HashMap<String, usize>, def:
 /// the held keys, the engine's and shell's commands with their menu paths, the live menu items
 /// with no command of their own, the recorded actions, and the alternate keys. Ids the runtime defines
 /// ([`RUNTIME_COMMANDS`]) are not rows. The Keyboard Shortcuts dialog lists exactly these rows.
-pub(crate) fn command_rows(app: &PhotocraftApp) -> Vec<CommandDef> {
+pub(crate) fn command_rows(app: &PhotowaraqApp) -> Vec<CommandDef> {
     let mut rows: Vec<CommandDef> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let app_row = |id: &str, label: &str| CommandDef::new(CommandRef::new(id), label, Scope::app());
@@ -272,7 +272,7 @@ pub(crate) fn command_rows(app: &PhotocraftApp) -> Vec<CommandDef> {
         push_row(&mut rows, &mut index, def);
     }
     // The held erase key is momentary; the hand and zoom keys are the runtime's.
-    for &(id, label, key) in photocraft_engine::prefs::TEMPORARY_TOOLS {
+    for &(id, label, key) in photowaraq_engine::prefs::TEMPORARY_TOOLS {
         if is_bridged(id) {
             continue;
         }
@@ -292,7 +292,7 @@ pub(crate) fn command_rows(app: &PhotocraftApp) -> Vec<CommandDef> {
 
     // The engine's and the shell's commands, with the menu paths the shell knows.
     // PLAN: `keymap_defs::command_defs` is top-w20's tp.PT25 row, assumed as `command_defs() -> Vec<CommandDef>`.
-    for mut def in photocraft_engine::keymap_defs::command_defs() {
+    for mut def in photowaraq_engine::keymap_defs::command_defs() {
         if def.paths.is_empty() {
             def.paths.extend(menu_path(&def.command.id));
         }
@@ -331,7 +331,7 @@ pub(crate) fn command_rows(app: &PhotocraftApp) -> Vec<CommandDef> {
     }
 
     // A command's alternate keys (#3665: F3 is Copy as well as ⌘C), after every main key.
-    for &(id, key) in photocraft_engine::prefs::ALTERNATE_SHORTCUTS {
+    for &(id, key) in photowaraq_engine::prefs::ALTERNATE_SHORTCUTS {
         let Some(alternate) = binding(key) else { continue };
         if let Some(&at) = index.get(id)
             && !rows[at].defaults.contains(&alternate)
@@ -376,7 +376,7 @@ pub(crate) fn keymap_command(id: &str) -> CommandRef {
 /// catalog gives them with their default keys. The Keyboard Shortcuts dialog and a `.kys` import edit them with the
 /// rows of [`command_rows`]; the runtime's own catalog holds them under the framework commands.
 pub(crate) fn bridged_rows() -> Vec<CommandDef> {
-    photocraft_engine::keymap_defs::command_defs()
+    photowaraq_engine::keymap_defs::command_defs()
         .into_iter()
         .map(|mut def| {
             if def.paths.is_empty() {
@@ -401,10 +401,10 @@ pub(crate) fn catalog(rows: Vec<CommandDef>, generation: u64) -> Option<AppCatal
 /// `prefs.alternate_shortcuts`), the panel alias rule (#1272), and each row of [`RUNTIME_COMMANDS`] with its
 /// effective keys, so the framework command carries PhotoWaraq's keys. The pane moves stay unbound
 /// (`app::framework`: PhotoWaraq binds F6 and Shift+F6). `rows` are the app's catalog rows ([`command_rows`]).
-pub(crate) fn overrides(app: &PhotocraftApp, rows: &[CommandDef]) -> Overrides {
+pub(crate) fn overrides(app: &PhotowaraqApp, rows: &[CommandDef]) -> Overrides {
     let prefs = app.session.prefs();
     // PLAN: `keymap_defs::prefs_overrides` is top-w20's tp.PT25 row, assumed as `prefs_overrides(&Preferences) -> Overrides`.
-    let mut overrides = photocraft_engine::keymap_defs::prefs_overrides(prefs);
+    let mut overrides = photowaraq_engine::keymap_defs::prefs_overrides(prefs);
     // The Keyboard Shortcuts dialog lists Photoshop's Window › <panel> item (`window.panel.*`) in place of the
     // shell command it runs (`window.toggle.*`, see `menus::panel_alias`), so an edit to that row reassigns or
     // removes the shell command's default too (#1272).
@@ -428,7 +428,7 @@ pub(crate) fn overrides(app: &PhotocraftApp, rows: &[CommandDef]) -> Overrides {
     }
     // A run started with Use Legacy Undo Shortcuts binds the undo keys it chose then (#14319); a user's own key wins.
     if prefs.legacy_undo_keys {
-        for &(id, _) in photocraft_engine::prefs::LEGACY_UNDO_SHORTCUTS {
+        for &(id, _) in photowaraq_engine::prefs::LEGACY_UNDO_SHORTCUTS {
             if is_bridged(id) || prefs.shortcuts.contains_key(id) {
                 continue;
             }
@@ -487,17 +487,17 @@ pub(crate) fn overrides(app: &PhotocraftApp, rows: &[CommandDef]) -> Overrides {
 }
 
 /// Whether Use Legacy Channel Shortcuts applies now: it is on and the active document is RGB (#14325).
-pub(crate) fn legacy_channel_keys_on(app: &PhotocraftApp) -> bool {
-    app.session.prefs().use_legacy_channel_shortcuts && app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Rgb)
+pub(crate) fn legacy_channel_keys_on(app: &PhotowaraqApp) -> bool {
+    app.session.prefs().use_legacy_channel_shortcuts && app.session.active().is_some_and(|st| st.doc.mode == photowaraq_doc::ColorMode::Rgb)
 }
 
 /// Use Legacy Channel Shortcuts (#14325): in an RGB document ⌘1…⌘7 target the channels one key lower
-/// ([`photocraft_engine::prefs::LEGACY_CHANNEL_SHORTCUTS`]). They take the default ⌘-digit keys of 100%, the composite
+/// ([`photowaraq_engine::prefs::LEGACY_CHANNEL_SHORTCUTS`]). They take the default ⌘-digit keys of 100%, the composite
 /// and the channel slots, never a key the user gave a command or an action holds; ⌥⌘0 still zooms to 100%. Only the
 /// keymap changes: the menus ([`crate::menus::items`]) and Edit › Keyboard Shortcuts show the commands' own keys, as
 /// the reference application does.
-fn legacy_channel_keys(app: &PhotocraftApp, rows: &[CommandDef], taken: &[Chord], overrides: &mut Overrides) {
-    use photocraft_engine::prefs::{LEGACY_CHANNEL_SHORTCUTS, replaced_by_legacy_channel_keys};
+fn legacy_channel_keys(app: &PhotowaraqApp, rows: &[CommandDef], taken: &[Chord], overrides: &mut Overrides) {
+    use photowaraq_engine::prefs::{LEGACY_CHANNEL_SHORTCUTS, replaced_by_legacy_channel_keys};
     if !legacy_channel_keys_on(app) {
         return;
     }
@@ -540,10 +540,10 @@ pub(crate) fn legacy_undo_defaults(rows: &mut [CommandDef], legacy: bool) {
         return;
     }
     for row in rows {
-        let Some(&(id, key)) = photocraft_engine::prefs::LEGACY_UNDO_SHORTCUTS.iter().find(|(id, _)| *id == row.command.id.as_str()) else { continue };
-        let parse = |text: &str| photocraft_engine::prefs::normalize_shortcut(text).and_then(|text| binding(&text));
+        let Some(&(id, key)) = photowaraq_engine::prefs::LEGACY_UNDO_SHORTCUTS.iter().find(|(id, _)| *id == row.command.id.as_str()) else { continue };
+        let parse = |text: &str| photowaraq_engine::prefs::normalize_shortcut(text).and_then(|text| binding(&text));
         let main = key.and_then(parse);
-        let further = photocraft_engine::prefs::default_alternates(id).filter(|alt| Some(*alt) != key).filter_map(parse);
+        let further = photowaraq_engine::prefs::default_alternates(id).filter(|alt| Some(*alt) != key).filter_map(parse);
         row.defaults = main.into_iter().chain(further).collect();
     }
 }
@@ -560,7 +560,7 @@ fn held_by_action(taken: &[Chord], key: &str) -> bool {
 /// selection is filled with the background colour in the mask (Photoshop's Delete on a mask), and
 /// with no selection the mask itself is deleted, as Layer › Layer Mask › Delete, unless several
 /// layers are selected: then they are deleted.
-pub(crate) fn delete_key_command(app: &PhotocraftApp, id: String) -> String {
+pub(crate) fn delete_key_command(app: &PhotowaraqApp, id: String) -> String {
     if id != "edit.clear" {
         return id;
     }
@@ -571,12 +571,12 @@ pub(crate) fn delete_key_command(app: &PhotocraftApp, id: String) -> String {
     if app.filter_mask_targeted() && st.doc.selection.is_some() {
         return "edit.fillBackground".into();
     }
-    let composite = st.channel_view.target == photocraft_engine::channel_cmds::ChannelTarget::Composite && st.doc.quick_mask.is_none();
+    let composite = st.channel_view.target == photowaraq_engine::channel_cmds::ChannelTarget::Composite && st.doc.quick_mask.is_none();
     let has_mask = st.active_layer.and_then(|l| st.doc.layer(l)).is_some_and(|l| l.mask.is_some());
-    let colors_off = st.channel_view.visible_colors(photocraft_engine::channel_cmds::color_count(&st.doc)) == 0;
+    let colors_off = st.channel_view.visible_colors(photowaraq_engine::channel_cmds::color_count(&st.doc)) == 0;
     let alpha_on = (0..st.doc.channels.len()).any(|i| st.channel_view.alpha_shown(i));
     let solo_mask = colors_off && has_mask && !alpha_on && st.doc.quick_mask.is_none();
-    let layer_mask = st.channel_view.target == photocraft_engine::channel_cmds::ChannelTarget::LayerMask;
+    let layer_mask = st.channel_view.target == photowaraq_engine::channel_cmds::ChannelTarget::LayerMask;
     let mask = (app.ui.mask_target || solo_mask || layer_mask) && has_mask;
     // Several selected layers outrank the active one's targeted mask (#4025): a new adjustment
     // layer targets its mask, so the first press used to delete only that mask.
@@ -592,7 +592,7 @@ pub(crate) fn delete_key_command(app: &PhotocraftApp, id: String) -> String {
     if st.doc.selection.is_some()
         && composite
         && !path_tool_owns_delete(app.ui.tool)
-        && !photocraft_engine::fill_cmds::greyed_contents(st.doc.mode).contains(&"contentAware")
+        && !photowaraq_engine::fill_cmds::greyed_contents(st.doc.mode).contains(&"contentAware")
         && st.active_layer.and_then(|lid| st.doc.layer(lid)).is_some_and(|l| crate::doc_props_ui::is_background(&st.doc, l))
     {
         return crate::fill_ui::COMMAND.into();
@@ -616,7 +616,7 @@ fn path_tool_owns_delete(tool: Tool) -> bool {
 /// shortcut: pressing it again takes the clip off. That is when the layers Create Clipping Mask
 /// would clip are all clipped already: the selected layer, or with several selected, every one
 /// above the lowest.
-pub(crate) fn clip_key_releases(app: &PhotocraftApp) -> bool {
+pub(crate) fn clip_key_releases(app: &PhotowaraqApp) -> bool {
     let Some(st) = app.session.active() else { return false };
     let selected = st.selected_layers();
     let clips = match selected {
@@ -628,18 +628,18 @@ pub(crate) fn clip_key_releases(app: &PhotocraftApp) -> bool {
 }
 
 /// `id`, or Release Clipping Mask when Create Clipping Mask's key finds nothing left to clip.
-pub(crate) fn clip_key_command(app: &PhotocraftApp, id: String) -> String {
+pub(crate) fn clip_key_command(app: &PhotowaraqApp, id: String) -> String {
     if id == "layer.createClippingMask" && clip_key_releases(app) { "layer.releaseClippingMask".into() } else { id }
 }
 
 /// Why `id` can't run now (the engine's reason when it has one).
-pub fn disabled_reason(app: &PhotocraftApp, id: &str) -> String {
+pub fn disabled_reason(app: &PhotowaraqApp, id: &str) -> String {
     if id == crate::cas_transform::COMMAND
         && let Some(reason) = crate::cas_transform::disabled_reason(app)
     {
         return reason.into();
     }
-    photocraft_engine::commands::find(id).and_then(|_| app.session.disabled_reason_with(id, &app.with_mask_target(id, serde_json::Value::Null))).unwrap_or_else(
+    photowaraq_engine::commands::find(id).and_then(|_| app.session.disabled_reason_with(id, &app.with_mask_target(id, serde_json::Value::Null))).unwrap_or_else(
         || match id {
             _ if locked_filter(app, id) => LAYER_LOCKED.into(),
             "tools.decreaseBrushHardness" | "tools.increaseBrushHardness" => "the current tool has no brush tip".into(),
@@ -654,7 +654,7 @@ pub fn disabled_reason(app: &PhotocraftApp, id: &str) -> String {
 pub(crate) const LAYER_LOCKED: &str = "the layer is locked";
 
 /// A filter greyed because the active layer's pixels are locked (`enable_rules::locked_layer_blocks`).
-fn locked_filter(app: &PhotocraftApp, id: &str) -> bool {
+fn locked_filter(app: &PhotowaraqApp, id: &str) -> bool {
     let Some(st) = app.session.active() else { return false };
     let target = crate::canvas::paint_target(app);
     st.active_layer.and_then(|a| st.doc.layer(a)).is_some_and(|l| crate::enable_rules::locked_layer_blocks(id, l, &target))
@@ -666,7 +666,7 @@ fn label(id: &str) -> String {
         .find(|c| c.3 == id)
         .map(|c| c.1)
         .or_else(|| crate::menus::UI_COMMANDS.iter().find(|c| c.0 == id).map(|c| c.1))
-        .or_else(|| photocraft_engine::commands::find(id).map(|c| c.label))
+        .or_else(|| photowaraq_engine::commands::find(id).map(|c| c.label))
         .or_else(|| crate::tool_shortcuts::tool(id).map(|tool| tool.label()))
         .unwrap_or(id)
         .trim_end_matches('…')
@@ -675,7 +675,7 @@ fn label(id: &str) -> String {
 
 /// With document windows in play, unfocused View shortcuts in the main window use the active
 /// document's canvas. The runtime still prefers the actual focused component.
-pub(crate) fn update_view_shortcut_target(app: &PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn update_view_shortcut_target(app: &PhotowaraqApp, ctx: &egui::Context) {
     use crate::canvas::document_display::CanvasHost;
 
     let target = app
@@ -684,21 +684,21 @@ pub(crate) fn update_view_shortcut_target(app: &PhotocraftApp, ctx: &egui::Conte
         .filter(|_| !app.ui.document_windows.floating.is_empty())
         .map(|index| CanvasHost::primary(app, index))
         .map_or(egui::Id::NULL, CanvasHost::canvas_id);
-    craft::ui::runtime::commands::note_page_root(ctx, egui::ViewportId::ROOT, target);
+    waraq::ui::runtime::commands::note_page_root(ctx, egui::ViewportId::ROOT, target);
 }
 
 /// The runtime's command for the row `id` of [`RUNTIME_COMMANDS`], fired as its chord fires it: `None` for any
 /// other id, else whether the runtime took it (a canvas will run a view command).
 pub(crate) fn fire_bridged(ctx: &egui::Context, id: &str) -> Option<bool> {
     let (_, bridged) = RUNTIME_COMMANDS.iter().find(|(row, _)| *row == id)?;
-    Some(craft::ui::runtime::commands::fire(ctx, bridged.command(), FireSource::Menu))
+    Some(waraq::ui::runtime::commands::fire(ctx, bridged.command(), FireSource::Menu))
 }
 
 /// Records each view row of [`RUNTIME_COMMANDS`] a canvas ran from the runtime since the last frame, by its chord or its
 /// menu-bar row, as PhotoWaraq's view command: an action being recorded gets `view.fitOnScreen` for ⌘0 and for the menu
 /// item alike. The ones app code asked for (`run_view`) never reach the runtime and are journaled when asked.
 /// The screen-mode rows the shell ran go to the shortcut log only.
-pub(crate) fn record_view_commands(app: &mut PhotocraftApp) {
+pub(crate) fn record_view_commands(app: &mut PhotowaraqApp) {
     for fired in std::mem::take(&mut app.framework.delivered) {
         match bridge_of(&fired.command) {
             Some((id, Bridged::View(_))) => {
@@ -729,7 +729,7 @@ pub(crate) fn record_chrome_toggles(ctx: &egui::Context, toggles: &[(egui::Viewp
 /// Per command: the held erase key; the opacity and blend keys (their own rules); a tool letter picks its
 /// group's tool on the press and releases the spring on the key-up; every other command runs on its press only.
 /// A framework command goes to [`crate::app::framework::run_command`], a PhotoWaraq id to [`dispatch_as`].
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, fired: &[Fired]) {
+pub(crate) fn run_fired(app: &mut PhotowaraqApp, ctx: &egui::Context, fired: &[Fired]) {
     // A fired command is a command run, as `menus::invoke` counts one: many of these (the opacity and blend keys, the
     // Artboard, Slice and panel commands) change what a settled region shows without going through `invoke`. A key's
     // repeats change only what has a revision or a tool option (brush size, a nudge, a mode step), so a held key
@@ -793,7 +793,7 @@ pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, fired: &[F
 /// The step a tool letter takes: with Preferences › Tools › Use Shift Key for Tool Switch the plain letter keeps the
 /// group's current tool (Shift+letter is [`next_in_group_id`]'s row); with it off the plain letter cycles a group
 /// whose tools share the letter.
-fn tool_step(app: &PhotocraftApp, fired: &Fired) -> PickStep {
+fn tool_step(app: &PhotowaraqApp, fired: &Fired) -> PickStep {
     if app.session.prefs().tools.use_shift_key_for_tool_switch { PickStep::Last } else { PickStep::of(fired) }
 }
 
@@ -801,7 +801,7 @@ fn tool_step(app: &PhotocraftApp, fired: &Fired) -> PickStep {
 /// nothing for them, as in Photoshop (#11807): the history and the tool stay until the quad is applied or cancelled.
 /// Only a finished quad does, not corners still being clicked; Redo, the menus and a key the user gave a tool run as
 /// before.
-fn held_by_perspective_crop(app: &PhotocraftApp, f: &Fired) -> bool {
+fn held_by_perspective_crop(app: &PhotowaraqApp, f: &Fired) -> bool {
     if f.source != FireSource::Key || app.ui.tool != Tool::PerspectiveCrop || crate::perspective_crop_ui::quad(app).is_none() {
         return false;
     }
@@ -816,7 +816,7 @@ fn held_by_perspective_crop(app: &PhotocraftApp, f: &Fired) -> bool {
 /// Selects the tool the key `letter` picks. The group is the tools of that letter the user has not remapped, in the
 /// toolbar layout's order across slots (Edit › Toolbar); the rail's last-used memory is `app.ui.group_tools`, with the group's index among the letters as
 /// the slot. `plain` is a letter press with no Shift step: only those spring (#2672). `at` is the press's input time.
-fn pick_tool(app: &mut PhotocraftApp, letter: char, step: PickStep, plain: bool, at: f64) {
+fn pick_tool(app: &mut PhotowaraqApp, letter: char, step: PickStep, plain: bool, at: f64) {
     let mut group: Vec<Tool> = Tool::ALL.iter().copied().filter(|t| t.key() == letter && crate::tool_shortcuts::uses_default(app, *t)).collect();
     let order = crate::panels::toolbar::layout_order(&app.session.prefs().toolbar);
     group.sort_by_key(|t| order.iter().position(|x| x == t).unwrap_or(usize::MAX));
@@ -840,7 +840,7 @@ fn pick_tool(app: &mut PhotocraftApp, letter: char, step: PickStep, plain: bool,
 
 /// Runs the press of a command that is not a tool key: the framework's command sources first, else PhotoWaraq's own
 /// through [`dispatch_as`].
-fn run_pressed(app: &mut PhotocraftApp, ctx: &egui::Context, f: &Fired) {
+fn run_pressed(app: &mut PhotowaraqApp, ctx: &egui::Context, f: &Fired) {
     let id = f.command.id.as_str();
     // A held primary stroke takes the brush size and hardness keys without modifying the stored tip.
     if f.source == FireSource::Key
@@ -856,7 +856,7 @@ fn run_pressed(app: &mut PhotocraftApp, ctx: &egui::Context, f: &Fired) {
             !transform.selection
                 && transform.content_aware.is_none()
                 && transform.session.warp().is_none()
-                && transform.session.current_mode() == craft::behavior::geometry::TransformMode::Free
+                && transform.session.current_mode() == waraq::behavior::geometry::TransformMode::Free
         })
     {
         return;
@@ -918,13 +918,13 @@ fn run_pressed(app: &mut PhotocraftApp, ctx: &egui::Context, f: &Fired) {
 }
 
 /// Run a shortcut's command like its menu item (dialogs included), or say why it can't run.
-pub fn dispatch(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str) {
+pub fn dispatch(app: &mut PhotowaraqApp, ctx: &egui::Context, id: &str) {
     dispatch_as(app, ctx, &CommandRef::new(id), false);
 }
 
 /// [`dispatch`] of a fired command, its parameters included (an Appearance or Language row's choice); with `last`, an
 /// adjustment dialog opens at its last confirmed settings and New Layer makes the layer without its dialog.
-fn dispatch_as(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef, last: bool) {
+fn dispatch_as(app: &mut PhotowaraqApp, ctx: &egui::Context, command: &CommandRef, last: bool) {
     let id = command.id.as_str();
     let action = id.strip_prefix(crate::actions::SHORTCUT_PREFIX);
     let command_id = if action.is_some() { "actions.play" } else { id };

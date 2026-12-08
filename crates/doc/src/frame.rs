@@ -1,10 +1,10 @@
 //! Image-placeholder geometry. The outline is normalized to the unit square; its affine
 //! placement is independent of the image's placement, so resizing a frame never resamples it.
 use crate::{Path, ShapeLayer, ShapeStroke};
-use photocraft_geom::{Affine, Point, Rect};
+use photowaraq_geom::{Affine, Point, Rect};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct Frame {
     pub path: Path,
     pub transform: Affine,

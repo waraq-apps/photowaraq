@@ -126,7 +126,7 @@ fn repeated_use_reports_encoded_byte_exhaustion_at_small_pixel_counts() {
     limits.bytes = source.len();
     limits.embedded_bytes = 0;
     assert!(64 * png.len() > limits.bytes);
-    let resolver = Arc::new(craft_svg::tree::ValidatedImageResolver::new(limits));
+    let resolver = Arc::new(waraq_svg::tree::ValidatedImageResolver::new(limits));
     let budget = Arc::new(std::sync::Mutex::new(svg::ImageBudget {
         pixels: 1024,
         xml_bytes: svg::MAX_BOUNDED_SVG_BYTES,

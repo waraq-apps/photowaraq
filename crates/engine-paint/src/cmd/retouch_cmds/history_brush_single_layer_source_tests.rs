@@ -6,7 +6,7 @@
 //! Not measured, so unchanged: a one-layer source whose layer is a group, type, shape or smart
 //! object, or in another colour mode or bit depth; mask, alpha channel and Quick Mask targets.
 
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 
 use super::super::LiveRetouch;
 use super::*;

@@ -60,7 +60,7 @@ fn session() -> Session {
     s.edit("paint", |doc, active| {
         let l = doc.layer_mut(active.unwrap()).unwrap();
         l.surface_mut().unwrap().fill_rect(Rect::new(10, 5, 20, 15), &[1.0, 0.0, 0.0, 1.0]);
-        l.mask = Some(photocraft_doc::LayerMask::reveal_all());
+        l.mask = Some(photowaraq_doc::LayerMask::reveal_all());
         l.effects.items.push(Effect::default_drop_shadow());
         Ok(())
     })
@@ -79,7 +79,7 @@ fn crop_moves_stored_video_frames() {
     s.edit("video", |doc, active| {
         let l = doc.layer_mut(active.unwrap()).unwrap();
         let frame = l.surface().unwrap().clone();
-        let mut v = photocraft_doc::VideoData::new(vec![frame.clone(), frame.clone()], 24.0);
+        let mut v = photowaraq_doc::VideoData::new(vec![frame.clone(), frame.clone()], 24.0);
         v.original_frames = Some(vec![frame.clone(), frame]);
         l.video = Some(v);
         Ok(())
@@ -104,7 +104,7 @@ fn delete_cropped_pixels_crops_stored_video_frames() {
         let red = l.surface().unwrap().clone();
         let mut blue = red.clone();
         blue.fill_rect(Rect::new(0, 0, 40, 20), &[0.0, 0.0, 1.0, 1.0]);
-        let mut v = photocraft_doc::VideoData::new(vec![red.clone(), blue.clone()], 24.0);
+        let mut v = photowaraq_doc::VideoData::new(vec![red.clone(), blue.clone()], 24.0);
         v.original_frames = Some(vec![red, blue]);
         l.video = Some(v);
         Ok(())
@@ -197,7 +197,7 @@ fn image_size_keeps_canvas_edges_opaque() {
             let d = doc(&s);
             // Image Size drops the selection when it resamples (#13856).
             assert!(d.selection.is_none(), "{depth} {resample}: Image Size dropped the selection");
-            let flat = photocraft_compose::flatten(d);
+            let flat = photowaraq_compose::flatten(d);
             let (w, h) = (flat.rect.width() as usize, flat.rect.height() as usize);
             let mid = flat.px[(h / 2) * w + w / 2];
             assert!((mid[3] - 1.0).abs() < 1e-3, "{depth} {resample}: {mid:?}");
@@ -295,12 +295,12 @@ fn image_size_keeps_the_pixels_of_type_in_a_missing_font() {
             s.execute("file.new", json!({"width": 100, "height": 100, "depth": depth})).unwrap();
             let cache = s
                 .edit("type", |doc, active| {
-                    let mut t = photocraft_doc::TextLayer { text: "Hello!".into(), font_family: font.into(), size_pt: 26.0, ..Default::default() };
-                    t.transform = photocraft_geom::Affine::translate(10.0, 60.0);
+                    let mut t = photowaraq_doc::TextLayer { text: "Hello!".into(), font_family: font.into(), size_pt: 26.0, ..Default::default() };
+                    t.transform = photowaraq_geom::Affine::translate(10.0, 60.0);
                     // Deliberately not what PhotoWaraq would draw, so a re-render shows.
                     let fmt = doc.pixel_format();
                     let mut cache = Surface::new(fmt);
-                    cache.fill_rect(Rect::new(10, 20, 90, 60), &photocraft_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
+                    cache.fill_rect(Rect::new(10, 20, 90, 60), &photowaraq_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
                     t.cache = Some(cache.clone());
                     *active = Some(doc.insert_above(None, Layer::new("Hello!", LayerContent::Text(t))));
                     Ok(cache)
@@ -538,7 +538,7 @@ fn turned_crop_deleting_pixels_keeps_type_and_smart_objects_whole() {
         s.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
         s.edit("unlink", |doc, active| {
             if let LayerContent::Smart(sm) = &mut doc.layer_mut(active.unwrap()).unwrap().content {
-                sm.source = photocraft_doc::SmartSource::Linked { path: "missing-photocraft-test-source.psd".into() };
+                sm.source = photowaraq_doc::SmartSource::Linked { path: "missing-photowaraq-test-source.psd".into() };
             }
             Ok(())
         })
@@ -609,7 +609,7 @@ fn extending_the_canvas_keeps_the_backgrounds_hidden_pixels() {
 /// from empty ones: the added area takes the colour, the kept area stays (#7086).
 #[test]
 fn an_alpha_less_background_extension_takes_the_colour() {
-    let mut surf = Surface::new(photocraft_color::PixelFormat::GRAY8);
+    let mut surf = Surface::new(photowaraq_color::PixelFormat::GRAY8);
     surf.fill_rect(Rect::new(-50, 0, 100, 100), &[0.6]);
     let kept = surf.pixel(50, 50);
     fill_background_extension(&mut surf, Rect::new(-60, 0, 100, 100), Rect::new(0, 0, 100, 100), &[0.0]);
@@ -623,7 +623,7 @@ fn an_alpha_less_background_extension_takes_the_colour() {
 /// frame spans several tiles, at several depths and angles).
 #[test]
 fn turned_crop_deleting_pixels_matches_turning_the_whole_canvas() {
-    use photocraft_color::PixelFormat;
+    use photowaraq_color::PixelFormat;
     for depth in [8, 16, 32] {
         for angle in [3.0, -7.5, 33.0, 181.0] {
             let (w, h) = if depth == 8 && angle == 33.0 { (700, 500) } else { (140, 100) };
@@ -640,7 +640,7 @@ fn turned_crop_deleting_pixels_matches_turning_the_whole_canvas() {
                     let gray: Vec<f32> = pixels().map(|(x, y)| wave(y, x, 4)).collect();
                     let l = doc.layer_mut(active.unwrap()).unwrap();
                     l.surface_mut().unwrap().write_region(all, &rgba);
-                    let mut mask = photocraft_doc::LayerMask::reveal_all();
+                    let mut mask = photowaraq_doc::LayerMask::reveal_all();
                     mask.surface.write_region(all, &gray);
                     l.mask = Some(mask);
                     let bg = doc.background_mut().unwrap().surface_mut().unwrap();
@@ -648,7 +648,7 @@ fn turned_crop_deleting_pixels_matches_turning_the_whole_canvas() {
                     let fmt = PixelFormat::new(ColorMode::Grayscale, doc.pixel_format().sample, false);
                     let mut ch = Surface::new(fmt);
                     ch.write_region(all, &gray);
-                    doc.channels.push(photocraft_doc::AlphaChannel::new("Alpha 1", ch));
+                    doc.channels.push(photowaraq_doc::AlphaChannel::new("Alpha 1", ch));
                     Ok(())
                 })
                 .unwrap();
@@ -807,10 +807,10 @@ fn hidden_resample_budget_names_what_delete_cropped_pixels_keeps() {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 100, "height": 100})).unwrap();
     s.edit("channel", |doc, _| {
-        let fmt = photocraft_color::PixelFormat::new(ColorMode::Grayscale, doc.pixel_format().sample, false);
+        let fmt = photowaraq_color::PixelFormat::new(ColorMode::Grayscale, doc.pixel_format().sample, false);
         let mut ch = Surface::new(fmt);
         ch.write_region(Rect::new(0, 0, 100, 100), &[1.0; 100 * 100]);
-        doc.channels.push(photocraft_doc::AlphaChannel::new("Alpha 1", ch));
+        doc.channels.push(photowaraq_doc::AlphaChannel::new("Alpha 1", ch));
         Ok(())
     })
     .unwrap();
@@ -931,22 +931,22 @@ fn thirty_two_bit_export_keeps_colour_in_exr_and_png() {
     s.execute("image.mode.bits32", json!({})).unwrap();
     let d = doc(&s);
     let icc = d.icc_profile.as_deref().expect("32-bit RGB document should carry a linear ICC profile");
-    assert!(craft_cms::Profile::parse(icc).unwrap().same_colors(craft_cms::Builtin::LinearSrgb.profile()), "32-bit conversion should tag linear sRGB");
+    assert!(waraq_cms::Profile::parse(icc).unwrap().same_colors(waraq_cms::Builtin::LinearSrgb.profile()), "32-bit conversion should tag linear sRGB");
 
     // EXR export must hold the linear values once, not linearised twice.
-    let exr = photocraft_io::export(d, "out.exr", &photocraft_io::ExportOptions::default()).unwrap();
-    let exr_doc = photocraft_io::import("out.exr", &exr.bytes).unwrap().document;
+    let exr = photowaraq_io::export(d, "out.exr", &photowaraq_io::ExportOptions::default()).unwrap();
+    let exr_doc = photowaraq_io::import("out.exr", &exr.bytes).unwrap().document;
     let exr_px = exr_doc.layers[0].surface().unwrap().pixel(0, 0);
     for (got, want) in exr_px.iter().zip([0.23455f32, 0.57758, 0.02122]) {
         assert!((got - want).abs() < 1e-3, "EXR pixel {exr_px:?} vs {want}");
     }
 
     // PNG export embeds the linear sRGB profile alongside its 16-bit linear samples, not sRGB.
-    let png = photocraft_io::export(d, "out.png", &photocraft_io::ExportOptions::default()).unwrap();
-    let png_doc = photocraft_io::import("out.png", &png.bytes).unwrap().document;
+    let png = photowaraq_io::export(d, "out.png", &photowaraq_io::ExportOptions::default()).unwrap();
+    let png_doc = photowaraq_io::import("out.png", &png.bytes).unwrap().document;
     let png_icc = png_doc.icc_profile.as_deref().expect("PNG export should embed linear sRGB");
     assert!(
-        craft_cms::Profile::parse(png_icc).unwrap().same_colors(craft_cms::Builtin::LinearSrgb.profile()),
+        waraq_cms::Profile::parse(png_icc).unwrap().same_colors(waraq_cms::Builtin::LinearSrgb.profile()),
         "PNG export of a 32-bit document must embed linear sRGB, not sRGB"
     );
     let png_px = png_doc.layers[0].surface().unwrap().pixel(0, 0);
@@ -955,8 +955,8 @@ fn thirty_two_bit_export_keeps_colour_in_exr_and_png() {
     }
 
     // Untagged / non-ICC export (BMP) converts from linear sRGB back to 8-bit sRGB 133/200/40.
-    let bmp = photocraft_io::export(d, "out.bmp", &photocraft_io::ExportOptions::default()).unwrap();
-    let bmp_doc = photocraft_io::import("out.bmp", &bmp.bytes).unwrap().document;
+    let bmp = photowaraq_io::export(d, "out.bmp", &photowaraq_io::ExportOptions::default()).unwrap();
+    let bmp_doc = photowaraq_io::import("out.bmp", &bmp.bytes).unwrap().document;
     let bmp_px = bmp_doc.layers[0].surface().unwrap().pixel(0, 0);
     for (got, want) in bmp_px.iter().zip([133.0 / 255.0, 200.0 / 255.0, 40.0 / 255.0]) {
         assert!((got - want).abs() <= 1.5 / 255.0, "BMP pixel {bmp_px:?} vs {want}");
@@ -967,7 +967,7 @@ fn thirty_two_bit_export_keeps_colour_in_exr_and_png() {
     let d8 = doc(&s);
     let icc8 = d8.icc_profile.as_deref().expect("narrowed 8-bit document should carry sRGB");
     assert!(
-        craft_cms::Profile::parse(icc8).unwrap().same_colors(craft_cms::Builtin::Srgb.profile()),
+        waraq_cms::Profile::parse(icc8).unwrap().same_colors(waraq_cms::Builtin::Srgb.profile()),
         "narrowing 32-bit linear sRGB back to 8-bit should tag sRGB"
     );
     let px8 = d8.layers[0].surface().unwrap().pixel(0, 0);
@@ -982,7 +982,7 @@ fn thirty_two_bit_respects_non_srgb_gray_and_already_linear_profiles() {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 2, "height": 2, "background": "white"})).unwrap();
     s.edit("setup", |doc, _| {
-        doc.icc_profile = Some(craft_cms::Builtin::ProPhotoCompat.profile().to_bytes());
+        doc.icc_profile = Some(waraq_cms::Builtin::ProPhotoCompat.profile().to_bytes());
         doc.layers[0].surface_mut().unwrap().fill_rect(Rect::new(0, 0, 2, 2), &[128.0 / 255.0, 128.0 / 255.0, 128.0 / 255.0, 1.0]);
         Ok(())
     })
@@ -996,7 +996,7 @@ fn thirty_two_bit_respects_non_srgb_gray_and_already_linear_profiles() {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 2, "height": 2, "mode": "grayscale", "background": "white"})).unwrap();
     s.edit("setup", |doc, _| {
-        doc.icc_profile = Some(craft_cms::Builtin::SGray.profile().to_bytes());
+        doc.icc_profile = Some(waraq_cms::Builtin::SGray.profile().to_bytes());
         doc.layers[0].surface_mut().unwrap().fill_rect(Rect::new(0, 0, 2, 2), &[128.0 / 255.0, 1.0]);
         Ok(())
     })
@@ -1004,11 +1004,11 @@ fn thirty_two_bit_respects_non_srgb_gray_and_already_linear_profiles() {
     s.execute("image.mode.bits32", json!({})).unwrap();
     let d = doc(&s);
     let g_icc = d.icc_profile.as_deref().expect("32-bit gray should carry linear gray ICC");
-    assert!(craft_cms::Profile::parse(g_icc).unwrap().same_colors(craft_cms::builtin::linear_gray()));
+    assert!(waraq_cms::Profile::parse(g_icc).unwrap().same_colors(waraq_cms::builtin::linear_gray()));
     let gpx = d.layers[0].surface().unwrap().pixel(0, 0);
     assert!((gpx[0] - 0.2159).abs() < 2e-3, "sGray 32-bit pixel {gpx:?}");
-    let exr = photocraft_io::export(d, "g.exr", &photocraft_io::ExportOptions::default()).unwrap();
-    let exr_doc = photocraft_io::import("g.exr", &exr.bytes).unwrap().document;
+    let exr = photowaraq_io::export(d, "g.exr", &photowaraq_io::ExportOptions::default()).unwrap();
+    let exr_doc = photowaraq_io::import("g.exr", &exr.bytes).unwrap().document;
     let exr_g = exr_doc.layers[0].surface().unwrap().pixel(0, 0)[0];
     assert!((exr_g - 0.2159).abs() < 2e-3, "gray EXR pixel {exr_g} should not linearise twice");
 
@@ -1016,7 +1016,7 @@ fn thirty_two_bit_respects_non_srgb_gray_and_already_linear_profiles() {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 2, "height": 2, "depth": 16, "background": "white"})).unwrap();
     s.edit("setup", |doc, _| {
-        doc.icc_profile = Some(craft_cms::Builtin::LinearSrgb.profile().to_bytes());
+        doc.icc_profile = Some(waraq_cms::Builtin::LinearSrgb.profile().to_bytes());
         doc.layers[0].surface_mut().unwrap().fill_rect(Rect::new(0, 0, 2, 2), &[0.25, 0.5, 0.75, 1.0]);
         Ok(())
     })

@@ -1,12 +1,12 @@
-//! Format-neutral adapter from craft-raw metadata into PhotoWaraq's develop model.
+//! Format-neutral adapter from waraq-raw metadata into PhotoWaraq's develop model.
 
 use crate::RawFormat;
 use crate::color::{Calibration, IDENTITY, illuminant_temperature};
 use crate::opcodes::{GainMap, MapPolynomial};
 use crate::sensor::{BlackLevels, Cfa, Rect, Sensor};
 
-pub(crate) fn format(f: craft_raw::RawFormat) -> RawFormat {
-    use craft_raw::RawFormat as F;
+pub(crate) fn format(f: waraq_raw::RawFormat) -> RawFormat {
+    use waraq_raw::RawFormat as F;
     match f {
         F::Dng => RawFormat::Dng,
         F::Cr2 => RawFormat::Cr2,
@@ -22,12 +22,12 @@ pub(crate) fn format(f: craft_raw::RawFormat) -> RawFormat {
     }
 }
 
-fn rect(r: craft_raw::Rect) -> Rect {
+fn rect(r: waraq_raw::Rect) -> Rect {
     Rect::new(r.x, r.y, r.width, r.height)
 }
 
-fn gain_map(op: &craft_raw::Opcode) -> Option<GainMap> {
-    let craft_raw::Opcode::GainMap { area, points_v, points_h, spacing, origin, map_planes, gains } = op else { return None };
+fn gain_map(op: &waraq_raw::Opcode) -> Option<GainMap> {
+    let waraq_raw::Opcode::GainMap { area, points_v, points_h, spacing, origin, map_planes, gains } = op else { return None };
     Some(GainMap {
         top: area.top as usize,
         left: area.left as usize,
@@ -48,8 +48,8 @@ fn gain_map(op: &craft_raw::Opcode) -> Option<GainMap> {
     })
 }
 
-fn polynomial(op: &craft_raw::Opcode) -> Option<MapPolynomial> {
-    let craft_raw::Opcode::MapPolynomial { area, coefficients } = op else { return None };
+fn polynomial(op: &waraq_raw::Opcode) -> Option<MapPolynomial> {
+    let waraq_raw::Opcode::MapPolynomial { area, coefficients } = op else { return None };
     Some(MapPolynomial {
         top: area.top as usize,
         left: area.left as usize,
@@ -63,11 +63,11 @@ fn polynomial(op: &craft_raw::Opcode) -> Option<MapPolynomial> {
     })
 }
 
-fn gain_maps(image: &craft_raw::RawImage) -> Vec<GainMap> {
+fn gain_maps(image: &waraq_raw::RawImage) -> Vec<GainMap> {
     image.opcodes.list1.iter().chain(&image.opcodes.list2).chain(&image.opcodes.list3).filter_map(gain_map).collect()
 }
 
-fn polynomials(image: &craft_raw::RawImage) -> Vec<MapPolynomial> {
+fn polynomials(image: &waraq_raw::RawImage) -> Vec<MapPolynomial> {
     image.opcodes.list1.iter().chain(&image.opcodes.list2).chain(&image.opcodes.list3).filter_map(polynomial).collect()
 }
 
@@ -82,11 +82,11 @@ fn polynomials(image: &craft_raw::RawImage) -> Vec<MapPolynomial> {
 /// A GainMap with a gain, spacing or origin that is not finite, or a spacing that is not positive,
 /// stays in the list and is handed on to development with the other lists' maps. Other opcodes
 /// stay in the list, where [`warnings`] reports them. Floating-point data is left as it is.
-pub(crate) fn apply_opcode_list1(image: &mut craft_raw::RawImage) {
+pub(crate) fn apply_opcode_list1(image: &mut waraq_raw::RawImage) {
     if image.linearized || image.linearization_table.as_deref().is_none_or(<[u16]>::is_empty) {
         return;
     }
-    let craft_raw::RawData::U16(data) = &mut image.data else { return };
+    let waraq_raw::RawData::U16(data) = &mut image.data else { return };
     let (width, height, cpp) = (image.width, image.height, image.cpp);
     if width == 0 || height == 0 || cpp == 0 || data.len() != width * height * cpp {
         return;
@@ -140,7 +140,7 @@ pub(crate) fn apply_opcode_list1(image: &mut craft_raw::RawImage) {
     });
 }
 
-fn warnings(image: &craft_raw::RawImage) -> Vec<String> {
+fn warnings(image: &waraq_raw::RawImage) -> Vec<String> {
     let mut out = Vec::new();
     if image.notices.default_crop_adjusted {
         out.push("raw default crop was invalid, incomplete or out-of-range; adjusted within the active area".into());
@@ -150,11 +150,11 @@ fn warnings(image: &craft_raw::RawImage) -> Vec<String> {
     }
     // Unknown means the decoder has not annotated provenance; it does not mean
     // the file omitted its levels. Report only an explicit fallback decision.
-    if image.format != craft_raw::RawFormat::Dng {
-        if image.level_sources.black == craft_raw::LevelSource::Fallback {
+    if image.format != waraq_raw::RawFormat::Dng {
+        if image.level_sources.black == waraq_raw::LevelSource::Fallback {
             out.push("raw black level not recorded in a documented tag; assumed default".into());
         }
-        if image.level_sources.white == craft_raw::LevelSource::Fallback {
+        if image.level_sources.white == waraq_raw::LevelSource::Fallback {
             out.push("raw white level not recorded in a documented tag; assumed full sample range".into());
         }
     }
@@ -162,7 +162,7 @@ fn warnings(image: &craft_raw::RawImage) -> Vec<String> {
         out.push("the raw camera profile's invalid gain table map was omitted".to_string());
     }
     for op in image.opcodes.list1.iter().chain(&image.opcodes.list2).chain(&image.opcodes.list3) {
-        if !matches!(op, craft_raw::Opcode::GainMap { .. } | craft_raw::Opcode::MapPolynomial { .. }) {
+        if !matches!(op, waraq_raw::Opcode::GainMap { .. } | waraq_raw::Opcode::MapPolynomial { .. }) {
             out.push("some raw correction opcodes are not applied by PhotoWaraq".to_string());
             break;
         }
@@ -173,8 +173,8 @@ fn warnings(image: &craft_raw::RawImage) -> Vec<String> {
     out
 }
 
-/// Convert a validated craft-raw image into the app's neutral processing model.
-pub(crate) fn adapt(image: craft_raw::RawImage) -> Sensor {
+/// Convert a validated waraq-raw image into the app's neutral processing model.
+pub(crate) fn adapt(image: waraq_raw::RawImage) -> Sensor {
     let gain_maps = gain_maps(&image);
     let polynomials = polynomials(&image);
     let warnings = warnings(&image);
@@ -211,15 +211,15 @@ pub(crate) fn adapt(image: craft_raw::RawImage) -> Sensor {
     // Non-DNG TIFF/EP bodies can state their balance through AsShotNeutral.
     // Keep the public camera-WB field populated without changing DNG color policy.
     let camera_wb = image.wb_multipliers.map(|v| v.map(f64::from)).or_else(|| {
-        (image.format != craft_raw::RawFormat::Dng)
+        (image.format != waraq_raw::RawFormat::Dng)
             .then_some(image.color.as_shot_neutral)
             .flatten()
             .filter(|values| values.iter().all(|value| value.is_finite() && *value > 0.0 && (1.0 / value).is_finite()))
             .map(|values| values.map(|value| 1.0 / value))
     });
     let (data, float_data) = match image.data {
-        craft_raw::RawData::U16(v) => (v, None),
-        craft_raw::RawData::F32(v) => (Vec::new(), Some(v)),
+        waraq_raw::RawData::U16(v) => (v, None),
+        waraq_raw::RawData::F32(v) => (Vec::new(), Some(v)),
     };
     let mut sensor = Sensor {
         format: format(image.format),
@@ -260,11 +260,11 @@ pub(crate) fn adapt(image: craft_raw::RawImage) -> Sensor {
 mod tests {
     use super::*;
 
-    fn raw_image() -> craft_raw::RawImage {
+    fn raw_image() -> waraq_raw::RawImage {
         let mut spec = crate::testgen::DngSpec::cfa(64, 64, (0..64 * 64).map(|i| (528 + ((i % 64) * 60 + (i / 64) * 7) as u16 % 4000).min(3567)).collect());
         spec.black = vec![528];
         spec.white = 4095;
-        let mut image = craft_raw::decode_with(&spec.build(), &Default::default()).unwrap();
+        let mut image = waraq_raw::decode_with(&spec.build(), &Default::default()).unwrap();
         image.camera.make = None;
         image.camera.model = None;
         image.camera.unique_model = None;
@@ -274,30 +274,30 @@ mod tests {
     #[test]
     fn only_declared_fallback_level_provenance_produces_missing_level_notices() {
         let mut image = raw_image();
-        image.format = craft_raw::RawFormat::Nef;
+        image.format = waraq_raw::RawFormat::Nef;
         for source in
-            [craft_raw::LevelSource::Unknown, craft_raw::LevelSource::Metadata, craft_raw::LevelSource::MaskedPixels, craft_raw::LevelSource::Inferred]
+            [waraq_raw::LevelSource::Unknown, waraq_raw::LevelSource::Metadata, waraq_raw::LevelSource::MaskedPixels, waraq_raw::LevelSource::Inferred]
         {
             image.level_sources.black = source;
             image.level_sources.white = source;
             assert!(warnings(&image).iter().all(|warning| !warning.contains("level")), "{source:?}");
         }
-        image.level_sources.black = craft_raw::LevelSource::Fallback;
-        image.level_sources.white = craft_raw::LevelSource::Fallback;
+        image.level_sources.black = waraq_raw::LevelSource::Fallback;
+        image.level_sources.white = waraq_raw::LevelSource::Fallback;
         let notices = warnings(&image);
         assert!(notices.iter().any(|warning| warning.contains("black level")));
         assert!(notices.iter().any(|warning| warning.contains("white level")));
-        image.format = craft_raw::RawFormat::Dng;
+        image.format = waraq_raw::RawFormat::Dng;
         assert!(warnings(&image).iter().all(|warning| !warning.contains("level")), "DNG's documented defaults are not missing camera metadata");
     }
 
     #[test]
     fn non_dng_decode_preserves_samples_while_dng_clipping_policy_still_applies() {
         let image = raw_image();
-        let craft_raw::RawData::U16(stored) = &image.data else { panic!("integer fixture") };
+        let waraq_raw::RawData::U16(stored) = &image.data else { panic!("integer fixture") };
         let original = stored.clone();
         let mut other = image.clone();
-        other.format = craft_raw::RawFormat::Nef;
+        other.format = waraq_raw::RawFormat::Nef;
         assert_eq!(adapt(other).data, original, "camera-specific levels must not trigger a second sample rewrite");
         let dng = adapt(image);
         assert_ne!(dng.data, original, "independent early saturation fixture exercises DNG lifting");
@@ -307,7 +307,7 @@ mod tests {
     #[test]
     fn non_dng_as_shot_neutral_populates_camera_balance_and_model_keeps_its_own_identity() {
         let mut image = raw_image();
-        image.format = craft_raw::RawFormat::CfaTiff;
+        image.format = waraq_raw::RawFormat::CfaTiff;
         image.camera.model = Some("X2D II 100C".into());
         image.camera.unique_model = Some("Hasselblad X2D II 100C".into());
         image.wb_multipliers = None;

@@ -3,7 +3,7 @@
 //! starts a new state. (The panel's merging of consecutive edits is tested in ui-egui's
 //! `adjust_editors::ui_tests`.)
 
-use photocraft_doc::{Adjustment, LayerContent, LayerId};
+use photowaraq_doc::{Adjustment, LayerContent, LayerId};
 use serde_json::json;
 
 use crate::Session;

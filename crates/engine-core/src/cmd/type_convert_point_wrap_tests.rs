@@ -1,6 +1,6 @@
 //! #18340: Convert to Point Text replaces a space at a soft wrap with the hard return.
 
-use photocraft_doc::{LayerContent, LayerId, TextLayer, text::TextShape};
+use photowaraq_doc::{LayerContent, LayerId, TextLayer, text::TextShape};
 use serde_json::json;
 
 use crate::Session;

@@ -2,14 +2,14 @@
 //! the other nine show none. The menu rows draw the icon their command resolves with, so these tests read what the
 //! running app resolves for each entry.
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::ui::primitives::has_icon;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::ui::primitives::has_icon;
 use egui::vec2;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::menu_catalog::{ARRANGE_ICONS, CATALOG};
 use crate::theme::AppTheme;
 
@@ -41,11 +41,11 @@ const WITHOUT_ICON: [&str; 9] = [
 ];
 
 /// The running app with `documents` documents open.
-fn app(documents: usize) -> Harness<'static, Box<PhotocraftApp>> {
+fn app(documents: usize) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = Harness::builder().with_size(vec2(1000.0, 700.0)).with_max_steps(64).build_eframe(move |cc| {
         let theme = AppTheme::pro();
-        PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, theme.clone());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.save_theme(&theme).unwrap();
         for n in 0..documents {
             app.run("file.new", json!({"width": 200, "height": 100, "name": format!("W{n}")})).unwrap();
@@ -57,8 +57,8 @@ fn app(documents: usize) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The icon the running app resolves command `id` with: the one its menu row draws.
-fn icon_of(h: &Harness<'_, Box<PhotocraftApp>>, id: &str) -> Option<String> {
-    craft::ui::runtime::commands::resolve(&h.ctx, CommandRef::new(id)).icon.as_ref().map(ToString::to_string)
+fn icon_of(h: &Harness<'_, Box<PhotowaraqApp>>, id: &str) -> Option<String> {
+    waraq::ui::runtime::commands::resolve(&h.ctx, CommandRef::new(id)).icon.as_ref().map(ToString::to_string)
 }
 
 #[test]

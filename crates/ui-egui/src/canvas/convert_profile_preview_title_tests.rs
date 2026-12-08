@@ -1,32 +1,32 @@
-use craft::ui::dialog::{DialogId, StackDialog as _};
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::dialog::{DialogId, StackDialog as _};
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 use super::tab_title_at;
 
 const CONVERT: &str = "edit.convertToProfile";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30, "name": "oracle", "background": "white"})).unwrap();
     app.sync_views();
     app
 }
 
-fn open(app: &mut PhotocraftApp, command: &str) -> DialogId {
+fn open(app: &mut PhotowaraqApp, command: &str) -> DialogId {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, json!({})).unwrap();
     app.framework.dialogs.get::<HostedParamDialog>().unwrap().id()
 }
 
-fn set(app: &mut PhotocraftApp, dialog: DialogId, key: &str, value: Value) {
+fn set(app: &mut PhotowaraqApp, dialog: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, dialog, key, value).unwrap();
 }
 
-fn title(app: &PhotocraftApp) -> String {
+fn title(app: &PhotowaraqApp) -> String {
     tab_title_at(app, app.session.active_index().unwrap(), 100.0)
 }
 

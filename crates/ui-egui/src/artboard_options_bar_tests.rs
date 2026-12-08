@@ -1,20 +1,20 @@
 //! The Artboard tool's options bar (#11385): the background for the boards it draws and the size the bar edits.
 
-use craft::behavior::kurbo::Size;
-use craft::behavior::{EditEvent, EditEvents, GestureId};
-use craft::draw::ui::artboard::ArtboardBackground as Shown;
+use waraq::behavior::kurbo::Size;
+use waraq::behavior::{EditEvent, EditEvents, GestureId};
+use waraq::draw::ui::artboard::ArtboardBackground as Shown;
 use egui::Modifiers;
-use photocraft_doc::{ArtboardBackground, LayerId};
-use photocraft_geom::Rect;
+use photowaraq_doc::{ArtboardBackground, LayerId};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::artboard_tool::bar;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app_with_depth(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with_depth(depth: u32) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600, "depth": depth})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -23,11 +23,11 @@ fn app_with_depth(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<PhotowaraqApp> {
     app_with_depth(8)
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2]) {
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, m);
@@ -35,7 +35,7 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
 }
 
 /// A click with the placing mode on.
-fn place(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn place(app: &mut PhotowaraqApp, x: f64, y: f64) {
     app.ui.artboard_tool.adding = true;
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
@@ -43,7 +43,7 @@ fn place(app: &mut PhotocraftApp, x: f64, y: f64) {
     assert!(!app.ui.status_error, "{}", app.ui.status);
 }
 
-fn boards(app: &PhotocraftApp) -> Vec<(LayerId, Rect, ArtboardBackground)> {
+fn boards(app: &PhotowaraqApp) -> Vec<(LayerId, Rect, ArtboardBackground)> {
     app.session.active().unwrap().doc.artboards().iter().map(|b| (b.0, b.2.rect, b.2.background)).collect()
 }
 
@@ -52,11 +52,11 @@ fn size_event(w: f64, h: f64) -> EditEvents<Size> {
     EditEvents::from(EditEvent::update(GestureId::new(1), Size::new(w, h)))
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn last_label(app: &PhotocraftApp) -> Option<String> {
+fn last_label(app: &PhotowaraqApp) -> Option<String> {
     app.session.active().unwrap().history.entries().last().cloned()
 }
 
@@ -155,7 +155,7 @@ fn ok_in_the_picker_without_a_change_leaves_the_boards_alone() {
 }
 
 /// Two boards, both selected.
-fn two_boards(app: &mut PhotocraftApp) -> (u64, u64) {
+fn two_boards(app: &mut PhotowaraqApp) -> (u64, u64) {
     let a = app.run("layer.new.artboard", json!({"rect": [0, 0, 100, 100]})).unwrap()["layer"].as_u64().unwrap();
     let b = app.run("layer.new.artboard", json!({"rect": [300, 0, 100, 100]})).unwrap()["layer"].as_u64().unwrap();
     app.run("layer.select", json!({"layer": a})).unwrap();
@@ -164,7 +164,7 @@ fn two_boards(app: &mut PhotocraftApp) -> (u64, u64) {
 }
 
 /// Two selected boards with different custom colours; the first board's colour is the swatch's.
-fn two_coloured_boards(app: &mut PhotocraftApp) -> (u64, u64) {
+fn two_coloured_boards(app: &mut PhotowaraqApp) -> (u64, u64) {
     let (a, b) = two_boards(app);
     app.run("layer.artboard.set", json!({"layer": a, "background": "custom", "color": "#336699"})).unwrap();
     app.run("layer.artboard.set", json!({"layer": b, "background": "custom", "color": "#cc3300"})).unwrap();
@@ -172,7 +172,7 @@ fn two_coloured_boards(app: &mut PhotocraftApp) -> (u64, u64) {
 }
 
 /// Open the Color Picker from the swatch (as the bar does) and OK it with `color`, or as opened.
-fn pick_from_swatch(app: &mut PhotocraftApp, color: Option<&str>) {
+fn pick_from_swatch(app: &mut PhotowaraqApp, color: Option<&str>) {
     let hex = bar::shown_background(app).1;
     let id =
         crate::color_picker_ui::open_for_target(app, "artboardBackground", "Color Picker (Color)", crate::color_picker_ui::parse_hex(&hex).unwrap()).unwrap();
@@ -182,7 +182,7 @@ fn pick_from_swatch(app: &mut PhotocraftApp, color: Option<&str>) {
     crate::dialogs::testing::confirm(app, id).unwrap();
 }
 
-fn colours(app: &PhotocraftApp) -> Vec<ArtboardBackground> {
+fn colours(app: &PhotowaraqApp) -> Vec<ArtboardBackground> {
     boards(app).iter().map(|b| b.2).collect()
 }
 
@@ -203,9 +203,9 @@ fn an_unchanged_ok_with_only_web_colors_leaves_the_boards_alone() {
     let mut app = app();
     // Only Web Colors is the framework picker's remembered memory, read when the picker opens.
     // PLAN: assumed `app.framework.host()` is the `Host` that `Remembered` reads and writes.
-    let mut memory = craft::color_ui::ui::ColorPickerMemory::default();
+    let mut memory = waraq::color_ui::ui::ColorPickerMemory::default();
     memory.web_colors = true;
-    craft::settings::Remembered::<craft::color_ui::ui::ColorPickerMemory>::new("colorPicker.memory").store(app.framework.host(), &memory);
+    waraq::settings::Remembered::<waraq::color_ui::ui::ColorPickerMemory>::new("colorPicker.memory").store(app.framework.host(), &memory);
     let (a, _) = two_boards(&mut app);
     app.run("layer.artboard.set", json!({"layer": a, "background": "custom", "color": [0.2, 0.4, 0.61, 1.0]})).unwrap();
     let before = (steps(&app), colours(&app));

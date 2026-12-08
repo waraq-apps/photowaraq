@@ -1,9 +1,9 @@
 //! Tests that run paint commands, moved from the engine-core `pattern_mode` tests: 2 test(s). The
 //! tests of a pattern's greys in Grayscale documents (#14975) follow them.
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
-use photocraft_doc::ColorMode;
+use photowaraq_doc::ColorMode;
 
 use serde_json::json;
 

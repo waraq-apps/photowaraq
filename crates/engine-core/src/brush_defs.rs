@@ -1,7 +1,7 @@
 //! Brush settings checks and sampled tips, shared by the painting tools, Stroke Path and brush
 //! preset imports.
 
-use photocraft_paint::{BrushSettings, GrayTile, TipShape};
+use photowaraq_paint::{BrushSettings, GrayTile, TipShape};
 
 use crate::{EngineError, Result};
 
@@ -12,7 +12,7 @@ fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
 /// Rejects brush sizes and Scatter amounts outside their documented ranges, before a brush is
 /// stored or painted with.
 pub fn validate_brush(brush: &BrushSettings, cmd: &str) -> Result<()> {
-    let max = photocraft_paint::MAX_BRUSH_SIZE;
+    let max = photowaraq_paint::MAX_BRUSH_SIZE;
     if !brush.size.is_finite() || brush.size > max {
         return Err(bad(cmd, format!("brush size must be finite and at most {max} px")));
     }
@@ -21,7 +21,7 @@ pub fn validate_brush(brush: &BrushSettings, cmd: &str) -> Result<()> {
     }
     // Scatter may exceed 1 (100 %) but not the 1000 % maximum: a huge amount pushed dab centres to
     // infinity (#977). `{:?}` keeps 1e38 short and shows infinity as `inf`.
-    let scatter_max = photocraft_paint::MAX_SCATTER;
+    let scatter_max = photowaraq_paint::MAX_SCATTER;
     let in_range = |v: f32| (0.0..=scatter_max).contains(&v);
     let sc = brush.scattering.scatter.jitter;
     if brush.scattering.enabled && !in_range(sc) {

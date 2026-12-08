@@ -1,25 +1,25 @@
 use serde_json::{Value, json};
 
-use crate::{PhotocraftApp, Services, new_doc_remember_tests as new_doc};
-use photocraft_engine::{Session, prefs::SavedPrefsExt};
+use crate::{PhotowaraqApp, Services, new_doc_remember_tests as new_doc};
+use photowaraq_engine::{Session, prefs::SavedPrefsExt};
 
-fn menu(app: &mut PhotocraftApp, id: &str) -> Value {
+fn menu(app: &mut PhotowaraqApp, id: &str) -> Value {
     let ctx = app.ctx().clone();
     super::invoke(app, &ctx, id, json!({})).unwrap()
 }
 
-fn create(app: &mut PhotocraftApp, name: &str) {
+fn create(app: &mut PhotowaraqApp, name: &str) {
     app.run("file.new", json!({"name": name, "width": 48, "height": 32, "background": "white"})).unwrap();
 }
 
-fn checked(app: &PhotocraftApp) -> bool {
+fn checked(app: &PhotowaraqApp) -> bool {
     let rows = super::menu_rows(app);
     let row = super::row(&rows, "view.snap").expect("the View > Snap row");
-    let craft::menu::ItemKind::Check(on) = row.kind else { panic!("Snap must be a check row") };
+    let waraq::menu::ItemKind::Check(on) = row.kind else { panic!("Snap must be a check row") };
     on
 }
 
-fn canvas_snap(app: &PhotocraftApp, idx: usize) -> bool {
+fn canvas_snap(app: &PhotowaraqApp, idx: usize) -> bool {
     crate::snap_ui::snap(app, idx).options().on
 }
 
@@ -68,16 +68,16 @@ fn hosted_file_new_and_inline_file_open_inherit_the_current_document() {
     let mut h = new_doc::harness(app);
     let id = new_doc::open(&mut h);
     let mut options = new_doc::options(h.state(), id);
-    options.size = craft::behavior::PixelSize::new(48, 32);
+    options.size = waraq::behavior::PixelSize::new(48, 32);
     new_doc::set_options(&mut h, id, &options);
     assert!(new_doc::press_create(&mut h, id));
     assert_eq!(h.state().session.documents().len(), 3);
     assert!(checked(h.state()), "File > New uses the active A, not the latest toggle in B");
 
     let app = h.state_mut();
-    let png = photocraft_io::export(&app.session.active().unwrap().doc, "fixture.png", &Default::default()).unwrap().bytes;
+    let png = photowaraq_io::export(&app.session.active().unwrap().doc, "fixture.png", &Default::default()).unwrap().bytes;
     app.services.import = Some(Box::new(|name, bytes, options| {
-        photocraft_io::import_with_options(name, bytes, options).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
+        photowaraq_io::import_with_options(name, bytes, options).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
     }));
     menu(app, "window.document.1");
     app.open_file("fixture.png", &png).unwrap();
@@ -95,7 +95,7 @@ fn background_file_open_inherits_the_active_document_when_it_attaches() {
     assert_eq!(menu(&mut app, "view.snap"), false);
     create(&mut app, "B");
     assert_eq!(menu(&mut app, "view.snap"), true);
-    let png = photocraft_io::export(&app.session.active().unwrap().doc, "fixture.png", &Default::default()).unwrap().bytes;
+    let png = photowaraq_io::export(&app.session.active().unwrap().doc, "fixture.png", &Default::default()).unwrap().bytes;
     app.background_jobs = true;
     app.open_file("fixture.png", &png).unwrap();
     assert_eq!(app.jobs.opens.len(), 1);
@@ -138,7 +138,7 @@ fn without_documents_snap_uses_the_last_actual_toggle_across_restart() {
 
     let mut session = Session::new();
     session.load_prefs_json(&app.session.prefs_to_json()).unwrap();
-    let mut restarted = PhotocraftApp::new(session, Services::default());
+    let mut restarted = PhotowaraqApp::new(session, Services::default());
     assert!(!checked(&restarted), "the last toggle was restored on an empty launch");
     create(&mut restarted, "After restart");
     assert!(!checked(&restarted));

@@ -1,11 +1,11 @@
 //! Preferences > RAW Defaults shows proper names instead of words spelled out from the stored ids (#17770).
 
-use craft::i18n::Folder;
-use craft::i18n::matcher::Matcher;
-use craft::ui::patterns::preferences::{PreferencesModel, SettingsDocument, row_matches};
+use waraq::i18n::Folder;
+use waraq::i18n::matcher::Matcher;
+use waraq::ui::patterns::preferences::{PreferencesModel, SettingsDocument, row_matches};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::prefs;
+use photowaraq_engine::prefs;
 
 use super::{PrefPages, choice_label, rules, spelled};
 

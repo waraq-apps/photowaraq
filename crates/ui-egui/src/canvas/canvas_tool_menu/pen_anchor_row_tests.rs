@@ -12,20 +12,20 @@ use serde_json::json;
 use super::delete_anchor_menu_tests::{assert_top_entry, saved, setup, steps};
 use super::tests::{harness, pen_clicks, right_click, screen_of};
 use super::{PEN_MENU, rows};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 use egui::Modifiers;
 
 /// The Pen in the measured configuration: reset (Auto Add/Delete on) in Path mode, Path 1 targeted.
-fn pen_setup() -> Box<PhotocraftApp> {
+fn pen_setup() -> Box<PhotowaraqApp> {
     let mut app = setup(Tool::Pen);
-    app.ui.tool_options.vector_mode = craft::draw::ui::VectorMode::Path;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::VectorMode::Path;
     app.ui.tool_options.pen_auto_add_delete = true;
     app
 }
 
 /// A harness over [`pen_setup`] with a Pen right-click at document point `at` done.
-fn pen_right_clicked(at: [f32; 2]) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn pen_right_clicked(at: [f32; 2]) -> egui_kittest::Harness<'static, Box<PhotowaraqApp>> {
     let mut h = harness(pen_setup());
     let p = screen_of(h.state(), at);
     right_click(&mut h, p, Modifiers::NONE);
@@ -33,7 +33,7 @@ fn pen_right_clicked(at: [f32; 2]) -> egui_kittest::Harness<'static, Box<Photocr
 }
 
 /// The Pen's list is open with no anchor-point entry above it.
-fn assert_no_top_entry(h: &egui_kittest::Harness<'static, Box<PhotocraftApp>>, tool: Tool) {
+fn assert_no_top_entry(h: &egui_kittest::Harness<'static, Box<PhotowaraqApp>>, tool: Tool) {
     assert!(h.state().ui.canvas_tool_menu.as_ref().is_some_and(|m| m.tool == tool && rows(m) == PEN_MENU), "{tool:?}: the path menu is open");
     assert!(h.query_by_label("Add Anchor Point").is_none() && h.query_by_label("Delete Anchor Point").is_none(), "{tool:?}: no anchor row on top");
 }
@@ -135,7 +135,7 @@ fn pen_while_drawing_an_open_path_offers_no_top_entry() {
 #[test]
 fn pen_right_click_in_shape_mode_keeps_todays_list() {
     let mut app = setup(Tool::Pen);
-    app.ui.tool_options.vector_mode = craft::draw::ui::VectorMode::Shape;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::VectorMode::Shape;
     let mut h = harness(app);
     let p = screen_of(h.state(), [200.0, 300.0]);
     right_click(&mut h, p, Modifiers::NONE);
@@ -148,14 +148,14 @@ fn pen_right_click_in_shape_mode_keeps_todays_list() {
 #[test]
 fn pen_right_click_in_pixels_mode_keeps_todays_list() {
     let mut app = setup(Tool::Pen);
-    app.ui.tool_options.vector_mode = craft::draw::ui::VectorMode::Pixels;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::VectorMode::Pixels;
     let mut h = harness(app);
     let p = screen_of(h.state(), [200.0, 300.0]);
     right_click(&mut h, p, Modifiers::NONE);
     assert_no_top_entry(&h, Tool::Pen);
 }
 
-/// ⌥ is held for the Convert overlay (craft-libs `pen::mode::resolve`), which senses the closed
+/// ⌥ is held for the Convert overlay (waraq-libs `pen::mode::resolve`), which senses the closed
 /// square's anchors and straight segments too, and the framework reports that secondary click's
 /// hit whatever the modifiers are: the menu's gate reads the mode and the subpath, not the click's
 /// modifiers, so the row appears. Observed, and pinned as it is today; choosing it with ⌥ down is
@@ -193,7 +193,7 @@ fn a_pen_point_entry_expires_once_the_path_is_edited() {
 #[test]
 fn the_path_selection_tool_still_gets_no_anchor_point_row() {
     let mut app = setup(Tool::PathSelection);
-    app.ui.tool_options.vector_mode = craft::draw::ui::VectorMode::Path;
+    app.ui.tool_options.vector_mode = waraq::draw::ui::VectorMode::Path;
     let mut h = harness(app);
     let p = screen_of(h.state(), [200.0, 300.0]);
     right_click(&mut h, p, Modifiers::NONE);

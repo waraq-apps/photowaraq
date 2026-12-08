@@ -2,20 +2,20 @@
 //! Extra Bold; Bold by default). The ring's pixel widths are the framework's (`OutlineWeight`); here the setting, its
 //! dropdown and which cursors take it.
 
-use craft::behavior::{Cursor, OutlineWeight, PaintedCursor};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, OutlineWeight, PaintedCursor};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::Modifiers;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable};
-use photocraft_engine::prefs::{BrushTipOutlineWeight, Cursors};
+use photowaraq_engine::prefs::{BrushTipOutlineWeight, Cursors};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The stored values in the dropdown's order, with the weight each draws.
 const VALUES: [(&str, OutlineWeight); 4] =
@@ -42,7 +42,7 @@ fn weight(cursor: &Cursor) -> Option<OutlineWeight> {
 
 #[test]
 fn the_setting_defaults_to_bold_loads_old_files_and_takes_only_its_four_values() {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     assert_eq!(session.prefs().cursors.brush_tip_outline, BrushTipOutlineWeight::Bold);
     // A preferences file from before the setting loads with the default.
     let mut old = serde_json::to_value(Cursors::default()).unwrap();
@@ -118,8 +118,8 @@ fn crosshairs_and_other_cursors_keep_their_look() {
 
 fn prefs_harness() -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Default::default());
         app.background_jobs = false;
         crate::prefs_ui::open_preferences(&mut app, "cursors");
         app

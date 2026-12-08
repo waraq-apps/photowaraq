@@ -2,8 +2,8 @@
 //! when the active layer is hidden. Moving a single hidden layer alone, or an explicitly named
 //! hidden layer, keeps the hidden-target refusal.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

@@ -50,7 +50,7 @@ const INDEXED_REFUSAL: &str = "Could not set the clone source because it does no
 
 pub(super) fn healing_brush(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "paint.healingBrush";
-    if s.active().is_some_and(|st| st.doc.mode == photocraft_color::ColorMode::Indexed) {
+    if s.active().is_some_and(|st| st.doc.mode == photowaraq_color::ColorMode::Indexed) {
         return Err(EngineError::Other(INDEXED_REFUSAL.into()));
     }
     // Shared Clone Source mapping defaults to the Clone Stamp's Aligned setting. Apply
@@ -177,16 +177,16 @@ pub(super) fn history_source(s: &Session, id: Option<LayerId>, p: &Value, cmd: &
                 && (erase
                     || (matches!(cmd, "paint.historyBrush" | "paint.artHistoryBrush")
                         && (source_doc.mode, source_doc.depth) == (st.doc.mode, st.doc.depth)
-                        && source_doc.layers.first().is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Raster(_))))) =>
+                        && source_doc.layers.first().is_some_and(|l| matches!(l.content, photowaraq_doc::LayerContent::Raster(_))))) =>
         {
             let fmt = id.and_then(|id| st.doc.layer(id)).and_then(|l| l.surface()).map(Surface::format).ok_or_else(missing)?;
             let only = source_doc.layers.first().ok_or_else(missing)?;
             // A shape paints past its path, as in Photoshop: a solid fill its colour, and a gradient,
             // a pattern or no fill plain white, whatever its outline.
-            if let photocraft_doc::LayerContent::Shape(shape) = &only.content {
+            if let photowaraq_doc::LayerContent::Shape(shape) = &only.content {
                 let color = match &shape.fill {
-                    Some(photocraft_doc::Fill::Solid(color)) => *color,
-                    _ => photocraft_color::Color::WHITE,
+                    Some(photowaraq_doc::Fill::Solid(color)) => *color,
+                    _ => photowaraq_color::Color::WHITE,
                 };
                 let c = color.in_mode(fmt.mode);
                 let mut pixel = c.c.get(..fmt.mode.color_channels()).unwrap_or_default().to_vec();
@@ -214,8 +214,8 @@ pub(super) fn history_source(s: &Session, id: Option<LayerId>, p: &Value, cmd: &
 }
 
 /// The History Brush has the same restricted blend modes as Fill in Indexed and Bitmap documents.
-pub fn history_brush_greyed_modes(mode: photocraft_color::ColorMode) -> &'static [BlendMode] {
-    use photocraft_color::{ColorMode, SampleType};
+pub fn history_brush_greyed_modes(mode: photowaraq_color::ColorMode) -> &'static [BlendMode] {
+    use photowaraq_color::{ColorMode, SampleType};
     match mode {
         ColorMode::Indexed | ColorMode::Bitmap => crate::pixel_fill::greyed_modes(mode, SampleType::U8),
         _ => &[],
@@ -253,7 +253,7 @@ pub(super) fn history_brush(s: &mut Session, p: &Value) -> Result<Value> {
     let threshold = !erase
         && super::targets_pixels(p)
         && mode != BlendMode::Dissolve
-        && matches!(doc_mode, Some(photocraft_color::ColorMode::Indexed | photocraft_color::ColorMode::Bitmap))
+        && matches!(doc_mode, Some(photowaraq_color::ColorMode::Indexed | photowaraq_color::ColorMode::Bitmap))
         && (stroke.points.len() == 1 || stroke.brush.flow >= 1.0);
     // The live preview blends through the ordinary coverage, so a Threshold stroke renders itself
     // instead of committing the previewed pixels.
@@ -277,18 +277,18 @@ pub(super) fn history_brush(s: &mut Session, p: &Value) -> Result<Value> {
             if ts.points.len() == 1 {
                 ts.brush.flow = 1.0;
             }
-            photocraft_paint::retouch::history_brush_coverage_within(&ts, MAX_STROKE_PIXELS)
+            photowaraq_paint::retouch::history_brush_coverage_within(&ts, MAX_STROKE_PIXELS)
                 .ok_or_else(|| bad(CMD, format!("stroke too large (at most {MAX_STROKE_PIXELS} px)")))?
         } else {
-            photocraft_paint::retouch::history_brush_coverage_within(&stroke, MAX_STROKE_PIXELS)
+            photowaraq_paint::retouch::history_brush_coverage_within(&stroke, MAX_STROKE_PIXELS)
                 .ok_or_else(|| bad(CMD, format!("stroke too large (at most {MAX_STROKE_PIXELS} px)")))?
         };
         let paint = Region::read(&src, bounds);
         if threshold {
             let mut before = surf.clone();
             let mix =
-                photocraft_paint::retouch::CoverageMix { rect: bounds, cov: &cov, opacity: stroke.brush.opacity, selection: sel, lock_transparency: lock };
-            let dmg = photocraft_paint::retouch::restore_coverage_threshold(surf, &mix, &paint, mode);
+                photowaraq_paint::retouch::CoverageMix { rect: bounds, cov: &cov, opacity: stroke.brush.opacity, selection: sel, lock_transparency: lock };
+            let dmg = photowaraq_paint::retouch::restore_coverage_threshold(surf, &mix, &paint, mode);
             // The colour-table pass sets alpha to 0 or 1 and sends alpha below 0.5 to the
             // transparent entry. Lock Transparent Pixels keeps the alpha the compositor left,
             // partial alpha included, so map the colours as opaque and put that alpha back after.
@@ -299,13 +299,13 @@ pub(super) fn history_brush(s: &mut Session, p: &Value) -> Result<Value> {
                 set_alpha(&mut before, dmg, None);
             }
             match pre.mode {
-                photocraft_color::ColorMode::Indexed => {
+                photowaraq_color::ColorMode::Indexed => {
                     if let Some(table) = &pre.color_table {
                         crate::brush_cmds::keep_in_color_table(table, &before, surf, dmg);
                     }
                 }
-                photocraft_color::ColorMode::Bitmap => {
-                    let bw = photocraft_doc::ColorTable { colors: vec![[0, 0, 0], [255, 255, 255]], transparent: None };
+                photowaraq_color::ColorMode::Bitmap => {
+                    let bw = photowaraq_doc::ColorTable { colors: vec![[0, 0, 0], [255, 255, 255]], transparent: None };
                     crate::brush_cmds::keep_in_color_table(&bw, &before, surf, dmg);
                 }
                 _ => {}

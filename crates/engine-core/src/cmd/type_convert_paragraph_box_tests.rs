@@ -1,5 +1,5 @@
-use photocraft_doc::{LayerContent, LayerId, TextLayer, text::TextShape};
-use photocraft_geom::Rect;
+use photowaraq_doc::{LayerContent, LayerId, TextLayer, text::TextShape};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;
@@ -43,7 +43,7 @@ fn convert(text: &str, size: u32) -> (f32, f64) {
 #[test]
 fn converting_48_point_arial_uses_its_line_height() {
     let (height, y) = convert("Hello World", 48);
-    let arial_available = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner()).has_family("Arial");
+    let arial_available = photowaraq_text::shared().lock().unwrap_or_else(|e| e.into_inner()).has_family("Arial");
     if arial_available {
         assert!((height - 58.0).abs() <= 1.0, "height {height}");
         assert!((y - 165.63).abs() <= 1.0, "top {y}");

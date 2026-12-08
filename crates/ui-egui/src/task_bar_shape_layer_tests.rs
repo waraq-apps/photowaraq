@@ -3,19 +3,19 @@
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::vector::LiveShape;
-use photocraft_doc::{LayerContent, LayerId};
+use photowaraq_doc::vector::LiveShape;
+use photowaraq_doc::{LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A 400 x 300 document with a red 120 x 80 rectangle shape layer "Shape" at 100,100, selected, with `tool`.
 fn harness(tool: Tool) -> (AppHarness, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.create", json!({"kind": "rect", "rect": [100, 100, 120, 80], "fill": "#ff0000"})).unwrap()["layer"].as_u64().unwrap();
     app.run("layer.renameLayer", json!({"layer": id, "name": "Shape"})).unwrap();
@@ -23,7 +23,7 @@ fn harness(tool: Tool) -> (AppHarness, LayerId) {
     app.ui.extras.rulers = false;
     app.ui.tool = tool;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1000.0, 700.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut PhotowaraqApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -76,7 +76,7 @@ fn bar_shows_under_the_shape_left_aligned_with_its_bounds() {
     assert_eq!((inspected["visible"].as_bool(), inspected["rect"].clone()), (Some(true), json!(rect)), "ui.inspect reports the bar");
     let view = crate::canvas::testing::view(h.state()).unwrap();
     let (top_left, bottom_left) =
-        (view.to_screen(craft::behavior::kurbo::Point::new(100.0, 100.0)), view.to_screen(craft::behavior::kurbo::Point::new(100.0, 180.0)));
+        (view.to_screen(waraq::behavior::kurbo::Point::new(100.0, 100.0)), view.to_screen(waraq::behavior::kurbo::Point::new(100.0, 180.0)));
     assert!(rect[1] > bottom_left.y, "below the shape: bar top {} vs shape bottom {}", rect[1], bottom_left.y);
     assert!(rect[1] - bottom_left.y < 40.0, "close under the shape: {}", rect[1] - bottom_left.y);
     assert!((rect[0] - top_left.x).abs() < 1.0, "left-aligned with the shape: bar left {} vs shape left {}", rect[0], top_left.x);
@@ -226,12 +226,12 @@ fn fill_and_stroke_edit_the_layer_as_the_options_bar_does() {
     };
     let t = super::target(h.state()).unwrap();
     let gradients = [
-        photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
-        photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
+        photowaraq_doc::Fill::Solid(photowaraq_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
+        photowaraq_doc::Fill::Solid(photowaraq_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
     ];
-    let blue = craft::color_ui::ui::Paint::Solid(craft::theme::Srgba::new(0.0, 0.0, 1.0, 1.0));
-    let set = |paint: craft::color_ui::ui::Paint| {
-        craft::behavior::EditEvent::set(craft::behavior::Mixed::Same(craft::color_ui::ui::Paint::None), paint, std::sync::Arc::from("Fill"), None)
+    let blue = waraq::color_ui::ui::Paint::Solid(waraq::theme::Srgba::new(0.0, 0.0, 1.0, 1.0));
+    let set = |paint: waraq::color_ui::ui::Paint| {
+        waraq::behavior::EditEvent::set(waraq::behavior::Mixed::Same(waraq::color_ui::ui::Paint::None), paint, std::sync::Arc::from("Fill"), None)
     };
     let before = history(&h);
     let ctx = h.ctx.clone();
@@ -243,22 +243,22 @@ fn fill_and_stroke_edit_the_layer_as_the_options_bar_does() {
     assert!(stroke.width > 0.0, "the stroke shows: {}", stroke.width);
     assert_eq!(history(&h), before + 2, "one step per change");
     let t = super::target(h.state()).unwrap();
-    super::apply(h.state_mut(), &ctx, &t, [0.0; 4], &gradients, vec![super::Change::Stroke(set(craft::color_ui::ui::Paint::None))]);
+    super::apply(h.state_mut(), &ctx, &t, [0.0; 4], &gradients, vec![super::Change::Stroke(set(waraq::color_ui::ui::Paint::None))]);
     assert!(layer(&h).stroke.is_none(), "No Color removes the stroke");
 }
 
 #[test]
 fn stroke_width_cell_edits_the_layer() {
-    use craft::draw::ui::shape::ShapeChange;
+    use waraq::draw::ui::shape::ShapeChange;
     let (mut h, id) = harness(Tool::Move);
     let ctx = h.ctx.clone();
-    let black = photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(0.0, 0.0, 0.0, 1.0));
+    let black = photowaraq_doc::Fill::Solid(photowaraq_doc::Color::rgba(0.0, 0.0, 0.0, 1.0));
     let gradients = [black.clone(), black];
     let stroke = |h: &AppHarness| match &h.state().session.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Shape(sh) => sh.stroke.clone(),
         _ => None,
     };
-    let set = |before, after| craft::behavior::EditEvent::set(craft::behavior::Mixed::Same(before), after, std::sync::Arc::from("Stroke"), None);
+    let set = |before, after| waraq::behavior::EditEvent::set(waraq::behavior::Mixed::Same(before), after, std::sync::Arc::from("Stroke"), None);
     let before = history(&h);
     let t = super::target(h.state()).unwrap();
     let width = set(ShapeChange::StrokeWidth(0.0), ShapeChange::StrokeWidth(5.0));

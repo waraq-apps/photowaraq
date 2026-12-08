@@ -1,11 +1,11 @@
-use craft::behavior::geometry::SelectionOperation;
-use craft::behavior::kurbo;
-use craft::draw::ui::paths::{PathKind, PathRow as FwRow, PathsCommands, PathsEvent, PathsFooterButton, PathsPanel};
-use craft::ui::contract::Entry;
-use craft::ui::menu::MenuRow;
+use waraq::behavior::geometry::SelectionOperation;
+use waraq::behavior::kurbo;
+use waraq::draw::ui::paths::{PathKind, PathRow as FwRow, PathsCommands, PathsEvent, PathsFooterButton, PathsPanel};
+use waraq::ui::contract::Entry;
+use waraq::ui::menu::MenuRow;
 
 use super::shapes::hex;
-use super::{Document, LayerContent, Path, PhotocraftApp, Value, json};
+use super::{Document, LayerContent, Path, PhotowaraqApp, Value, json};
 use crate::direct_select::PathRef;
 use crate::theme::Tokens;
 
@@ -33,7 +33,7 @@ pub struct PathEntry {
 
 /// The Paths panel's rows, top to bottom: saved paths, the work path, then the selected layer's
 /// shape path ("<Layer> Shape Path") or vector mask ("<Layer> Vector Mask"), like Photoshop.
-pub fn path_rows(doc: &Document, active: Option<photocraft_doc::LayerId>) -> Vec<PathEntry> {
+pub fn path_rows(doc: &Document, active: Option<photowaraq_doc::LayerId>) -> Vec<PathEntry> {
     let mut rows: Vec<_> =
         doc.paths.iter().map(|p| PathEntry { name: p.name.clone(), path: p.path.clone(), kind: PathRow::Saved, vector_mask: false }).collect();
     if let Some(wp) = &doc.work_path {
@@ -66,7 +66,7 @@ fn free_path_name(doc: &Document) -> String {
 
 /// The rows with their keys: the one place a row's `PathRef` is assigned. A saved path is keyed by its
 /// position in `doc.paths`, which is also its position among the rows.
-fn keyed_rows(doc: &Document, active: Option<photocraft_doc::LayerId>) -> Vec<(PathRef, PathEntry)> {
+fn keyed_rows(doc: &Document, active: Option<photowaraq_doc::LayerId>) -> Vec<(PathRef, PathEntry)> {
     let mut saved = 0;
     path_rows(doc, active)
         .into_iter()
@@ -104,7 +104,7 @@ fn outline(path: &Path) -> kurbo::BezPath {
     let mut out = kurbo::BezPath::new();
     for sub in &path.subpaths {
         let Some(first) = sub.knots.first() else { continue };
-        let pt = |p: photocraft_geom::Point| kurbo::Point::new(p.x, p.y);
+        let pt = |p: photowaraq_geom::Point| kurbo::Point::new(p.x, p.y);
         out.move_to(pt(first.anchor));
         for [_, c1, c2, p1] in sub.segments() {
             out.curve_to(pt(c1), pt(c2), pt(p1));
@@ -127,7 +127,7 @@ fn name_of(doc: &Document, key: &PathRef) -> Option<String> {
 }
 
 /// The row an engine name stands for.
-fn key_of_name(doc: &Document, name: &str, active: Option<photocraft_doc::LayerId>) -> Option<PathRef> {
+fn key_of_name(doc: &Document, name: &str, active: Option<photowaraq_doc::LayerId>) -> Option<PathRef> {
     match name {
         "work" => Some(PathRef::Work),
         "layer" => active.map(|id| PathRef::Layer(id.0)),
@@ -142,13 +142,13 @@ pub(crate) const DISABLE_SYMMETRY_PATH: &str = "paint.symmetryDisable";
 
 /// Whether the row `key` is the painting symmetry in force: the active symmetry path, or the work or
 /// layer path the symmetry was made from.
-fn is_active_symmetry(st: &photocraft_engine::DocState, key: &PathRef) -> bool {
+fn is_active_symmetry(st: &photowaraq_engine::DocState, key: &PathRef) -> bool {
     match key {
-        PathRef::Saved(i) => st.doc.paths.get(*i).is_some_and(|p| photocraft_engine::symmetry_cmds::is_symmetry_of(st.symmetry.as_ref(), p)),
+        PathRef::Saved(i) => st.doc.paths.get(*i).is_some_and(|p| photowaraq_engine::symmetry_cmds::is_symmetry_of(st.symmetry.as_ref(), p)),
         // A layer's path is the symmetry only on the layer it was taken from.
         PathRef::Layer(id) => match st.symmetry.as_ref() {
-            Some(photocraft_engine::symmetry_cmds::PaintingSymmetry::Path(axis)) if axis.source == "layer" => {
-                axis.layer.or(st.active_layer) == Some(photocraft_doc::LayerId(*id))
+            Some(photowaraq_engine::symmetry_cmds::PaintingSymmetry::Path(axis)) if axis.source == "layer" => {
+                axis.layer.or(st.active_layer) == Some(photowaraq_doc::LayerId(*id))
             }
             _ => false,
         },
@@ -158,7 +158,7 @@ fn is_active_symmetry(st: &photocraft_engine::DocState, key: &PathRef) -> bool {
 
 /// The app's entries at the end of a row's menu, after a separator: Make Symmetry Path (greyed on the
 /// row that is already the active symmetry) and Disable Symmetry Path (greyed while no symmetry is on).
-pub(crate) fn symmetry_entries(app: &PhotocraftApp, key: &PathRef) -> Vec<MenuRow<String>> {
+pub(crate) fn symmetry_entries(app: &PhotowaraqApp, key: &PathRef) -> Vec<MenuRow<String>> {
     let Some(st) = app.session.active() else { return Vec::new() };
     let named = name_of(&st.doc, key).is_some();
     vec![
@@ -169,7 +169,7 @@ pub(crate) fn symmetry_entries(app: &PhotocraftApp, key: &PathRef) -> Vec<MenuRo
 }
 
 /// Runs an engine command; an error goes to the status line.
-fn run(app: &mut PhotocraftApp, command: &str, params: Value) -> Option<Value> {
+fn run(app: &mut PhotowaraqApp, command: &str, params: Value) -> Option<Value> {
     match app.run(command, params) {
         Ok(v) => Some(v),
         Err(e) => {
@@ -182,7 +182,7 @@ fn run(app: &mut PhotocraftApp, command: &str, params: Value) -> Option<Value> {
 
 /// The command that deletes a row. A shape layer's path is the shape: the context menu's Delete Path
 /// deletes the layer (#6552, `shape_deletes_layer`), the footer's Delete runs `path.delete` on it.
-fn delete_command(app: &PhotocraftApp, key: &PathRef, shape_deletes_layer: bool) -> Option<(&'static str, Value)> {
+fn delete_command(app: &PhotowaraqApp, key: &PathRef, shape_deletes_layer: bool) -> Option<(&'static str, Value)> {
     let st = app.session.active()?;
     let entry = keyed_rows(&st.doc, st.active_layer).into_iter().find(|(k, _)| k == key).map(|(_, e)| e)?;
     let layer = match key {
@@ -200,7 +200,7 @@ fn delete_command(app: &PhotocraftApp, key: &PathRef, shape_deletes_layer: bool)
 
 /// The engine command a row command of the panel runs on `path`. Stroke Path is the engine command here; `apply`
 /// asks for its tool first. Rename Path has no command: the panel opens its in-place field itself.
-pub(crate) fn command_params(app: &PhotocraftApp, command: PathsCommands, path: &PathRef) -> Option<(&'static str, Value)> {
+pub(crate) fn command_params(app: &PhotowaraqApp, command: PathsCommands, path: &PathRef) -> Option<(&'static str, Value)> {
     let st = app.session.active()?;
     let name = name_of(&st.doc, path)?;
     match command {
@@ -221,7 +221,7 @@ pub(crate) fn command_params(app: &PhotocraftApp, command: PathsCommands, path: 
                 }
             }
             let copy = format!("{} copy {n}", entry.name);
-            Some(("path.set", json!({"name": copy, "path": photocraft_engine::vector_cmds::path_json(&entry.path)})))
+            Some(("path.set", json!({"name": copy, "path": photowaraq_engine::vector_cmds::path_json(&entry.path)})))
         }
         PathsCommands::DeletePath => delete_command(app, path, true),
         _ => None,
@@ -230,7 +230,7 @@ pub(crate) fn command_params(app: &PhotocraftApp, command: PathsCommands, path: 
 
 /// The one mapping from the panel's events to commands. A row command takes its row from the event, and the selected
 /// row when the event has none.
-pub(crate) fn apply(app: &mut PhotocraftApp, event: PathsEvent<PathRef>) {
+pub(crate) fn apply(app: &mut PhotowaraqApp, event: PathsEvent<PathRef>) {
     let Some(st) = app.session.active() else { return };
     let (doc, active) = (st.doc.clone(), st.active_layer);
     match event {
@@ -336,14 +336,14 @@ pub(crate) fn apply(app: &mut PhotocraftApp, event: PathsEvent<PathRef>) {
 
 /// Deletes `rows`. Every row becomes a command by name (or layer id) before the first runs: a saved path's key is its
 /// position, which the first deletion shifts.
-fn delete_rows(app: &mut PhotocraftApp, rows: &[PathRef]) {
+fn delete_rows(app: &mut PhotowaraqApp, rows: &[PathRef]) {
     let commands: Vec<_> = rows.iter().filter_map(|k| delete_command(app, k, false)).collect();
     for (cmd, params) in commands {
         run(app, cmd, params);
     }
 }
 
-pub fn paths_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn paths_panel(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let Some(st) = app.session.active() else {
         let t = Tokens::get(ui.ctx());
         ui.label(egui::RichText::new(tl!("No document")).color(t.text_faint));
@@ -367,7 +367,7 @@ pub fn paths_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
         .collect();
     let size = kurbo::Size::new(doc.size.width.max(1) as f64, doc.size.height.max(1) as f64);
 
-    let menu_app: &PhotocraftApp = app;
+    let menu_app: &PhotowaraqApp = app;
     let events =
         PathsPanel::new(&rows, size).can_fill(can_fill).work_name(free_path_name(&doc)).row_menu(|key| symmetry_entries(menu_app, key)).show(ui).events;
     for event in events {

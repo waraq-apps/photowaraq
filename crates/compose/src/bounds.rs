@@ -5,8 +5,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, Tile};
+use photowaraq_geom::Rect;
+use photowaraq_raster::{Surface, Tile};
 
 struct Entry {
     tile: Weak<Tile>,
@@ -54,7 +54,7 @@ pub fn content_bounds(s: &Surface) -> Rect {
     }
     let fmt = s.format();
     let mut dp = vec![0u8; fmt.bytes_per_pixel()];
-    photocraft_raster::encode_pixel(&fmt, &s.default_pixel(), &mut dp);
+    photowaraq_raster::encode_pixel(&fmt, &s.default_pixel(), &mut dp);
     let mut out = Rect::EMPTY;
     for (coord, t) in s.tiles() {
         let b = tile_bounds(cache(), t, &dp, || t.content_bounds(&dp));
@@ -81,9 +81,9 @@ fn tile_bounds(cache: &Mutex<Cache>, tile: &Arc<Tile>, default: &[u8], scan: imp
         }
         c.purge_generation
     };
-    let generation = photocraft_raster::spill::read_error_generation();
+    let generation = photowaraq_raster::spill::read_error_generation();
     let bounds = scan();
-    if photocraft_raster::spill::check_since(generation).is_ok() && tile.scratch_health().is_ok() {
+    if photowaraq_raster::spill::check_since(generation).is_ok() && tile.scratch_health().is_ok() {
         let mut c = cache.lock().unwrap_or_else(|e| e.into_inner());
         if c.purge_generation == purge_generation {
             c.entries.insert(key, Entry { tile: Arc::downgrade(tile), default: default.into(), bounds });
@@ -98,7 +98,7 @@ mod tests {
 
     #[test]
     fn cache_misses_scan_without_holding_the_shared_lock() {
-        let mut surface = Surface::new(photocraft_color::PixelFormat::RGBA8);
+        let mut surface = Surface::new(photowaraq_color::PixelFormat::RGBA8);
         surface.fill_rect(Rect::new(1, 2, 30, 40), &[0.2, 0.4, 0.6, 1.0]);
         let (_, tile) = surface.tiles().next().unwrap();
         let cache = Mutex::new(Cache { entries: HashMap::new(), sweep_at: MIN_SWEEP, purge_generation: 0 });
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn purging_during_a_scan_does_not_repopulate_the_cache() {
-        let mut surface = Surface::new(photocraft_color::PixelFormat::RGBA8);
+        let mut surface = Surface::new(photowaraq_color::PixelFormat::RGBA8);
         surface.fill_rect(Rect::new(1, 2, 30, 40), &[0.2, 0.4, 0.6, 1.0]);
         let (_, tile) = surface.tiles().next().unwrap();
         let cache = Mutex::new(Cache { entries: HashMap::new(), sweep_at: MIN_SWEEP, purge_generation: 0 });
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_shared_tile_reads_the_same_bounds_at_every_coordinate() {
-        let mut s = Surface::new(photocraft_color::PixelFormat::RGBA8);
+        let mut s = Surface::new(photowaraq_color::PixelFormat::RGBA8);
         s.fill_rect(Rect::new(-300, 10, 1300, 900), &[0.2, 0.4, 0.6, 1.0]);
         assert_eq!(content_bounds(&s), Rect::new(-300, 10, 1300, 900));
         assert_eq!(content_bounds(&s), s.content_bounds(), "cached");

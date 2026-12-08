@@ -1,21 +1,21 @@
 //! The Retouch options bar's selection family: Quick Selection and Object Selection.
 
-use craft::behavior::IconId;
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{Entry, Props as _, Show as _, Trigger, bind_tracked, clicked};
-use craft::ui::display::Divider;
-use craft::ui::menu::Menu;
-use craft::ui::runtime::access::PopupKind;
-use craft::ui::text::RangeAlert;
+use waraq::behavior::IconId;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{Entry, Props as _, Show as _, Trigger, bind_tracked, clicked};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::Menu;
+use waraq::ui::runtime::access::PopupKind;
+use waraq::ui::text::RangeAlert;
 
 use super::heal::check;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::option_cells::hint;
 use crate::panels::options_bar::selection::select_subject;
 use crate::state::ObjectFinderMode;
 
 /// Quick Selection's options.
-pub(super) fn quick_selection(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn quick_selection(ui: &mut egui::Ui, app: &mut PhotowaraqApp) -> Option<RangeAlert> {
     let (sample_all, enhance_edge) = bind_tracked!(app.ui.tool_options => sample_all.quick_selection, enhance_edge);
     check(ui, tl!("Sample All Layers"), sample_all, true, None);
     check(ui, tl!("Enhance Edge"), enhance_edge, true, None);
@@ -36,7 +36,7 @@ enum GearOption {
 
 /// The Refresh button and the gear menu after the operation segments (#12857): Object Finder,
 /// Object Subtract (stored only) and Object Finder Mode (Auto or Manual Refresh).
-fn finder_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn finder_buttons(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let refresh = IconButton::new(IconId::new("rotate_cw")).label(tl!("Refresh").to_string()).tooltip(tl!("Click to refresh object finder.")).show(ui);
     let label = tl!("Set additional options").to_string();
     let button = IconButton::new(IconId::new("settings")).label(label.clone()).tooltip(tl!("Set additional options")).popup(PopupKind::Menu).show(ui);
@@ -65,7 +65,7 @@ fn finder_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// Object Selection's options: the selection operation (#12853), Refresh and the gear menu,
 /// Sample All Layers and Hard Edge.
-pub(super) fn object_selection(ui: &mut egui::Ui, app: &mut PhotocraftApp) -> Option<RangeAlert> {
+pub(super) fn object_selection(ui: &mut egui::Ui, app: &mut PhotowaraqApp) -> Option<RangeAlert> {
     crate::panels::options_bar::selection::operation_segments(app, ui, true);
     Divider::vertical().show(ui);
     finder_buttons(app, ui);

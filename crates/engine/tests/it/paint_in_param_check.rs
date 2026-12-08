@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 #[test]
 fn a_misspelled_key_fails_through_dispatch_instead_of_running_on_defaults() {

@@ -15,17 +15,17 @@
 //! - On the Background layer, Free Transform is greyed.
 //! - On a smart object or a locked layer, Remove background is greyed: it takes unlocked pixel layers.
 
-use craft::behavior::IconId;
-use craft::behavior::kurbo::Point;
-use craft::keymap::CommandRef;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::canvas_controls::{TaskBar, TaskBarCx};
-use craft::ui::contract::{Bind, Entry, PopupKind, Props as _, Show as _, Trigger};
-use craft::ui::menu::{Menu, PanelRow};
-use craft::ui::primitives::IconSpec;
+use waraq::behavior::IconId;
+use waraq::behavior::kurbo::Point;
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::canvas_controls::{TaskBar, TaskBarCx};
+use waraq::ui::contract::{Bind, Entry, PopupKind, Props as _, Show as _, Trigger};
+use waraq::ui::menu::{Menu, PanelRow};
+use waraq::ui::primitives::IconSpec;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 // ── guards ──────────────────────────────────────────────────────────────────
 
@@ -34,15 +34,15 @@ use crate::PhotocraftApp;
 /// Returns true for:
 /// - Smart Objects (placed/embedded/linked image assets);
 /// - Pixel/raster layers (including the Background layer and empty pixel layers).
-pub fn is_image_layer(st: &photocraft_engine::DocState, layer_id: photocraft_doc::LayerId) -> bool {
+pub fn is_image_layer(st: &photowaraq_engine::DocState, layer_id: photowaraq_doc::LayerId) -> bool {
     let Some(layer) = st.doc.layer(layer_id) else { return false };
-    matches!(layer.content, photocraft_doc::LayerContent::Smart(_) | photocraft_doc::LayerContent::Raster(_))
+    matches!(layer.content, photowaraq_doc::LayerContent::Smart(_) | photowaraq_doc::LayerContent::Raster(_))
 }
 
 /// All conditions for the bar to show: the toggle is on, no dialog, no transform box open,
 /// no modal tool (Crop or Type) task bar active, exactly one active image layer is selected,
 /// and it is not a group.
-fn wanted(app: &PhotocraftApp) -> bool {
+fn wanted(app: &PhotowaraqApp) -> bool {
     if !app.ui.panels.context_task_bar {
         return false;
     }
@@ -67,7 +67,7 @@ fn wanted(app: &PhotocraftApp) -> bool {
 
     let Some(active_id) = st.active_layer else { return false };
     let Some(layer) = st.doc.layer(active_id) else { return false };
-    if matches!(layer.content, photocraft_doc::LayerContent::Group(_)) {
+    if matches!(layer.content, photowaraq_doc::LayerContent::Group(_)) {
         return false;
     }
 
@@ -76,26 +76,26 @@ fn wanted(app: &PhotocraftApp) -> bool {
 
 /// Whether the bar can show now — called from `ui.inspect` so a bar hidden by `ui.set` before
 /// the next draw no longer reports last frame's rect.
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &PhotowaraqApp) -> bool {
     wanted(app)
 }
 
 /// Whether Remove background can run: not in Indexed Color, nor on a layer the command refuses (a smart
 /// object, a locked layer).
-fn can_remove_background(app: &PhotocraftApp) -> bool {
-    app.session.active().is_some_and(|st| st.doc.mode != photocraft_doc::ColorMode::Indexed) && crate::menus::is_enabled(app, "layer.removeBackground")
+fn can_remove_background(app: &PhotowaraqApp) -> bool {
+    app.session.active().is_some_and(|st| st.doc.mode != photowaraq_doc::ColorMode::Indexed) && crate::menus::is_enabled(app, "layer.removeBackground")
 }
 
 // ── anchor ──────────────────────────────────────────────────────────────────
 
-fn bounds(doc: &photocraft_doc::Document, l: &photocraft_doc::Layer) -> photocraft_geom::Rect {
+fn bounds(doc: &photowaraq_doc::Document, l: &photowaraq_doc::Layer) -> photowaraq_geom::Rect {
     if let Some(a) = l.artboard() {
         return a.rect;
     }
     match &l.content {
-        photocraft_doc::LayerContent::Group(_) | photocraft_doc::LayerContent::Adjustment(_) => photocraft_geom::Rect::EMPTY,
-        photocraft_doc::LayerContent::Fill(_) => l.mask.as_ref().filter(|m| m.enabled).map_or(doc.bounds(), |m| m.surface.content_bounds()),
-        _ => l.surface().map_or(photocraft_geom::Rect::EMPTY, |s| s.content_bounds()),
+        photowaraq_doc::LayerContent::Group(_) | photowaraq_doc::LayerContent::Adjustment(_) => photowaraq_geom::Rect::EMPTY,
+        photowaraq_doc::LayerContent::Fill(_) => l.mask.as_ref().filter(|m| m.enabled).map_or(doc.bounds(), |m| m.surface.content_bounds()),
+        _ => l.surface().map_or(photowaraq_geom::Rect::EMPTY, |s| s.content_bounds()),
     }
 }
 
@@ -103,7 +103,7 @@ fn bounds(doc: &photocraft_doc::Document, l: &photocraft_doc::Layer) -> photocra
 
 /// Draws the image Quick Actions contextual task bar below the canvas bottom edge.
 /// Called from the active-document canvas overlay (`canvas::document_display`).
-pub fn draw(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) {
+pub fn draw(app: &mut PhotowaraqApp, ui: &mut egui::Ui, area: egui::Rect) {
     if !wanted(app) {
         return;
     }
@@ -150,11 +150,11 @@ pub fn draw(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) {
 /// 5. The ••• menu (More Properties, separator, Hide/Reset/Pin)
 ///
 /// For an empty pixel layer, "Add from device" shows as a text button.
-fn contents(app: &mut PhotocraftApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>, ctx: &egui::Context) {
+fn contents(app: &mut PhotowaraqApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>, ctx: &egui::Context) {
     let target_layer = app.session.active().and_then(|s| s.active_layer);
     let layer_param = if let Some(id) = target_layer { json!({"layer": id.0}) } else { json!({}) };
 
-    let set_active = |app: &mut PhotocraftApp| {
+    let set_active = |app: &mut PhotowaraqApp| {
         if let Some(id) = target_layer {
             app.session.set_active_layer(Some(id));
         }
@@ -165,7 +165,7 @@ fn contents(app: &mut PhotocraftApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>, 
     let Some(layer) = st.doc.layer(active_id) else { return };
 
     let is_empty_pixel =
-        matches!(layer.content, photocraft_doc::LayerContent::Raster(_)) && !st.doc.is_background(active_id) && bounds(&st.doc, layer).is_empty();
+        matches!(layer.content, photowaraq_doc::LayerContent::Raster(_)) && !st.doc.is_background(active_id) && bounds(&st.doc, layer).is_empty();
 
     if is_empty_pixel {
         // Variant: For an empty pixel layer, Add from device should show as a text button.
@@ -177,7 +177,7 @@ fn contents(app: &mut PhotocraftApp, ui: &mut egui::Ui, cx: &mut TaskBarCx<'_>, 
         }
     } else {
         // In Indexed Color, Remove background, Select Subject and Free Transform should be greyed.
-        let not_indexed = st.doc.mode != photocraft_doc::ColorMode::Indexed;
+        let not_indexed = st.doc.mode != photowaraq_doc::ColorMode::Indexed;
         let can_cutout = not_indexed;
         let can_remove = can_remove_background(app);
         // On Background, Free Transform is greyed.
@@ -230,14 +230,14 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn app_with_doc() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app_with_doc() -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", json!({"width": 400, "height": 200})).unwrap();
         app.sync_views();
         app
     }
 
-    fn app_with_image() -> Box<PhotocraftApp> {
+    fn app_with_image() -> Box<PhotowaraqApp> {
         let mut app = app_with_doc();
         app.session.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
         app.sync_views();
@@ -314,7 +314,7 @@ mod tests {
         app.session.execute("layer.new.group", json!({})).unwrap();
         app.sync_views();
         let group_id = app.session.active().unwrap().active_layer.unwrap();
-        assert!(matches!(app.session.active().unwrap().doc.layer(group_id).unwrap().content, photocraft_doc::LayerContent::Group(_)));
+        assert!(matches!(app.session.active().unwrap().doc.layer(group_id).unwrap().content, photowaraq_doc::LayerContent::Group(_)));
         assert!(!eligible(&app), "group selection must not show image quick actions");
     }
 
@@ -331,7 +331,7 @@ mod tests {
         let mut app = app_with_image();
         let d = app.session.active_mut().unwrap();
         let doc = std::sync::Arc::make_mut(d.doc_mut());
-        doc.mode = photocraft_doc::ColorMode::Indexed;
+        doc.mode = photowaraq_doc::ColorMode::Indexed;
         assert!(eligible(&app), "indexed color image layer is eligible for task bar");
     }
 

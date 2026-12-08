@@ -6,20 +6,20 @@ use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::presets::PresetsExt;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
-use craft::ui::patterns::presets::PresetView;
+use waraq::ui::patterns::presets::PresetView;
 
 const ARROW: &str = "Gradient presets";
 const BASICS: [&str; 3] = ["Foreground to Background", "Foreground to Transparent", "Black, White"];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn bar(classic: bool) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Gradient;

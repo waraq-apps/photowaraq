@@ -1,7 +1,7 @@
 //! #18285: Layer › Smart Objects › Reset Transform records its History state as "Reset Transforms", as the reference
 //! application does. The entry itself keeps its name, "Reset Transform".
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

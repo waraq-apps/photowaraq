@@ -1,8 +1,8 @@
 //! One editor per adjustment kind, shared by the adjustment-layer Properties panel and the Image › Adjustments
 //! dialogs (`adjust_dialog`).
 //!
-//! Every kind edits an [`AdjustValue`] with its framework editor (`craft::imaging::ui::adjust`, Gradient Map in
-//! `craft::draw`). [`editor`] returns the one function a host calls each pass: it shows the editor, writes the edit
+//! Every kind edits an [`AdjustValue`] with its framework editor (`waraq::imaging::ui::adjust`, Gradient Map in
+//! `waraq::draw`). [`editor`] returns the one function a host calls each pass: it shows the editor, writes the edit
 //! into the value, and returns the edit's events (Properties reads the phase and gesture of one drag from them) with
 //! what the editor asks of the app ([`AdjustAsk`]). The engine's params convert to and from the value in [`values`].
 //! Color Lookup keeps its editor in `adjust_ui`.
@@ -10,34 +10,34 @@
 //! The function reads no input and drains no queue: a second pass in one frame shows the value as the first left it and
 //! reports only its own events and asks.
 
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::presets::PresetsExt;
 use std::sync::Arc;
 
-use craft::behavior::{EditEvent, EditEvents, IconId, Mixed};
-use craft::color_ui::ui::gradient::{ColorStop, GradientStops};
-use craft::draw::ui::gradient::{GradientGroup, GradientItem, GradientMap, GradientMapEditor, GradientMapOutput};
-use craft::imaging::ui::adjust::{
+use waraq::behavior::{EditEvent, EditEvents, IconId, Mixed};
+use waraq::color_ui::ui::gradient::{ColorStop, GradientStops};
+use waraq::draw::ui::gradient::{GradientGroup, GradientItem, GradientMap, GradientMapEditor, GradientMapOutput};
+use waraq::imaging::ui::adjust::{
     AdjustDialogCx, AdjustField, AdjustSliders, AdjustWords, BlackWhite, BrightnessContrast, BrightnessContrastEditor, ChannelMixer, ChannelMixerEditor,
     ColorBalance, ColorBalanceEditor, ColorBalanceTone, CurvesPanel, HueSaturation, HueSaturationEditor, Levels, LevelsClip, LevelsPanel, PhotoFilter,
     PhotoFilterEditor, SelectiveColor, SelectiveColorEditor, ThresholdEditor, ToneChannels, ToneCurves, ToneSpace,
 };
-use craft::imaging::ui::histogram::{ChannelColor, HistogramData};
-use craft::theme::Srgba;
-use craft::ui::buttons::{IconButton, PopupMark};
-use craft::ui::contract::{Bind, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::form::SliderField;
-use craft::ui::layout_components::Row;
-use craft::ui::menu::Menu;
-use craft::ui::runtime::env::{Env, Label, WheelScope, with_env};
-use craft::ui::runtime::requests::ColorRequest;
+use waraq::imaging::ui::histogram::{ChannelColor, HistogramData};
+use waraq::theme::Srgba;
+use waraq::ui::buttons::{IconButton, PopupMark};
+use waraq::ui::contract::{Bind, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::form::SliderField;
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::Menu;
+use waraq::ui::runtime::env::{Env, Label, WheelScope, with_env};
+use waraq::ui::runtime::requests::ColorRequest;
 use egui::Ui;
-use photocraft_doc::LayerId;
-use photocraft_engine::adjust_params::HUE_RANGES;
-use photocraft_engine::presets::gradients::StopColor;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::adjust_params::HUE_RANGES;
+use photowaraq_engine::presets::gradients::StopColor;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 pub(crate) mod black_white_presets;
 mod session;
@@ -533,7 +533,7 @@ pub fn answer_auto(value: &mut AdjustValue, weights: &Value) -> bool {
 /// Black & White's Auto (#9269): the weights `image.adjustments.blackWhite.auto` finds for `layer` (an adjustment
 /// layer: the image under it; a pixel layer: its pixels; with `filter`, the smart object's pixels below that smart
 /// filter). The caller writes them into its value with [`answer_auto`].
-pub fn black_white_auto(app: &mut PhotocraftApp, layer: Option<LayerId>, filter: Option<u64>) -> Result<Value, String> {
+pub fn black_white_auto(app: &mut PhotowaraqApp, layer: Option<LayerId>, filter: Option<u64>) -> Result<Value, String> {
     let mut params = layer.map_or(json!({}), |id| json!({"layer": id.0}));
     if let Some(index) = filter {
         params["filter"] = json!(index);
@@ -542,19 +542,19 @@ pub fn black_white_auto(app: &mut PhotocraftApp, layer: Option<LayerId>, filter:
 }
 
 /// Whether a document of this mode edits Levels/Curves through a single Gray channel.
-pub fn is_gray(mode: photocraft_doc::ColorMode) -> bool {
-    matches!(mode, photocraft_doc::ColorMode::Grayscale | photocraft_doc::ColorMode::Duotone | photocraft_doc::ColorMode::Bitmap)
+pub fn is_gray(mode: photowaraq_doc::ColorMode) -> bool {
+    matches!(mode, photowaraq_doc::ColorMode::Grayscale | photowaraq_doc::ColorMode::Duotone | photowaraq_doc::ColorMode::Bitmap)
 }
 
 /// The current foreground and background colours.
-pub fn swatches(app: &PhotocraftApp) -> [[f32; 3]; 2] {
+pub fn swatches(app: &PhotowaraqApp) -> [[f32; 3]; 2] {
     let c = |x: [f32; 4]| [x[0], x[1], x[2]];
     [c(app.session.tools.foreground), c(app.session.tools.background)]
 }
 
 /// The session's gradient presets as the Gradient Map picker takes them: colour stops only, the Foreground and
 /// Background stops resolved to the current swatches. Converted once when the dialog opens.
-pub fn gradient_presets(app: &PhotocraftApp) -> Vec<GradientGroup> {
+pub fn gradient_presets(app: &PhotowaraqApp) -> Vec<GradientGroup> {
     let [foreground, background] = swatches(app);
     let resolved = |color: &StopColor| match color {
         StopColor::Foreground => foreground,
@@ -586,7 +586,7 @@ pub fn gradient_presets(app: &PhotocraftApp) -> Vec<GradientGroup> {
 mod tests {
     use super::values::{ValueCx, from_params};
     use super::*;
-    use photocraft_doc::ColorMode;
+    use photowaraq_doc::ColorMode;
 
     /// The `kind` tag is the key `set_json_field` replaces and the name `KINDS` lists: every kind's value carries its own.
     #[test]

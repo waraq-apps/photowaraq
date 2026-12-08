@@ -1,18 +1,18 @@
-use craft::host::target::Os;
-use craft::ui::shell::chrome_state;
+use waraq::host::target::Os;
+use waraq::ui::shell::chrome_state;
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, ViewportId};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::input::shortcut_dispatch::tests::{app_harness, tap};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn harness() -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1600, "height": 1000, "resolution": 72})).unwrap();
     app_harness(app)
 }
@@ -67,7 +67,7 @@ fn focused_alert_button(h: &AppHarness) -> String {
 #[test]
 fn unsaved_changes_alert_tabs_through_its_buttons_and_wraps_both_ways() {
     let mut h = harness();
-    craft::ui::testing::windows::set_os(&h.ctx, Os::Windows);
+    waraq::ui::testing::windows::set_os(&h.ctx, Os::Windows);
     h.state_mut().run("layer.new.layer", json!({})).unwrap();
     open_dialog(&mut h, "file.close");
     assert_eq!(focused_alert_button(&h), "Save", "the default action has initial focus");

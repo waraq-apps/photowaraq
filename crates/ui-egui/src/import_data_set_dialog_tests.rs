@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use craft::host::{FileFilter, PickKind, Picked, ScriptedFiles};
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::host::{FileFilter, PickKind, Picked, ScriptedFiles};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;
@@ -13,20 +13,20 @@ use serde_json::{Value, json};
 
 use super::COMMAND;
 use crate::control::{ControlRequest, Reply};
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 const TITLE: &str = "Import Data Set";
 const CSV: &[u8] = b"Flag\ntrue\nfalse\n";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn app() -> (H, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let service = files.clone();
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(
             cc.egui_ctx.clone(),
-            photocraft_engine::Session::new(),
+            photowaraq_engine::Session::new(),
             Services { files: Some(service.clone()), ..Default::default() },
         );
         app.background_jobs = false;

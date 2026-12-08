@@ -2,7 +2,7 @@
 //! page. The suggested name keeps the document's, and the export runs with the folder alone, so a recorded action
 //! names each document's slices after that document.
 
-use craft::ui::patterns::form_dialogs::{HostedSaveForWeb, SAVE_PATH_KEY, WebFormat};
+use waraq::ui::patterns::form_dialogs::{HostedSaveForWeb, SAVE_PATH_KEY, WebFormat};
 
 use super::tests::{app, pass, set_option};
 use super::*;

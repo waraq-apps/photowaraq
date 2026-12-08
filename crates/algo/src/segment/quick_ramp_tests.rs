@@ -3,7 +3,7 @@
 //! reference application does and as the composite already did, instead of stopping at the steps.
 //! Transparency is an edge for the cut. A click on a red rectangle still selects it alone.
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 use super::{CutSampler, quick_select};
 use crate::segment::{Region, Sampler};

@@ -8,7 +8,7 @@ pub enum EngineError {
     UnknownCommand(String),
     /// A session ran a command before the process installed any command tables.
     #[error(
-        "no commands are installed in this process: call `install()` of the engine crate in use, or create the session with `photocraft_engine::Session::new()` or a crate's `session()`, which install them"
+        "no commands are installed in this process: call `install()` of the engine crate in use, or create the session with `photowaraq_engine::Session::new()` or a crate's `session()`, which install them"
     )]
     NotInstalled,
     /// An install named other command tables than the one already in place; table `at` differs.
@@ -36,7 +36,7 @@ pub enum EngineError {
     #[error(
         "cannot open “{name}”: its estimated memory requirement of {required_text} ({required} bytes) cannot be admitted within the {limit_text} ({limit} byte) hard limit{scope}{scratch}{advice}",
         required_text = bytes_text(.required), limit_text = bytes_text(.limit), scope = build_limit_scope(build_memory_limit()),
-        scratch = unmeasured_scratch_hint(scratch_room_unmeasured()), advice = photocraft_io::memory::low_memory_advice(.free_memory)
+        scratch = unmeasured_scratch_hint(scratch_room_unmeasured()), advice = photowaraq_io::memory::low_memory_advice(.free_memory)
     )]
     PsdHardBudget { name: String, required: u64, limit: u64, free_memory: Option<u64> },
     /// The file behind an opened handle is not the one whose memory estimate was approved.
@@ -96,7 +96,7 @@ fn build_limit_scope(limit: BuildMemoryLimit) -> String {
 
 /// The current scratch configuration, not the admission-time cause of a refusal.
 fn scratch_room_unmeasured() -> bool {
-    let stats = photocraft_raster::spill::stats();
+    let stats = photowaraq_raster::spill::stats();
     stats.free_space_unmeasured && stats.size_cap_bytes.is_none()
 }
 
@@ -132,7 +132,7 @@ impl EngineError {
     /// capacity that could not be measured.
     pub fn uncertain_capacity_warning(&self) -> bool {
         match self {
-            Self::PsdApprovalRequired { required, available_ram, .. } => photocraft_io::memory::uncertain_capacity_warning(*required, *available_ram),
+            Self::PsdApprovalRequired { required, available_ram, .. } => photowaraq_io::memory::uncertain_capacity_warning(*required, *available_ram),
             _ => false,
         }
     }
@@ -140,8 +140,8 @@ impl EngineError {
 
 /// Maps an io open/import failure to the engine's typed errors, preserving the memory fields the
 /// UI, control channel and agents need to answer or explain it.
-pub fn io_open_error(name: &str, error: photocraft_io::IoError) -> EngineError {
-    use photocraft_io::IoError;
+pub fn io_open_error(name: &str, error: photowaraq_io::IoError) -> EngineError {
+    use photowaraq_io::IoError;
     match error {
         IoError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram } => {
             EngineError::PsdApprovalRequired { name: name.to_string(), required, soft_limit, hard_limit, available_ram }
@@ -154,7 +154,7 @@ pub fn io_open_error(name: &str, error: photocraft_io::IoError) -> EngineError {
 
 /// [`io_open_error`] for Open As: `name` is the real file name and `as_ext` the format asked for,
 /// so a file that cannot be read as it says so instead of naming a made-up `<stem>.<as>` file.
-pub(crate) fn io_open_as_error(name: &str, as_ext: &str, error: photocraft_io::IoError) -> EngineError {
+pub(crate) fn io_open_as_error(name: &str, as_ext: &str, error: photowaraq_io::IoError) -> EngineError {
     match io_open_error(name, error) {
         EngineError::Other(message) => open_as_failure(name, as_ext, message.strip_prefix(&format!("{name}: ")).unwrap_or(&message)),
         other => other,
@@ -167,8 +167,8 @@ pub(crate) fn open_as_failure(name: &str, as_ext: &str, detail: &str) -> EngineE
     EngineError::Other(format!("\"{name}\" could not be opened as {format}: {detail}"))
 }
 
-impl From<photocraft_raster::AllocationError> for EngineError {
-    fn from(error: photocraft_raster::AllocationError) -> Self {
+impl From<photowaraq_raster::AllocationError> for EngineError {
+    fn from(error: photowaraq_raster::AllocationError) -> Self {
         Self::Other(format!("not enough memory for this operation ({error}); the document was not changed"))
     }
 }
@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn io_open_error_carries_the_free_memory_through() {
         for free_memory in [None, Some(0), Some(3 << 30)] {
-            let error = photocraft_io::IoError::PsdImportBudget { required: 9000, limit: 4000, free_memory };
+            let error = photowaraq_io::IoError::PsdImportBudget { required: 9000, limit: 4000, free_memory };
             match io_open_error("big.psd", error) {
                 EngineError::PsdHardBudget { required: 9000, limit: 4000, free_memory: carried, .. } => assert_eq!(carried, free_memory),
                 other => panic!("expected the typed hard refusal, got {other:?}"),
@@ -268,6 +268,6 @@ mod tests {
 
     #[test]
     fn two_gib_in_the_text_matches_the_cap() {
-        assert_eq!(photocraft_io::memory::NATIVE_32BIT_PEAK_CAP, 2 << 30);
+        assert_eq!(photowaraq_io::memory::NATIVE_32BIT_PEAK_CAP, 2 << 30);
     }
 }

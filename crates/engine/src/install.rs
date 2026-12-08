@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use photocraft_engine_core::registry::{self, Install, Table};
+use photowaraq_engine_core::registry::{self, Install, Table};
 
 use crate::Result;
 
@@ -12,7 +12,7 @@ const ORDER: &str = include_str!("install/command_ids.txt");
 
 /// Every engine crate's command tables, core first, then the crates above it.
 fn crate_tables() -> [&'static [Table]; 3] {
-    [photocraft_engine_core::command_tables(), photocraft_engine_paint::command_tables(), photocraft_engine_vector::command_tables()]
+    [photowaraq_engine_core::command_tables(), photowaraq_engine_paint::command_tables(), photowaraq_engine_vector::command_tables()]
 }
 
 /// Install every engine command for this process. Later calls return the first call's result.
@@ -26,9 +26,9 @@ pub fn install() -> Result<()> {
                 install.commands.extend_from_slice(tables);
             }
             // Each stage runs its hooks in this order; core's own list keeps today's after-command order.
-            photocraft_engine_core::register(&mut install);
-            photocraft_engine_paint::register(&mut install);
-            photocraft_engine_vector::register(&mut install);
+            photowaraq_engine_core::register(&mut install);
+            photowaraq_engine_paint::register(&mut install);
+            photowaraq_engine_vector::register(&mut install);
             registry::install(install)
         })
         .clone()

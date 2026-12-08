@@ -31,8 +31,8 @@ fn saved_raw_color_spaces_load_unchanged() {
 #[test]
 #[cfg(not(target_arch = "wasm32"))]
 fn batch_raw_opens_with_the_factory_display_p3_profile() {
-    use craft_cms::{Builtin, Profile};
-    use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+    use waraq_cms::{Builtin, Profile};
+    use photowaraq_raw::testgen::{DngSpec, mosaic, scene};
 
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("IMG_0001.dng");
@@ -50,9 +50,9 @@ fn batch_raw_opens_with_the_factory_display_p3_profile() {
     assert!(result["errors"].as_array().unwrap().is_empty(), "{result}");
 
     let saved = std::fs::read(output.join("IMG_0001.psd")).unwrap();
-    let doc = photocraft_io::import("IMG_0001.psd", &saved).unwrap().document;
+    let doc = photowaraq_io::import("IMG_0001.psd", &saved).unwrap().document;
     let profile = Profile::parse(doc.icc_profile.as_ref().unwrap()).unwrap();
     assert!(profile.same_colors(Builtin::DisplayP3.profile()));
     assert_eq!(doc.resolution_dpi, 300.0);
-    assert_eq!(doc.depth, photocraft_color::SampleType::U16);
+    assert_eq!(doc.depth, photowaraq_color::SampleType::U16);
 }

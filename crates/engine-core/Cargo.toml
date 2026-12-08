@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-engine-core"
+name = "photowaraq-engine-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,18 +12,18 @@ workspace = true
 failpoints = []
 
 [dependencies]
-craft-tracked = { workspace = true }
+waraq-tracked = { workspace = true }
 # `#[derive(PlainData)]` for the session areas held in `Tracked`.
-craft-ui-macros = { workspace = true }
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-craft-cms = { workspace = true }
-# PCTIP codec from craft-libs#1564; kept at the same shared revision as the workspace.
-craft-pcraft-tip = { package = "craft-pcraft-format", git = "https://github.com/storytold/craft-libs", rev = "a7ad9b7039edd9fdde0fe497af2b24a513a431ac" }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-ops = { workspace = true }
-photocraft-compose = { workspace = true }
+waraq-ui-macros = { workspace = true }
+photowaraq-geom = { workspace = true }
+photowaraq-color = { workspace = true }
+waraq-cms = { workspace = true }
+# PCTIP codec from waraq-libs#1564; kept at the same shared revision as the workspace.
+waraq-pwaraq-tip = { package = "waraq-pwaraq-format", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+photowaraq-raster = { workspace = true }
+photowaraq-doc = { workspace = true }
+photowaraq-ops = { workspace = true }
+photowaraq-compose = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -31,26 +31,26 @@ rayon = { workspace = true }
 # New-document XMP dates use the actual local clock on native and web.
 chrono = { workspace = true, features = ["clock"] }
 web-time = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-algo = { workspace = true }
-photocraft-text = { workspace = true }
-photocraft-vector = { workspace = true }
-photocraft-io = { workspace = true }
-craft-xml = { workspace = true }
-craft-psd = { workspace = true }
-photocraft-format = { workspace = true }
-photocraft-plugins = { workspace = true }
+photowaraq-paint = { workspace = true }
+photowaraq-algo = { workspace = true }
+photowaraq-text = { workspace = true }
+photowaraq-vector = { workspace = true }
+photowaraq-io = { workspace = true }
+waraq-xml = { workspace = true }
+waraq-psd = { workspace = true }
+photowaraq-format = { workspace = true }
+photowaraq-plugins = { workspace = true }
 base64 = "0.22"
 blake3 = { version = "1.8", default-features = false, features = ["pure"] }
-photocraft-codecs = { workspace = true }
-photocraft-formats = { workspace = true }
+photowaraq-codecs = { workspace = true }
+photowaraq-formats = { workspace = true }
 flate2 = { workspace = true }
-craft-print = { workspace = true }
-# The framework through its facade: the actions model (`craft::automation`), the `.kys` model
-# (`craft::keymap`), the palette (`craft::color_ui`), preferences storage and autosave
-# (`craft::settings`, `craft::platform`), and `craft::theme::ThemeId`, the theme ids the
+waraq-print = { workspace = true }
+# The framework through its facade: the actions model (`waraq::automation`), the `.kys` model
+# (`waraq::keymap`), the palette (`waraq::color_ui`), preferences storage and autosave
+# (`waraq::settings`, `waraq::platform`), and `waraq::theme::ThemeId`, the theme ids the
 # appearance preferences hold.
-craft = { workspace = true, features = ["automation", "color-ui", "keymap", "palette", "platform", "settings", "webp"] }
+waraq = { workspace = true, features = ["automation", "color-ui", "keymap", "palette", "platform", "settings", "webp"] }
 
 # Release tags use the same semantic versions as Cargo.
 semver = "1"
@@ -67,20 +67,20 @@ tempfile = "3"
 [target.'cfg(windows)'.dependencies]
 same-file = "1"
 # `file.print` loads Windows.Data.Pdf.dll before calling into it (#5884): the safe binding
-# ui-egui and craft-print already use, pinned to the same version.
+# ui-egui and waraq-print already use, pinned to the same version.
 winsafe = { version = "=0.0.29", default-features = false, features = ["kernel"] }
 
 # Printing on Unix: an IPP client for CUPS (pure Rust); the web build cannot print.
 [target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))'.dependencies]
-photocraft-ipp = { workspace = true }
+photowaraq-ipp = { workspace = true }
 
 [dev-dependencies]
-craft-affinity = { workspace = true, features = ["synth"] }
-craft-develop-model = { workspace = true }
-photocraft-io = { workspace = true, features = ["testgen"] }
+waraq-affinity = { workspace = true, features = ["synth"] }
+waraq-develop-model = { workspace = true }
+photowaraq-io = { workspace = true, features = ["testgen"] }
 # Synthetic camera raw files for the open tests.
-photocraft-raw = { workspace = true, features = ["testgen"] }
-photocraft-testkit = { workspace = true }
+photowaraq-raw = { workspace = true, features = ["testgen"] }
+photowaraq-testkit = { workspace = true }
 exr = { version = "1.73", default-features = false }
 # WebAssembly text -> binary for plug-in test modules (Apache-2.0 WITH LLVM-exception).
 wat = "1.228"

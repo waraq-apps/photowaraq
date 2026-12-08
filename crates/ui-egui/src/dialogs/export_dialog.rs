@@ -2,30 +2,30 @@
 //! with a preview and an estimated file size. The estimate encodes a small proxy and scales by
 //! pixel count, so the dialog stays instant on 36 MP documents.
 
-use photocraft_engine::color_cmds::ColorExt;
-use photocraft_engine::presets::PresetsExt;
+use photowaraq_engine::color_cmds::ColorExt;
+use photowaraq_engine::presets::PresetsExt;
 use std::path::PathBuf;
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Mutex;
 
-use craft::behavior::PixelSize;
-use craft::cms::Profile;
-use craft::ui::contract::SaveKey;
-use craft::ui::dialog::{DialogId, DialogResult};
-use craft::ui::patterns::form_dialogs::{
+use waraq::behavior::PixelSize;
+use waraq::cms::Profile;
+use waraq::ui::contract::SaveKey;
+use waraq::ui::dialog::{DialogId, DialogResult};
+use waraq::ui::patterns::form_dialogs::{
     ExportAsResult, ExportFormat, ExportFormatDefaults, ExportMetadata, ExportOptions, ExportPreview, ExportProfile, ExportSize as DialogSize, HostedExportAs,
     PreviewRequest, PreviewState, Resample, ScaleRow, SizeEstimate,
 };
-use craft::ui::patterns::presets::{GroupPath, NamedPresetEvent, PresetLibrary};
-use craft::ui::runtime::requests::PathKind;
-use photocraft_doc::{ColorMode, Document, LayerId};
+use waraq::ui::patterns::presets::{GroupPath, NamedPresetEvent, PresetLibrary};
+use waraq::ui::runtime::requests::PathKind;
+use photowaraq_doc::{ColorMode, Document, LayerId};
 use serde_json::{Map, Value, json};
 use unicode_normalization::UnicodeNormalization;
 
-use photocraft_engine::export_preset_cmds::{DEFAULT_RESAMPLE, export_resample};
+use photowaraq_engine::export_preset_cmds::{DEFAULT_RESAMPLE, export_resample};
 
-use crate::{ExportSettings, PhotocraftApp};
+use crate::{ExportSettings, PhotowaraqApp};
 
 const FORMATS: [(&str, &str); 7] = [("png", "PNG"), ("jpg", "JPG"), ("webp", "WebP"), ("tif", "TIFF"), ("tga", "TGA"), ("ico", "ICO"), ("jxl", "JPEG XL")];
 
@@ -34,7 +34,7 @@ pub(crate) const COMMAND: &str = "file.export.exportAs";
 
 /// Where the dialog keeps the settings it was last used with (the SAVED tier): it opens with them
 /// and `ExportAsResult::remember` writes them after a successful export.
-const REMEMBER: SaveKey = SaveKey::new("photocraft.file.export.exportAs");
+const REMEMBER: SaveKey = SaveKey::new("photowaraq.file.export.exportAs");
 
 /// The dialog's own settings: the form of the recorded step (#7207), of a saved export preset and of
 /// the pipeline's input below. [`options_of`] and [`settings_from`] convert it to and from the
@@ -245,7 +245,7 @@ const RESAMPLE_CHOICES: [Resample; 7] = [
 
 /// The saved export presets as the dialog's library: the engine's list in its order, each preset's
 /// settings read with [`options_of`].
-fn preset_library(app: &PhotocraftApp) -> PresetLibrary<ExportOptions> {
+fn preset_library(app: &PhotowaraqApp) -> PresetLibrary<ExportOptions> {
     let mut library = PresetLibrary::new();
     for preset in &app.session.presets().export_presets {
         if let Ok(Value::Object(settings)) = serde_json::to_value(&preset.settings) {
@@ -262,7 +262,7 @@ fn stem_of(name: &str) -> String {
 }
 
 /// File › Export › Export As…
-pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub fn open(app: &mut PhotowaraqApp) -> Result<DialogId, String> {
     let st = app.session.active().ok_or("no document")?;
     let (stem, size) = (stem_of(&st.doc.name), st.doc.size);
     open_sized(app, stem, None, PixelSize::new(size.width, size.height), Vec::new())
@@ -271,7 +271,7 @@ pub fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
 /// The dialog fitted to a `source`-sized document or layer. Fitting the document first would
 /// replace a remembered pixel size the document can't take with the percent, even when the layer
 /// can take it.
-fn open_sized(app: &mut PhotocraftApp, stem: String, title: Option<String>, source: PixelSize, layers: Vec<LayerId>) -> Result<DialogId, String> {
+fn open_sized(app: &mut PhotowaraqApp, stem: String, title: Option<String>, source: PixelSize, layers: Vec<LayerId>) -> Result<DialogId, String> {
     let prefs = app.session.prefs().export.clone();
     let mut options = ExportOptions::default();
     options.quality = u8::try_from(prefs.jpeg_quality.clamp(1, 100)).unwrap_or(85);
@@ -314,9 +314,9 @@ fn open_sized(app: &mut PhotocraftApp, stem: String, title: Option<String>, sour
 }
 
 /// Layer › Export As…: the same dialog for just the active layer (trimmed to its pixels).
-pub fn open_layer(app: &mut PhotocraftApp, layer: LayerId) -> Result<DialogId, String> {
+pub fn open_layer(app: &mut PhotowaraqApp, layer: LayerId) -> Result<DialogId, String> {
     let st = app.session.active().ok_or("no document")?;
-    let ldoc = photocraft_engine::layer_menu_cmds::layer_document(&st.doc, layer).map_err(|e| e.to_string())?;
+    let ldoc = photowaraq_engine::layer_menu_cmds::layer_document(&st.doc, layer).map_err(|e| e.to_string())?;
     // The size fields follow the layer's trimmed size, so the dialog shows and edits the size
     // the layer exports at.
     let template = "Export As: {name}";
@@ -328,7 +328,7 @@ pub fn open_layer(app: &mut PhotocraftApp, layer: LayerId) -> Result<DialogId, S
 /// file per layer with its settings (#3629). The dialog opens on the first layer with pixels and
 /// its preview shows that layer: an empty, adjustment or off-canvas layer no longer stops it
 /// (#14806), while any other failure (an unknown id) is the answer.
-pub fn open_layers(app: &mut PhotocraftApp, layers: &[LayerId]) -> Result<DialogId, String> {
+pub fn open_layers(app: &mut PhotowaraqApp, layers: &[LayerId]) -> Result<DialogId, String> {
     match layers {
         [] => return Err("no selected layers".into()),
         [one] => return open_layer(app, *one),
@@ -353,9 +353,9 @@ const NO_VALID_ASSET: &str = "No valid asset to export. Please resolve any warni
 fn exportable_layers(doc: &Document, ids: &[LayerId]) -> Result<Vec<Document>, String> {
     let mut docs = Vec::new();
     for id in ids {
-        match photocraft_engine::layer_menu_cmds::layer_document(doc, *id) {
+        match photowaraq_engine::layer_menu_cmds::layer_document(doc, *id) {
             Ok(d) => docs.push(d),
-            Err(e) if photocraft_engine::layer_menu_cmds::is_empty_layer(&e) => {}
+            Err(e) if photowaraq_engine::layer_menu_cmds::is_empty_layer(&e) => {}
             Err(e) => return Err(e.to_string()),
         }
     }
@@ -371,7 +371,7 @@ mod layer_empty_skip_tests;
 mod layer_folder_export_tests;
 
 /// Layer › Quick Export as PNG.
-pub fn quick_export_layer_png(app: &mut PhotocraftApp, layer: LayerId) -> Result<Value, String> {
+pub fn quick_export_layer_png(app: &mut PhotowaraqApp, layer: LayerId) -> Result<Value, String> {
     let mut f = Map::new();
     f.insert("format".into(), json!("png"));
     f.insert("transparency".into(), json!(true));
@@ -381,7 +381,7 @@ pub fn quick_export_layer_png(app: &mut PhotocraftApp, layer: LayerId) -> Result
 }
 
 /// Export each selected layer or group to its own PNG, named after the source.
-pub fn quick_export_selected_layers_png(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub fn quick_export_selected_layers_png(app: &mut PhotowaraqApp) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document")?;
     let layers = st.selected_layers();
     if layers.len() == 1 {
@@ -422,7 +422,7 @@ pub fn quick_export_selected_layers_png(app: &mut PhotocraftApp) -> Result<Value
     })
 }
 
-fn write_quick_pngs(app: &mut PhotocraftApp, docs: &[Document], paths: impl IntoIterator<Item = String>, new_files_only: bool) -> Result<Value, String> {
+fn write_quick_pngs(app: &mut PhotowaraqApp, docs: &[Document], paths: impl IntoIterator<Item = String>, new_files_only: bool) -> Result<Value, String> {
     let mut exported = Vec::new();
     for (doc, path) in docs.iter().zip(paths) {
         crate::app::ensure_memory_to_save(doc, &path)?;
@@ -476,7 +476,7 @@ fn generated_export_name(stem: &str, ext: &str, number: Option<u64>) -> String {
     let name_at = |limit| {
         let stem = stem.get(..stem.floor_char_boundary(limit)).unwrap_or_default();
         let stem = if stem.chars().all(|c| c.is_whitespace() || c == '.') { "layer" } else { stem };
-        photocraft_engine::file_cmds::portable_device_name(format!("{stem}{suffix}.{ext}"))
+        photowaraq_engine::file_cmds::portable_device_name(format!("{stem}{suffix}.{ext}"))
     };
     let name = name_at(limit);
     // Truncation can expose a Windows device name. Its escape adds one byte.
@@ -529,20 +529,20 @@ fn unused_export_path(dir: &std::path::Path, stem: &str, ext: &str, reserved: im
 /// The document a dialog exports: the whole image, or one layer (`__layer`).
 fn source_document_from(doc: Arc<Document>, f: &Map<String, Value>) -> Result<Arc<Document>, String> {
     match f.get("__layer").and_then(Value::as_u64) {
-        Some(id) => photocraft_engine::layer_menu_cmds::layer_document(&doc, photocraft_doc::LayerId(id)).map(Arc::new).map_err(|e| e.to_string()),
+        Some(id) => photowaraq_engine::layer_menu_cmds::layer_document(&doc, photowaraq_doc::LayerId(id)).map(Arc::new).map_err(|e| e.to_string()),
         None => Ok(doc),
     }
 }
 
-fn source_document(app: &PhotocraftApp, f: &Map<String, Value>) -> Result<Arc<Document>, String> {
+fn source_document(app: &PhotowaraqApp, f: &Map<String, Value>) -> Result<Arc<Document>, String> {
     source_document_from(app.session.active().ok_or("no document")?.doc.clone(), f)
 }
 
-fn effective_source_profile(app: &PhotocraftApp, doc: &Document) -> Arc<Profile> {
+fn effective_source_profile(app: &PhotowaraqApp, doc: &Document) -> Arc<Profile> {
     doc.icc_profile
         .as_ref()
-        .and_then(|bytes| photocraft_engine::color_cmds::profile_from_bytes(bytes).ok())
-        .filter(|profile| profile.color_space == photocraft_engine::color_cmds::mode_space(doc.mode))
+        .and_then(|bytes| photowaraq_engine::color_cmds::profile_from_bytes(bytes).ok())
+        .filter(|profile| profile.color_space == photowaraq_engine::color_cmds::mode_space(doc.mode))
         .unwrap_or_else(|| app.session.color().working(doc.mode))
 }
 
@@ -579,9 +579,9 @@ fn export_document(doc: &Document, f: &Map<String, Value>, max_side: Option<u32>
     if srgb {
         copy.icc_profile = Some(source_profile.to_bytes());
     }
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.add_document(copy, None);
-    if srgb && (doc.mode != ColorMode::Rgb || !source_profile.same_bytes(craft::cms::Builtin::Srgb.profile())) {
+    if srgb && (doc.mode != ColorMode::Rgb || !source_profile.same_bytes(waraq::cms::Builtin::Srgb.profile())) {
         session.execute("edit.convertToProfile", json!({"profile": "srgb", "intent": "perceptual"})).map_err(|e| e.to_string())?;
     }
     let (w, h) = export_pixels(f64::from(doc.size.width), f64::from(doc.size.height), f, max_side)?;
@@ -665,8 +665,8 @@ fn lossless(f: &Map<String, Value>) -> bool {
 
 /// TGA bits per pixel: `"24"` or `"32"`; `"auto"` (the default) is 32 with an alpha channel or
 /// transparency, else 24, as Export As wrote before it offered the choice.
-fn tga_bits(f: &Map<String, Value>) -> Option<photocraft_io::TgaBits> {
-    s(f, "tgaBits").parse().ok().and_then(photocraft_io::TgaBits::from_bits)
+fn tga_bits(f: &Map<String, Value>) -> Option<photowaraq_io::TgaBits> {
+    s(f, "tgaBits").parse().ok().and_then(photowaraq_io::TgaBits::from_bits)
 }
 
 fn settings(f: &Map<String, Value>) -> ExportSettings {
@@ -688,7 +688,7 @@ fn settings(f: &Map<String, Value>) -> ExportSettings {
         embed_metadata: metadata != "none",
         // Export As's JPGs are progressive (SOF2) in the reference application, measured at its
         // default quality; the scan layout is one setting for the whole dialog.
-        jpeg_format: photocraft_codecs::JpegFormat::Progressive,
+        jpeg_format: photowaraq_codecs::JpegFormat::Progressive,
         ..Default::default()
     }
 }
@@ -712,7 +712,7 @@ fn scaled_estimate(bytes: usize, doc: &Document, proxy: &Document, f: &Map<Strin
 }
 
 /// Estimated size (bytes) from the already prepared proxy encode, scaled by pixel count.
-fn estimate(app: &PhotocraftApp, doc: &Document, proxy: &Document, f: &Map<String, Value>) -> Option<u64> {
+fn estimate(app: &PhotowaraqApp, doc: &Document, proxy: &Document, f: &Map<String, Value>) -> Option<u64> {
     let export = app.services.export.as_ref()?;
     let (bytes, _) = export(proxy, &format!("estimate.{}", s_fmt(f)), &settings(f)).ok()?;
     Some(scaled_estimate(bytes.len(), doc, proxy, f))
@@ -726,11 +726,11 @@ struct PreviewPixels {
 }
 
 fn preview_pixels(proxy: &Document, estimate: Option<u64>) -> PreviewPixels {
-    let img = photocraft_compose::thumbnail(proxy, 360);
+    let img = photowaraq_compose::thumbnail(proxy, 360);
     PreviewPixels { estimate, width: img.width as usize, height: img.height as usize, rgba: img.pixels }
 }
 
-fn preview_sync(app: &PhotocraftApp, doc: &Document, f: &Map<String, Value>, source_profile: &Profile) -> Result<PreviewPixels, String> {
+fn preview_sync(app: &PhotowaraqApp, doc: &Document, f: &Map<String, Value>, source_profile: &Profile) -> Result<PreviewPixels, String> {
     let proxy = preview_proxy(doc, f, source_profile)?;
     Ok(preview_pixels(&proxy, estimate(app, doc, &proxy, f)))
 }
@@ -796,7 +796,7 @@ fn poll_or_start_preview(
 /// The native exporter uses this same IO encoder. Keep the entire estimate off the UI thread.
 #[cfg(not(target_arch = "wasm32"))]
 fn estimate_native(doc: &Document, proxy: &Document, f: &Map<String, Value>) -> Option<u64> {
-    let bytes = photocraft_io::export(proxy, &format!("estimate.{}", s_fmt(f)), &settings(f).io_options()).ok()?.bytes;
+    let bytes = photowaraq_io::export(proxy, &format!("estimate.{}", s_fmt(f)), &settings(f).io_options()).ok()?.bytes;
     Some(scaled_estimate(bytes.len(), doc, proxy, f))
 }
 
@@ -817,7 +817,7 @@ fn exact_estimate(doc: &Document, f: &Map<String, Value>, source_profile: &Profi
         return None;
     }
     let full = export_for_encoding(doc, f, None, source_profile).ok()?;
-    let bytes = photocraft_io::export(&full, &format!("estimate.{}", s_fmt(f)), &settings(f).io_options()).ok()?.bytes;
+    let bytes = photowaraq_io::export(&full, &format!("estimate.{}", s_fmt(f)), &settings(f).io_options()).ok()?.bytes;
     u64::try_from(bytes.len()).ok()
 }
 
@@ -878,7 +878,7 @@ fn poll_or_start_exact_estimate(
 /// The dialog's driver, a `dialogs::TAKERS` row: answers the preview and save requests the dialog
 /// filed, stores its preset edits, and exports when it finishes with a path. Each request is taken
 /// once, so a second pass in a frame answers none of them again.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let Some(mut open) = app.export_open.take() else { return };
     if drive(app, ctx, &mut open) {
         app.export_open = Some(open);
@@ -886,7 +886,7 @@ pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Runs one step of [`take`] on `open`; `false` once the dialog is closed.
-fn drive(app: &mut PhotocraftApp, ctx: &egui::Context, open: &mut ExportOpen) -> bool {
+fn drive(app: &mut PhotowaraqApp, ctx: &egui::Context, open: &mut ExportOpen) -> bool {
     match app.framework.dialogs.take::<HostedExportAs>() {
         Some(DialogResult::Ok(result)) => {
             if let Err(error) = finish(app, ctx, open, result) {
@@ -918,7 +918,7 @@ fn drive(app: &mut PhotocraftApp, ctx: &egui::Context, open: &mut ExportOpen) ->
     if let Some(request) = pick {
         let key = request.key.clone();
         let suggested = request.file_name.clone().unwrap_or_default();
-        let answer = move |app: &mut PhotocraftApp, path: String| -> Result<Value, String> {
+        let answer = move |app: &mut PhotowaraqApp, path: String| -> Result<Value, String> {
             if let Some(open) = app.export_open.as_mut() {
                 open.picking = false;
             }
@@ -966,7 +966,7 @@ fn drive(app: &mut PhotocraftApp, ctx: &egui::Context, open: &mut ExportOpen) ->
 
 /// The documents a Layer › Export As of several `layers` writes, one per layer with pixels (#14806); empty for one
 /// layer or the whole document.
-fn layer_documents(app: &PhotocraftApp, layers: &[LayerId]) -> Vec<Document> {
+fn layer_documents(app: &PhotowaraqApp, layers: &[LayerId]) -> Vec<Document> {
     if layers.len() < 2 {
         return Vec::new();
     }
@@ -975,14 +975,14 @@ fn layer_documents(app: &PhotocraftApp, layers: &[LayerId]) -> Vec<Document> {
 
 /// The working profile an untagged active document is previewed under; `None` for a tagged one,
 /// whose own profile decides. Tagged documents skip the profile lookup on every frame.
-fn working_profile_hash(app: &PhotocraftApp) -> Option<String> {
+fn working_profile_hash(app: &PhotowaraqApp) -> Option<String> {
     let doc = &app.session.active()?.doc;
     doc.icc_profile.is_none().then(|| app.session.color().working(doc.mode).content_hash().to_string())
 }
 
 /// One preset edit of the dialog, stored through the engine's commands. `created` holds the values
 /// of the presets the dialog made this pass.
-fn store_preset(app: &mut PhotocraftApp, source: PixelSize, event: NamedPresetEvent<String>, created: &[(String, ExportOptions)]) {
+fn store_preset(app: &mut PhotowaraqApp, source: PixelSize, event: NamedPresetEvent<String>, created: &[(String, ExportOptions)]) {
     let (id, params) = match event {
         NamedPresetEvent::Create { name, .. } => {
             let Some((_, options)) = created.iter().find(|(made, _)| *made == name) else { return };
@@ -999,7 +999,7 @@ fn store_preset(app: &mut PhotocraftApp, source: PixelSize, event: NamedPresetEv
 }
 
 /// The work for a new preview request: the document and profile it is made from, captured now.
-fn start_preview(app: &PhotocraftApp, open: &ExportOpen, request: PreviewRequest<ExportOptions>) -> Option<PreviewWork> {
+fn start_preview(app: &PhotowaraqApp, open: &ExportOpen, request: PreviewRequest<ExportOptions>) -> Option<PreviewWork> {
     let st = app.session.active()?;
     let doc = st.doc.clone();
     let mut settings = settings_from(&request.options, open.source);
@@ -1016,7 +1016,7 @@ fn start_preview(app: &PhotocraftApp, open: &ExportOpen, request: PreviewRequest
 
 /// Gives the dialog the preview of the work in progress when it is ready, then the exact size
 /// estimate when that is. The work ends when the last of them is given.
-fn answer_preview(app: &mut PhotocraftApp, ctx: &egui::Context, open: &mut ExportOpen) {
+fn answer_preview(app: &mut PhotowaraqApp, ctx: &egui::Context, open: &mut ExportOpen) {
     let Some(mut work) = open.work.take() else { return };
     let mut give = None;
     if work.answered.is_none() {
@@ -1060,7 +1060,7 @@ fn answer_preview(app: &mut PhotocraftApp, ctx: &egui::Context, open: &mut Expor
 }
 
 /// The preview of `work` made on this thread, for a document small enough not to stall the frame.
-fn sync_preview(app: &PhotocraftApp, work: &PreviewWork) -> Result<PreviewPixels, String> {
+fn sync_preview(app: &PhotowaraqApp, work: &PreviewWork) -> Result<PreviewPixels, String> {
     let source = source_document_from(work.doc.clone(), &work.settings).unwrap_or_else(|_| work.doc.clone());
     preview_sync(app, &source, &work.settings, &work.profile)
 }
@@ -1092,7 +1092,7 @@ fn preview_of(ctx: &egui::Context, open: &mut ExportOpen, work: &PreviewWork, re
 /// What the dialog's Export does once its path is known: writes the document at each Scale All
 /// size, or one file per layer, then remembers the settings for the next open. A failed export
 /// leaves them as they were.
-fn finish(app: &mut PhotocraftApp, ctx: &egui::Context, open: &ExportOpen, result: ExportAsResult) -> Result<Value, String> {
+fn finish(app: &mut PhotowaraqApp, ctx: &egui::Context, open: &ExportOpen, result: ExportAsResult) -> Result<Value, String> {
     let path = result.path.to_string_lossy().into_owned();
     let mut f = settings_from(&result.options, open.source);
     let rows = result.options.scale_rows();
@@ -1112,7 +1112,7 @@ fn finish(app: &mut PhotocraftApp, ctx: &egui::Context, open: &ExportOpen, resul
 /// Exports the dialog's source (the document, or the layer `__layer`) to `path` with the settings
 /// `f`. A whole-document export is kept by an action being recorded, with its destination and
 /// settings (#7207); a layer's isn't, since its layer is this document's.
-fn export_to(app: &mut PhotocraftApp, f: &Map<String, Value>, path: &str) -> Result<Value, String> {
+fn export_to(app: &mut PhotowaraqApp, f: &Map<String, Value>, path: &str) -> Result<Value, String> {
     let doc = source_document(app, f)?;
     let source_profile = effective_source_profile(app, &doc);
     let r = write_export(app, &doc, f, path, &source_profile)?;
@@ -1120,7 +1120,7 @@ fn export_to(app: &mut PhotocraftApp, f: &Map<String, Value>, path: &str) -> Res
         let mut step = settings_of(f);
         step.insert("path".into(), json!(path));
         let step = Value::Object(step);
-        photocraft_engine::actions_cmds::note_automation_step(&mut app.session, COMMAND, &step);
+        photowaraq_engine::actions_cmds::note_automation_step(&mut app.session, COMMAND, &step);
         app.session.journal.push((COMMAND.into(), step));
     }
     Ok(r)
@@ -1128,7 +1128,7 @@ fn export_to(app: &mut PhotocraftApp, f: &Map<String, Value>, path: &str) -> Res
 
 /// Asks where to save, then [`export_to`]s: Quick Export as PNG's way of exporting without the dialog.
 /// A layer's name may hold characters a file name can't (#14810): `a/b:c*?` suggests `a_b_c__`.
-fn pick_and_export(app: &mut PhotocraftApp, f: Map<String, Value>) -> Result<Value, String> {
+fn pick_and_export(app: &mut PhotowaraqApp, f: Map<String, Value>) -> Result<Value, String> {
     let doc = source_document(app, &f)?;
     let ext = s_fmt(&f);
     let suggested = if f.contains_key("__layer") { layer_export_suggestion(&doc.name, &ext) } else { format!("{}.{ext}", stem_of(&doc.name)) };
@@ -1172,7 +1172,7 @@ fn batch_file_names(stem: &str, ext: &str, rows: &[ScaleRow]) -> Result<Vec<Stri
 /// row's multiple of the export size. Only a folder was chosen, so nothing already there is replaced:
 /// any entry at a target path (a file, or a link the writer would follow) stops the whole batch before
 /// the first write.
-fn export_sizes(app: &mut PhotocraftApp, f: &Map<String, Value>, rows: &[ScaleRow], dir: &str) -> Result<Value, String> {
+fn export_sizes(app: &mut PhotowaraqApp, f: &Map<String, Value>, rows: &[ScaleRow], dir: &str) -> Result<Value, String> {
     let doc = source_document(app, f)?;
     let source_profile = effective_source_profile(app, &doc);
     let stem = stem_of(&doc.name);
@@ -1205,12 +1205,12 @@ fn export_sizes(app: &mut PhotocraftApp, f: &Map<String, Value>, rows: &[ScaleRo
 }
 
 /// Exports `doc` to `path` with the dialog settings `f` (Export As, and its replayed action step).
-fn write_export(app: &mut PhotocraftApp, doc: &Document, f: &Map<String, Value>, path: &str, source_profile: &Profile) -> Result<Value, String> {
+fn write_export(app: &mut PhotowaraqApp, doc: &Document, f: &Map<String, Value>, path: &str, source_profile: &Profile) -> Result<Value, String> {
     write_export_file(app, doc, f, path, source_profile, false)
 }
 
 fn write_export_file(
-    app: &mut PhotocraftApp,
+    app: &mut PhotowaraqApp,
     doc: &Document,
     f: &Map<String, Value>,
     path: &str,
@@ -1238,7 +1238,7 @@ fn write_export_file(
 
 /// Replays a recorded Export As step (#7207): the active document exported to the recorded `path`
 /// with the recorded settings, without the dialog. The remembered dialog settings are untouched.
-pub(crate) fn replay(app: &mut PhotocraftApp, params: &Value) -> Result<Value, String> {
+pub(crate) fn replay(app: &mut PhotowaraqApp, params: &Value) -> Result<Value, String> {
     let path = params.get("path").and_then(Value::as_str).filter(|p| !p.is_empty()).ok_or("Export As needs a `path`")?;
     let f = params.as_object().map(settings_of).unwrap_or_default();
     if let Some(format) = f.get("format").filter(|v| !valid_setting("format", v)) {
@@ -1259,7 +1259,7 @@ pub(crate) fn replay(app: &mut PhotocraftApp, params: &Value) -> Result<Value, S
 /// asked for, and each layer is written there as `<layer name>.<ext>`, replacing a file of that
 /// name (#14808). One file is written at `path`; the web downloads each file, the first under
 /// `path` and the others under numbered names derived from that filename and their layer names.
-fn export_layers(app: &mut PhotocraftApp, f: &Map<String, Value>, ids: &[LayerId], path: &str) -> Result<Value, String> {
+fn export_layers(app: &mut PhotowaraqApp, f: &Map<String, Value>, ids: &[LayerId], path: &str) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document")?;
     let source_profile = effective_source_profile(app, &st.doc);
     if ids.is_empty() {
@@ -1289,7 +1289,7 @@ fn export_layers(app: &mut PhotocraftApp, f: &Map<String, Value>, ids: &[LayerId
 
 /// One layer's file of a Layer › Export As: rendered with the dialog's settings and written.
 fn write_layer_file(
-    app: &mut PhotocraftApp,
+    app: &mut PhotowaraqApp,
     doc: &Document,
     f: &Map<String, Value>,
     settings: &ExportSettings,
@@ -1312,7 +1312,7 @@ fn write_layer_file(
 /// can't hold becomes `_` (`a/b:c*?` → `a_b_c__`), spaces are kept.
 fn layer_file_stem(name: &str) -> String {
     let stem: String = name.chars().map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '_' } else { c }).collect();
-    if stem.chars().all(|c| c.is_whitespace() || c == '.') { "layer".into() } else { photocraft_engine::file_cmds::portable_device_name(stem) }
+    if stem.chars().all(|c| c.is_whitespace() || c == '.') { "layer".into() } else { photowaraq_engine::file_cmds::portable_device_name(stem) }
 }
 
 /// Compare names on case- and normalization-insensitive destinations without changing the output spelling.
@@ -1363,7 +1363,7 @@ fn replace_link(path: &std::path::Path) -> Result<(), String> {
 /// File › Export › Quick Export as PNG: the format, quality, metadata, colour space and location
 /// from File › Export › Export Preferences (engine `file.export.quickExport`). On the web (no
 /// file system) it falls back to a PNG download through the export service.
-pub fn quick_export_png(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub fn quick_export_png(app: &mut PhotowaraqApp) -> Result<Value, String> {
     if !cfg!(target_arch = "wasm32") {
         let prefs = app.session.prefs().export.clone();
         let fmt = serde_json::to_value(prefs.quick_export_format).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_else(|| "png".into());
@@ -1372,7 +1372,7 @@ pub fn quick_export_png(app: &mut PhotocraftApp) -> Result<Value, String> {
         // Same Folder writes beside the document's file without asking, except when that would
         // replace the file itself (a document opened from photo.png): then the save dialog asks,
         // so replacing it is the user's choice (#6599).
-        if same && saved && !photocraft_engine::web_cmds::quick_export_target_is_own_file(&app.session) {
+        if same && saved && !photowaraq_engine::web_cmds::quick_export_target_is_own_file(&app.session) {
             return quick_export(app, json!({}));
         }
         let st = app.session.active().ok_or("no document")?;
@@ -1391,7 +1391,7 @@ pub fn quick_export_png(app: &mut PhotocraftApp) -> Result<Value, String> {
 }
 
 /// Runs Quick Export with `p` (an explicit `path`, or none for the document's folder).
-fn quick_export(app: &mut PhotocraftApp, p: Value) -> Result<Value, String> {
+fn quick_export(app: &mut PhotowaraqApp, p: Value) -> Result<Value, String> {
     let r = app.run("file.export.quickExport", p)?;
     let template = "Exported {path}";
     app.ui.status = crate::i18n::fmt(tl!(template), &[("path", r["path"].as_str().unwrap_or_default())]);
@@ -1405,7 +1405,7 @@ pub fn share_supported() -> bool {
 }
 
 /// File › Share: Quick Export's JPEG at quality 90 into a temp folder, then the Windows share window.
-pub fn share(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub fn share(app: &mut PhotowaraqApp) -> Result<Value, String> {
     // Checked first, so no file is written and no "Exported" shows where no window opens.
     if !share_supported() {
         return Err("Share is only available on Windows for now".into());
@@ -1413,9 +1413,9 @@ pub fn share(app: &mut PhotocraftApp) -> Result<Value, String> {
     let name = app.session.active().ok_or("no document")?.doc.name.to_string();
     let stem = name.rsplit_once('.').map_or(name.as_str(), |(a, _)| a);
     let stem: String = stem.chars().map(|c| if ['\\', '/', ':', '*', '?', '"', '<', '>', '|'].contains(&c) || c.is_control() { '_' } else { c }).collect();
-    let stem = if stem.trim().is_empty() { "photocraft".to_string() } else { stem };
+    let stem = if stem.trim().is_empty() { "photowaraq".to_string() } else { stem };
     // One folder per running app, so two windows never write the same file.
-    let dir = std::env::temp_dir().join("photocraft-share").join(std::process::id().to_string());
+    let dir = std::env::temp_dir().join("photowaraq-share").join(std::process::id().to_string());
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join(format!("{stem}.jpg")).to_string_lossy().into_owned();
     let r = app.run("file.export.share", json!({"path": path}))?;
@@ -1443,7 +1443,7 @@ mod layer_name_sanitise_tests;
 #[cfg(all(test, unix))]
 mod batch_name_tests {
     use super::*;
-    use photocraft_doc::{ColorMode, SampleType, Size};
+    use photowaraq_doc::{ColorMode, SampleType, Size};
 
     #[test]
     fn a_planted_symlink_makes_a_batch_name_taken() {

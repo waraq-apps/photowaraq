@@ -6,12 +6,12 @@
 //! [`open_prompt`] (a second open is refused, not replaced) and tags its prompt with its own type.
 //! [`prompt_tagged`] and [`prompt_tag`] find the open prompt by that tag.
 
-use craft::behavior::IconId;
-use craft::ui::dialog::{Alert, DialogId, HostedAlert, PromptAnswer, PromptChoice, StackDialog, StandardPrompt};
-use photocraft_engine::prefs::{RESET_WARNING_DIALOGS, WARNING_DIALOG_RESTORED};
+use waraq::behavior::IconId;
+use waraq::ui::dialog::{Alert, DialogId, HostedAlert, PromptAnswer, PromptChoice, StackDialog, StandardPrompt};
+use photowaraq_engine::prefs::{RESET_WARNING_DIALOGS, WARNING_DIALOG_RESTORED};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The tag of an alert opened by [`alert_once`] or [`info_once`]: the dialog preference its "Don't show again" box sets.
 pub(crate) struct AlertOnce {
@@ -25,7 +25,7 @@ const TITLE: &str = "PhotoWaraq";
 
 /// Shows `alert` on the host. One alert is open at a time, and the same message opened again while it
 /// is up adds nothing: the open alert's id comes back.
-pub fn show(app: &mut PhotocraftApp, alert: Alert<'static>) -> DialogId {
+pub fn show(app: &mut PhotowaraqApp, alert: Alert<'static>) -> DialogId {
     let dialog = HostedAlert::new(alert);
     let message = |dialog: &HostedAlert| dialog.json_fields().and_then(|fields| fields.get("message").and_then(Value::as_str).map(str::to_owned));
     let host = &mut app.framework.dialogs;
@@ -38,7 +38,7 @@ pub fn show(app: &mut PhotocraftApp, alert: Alert<'static>) -> DialogId {
 }
 
 /// An alert titled "PhotoWaraq" with `message` and OK; see [`show`] for the one-per-message rule.
-pub fn alert(app: &mut PhotocraftApp, message: impl Into<String>) -> DialogId {
+pub fn alert(app: &mut PhotowaraqApp, message: impl Into<String>) -> DialogId {
     show(app, Alert::new(TITLE, message.into()))
 }
 
@@ -46,7 +46,7 @@ pub fn alert(app: &mut PhotocraftApp, message: impl Into<String>) -> DialogId {
 /// Content-Aware Move tool's "No pixels are selected.". `None` once the box was ticked for `pref`.
 ///
 /// Escape answers OK (the prompt has no Cancel), so a ticked box is kept on OK and on Escape.
-pub fn alert_once(app: &mut PhotocraftApp, message: impl Into<String>, pref: &'static str) -> Option<DialogId> {
+pub fn alert_once(app: &mut PhotowaraqApp, message: impl Into<String>, pref: &'static str) -> Option<DialogId> {
     if dismissed(app, pref) {
         return None;
     }
@@ -59,7 +59,7 @@ pub fn alert_once(app: &mut PhotocraftApp, message: impl Into<String>, pref: &'s
 /// reference shows for the Spot Healing Brush's Alt-click (#12563). Neither button acts: the caller
 /// has already refused what opened it. The ticked box is kept on Continue, as on [`alert_once`]'s OK.
 /// `None` once the box was ticked for `pref`.
-pub fn alert_once_continue(app: &mut PhotocraftApp, message: impl Into<String>, pref: &'static str) -> Option<DialogId> {
+pub fn alert_once_continue(app: &mut PhotowaraqApp, message: impl Into<String>, pref: &'static str) -> Option<DialogId> {
     if dismissed(app, pref) {
         return None;
     }
@@ -73,17 +73,17 @@ pub fn alert_once_continue(app: &mut PhotocraftApp, message: impl Into<String>, 
 }
 
 /// Whether "Don't show again" was ticked on the question remembered as `pref`.
-pub fn dismissed(app: &PhotocraftApp, pref: &str) -> bool {
+pub fn dismissed(app: &PhotowaraqApp, pref: &str) -> bool {
     app.session.prefs().dialogs.get(pref).and_then(|v| v.get("skip")).and_then(Value::as_bool) == Some(true)
 }
 
 /// Whether Reset All Warning Dialogs brought back the question remembered as `pref` and it has not shown since.
-pub(crate) fn restored(app: &PhotocraftApp, pref: &str) -> bool {
+pub(crate) fn restored(app: &PhotowaraqApp, pref: &str) -> bool {
     app.session.prefs().dialogs.get(pref).and_then(|value| value.get(WARNING_DIALOG_RESTORED)).and_then(Value::as_bool) == Some(true)
 }
 
 /// Confirms the immediate reset independently of the Preferences window's draft.
-pub(crate) fn ask_reset_warning_dialogs(app: &mut PhotocraftApp) {
+pub(crate) fn ask_reset_warning_dialogs(app: &mut PhotowaraqApp) {
     let prompt = StandardPrompt::custom(tl!("Show previously dismissed warning dialogs again?"))
         .title(tl!("Preferences"))
         .icon(IconId::new("info"))
@@ -121,7 +121,7 @@ fn warning_pref(prompt: &StandardPrompt) -> Option<&'static str> {
 }
 
 /// Apply the reset's initial checkbox value once, before the prompt first receives input.
-pub(crate) fn feed_restored_warning(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn feed_restored_warning(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let Some(prompt) = app.framework.dialogs.get_mut::<StandardPrompt>() else { return };
     let Some(pref) = warning_pref(prompt) else { return };
     let restored = app.session.prefs().dialogs.get(pref).and_then(|value| value.get(WARNING_DIALOG_RESTORED)).and_then(Value::as_bool) == Some(true);
@@ -132,7 +132,7 @@ pub(crate) fn feed_restored_warning(app: &mut PhotocraftApp, ctx: &egui::Context
 
 /// [`alert_once`] with the catalog's info icon beside the message, as the reference shows for the
 /// Content-Aware Fill workspace's Custom sampling alert (#16693). The other alerts keep their look.
-pub fn info_once(app: &mut PhotocraftApp, message: impl Into<String>, pref: &'static str) -> Option<DialogId> {
+pub fn info_once(app: &mut PhotowaraqApp, message: impl Into<String>, pref: &'static str) -> Option<DialogId> {
     if dismissed(app, pref) {
         return None;
     }
@@ -146,13 +146,13 @@ pub fn info_once(app: &mut PhotocraftApp, message: impl Into<String>, pref: &'st
 }
 
 /// Keeps "Don't show again" for the question remembered as `pref`, with the other dialog preferences.
-pub fn remember_skip(app: &mut PhotocraftApp, pref: &str) {
+pub fn remember_skip(app: &mut PhotowaraqApp, pref: &str) {
     remember_skip_or(app, pref, tl!("The preference could not be saved: {error}"));
 }
 
 /// [`remember_skip`] with `failure` (a template with `{error}`) as the status text when the preference
 /// could not be saved.
-pub(crate) fn remember_skip_or(app: &mut PhotocraftApp, pref: &str, failure: &str) {
+pub(crate) fn remember_skip_or(app: &mut PhotowaraqApp, pref: &str, failure: &str) {
     app.session.edit_prefs(|prefs| {
         prefs.dialogs.insert(pref.into(), json!({"skip": true}));
     });
@@ -163,13 +163,13 @@ pub(crate) fn remember_skip_or(app: &mut PhotocraftApp, pref: &str, failure: &st
 }
 
 /// Reports a refused answer in the status bar: a prompt's answer has no reply to carry the error.
-pub(crate) fn report_error(app: &mut PhotocraftApp, error: impl Into<String>) {
+pub(crate) fn report_error(app: &mut PhotowaraqApp, error: impl Into<String>) {
     app.ui.status = error.into();
     app.ui.status_error = true;
 }
 
 /// Reports the `Err` of a prompt's answer; the value of an `Ok` is dropped.
-pub(crate) fn report(app: &mut PhotocraftApp, result: Result<Value, String>) {
+pub(crate) fn report(app: &mut PhotowaraqApp, result: Result<Value, String>) {
     if let Err(error) = result {
         report_error(app, error);
     }
@@ -177,7 +177,7 @@ pub(crate) fn report(app: &mut PhotocraftApp, result: Result<Value, String>) {
 
 /// The `PROMPTS` entry of [`alert_once`]: stores a ticked box. `false` when the answer is another
 /// family's.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut PhotowaraqApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     if answer.take_tag::<ResetWarningDialogs>().is_some() {
         if answer.choice == PromptChoice::Proceed {
             let result = app.run(RESET_WARNING_DIALOGS, json!({})).and_then(|_| crate::prefs_ui::save_preferences(app));
@@ -195,7 +195,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// Opens `prompt` unless a `StandardPrompt` is already open. `Err` carries the open prompt's id.
-pub(crate) fn open_prompt(app: &mut PhotocraftApp, prompt: StandardPrompt) -> Result<DialogId, DialogId> {
+pub(crate) fn open_prompt(app: &mut PhotowaraqApp, prompt: StandardPrompt) -> Result<DialogId, DialogId> {
     let host = &mut app.framework.dialogs;
     match host.get::<StandardPrompt>().map(StackDialog::id) {
         Some(open) => Err(open),
@@ -204,23 +204,23 @@ pub(crate) fn open_prompt(app: &mut PhotocraftApp, prompt: StandardPrompt) -> Re
 }
 
 /// Takes the answer of a closed alert: it carries nothing, and the host keeps one plain result per dialog type.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, _ctx: &egui::Context) {
     let _ = app.framework.dialogs.take::<HostedAlert>();
 }
 
 /// The ids of the alerts open now: the plain alert and the prompt of [`alert_once`]. For tests.
 #[cfg(test)]
-pub(crate) fn alerts(app: &PhotocraftApp) -> Vec<DialogId> {
+pub(crate) fn alerts(app: &PhotowaraqApp) -> Vec<DialogId> {
     let host = &app.framework.dialogs;
     host.get::<HostedAlert>().map(StackDialog::id).into_iter().chain(prompt_tagged::<AlertOnce>(app)).collect()
 }
 
 /// The open `StandardPrompt` when its tag is a `T`.
-pub(crate) fn prompt_tagged<T: std::any::Any>(app: &PhotocraftApp) -> Option<DialogId> {
+pub(crate) fn prompt_tagged<T: std::any::Any>(app: &PhotowaraqApp) -> Option<DialogId> {
     app.framework.dialogs.get::<StandardPrompt>().filter(|prompt| prompt.tag_as::<T>().is_some()).map(StackDialog::id)
 }
 
 /// The tag of the open `StandardPrompt` when it is a `T`.
-pub(crate) fn prompt_tag<T: std::any::Any>(app: &PhotocraftApp) -> Option<&T> {
+pub(crate) fn prompt_tag<T: std::any::Any>(app: &PhotowaraqApp) -> Option<&T> {
     app.framework.dialogs.get::<StandardPrompt>()?.tag_as::<T>()
 }

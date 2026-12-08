@@ -3,8 +3,8 @@
 //! RW2, ORF…), where the neutral fallback (camera channels treated as sRGB
 //! primaries, no tone curve) renders flat, grey and slightly green.
 //!
-//! Method (after LightCraft's prose description in `docs/camera-preview-colour.md`,
-//! storytold/lightcraft#165; this is an independent implementation against this
+//! Method (after LightWaraq's prose description in `docs/camera-preview-colour.md`,
+//! storytold/lightwaraq#165; this is an independent implementation against this
 //! crate's pipeline): both the sensor data and the camera JPEG are reduced to a
 //! common grid of at most [`PROXY_EDGE`] cells on the long edge, over the whole
 //! (upright) frame. Each cell pairs the white-balanced camera RGB `c` (the same
@@ -854,7 +854,7 @@ mod tests {
         assert_eq!(s.data, data, "decoding must preserve the synthetic sensor codes");
         assert!(s.black.values.iter().chain(&s.black.delta_h).chain(&s.black.delta_v).all(|value| *value == 0.0));
         assert_eq!(s.baseline_exposure, 0.0);
-        // The fixture uses a 12-bit encoding scale. craft-raw's NEF reader takes no WhiteLevel
+        // The fixture uses a 12-bit encoding scale. waraq-raw's NEF reader takes no WhiteLevel
         // tag and reads the brightest flat, noiseless patch as a saturation plateau.
         // Keep this rendering-fit test independent of that separate estimation policy.
         s.white = [4095.0; 3];

@@ -1,6 +1,6 @@
 //! #18182: Embed Linked embeds every smart object that links to the same file path, in one step.
 
-use photocraft_doc::{LayerContent, SmartSource};
+use photowaraq_doc::{LayerContent, SmartSource};
 use serde_json::json;
 
 use crate::Session;
@@ -26,8 +26,8 @@ fn linked_path(s: &Session, id: u64) -> String {
 
 fn write_png(dir: &std::path::Path, name: &str, colour: [u8; 3]) -> std::path::PathBuf {
     let px: Vec<u8> = (0..8 * 8).flat_map(|_| colour).collect();
-    let img = photocraft_codecs::Image::from_u8(8, 8, photocraft_codecs::ChannelLayout::Rgb, px).unwrap();
-    let bytes = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let img = photowaraq_codecs::Image::from_u8(8, 8, photowaraq_codecs::ChannelLayout::Rgb, px).unwrap();
+    let bytes = photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
     path

@@ -319,7 +319,7 @@ def main():
         path, pe = fr.find(pred)
         owners = handler_crates(text) - {fragment_crate(path)}
         if owners:
-            report.append(f"UNPLACED {cid}: its handler is in photocraft-engine-{', '.join(sorted(owners))}, which {path} can't reach; place it by hand")
+            report.append(f"UNPLACED {cid}: its handler is in photowaraq-engine-{', '.join(sorted(owners))}, which {path} can't reach; place it by hand")
             continue
         comma = "" if pe.rstrip().endswith(",") else ","
         fr.replace(path, pe, pe.rstrip() + comma + pe[len(pe.rstrip()) :] + "\n" + text)

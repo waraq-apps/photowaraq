@@ -1,11 +1,11 @@
 //! Per-document painting symmetry: straight presets or a sampled Bézier path.
 //! Path samples reflect across their nearest segment, including curved paths.
 
-use photocraft_doc::{
+use photowaraq_doc::{
     Document, LayerContent, LayerId, NamedPath, PathSymmetry,
     vector::{Path, Subpath},
 };
-use photocraft_paint::{
+use photowaraq_paint::{
     StrokePoint,
     symmetry::{self, MAX_COORDINATE, PresetSymmetry, SymmetryMode},
 };
@@ -17,7 +17,7 @@ use crate::{DocState, EngineError, Result, Session, commands::CommandSpec};
 const MAX_SEGMENTS: usize = 1024;
 const SAMPLES_PER_CURVE: usize = 12;
 
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct SymmetryAxis {
     pub source: String,
     /// For a `"layer"` source, the layer it was taken from: the symmetry stays on that layer when
@@ -27,7 +27,7 @@ pub struct SymmetryAxis {
 }
 
 /// Per-document painting tool state, never stored in the document's paths or pixels.
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub enum PaintingSymmetry {
     Path(SymmetryAxis),
     /// A straight symmetry, and the name of the saved symmetry path it stands for (`None`: a tool
@@ -77,9 +77,9 @@ impl PaintingSymmetry {
     /// The symmetry after a canvas edit (crop, Canvas Size, Image Size, rotation) moved the pixels
     /// through `a`, so the axis stays on the same image content. `None` when it lands beyond the
     /// coordinate limits.
-    pub fn transform(&self, a: &photocraft_geom::Affine) -> Option<Self> {
+    pub fn transform(&self, a: &photowaraq_geom::Affine) -> Option<Self> {
         let map = |[x, y]: [f64; 2]| {
-            let q = a.apply(photocraft_geom::Point::new(x, y));
+            let q = a.apply(photowaraq_geom::Point::new(x, y));
             [q.x, q.y].into_iter().all(|v| v.is_finite() && v.abs() <= MAX_COORDINATE).then_some([q.x, q.y])
         };
         match self {
@@ -472,7 +472,7 @@ pub(crate) fn state_made(st: &mut DocState, from: Option<u64>, before: Option<Pa
 /// bring theirs back with them. History is saved and put back whole only through this.
 #[derive(Clone, Debug)]
 pub(crate) struct SavedHistory {
-    pub(crate) history: photocraft_ops::History,
+    pub(crate) history: photowaraq_ops::History,
     state_symmetry: Vec<StateSymmetry>,
 }
 
@@ -489,7 +489,7 @@ impl SavedHistory {
 
     /// Puts `history`, rebuilt from the saved one (an action's steps folded into one state), back
     /// with the symmetry the saved states keep.
-    pub(crate) fn restore_rebuilt(&self, st: &mut DocState, history: photocraft_ops::History) {
+    pub(crate) fn restore_rebuilt(&self, st: &mut DocState, history: photowaraq_ops::History) {
         st.history = history;
         st.state_symmetry = self.state_symmetry.clone();
     }
@@ -518,7 +518,7 @@ pub(crate) fn restore_state_symmetry(st: &mut DocState) {
 /// The affine map a symmetry box gives a straight symmetry: `matrix` as it is, or for a Distort or
 /// Perspective box (`rect` and `quad`) the box's map as it acts right at the symmetry's centre, so
 /// the centre goes where the box puts it and the axes turn as the box turns them there.
-fn preset_map(p: &Value, center: [f64; 2]) -> Result<photocraft_geom::Affine> {
+fn preset_map(p: &Value, center: [f64; 2]) -> Result<photowaraq_geom::Affine> {
     const CMD: &str = "paint.transformSymmetry";
     let bad = |why: &str| EngineError::Other(format!("{CMD}: {why}"));
     let numbers = |key: &str, n: usize| -> Result<Option<Vec<f64>>> {
@@ -539,13 +539,13 @@ fn preset_map(p: &Value, center: [f64; 2]) -> Result<photocraft_geom::Affine> {
         return Err(bad("a straight symmetry cannot be warped"));
     }
     if let Some(m) = numbers("matrix", 6)? {
-        return Ok(photocraft_geom::Affine { m: [m[0], m[1], m[2], m[3], m[4], m[5]] });
+        return Ok(photowaraq_geom::Affine { m: [m[0], m[1], m[2], m[3], m[4], m[5]] });
     }
     let (Some(r), Some(q)) = (numbers("rect", 4)?, numbers("quad", 8)?) else {
         return Err(bad("pass `matrix`, or `rect` and `quad`"));
     };
     let quad = [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]];
-    let h = photocraft_algo::transform::Homography::rect_to_quad([r[0], r[1], r[2], r[3]], quad)
+    let h = photowaraq_algo::transform::Homography::rect_to_quad([r[0], r[1], r[2], r[3]], quad)
         .filter(|h| h.0.iter().all(|v| v.is_finite()) && h.inverse().is_some())
         .ok_or_else(|| bad("degenerate quad"))?;
     let [cx, cy] = center;
@@ -556,7 +556,7 @@ fn preset_map(p: &Value, center: [f64; 2]) -> Result<photocraft_geom::Affine> {
     let w = h6 * cx + h7 * cy + h8;
     let m = [(h0 - ox * h6) / w, (h3 - oy * h6) / w, (h1 - ox * h7) / w, (h4 - oy * h7) / w];
     let m = [m[0], m[1], m[2], m[3], ox - m[0] * cx - m[2] * cy, oy - m[1] * cx - m[3] * cy];
-    m.iter().all(|v| v.is_finite()).then_some(photocraft_geom::Affine { m }).ok_or_else(|| bad("degenerate quad"))
+    m.iter().all(|v| v.is_finite()).then_some(photowaraq_geom::Affine { m }).ok_or_else(|| bad("degenerate quad"))
 }
 
 /// Transform Symmetry's commit: the painting symmetry moved by the box, one Transform Path state. A
@@ -660,7 +660,7 @@ pub fn box_path(s: &Session) -> Option<Path> {
                 let [cx, cy] = p.center;
                 segments = p.directions().into_iter().map(|[dx, dy]| [[cx - dx * half, cy - dy * half], [cx + dx * half, cy + dy * half]]).collect();
             }
-            let subpaths: Vec<_> = segments.into_iter().map(|[a, b]| photocraft_doc::vector::Subpath::polyline(&[(a[0], a[1]), (b[0], b[1])])).collect();
+            let subpaths: Vec<_> = segments.into_iter().map(|[a, b]| photowaraq_doc::vector::Subpath::polyline(&[(a[0], a[1]), (b[0], b[1])])).collect();
             (!subpaths.is_empty()).then(|| Path::new(subpaths))
         }
         PaintingSymmetry::Path(axis) => source_path(s, &axis.source, axis.layer).ok(),
@@ -979,14 +979,14 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_doc::vector::Subpath;
-    use photocraft_paint::symmetry::diagonal_start_angle;
+    use photowaraq_doc::vector::Subpath;
+    use photowaraq_paint::symmetry::diagonal_start_angle;
 
     #[test]
     fn curved_axis_reflects_near_local_segment() {
         let mut subpath = Subpath::polyline(&[(10.0, 0.0), (10.0, 20.0)]);
-        subpath.knots[0].out_ctrl = photocraft_geom::Point::new(20.0, 0.0);
-        subpath.knots[1].in_ctrl = photocraft_geom::Point::new(20.0, 20.0);
+        subpath.knots[0].out_ctrl = photowaraq_geom::Point::new(20.0, 0.0);
+        subpath.knots[1].in_ctrl = photowaraq_geom::Point::new(20.0, 20.0);
         let axis = SymmetryAxis::from_path("work".into(), &Path::new(vec![subpath])).unwrap();
         assert!(axis.segments.len() > 1);
         let reflected = axis.reflect(StrokePoint::new(20.0, 10.0, 1.0));

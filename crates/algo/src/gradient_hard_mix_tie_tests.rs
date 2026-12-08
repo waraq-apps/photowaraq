@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use super::{BlendMode, FillMode, GradientShape, Rect, paint_gradient};
 

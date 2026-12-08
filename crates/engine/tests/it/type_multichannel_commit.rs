@@ -2,10 +2,10 @@
 //! glyphs are printed as 100 % ink into every active ink channel and their outline is selected,
 //! as one "New Type Layer" step.
 
-use photocraft_color::ColorMode;
-use photocraft_doc::{LayerContent, LayerId};
-use photocraft_engine::Session;
-use photocraft_engine::cmd::type_cmds::{commits_as_ink_fill, name_selection_commit};
+use photowaraq_color::ColorMode;
+use photowaraq_doc::{LayerContent, LayerId};
+use photowaraq_engine::Session;
+use photowaraq_engine::cmd::type_cmds::{commits_as_ink_fill, name_selection_commit};
 use serde_json::{Value, json};
 
 const SESSION: &str = "type-session-17919";

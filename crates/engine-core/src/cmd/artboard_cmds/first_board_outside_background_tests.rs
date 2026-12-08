@@ -7,7 +7,7 @@ fn a_first_board_drawn_outside_keeps_the_converted_background_at_the_bottom() {
     let background = s.active().unwrap().doc.background().unwrap().id;
     s.edit("Paint Background and add Top", |doc, active| {
         let format = doc.pixel_format();
-        let red = photocraft_raster::from_rgba(&format, [1.0, 0.0, 0.0, 1.0]);
+        let red = photowaraq_raster::from_rgba(&format, [1.0, 0.0, 0.0, 1.0]);
         doc.background_mut().unwrap().surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 150), &red);
         *active = Some(doc.insert_above(None, Layer::raster("Top", format)));
         Ok(())

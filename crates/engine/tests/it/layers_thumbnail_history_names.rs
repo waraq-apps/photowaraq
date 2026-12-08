@@ -1,7 +1,7 @@
 //! History names of the Layers panel's thumbnail gestures (#16786), run with the params the panel sends, and the
 //! Layer and Select menus' calls of the same commands, which keep their names.
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::{Value, json};
 
 fn session() -> Session {
@@ -103,7 +103,7 @@ fn a_mask_drop_is_one_add_layer_mask_state() {
         s.execute("edit.undo", json!({})).unwrap();
         let doc = &s.active().unwrap().doc;
         for id in [from, to] {
-            let has_mask = |d: &photocraft_doc::Document| d.layer(photocraft_doc::LayerId(id)).unwrap().mask.is_some();
+            let has_mask = |d: &photowaraq_doc::Document| d.layer(photowaraq_doc::LayerId(id)).unwrap().mask.is_some();
             assert_eq!(has_mask(doc), has_mask(&before), "copy {copy}: one undo restores layer {id}");
         }
     }

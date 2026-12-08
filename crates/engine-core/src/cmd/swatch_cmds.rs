@@ -3,15 +3,15 @@
 //! swatch files (`.aco`, `.act`, `.ase`, `.gpl`; export also `.css`).
 //!
 //! The library is [`PresetState::swatches`](crate::presets::PresetState) (model and colour
-//! conversions in [`crate::presets::swatches`]); the file formats are craft-color's
-//! (`craft::color_ui::palette`). Swatches are addressed by name (names are kept unique across the
+//! conversions in [`crate::presets::swatches`]); the file formats are waraq-color's
+//! (`waraq::color_ui::palette`). Swatches are addressed by name (names are kept unique across the
 //! library, as for the other presets), optionally narrowed by `group`, or by `index` (position
 //! across all groups, in panel order). Like the other preset commands they change the
 //! preferences document, not a document's history.
 
 use crate::presets::PresetsExt;
 use crate::presets::presets_changed;
-use craft::color_ui::palette::{SwatchFormat, SwatchNote, default_swatches, read_swatches, write_swatches};
+use waraq::color_ui::palette::{SwatchFormat, SwatchNote, default_swatches, read_swatches, write_swatches};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -413,7 +413,7 @@ fn reset(s: &mut Session, p: &Value) -> Result<Value> {
 // ------------------------------------------------------------------ files
 
 /// Colors in an `.act` color table (what the format holds).
-pub const ACT_COLORS: usize = craft_psd::act::COLOR_COUNT;
+pub const ACT_COLORS: usize = waraq_psd::act::COLOR_COUNT;
 
 /// A file chosen with the Color Table dialog's Load… as `#rrggbb` colors plus the transparent
 /// index, told apart by its extension (`name`'s, any case). Swatches (`.aco`) and RIFF palettes
@@ -436,7 +436,7 @@ pub fn color_table_file(name: &str, bytes: &[u8]) -> std::result::Result<(Vec<St
             };
             groups.iter().flat_map(|g| &g.entries).filter_map(rgb).take(ACT_COLORS).collect()
         }
-        Some("pal") => craft::palette::parse_riff_pal(bytes)?.iter().take(ACT_COLORS).map(|[r, g, b]| format!("#{r:02x}{g:02x}{b:02x}")).collect(),
+        Some("pal") => waraq::palette::parse_riff_pal(bytes)?.iter().take(ACT_COLORS).map(|[r, g, b]| format!("#{r:02x}{g:02x}{b:02x}")).collect(),
         _ => return act_table(bytes),
     };
     if colors.is_empty() {
@@ -449,7 +449,7 @@ pub fn color_table_file(name: &str, bytes: &[u8]) -> std::result::Result<(Vec<St
 /// A trailer count of 0 gives one white entry, as Photoshop loads it, never an empty table
 /// that `image.mode.colorTable` would refuse.
 pub fn act_table(bytes: &[u8]) -> std::result::Result<(Vec<String>, Option<u64>), String> {
-    let f = craft_psd::act::parse(bytes).map_err(|e| e.to_string())?;
+    let f = waraq_psd::act::parse(bytes).map_err(|e| e.to_string())?;
     let hex = |c: &[u8; 3]| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]);
     let mut colors: Vec<String> = f.used().iter().map(hex).collect();
     if colors.is_empty() {
@@ -460,7 +460,7 @@ pub fn act_table(bytes: &[u8]) -> std::result::Result<(Vec<String>, Option<u64>)
 
 /// Encode colors as `.act` bytes (at most [`ACT_COLORS`]); the transparent index is kept.
 pub fn act_bytes(colors: &[[u8; 3]], transparent: Option<u16>) -> std::result::Result<Vec<u8>, String> {
-    craft_psd::act::write(colors, Some(colors.len().min(ACT_COLORS) as u16), transparent).map_err(|e| e.to_string())
+    waraq_psd::act::write(colors, Some(colors.len().min(ACT_COLORS) as u16), transparent).map_err(|e| e.to_string())
 }
 
 /// The format an id or extension names (`aco`, `.ACT`, …).
@@ -519,7 +519,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
         None => str_param(p, "path").and_then(|path| std::path::Path::new(path).extension()).and_then(|e| e.to_str()).unwrap_or("bin").to_string(),
     };
     let format = SwatchFormat::sniff(&bytes, &format!("{group}.{hint}")).ok_or_else(|| bad(CMD, "not an .aco, .act, .ase or .gpl swatch file"))?;
-    // The group name is the file stem: craft-color names ungrouped colours after it.
+    // The group name is the file stem: waraq-color names ungrouped colours after it.
     let (groups, report) = read_swatches(&bytes, &format!("{group}.{}", format.extension())).map_err(|e| bad(CMD, e.to_string()))?;
     let warnings: Vec<String> = report.notes.iter().map(|n| word_note(n, format, false)).collect();
     let base: Vec<SwatchGroup> = if replace { Vec::new() } else { s.presets().swatches.clone() };
@@ -615,7 +615,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
             crate::file_cmds::write_file(path, &bytes)?;
             out["path"] = json!(path);
         }
-        None => out["data"] = json!(photocraft_paint::tile::b64_encode(&bytes)),
+        None => out["data"] = json!(photowaraq_paint::tile::b64_encode(&bytes)),
     }
     Ok(out)
 }

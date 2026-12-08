@@ -4,7 +4,7 @@
 //! by Opacity or Flow. Our own fixture, drawn in code: an 320 x 240 RGB/8 document with a grey
 //! "Scene" layer holding a dark blue disc and an orange square.
 
-use photocraft_doc::{ColorMode, LayerContent};
+use photowaraq_doc::{ColorMode, LayerContent};
 use serde_json::{Value, json};
 
 use super::adjustment_brush_cmds::{INDEXED_ALERT, NEW_LAYER_LABEL, STROKE_LABEL};
@@ -28,13 +28,13 @@ fn doc() -> Session {
         let grey = [220.0 / 255.0, 220.0 / 255.0, 215.0 / 255.0, 1.0];
         let blue = [30.0 / 255.0, 50.0 / 255.0, 150.0 / 255.0, 1.0];
         let orange = [240.0 / 255.0, 140.0 / 255.0, 30.0 / 255.0, 1.0];
-        surf.fill_rect(photocraft_geom::Rect::new(0, 0, 320, 240), &grey);
-        surf.fill_rect(photocraft_geom::Rect::new(200, 80, 300, 160), &orange);
+        surf.fill_rect(photowaraq_geom::Rect::new(0, 0, 320, 240), &grey);
+        surf.fill_rect(photowaraq_geom::Rect::new(200, 80, 300, 160), &orange);
         for y in 70..170 {
             for x in 50..150 {
                 let (dx, dy) = (x as f32 + 0.5 - 100.0, y as f32 + 0.5 - 120.0);
                 if dx * dx + dy * dy <= 45.0 * 45.0 {
-                    surf.fill_rect(photocraft_geom::Rect::new(x, y, x + 1, y + 1), &blue);
+                    surf.fill_rect(photowaraq_geom::Rect::new(x, y, x + 1, y + 1), &blue);
                 }
             }
         }
@@ -64,7 +64,7 @@ fn dab() -> Value {
     json!({"kind": "levels", "points": [[100, 120, 1.0]], "size": 40, "hardness": 0.0, "opacity": 1.0, "flow": 1.0})
 }
 
-fn active(s: &Session) -> &photocraft_doc::Layer {
+fn active(s: &Session) -> &photowaraq_doc::Layer {
     let st = s.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }

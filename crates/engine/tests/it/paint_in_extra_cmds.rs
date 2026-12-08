@@ -1,8 +1,8 @@
 //! Tests that run paint commands, moved from the engine-core `extra_cmds` tests: 3 test(s).
 
-use photocraft_doc::{Document, Layer, LayerContent};
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use photowaraq_doc::{Document, Layer, LayerContent};
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 fn session(depth: u32) -> Session {
@@ -51,7 +51,7 @@ fn equalize_average_and_clouds_edit_the_targeted_channel() {
                 // Two levels in the target, so Equalize and Average have something to change.
                 let edit_target = json!({ "target": if target == "alpha" { json!({"channel": 0}) } else { json!(target) } });
                 s.edit("levels", |doc, active| {
-                    let (surf, _) = photocraft_engine::channel_cmds::target_surface(doc, *active, &edit_target).unwrap();
+                    let (surf, _) = photowaraq_engine::channel_cmds::target_surface(doc, *active, &edit_target).unwrap();
                     surf.fill_rect(Rect::new(0, 0, 20, 30), &[0.4]);
                     surf.fill_rect(Rect::new(20, 0, 40, 30), &[0.5]);
                     Ok(())

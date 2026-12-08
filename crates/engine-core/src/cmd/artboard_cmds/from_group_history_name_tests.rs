@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::actions_cmds::{Action, ActionStep};
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 fn session_with_group() -> (Session, LayerId) {
     let mut s = crate::session();
@@ -11,7 +11,7 @@ fn session_with_group() -> (Session, LayerId) {
     s.edit("sq", |doc, active| {
         let fmt = doc.pixel_format();
         let mut l = Layer::raster("Square", fmt);
-        l.surface_mut().unwrap().fill_rect(Rect::new(10, 20, 30, 40), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+        l.surface_mut().unwrap().fill_rect(Rect::new(10, 20, 30, 40), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
         let id = doc.insert_above(None, l);
         *active = Some(id);
         Ok(id)

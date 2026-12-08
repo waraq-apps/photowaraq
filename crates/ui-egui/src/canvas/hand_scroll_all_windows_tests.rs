@@ -1,6 +1,6 @@
 //! #12023 exercises the Hand options and gestures through the application window.
 
-use craft::ui::canvas::ToolHost;
+use waraq::ui::canvas::ToolHost;
 use egui::accesskit::{Role, Toggled};
 use egui::{Event, Modifiers, PointerButton, Vec2, vec2};
 use egui_kittest::Harness;
@@ -9,15 +9,15 @@ use serde_json::json;
 
 use super::CanvasHost;
 use crate::state::{Tool, ToolOptions};
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
-type Window = Harness<'static, Box<PhotocraftApp>>;
+type Window = Harness<'static, Box<PhotowaraqApp>>;
 
 /// Two shown 3000 × 2000 documents, at 100% and 50%, with the second one active.
 fn window() -> Window {
     let mut window = Harness::builder().with_size(vec2(1400.0, 900.0)).with_pixels_per_point(1.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Services::default());
         app.background_jobs = false;
         for name in ["oracle", "second"] {
             app.run("file.new", json!({"width": 3000, "height": 2000, "name": name})).unwrap();

@@ -1,18 +1,18 @@
 //! #14129: the real Print dialog's Color Management section in each handling mode.
 use std::sync::Arc;
 
-use craft::print::ui::{Feedback, HostedPrint};
-use craft::ui::dialog::DialogId;
+use waraq::print::ui::{Feedback, HostedPrint};
+use waraq::ui::dialog::DialogId;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::print_cmds::PrintExt;
+use photowaraq_engine::print_cmds::PrintExt;
 use serde_json::{Value, json};
 
 use super::super::custom_paper_tests::{app_with_document, assert_no_system_listing, fields, harness, set_fields};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const ENABLE: &str = "Remember to enable the printer's color management in the print settings dialog box.";
 const DISABLE: &str = "Remember to disable the printer's color management in the print settings dialog box.";
@@ -63,10 +63,10 @@ fn print_params(h: &mut H, id: DialogId) -> Result<Value, &'static str> {
 
 #[test]
 fn managed_colors_show_the_profile_and_driver_warning_without_an_installed_printer() -> Result<(), &'static str> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     *app.session.printer_source_mut() = Some(Arc::new(Vec::new));
     app.run("file.new", json!({"width": 120, "height": 80, "profile": "srgb"})).map_err(|_| "could not create the sRGB fixture")?;
-    let id = photocraft_engine::print_cmds::with_spooler(|| super::open_print(&mut app));
+    let id = photowaraq_engine::print_cmds::with_spooler(|| super::open_print(&mut app));
     set_fields(&mut app, id, json!({"dryRun": true, "bpc": true, "intent": "perceptual"}));
     let mut h = harness(app);
     let print = h.state_mut().framework.dialogs.get_mut_by_id::<HostedPrint>(id).ok_or("the Print dialog is closed")?;
@@ -88,7 +88,7 @@ fn managed_colors_show_the_profile_and_driver_warning_without_an_installed_print
     }
 
     choose_handling(&mut h, "PhotoWaraq Manages Colors");
-    assert_eq!(fields(&h, id)["colorHandling"], "photocraftManages");
+    assert_eq!(fields(&h, id)["colorHandling"], "photowaraqManages");
     assert_layout(&h, DISABLE)?;
     assert!(text_y(&h, ENABLE).is_none());
     assert_controls(&h, false, Toggled::True);

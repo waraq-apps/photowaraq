@@ -16,7 +16,7 @@ fn fixture() -> Session {
                     let texture = ((x + y) % 3) as f32 * 0.04;
                     [0.2 + x as f32 * 0.004, 0.4 + y as f32 * 0.008, 0.5 + texture, 1.0]
                 };
-                data.extend(photocraft_raster::from_rgba(&format, color));
+                data.extend(photowaraq_raster::from_rgba(&format, color));
             }
         }
         surface.write_region(bounds, &data);

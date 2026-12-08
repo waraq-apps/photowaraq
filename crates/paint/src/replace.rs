@@ -1,10 +1,10 @@
 //! Color Replacement: recolour pixels similar to a sampled colour using a non-separable blend
 //! (Hue, Saturation, Color or Luminosity) with the foreground colour.
 
-use photocraft_color::BlendMode;
-use photocraft_color::blend::blend_rgb;
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use photowaraq_color::BlendMode;
+use photowaraq_color::blend::blend_rgb;
+use photowaraq_geom::Rect;
+use photowaraq_raster::{Surface, from_rgba_into, to_rgba};
 use serde::{Deserialize, Serialize};
 
 use crate::Stroke;
@@ -138,7 +138,7 @@ pub fn color_replacement_effect(pre: Surface, rs: ReplaceSettings) -> impl FnMut
     // the pre-stroke reads the match is measured on (`pre.rgba`, `pre.read_rgba_into`), so on a
     // document that carries a CMYK profile of its own which pixels fall inside the tolerance can
     // move as well as the inks the dab stores.
-    let cmyk = photocraft_color::convert::active_cmyk_space();
+    let cmyk = photowaraq_color::convert::active_cmyk_space();
     let mode = match rs.mode {
         ReplaceMode::Hue => BlendMode::Hue,
         ReplaceMode::Saturation => BlendMode::Saturation,
@@ -149,16 +149,16 @@ pub fn color_replacement_effect(pre: Surface, rs: ReplaceSettings) -> impl FnMut
     // In a Lab/8 document Color mode keeps the pixel's L and takes the foreground's a and b, as in
     // the reference application (#11922): the stored a, b channels move straight to its. Lab/16
     // wasn't measured and keeps the RGB blend.
-    let lab_color = fmt.mode == photocraft_color::ColorMode::Lab && fmt.sample == photocraft_color::SampleType::U8 && rs.mode == ReplaceMode::Color;
+    let lab_color = fmt.mode == photowaraq_color::ColorMode::Lab && fmt.sample == photowaraq_color::SampleType::U8 && rs.mode == ReplaceMode::Color;
     // In a CMYK/8 document the Color mode works on the document's own ink channels, the rule
     // ISO 32000-1 11.3.5.3 gives for a non-separable blend in a CMYK space (#11918): C, M and Y
     // complemented, blended like RGB - Color is SetLum(source, L(backdrop)) with ClipColor pulling
     // the result back into gamut towards grey, which is what keeps the lightness of the BOTTOM
     // layer - and complemented back, K from the backdrop. No RGB round trip goes through the pixel.
     // CMYK/16 and the other three modes were not measured and keep the RGB blend.
-    let cmyk_color = fmt.mode == photocraft_color::ColorMode::Cmyk && fmt.sample == photocraft_color::SampleType::U8 && rs.mode == ReplaceMode::Color;
+    let cmyk_color = fmt.mode == photowaraq_color::ColorMode::Cmyk && fmt.sample == photowaraq_color::SampleType::U8 && rs.mode == ReplaceMode::Color;
     let fg_ab = {
-        let l = photocraft_color::convert::srgb_to_lab(fg);
+        let l = photowaraq_color::convert::srgb_to_lab(fg);
         [(l[1] + 128.0) / 255.0, (l[2] + 128.0) / 255.0]
     };
     let full_tol = rs.tolerance.clamp(0.0, 1.0);
@@ -187,7 +187,7 @@ pub fn color_replacement_effect(pre: Surface, rs: ReplaceSettings) -> impl FnMut
         // values it was picked as when it was picked as CMYK, else its RGB through the CMYK profile
         // of the document (the scope this runs in). The `[0.0; 4]` arm is never read: `recolor`
         // only uses `fg_inks` where `cmyk_color` holds.
-        let fg_inks = if cmyk_color { rs.color_inks.unwrap_or_else(|| photocraft_color::convert::rgb_to_cmyk(fg)) } else { [0.0; 4] };
+        let fg_inks = if cmyk_color { rs.color_inks.unwrap_or_else(|| photowaraq_color::convert::rgb_to_cmyk(fg)) } else { [0.0; 4] };
         let (cx, cy) = (fp.dab.center.x.floor() as i32, fp.dab.center.y.floor() as i32);
         let sampled = match rs.sampling {
             Sampling::Continuous => {
@@ -290,9 +290,9 @@ pub fn color_replacement_effect(pre: Surface, rs: ReplaceSettings) -> impl FnMut
         };
         // A sample as the document stores it.
         let stored = |v: f32| match fmt.sample {
-            photocraft_color::SampleType::U8 => (v.clamp(0.0, 1.0) * 255.0).round(),
-            photocraft_color::SampleType::U16 => (v.clamp(0.0, 1.0) * 65535.0).round(),
-            photocraft_color::SampleType::F32 => v,
+            photowaraq_color::SampleType::U8 => (v.clamp(0.0, 1.0) * 255.0).round(),
+            photowaraq_color::SampleType::U16 => (v.clamp(0.0, 1.0) * 65535.0).round(),
+            photowaraq_color::SampleType::F32 => v,
         };
         let mut enc = [0.0f32; 8];
         for y in r.y0..r.y1 {
@@ -323,7 +323,7 @@ pub fn color_replacement_effect(pre: Surface, rs: ReplaceSettings) -> impl FnMut
             }
         }
     };
-    move |work: &mut Region, fp: &Footprint| photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || dab(work, fp))
+    move |work: &mut Region, fp: &Footprint| photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || dab(work, fp))
 }
 
 #[cfg(test)]
@@ -338,14 +338,14 @@ mod replace_lab_tests;
 mod tests {
     use super::*;
     use crate::{BrushSettings, StrokePoint};
-    use photocraft_color::PixelFormat;
-    use photocraft_color::blend::lum;
+    use photowaraq_color::PixelFormat;
+    use photowaraq_color::blend::lum;
 
     fn setup(fmt: PixelFormat) -> Surface {
         let mut s = Surface::new(fmt);
         // Left: mid green; right: dark blue.
-        s.fill_rect(Rect::new(0, 0, 40, 40), &photocraft_raster::from_rgba(&fmt, [0.2, 0.6, 0.2, 1.0]));
-        s.fill_rect(Rect::new(40, 0, 80, 40), &photocraft_raster::from_rgba(&fmt, [0.1, 0.1, 0.5, 1.0]));
+        s.fill_rect(Rect::new(0, 0, 40, 40), &photowaraq_raster::from_rgba(&fmt, [0.2, 0.6, 0.2, 1.0]));
+        s.fill_rect(Rect::new(40, 0, 80, 40), &photowaraq_raster::from_rgba(&fmt, [0.1, 0.1, 0.5, 1.0]));
         s
     }
 

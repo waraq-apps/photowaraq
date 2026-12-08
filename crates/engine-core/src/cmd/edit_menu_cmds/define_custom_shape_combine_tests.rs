@@ -3,9 +3,9 @@
 //! document positions; an open path is closed in the result. With a pixel layer active only the
 //! targeted path is stored, and a missing or empty path is still an error.
 
-use photocraft_doc::vector::{Path, PathOp, Subpath, VectorMask};
-use photocraft_doc::{Color, ColorMode, Document, Fill, Layer, LayerContent, LayerId, NamedPath, SampleType, ShapeLayer, Size};
-use photocraft_vector::shapes;
+use photowaraq_doc::vector::{Path, PathOp, Subpath, VectorMask};
+use photowaraq_doc::{Color, ColorMode, Document, Fill, Layer, LayerContent, LayerId, NamedPath, SampleType, ShapeLayer, Size};
+use photowaraq_vector::shapes;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -45,7 +45,7 @@ fn fixture() -> Fixture {
     let mut doc = Document::with_background("Shapes", Size::new(600, 400), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     let rect = doc.insert_above(None, shape_layer("Rect", rect_path()));
     let ell = doc.insert_above(None, shape_layer("Ell", ell_path()));
-    let paint = doc.insert_above(None, Layer::new("Paint", LayerContent::Raster(photocraft_raster::Surface::new(doc.pixel_format()))));
+    let paint = doc.insert_above(None, Layer::new("Paint", LayerContent::Raster(photowaraq_raster::Surface::new(doc.pixel_format()))));
     for (name, path) in [("Tri", tri_path()), ("Open", open_path())] {
         doc.paths.push(NamedPath { name: name.into(), path, psd_raw: None, symmetry: None });
     }
@@ -172,7 +172,7 @@ fn without_a_targeted_path_the_active_shape_layer_alone_is_stored_as_before() {
 
 /// Fill coverage of `p` over the test document.
 fn area(p: &Path) -> Vec<f32> {
-    photocraft_vector::path_coverage(p, photocraft_geom::Rect::new(0, 0, 600, 400))
+    photowaraq_vector::path_coverage(p, photowaraq_geom::Rect::new(0, 0, 600, 400))
 }
 
 /// `stored` fills exactly what `a` or `b` fills on its own.
@@ -212,7 +212,7 @@ fn a_cut_in_either_path_stays_inside_that_paths_own_area() {
 fn paths_that_cannot_keep_both_areas_are_refused() {
     let holed = || Path::new(vec![square(300.0, 150.0, 150.0, PathOp::Combine), square(320.0, 170.0, 60.0, PathOp::Subtract)]);
     let inverted = Path { inverted: true, ..tri_path() };
-    let even_odd = Path { fill_rule: photocraft_doc::vector::FillRule::EvenOdd, ..tri_path() };
+    let even_odd = Path { fill_rule: photowaraq_doc::vector::FillRule::EvenOdd, ..tri_path() };
     for (case, layer, targeted) in [("both cut", holed(), holed()), ("inverted", rect_path(), inverted), ("fill rules differ", rect_path(), even_odd)] {
         let mut f = fixture();
         let rect = f.rect;

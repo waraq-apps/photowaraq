@@ -28,7 +28,7 @@ fn drag(s: &mut Session, extra: Value) -> crate::Result<Value> {
 fn rgba_at(s: &Session, x: i32) -> [f32; 4] {
     let d = s.active().unwrap();
     let l = d.doc.layer(d.active_layer.unwrap()).unwrap();
-    let photocraft_doc::LayerContent::Raster(surface) = &l.content else { panic!("a pixel layer") };
+    let photowaraq_doc::LayerContent::Raster(surface) = &l.content else { panic!("a pixel layer") };
     let p = surface.rgba(x, 300);
     p.map(|c| c * 255.0)
 }

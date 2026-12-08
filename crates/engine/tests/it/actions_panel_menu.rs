@@ -1,6 +1,6 @@
 //! The remaining panel commands compose with the same definitions, journal and ATN boundary.
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{
+use photowaraq_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::{
     Session,
     actions_cmds::{Action, ActionColor, ActionList, ActionStep},
     actions_edit_cmds, atn_cmds,
@@ -144,7 +144,7 @@ fn set_duplication_preserves_metadata_call_targets_and_empty_folder_order() {
 /// Menu insertion keeps descriptor absence and kind; empty descriptors and ambiguous commands differ.
 #[test]
 fn inserted_menu_events_roundtrip_absent_settings_and_stateless_items_execute() {
-    photocraft_engine::install().unwrap();
+    photowaraq_engine::install().unwrap();
     assert!(!atn_cmds::menu_item_needs_settings("filter.noise.despeckle"));
     assert!(atn_cmds::menu_item_needs_settings("filter.blur.gaussianBlur"));
     for id in ["image.imageSize", "filter.blur.gaussianBlur", "filter.noise.despeckle"] {
@@ -152,7 +152,7 @@ fn inserted_menu_events_roundtrip_absent_settings_and_stateless_items_execute() 
             let mut s = session();
             s.execute("actions.insertMenuItem", json!({"action":"A","id":id,"eventKind":kind})).unwrap();
             let bytes = atn_cmds::export("S", &[&s.actions().list.actions()[0]], &[], false).unwrap().0;
-            let raw = craft_psd::atn::parse(&bytes).unwrap();
+            let raw = waraq_psd::atn::parse(&bytes).unwrap();
             assert!(raw.actions[0].items[0].descriptor.is_none());
             let imported = atn_cmds::import(&bytes).unwrap();
             let ActionStep { command: step, params } = &imported.actions[0].steps[0];
@@ -161,7 +161,7 @@ fn inserted_menu_events_roundtrip_absent_settings_and_stateless_items_execute() 
             assert_eq!(params["eventKind"], kind);
             let (saved, skipped) = atn_cmds::export("S", &[&imported.actions[0]], &[], false).unwrap();
             assert!(skipped.is_empty());
-            let saved = craft_psd::atn::parse(&saved).unwrap();
+            let saved = waraq_psd::atn::parse(&saved).unwrap();
             assert_eq!(saved.actions[0].items[0], raw.actions[0].items[0]);
             let played = s.execute("actions.play", json!({"action":"A"})).unwrap();
             assert_eq!(played.get("failed").is_none(), !atn_cmds::menu_item_needs_settings(id), "{id}: {played}");
@@ -175,24 +175,24 @@ fn inserted_menu_events_roundtrip_absent_settings_and_stateless_items_execute() 
         assert!(s.execute("actions.insertMenuItem", params).is_err());
         assert_eq!((s.actions().clone(), s.recording.clone()), original);
     }
-    let mut raw = craft_psd::atn::AtnFile::default();
-    raw.actions.push(craft_psd::atn::AtnAction {
-        items: vec![craft_psd::atn::AtnItem {
-            event: craft_psd::atn::AtnEvent::name("gaussianBlur"),
-            descriptor: Some(craft_psd::descriptor::Descriptor::new("null")),
+    let mut raw = waraq_psd::atn::AtnFile::default();
+    raw.actions.push(waraq_psd::atn::AtnAction {
+        items: vec![waraq_psd::atn::AtnItem {
+            event: waraq_psd::atn::AtnEvent::name("gaussianBlur"),
+            descriptor: Some(waraq_psd::descriptor::Descriptor::new("null")),
             ..Default::default()
         }],
         ..Default::default()
     });
-    let loaded = atn_cmds::import(&craft_psd::atn::write(&raw).unwrap()).unwrap();
+    let loaded = atn_cmds::import(&waraq_psd::atn::write(&raw).unwrap()).unwrap();
     assert_eq!(loaded.actions[0].steps[0].command, "filter.blur.gaussianBlur");
 }
 
 /// A one-action set as `actions.load` reads it, built without an external action file.
 fn set_bytes(set: &str, action: &str) -> Vec<u8> {
-    use craft_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
-    use craft_psd::descriptor::UnicodeString;
-    craft_psd::atn::write(&AtnFile {
+    use waraq_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
+    use waraq_psd::descriptor::UnicodeString;
+    waraq_psd::atn::write(&AtnFile {
         name: UnicodeString::new_nul(set),
         actions: vec![AtnAction {
             name: UnicodeString::new_nul(action),
@@ -215,7 +215,7 @@ fn names(s: &Session) -> Vec<String> {
 #[test]
 fn load_actions_waits_for_a_running_recording_or_playback() {
     let mut s = session();
-    let during = photocraft_paint::tile::b64_encode(&set_bytes("Mid take", "MidLoaded"));
+    let during = photowaraq_paint::tile::b64_encode(&set_bytes("Mid take", "MidLoaded"));
     s.execute("actions.record", json!({"name":"Rec"})).unwrap();
     let error = s.execute("actions.load", json!({"data":during.clone()})).unwrap_err().to_string();
     assert!(error.contains("recording"), "{error}");
@@ -227,7 +227,7 @@ fn load_actions_waits_for_a_running_recording_or_playback() {
     assert!(played["failed"]["error"].as_str().unwrap().contains("playing"), "{played}");
     assert!(!names(&s).iter().any(|name| name == "MidLoaded"), "nothing loaded during the playback");
     // Idle again: the same bytes load.
-    let idle_bytes = photocraft_paint::tile::b64_encode(&set_bytes("Incoming", "Loaded"));
+    let idle_bytes = photowaraq_paint::tile::b64_encode(&set_bytes("Incoming", "Loaded"));
     s.execute("actions.load", json!({"data":idle_bytes})).unwrap();
     assert!(names(&s).iter().any(|name| name == "Loaded"), "{:?}", names(&s));
 }

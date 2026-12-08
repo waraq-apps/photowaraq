@@ -30,7 +30,7 @@ impl Class {
     }
 }
 
-/// The layering table. Names are package names without the `photocraft-`
+/// The layering table. Names are package names without the `photowaraq-`
 /// prefix.
 pub const TABLE: &[(&str, Class)] = &[
     ("geom", Class::Layer(0)),
@@ -69,7 +69,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("testkit", Class::Testkit),
     ("oil-round-proof", Class::Testkit),
     // L7 apps and tooling
-    ("photocraft", Class::Exempt),
+    ("photowaraq", Class::Exempt),
     ("cli", Class::Exempt),
     ("web", Class::Exempt),
     ("web-boot", Class::Exempt),
@@ -80,7 +80,7 @@ pub const TABLE: &[(&str, Class)] = &[
 /// The L0 foundation is a small chain: `raster` builds on `color` and
 /// `geom`, which the §3 diagram draws on one line. The GPU backend (`gpu`)
 /// reuses the CPU reference (`compose`) for LUTs and parity tests. The engine's crates form one
-/// chain per leaf crate, from `engine-core` to the top crate `engine` (photocraft#15710).
+/// chain per leaf crate, from `engine-core` to the top crate `engine` (photowaraq#15710).
 pub const INTRA_LAYER_ORDER: &[&[&str]] =
     &[&["geom", "color", "raster"], &["compose", "gpu"], &["engine-core", "engine-paint", "engine"], &["engine-core", "engine-vector", "engine"]];
 
@@ -94,7 +94,7 @@ fn intra_layer_allowed(from: &str, to: &str) -> bool {
 
 /// The only workspace dependencies a standalone crate may have: (from, to), both standalone and
 /// both publishable. None at present: the one there was, `codecs` → `heif`, ended when the HEIF
-/// decoder moved to craft-libs as `craft-heif` (craft-libs#784).
+/// decoder moved to waraq-libs as `waraq-heif` (waraq-libs#784).
 pub const STANDALONE_EXCEPTIONS: &[(&str, &str)] = &[];
 
 fn standalone_exception(from: &str, to: &str) -> bool {
@@ -104,19 +104,19 @@ fn standalone_exception(from: &str, to: &str) -> bool {
 
 /// External crates that constitute a UI toolkit / windowing dependency.
 /// Entries ending in `*` are prefixes.
-pub const UI_CRATES: &[&str] = &["egui", "eframe", "winit", "egui_kittest", "craft-ui", "rfd", "bevy*"];
+pub const UI_CRATES: &[&str] = &["egui", "eframe", "winit", "egui_kittest", "waraq-ui", "rfd", "bevy*"];
 
-/// Facade crates that are a UI toolkit dependency only with some of their features (#15467): `craft` carries the
-/// whole craft UI framework behind `ui` (and the features that turn it on), while lower layers use its non-UI parts
+/// Facade crates that are a UI toolkit dependency only with some of their features (#15467): `waraq` carries the
+/// whole waraq UI framework behind `ui` (and the features that turn it on), while lower layers use its non-UI parts
 /// (imaging, fonts, keymap, settings). `keymap-egui` adds the keymap's egui key conversions, which bring egui itself.
 /// Feature names ending in `*` are prefixes.
-pub const UI_FEATURES: &[(&str, &[&str])] = &[("craft", &["ui", "ui-*", "screen-testing", "keymap-egui"])];
+pub const UI_FEATURES: &[(&str, &[&str])] = &[("waraq", &["ui", "ui-*", "screen-testing", "keymap-egui"])];
 
 /// First layer allowed to use UI crates.
 pub const UI_MIN_LAYER: u8 = 6;
 
 pub fn short_name(pkg: &str) -> &str {
-    pkg.strip_prefix("photocraft-").unwrap_or(pkg)
+    pkg.strip_prefix("photowaraq-").unwrap_or(pkg)
 }
 
 pub fn classify(pkg: &str) -> Option<Class> {
@@ -182,7 +182,7 @@ impl std::fmt::Display for Violation {
                 write!(f, "{krate}: standalone crate must not depend on workspace crate {dep}")
             }
             Violation::TestkitAsNormalDep { krate } => {
-                write!(f, "{krate}: photocraft-testkit may only be a dev-dependency")
+                write!(f, "{krate}: photowaraq-testkit may only be a dev-dependency")
             }
             Violation::UiBelowL6 { krate, dep, layer } => {
                 write!(f, "{krate} (L{layer}) depends on UI crate `{dep}`; UI toolkits are only allowed in L6+")
@@ -261,7 +261,7 @@ pub fn from_metadata(meta: &Value) -> Result<Vec<Crate>, String> {
             };
             let workspace = members.contains(&dname.as_str()) || d["path"].is_string();
             let mut features: Vec<String> = d["features"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(str::to_owned)).collect();
-            // The package's own `[features]` can turn on a dependency's features (`default = ["craft/ui"]`), named by
+            // The package's own `[features]` can turn on a dependency's features (`default = ["waraq/ui"]`), named by
             // the dependency's key, which is its rename when it has one. Any of them may be on, so all count.
             let key = d["rename"].as_str().unwrap_or(&dname);
             features.extend(forwarded_features(&p["features"], key));
@@ -304,50 +304,50 @@ mod tests {
     #[test]
     fn clean_downward_graph_passes() {
         let g = [
-            c("photocraft-geom", &[("kurbo", Normal, false)]),
-            c("photocraft-doc", &[("photocraft-geom", Normal, true)]),
-            c("photocraft-engine", &[("photocraft-doc", Normal, true), ("photocraft-testkit", Dev, true)]),
-            c("photocraft-ui-egui", &[("photocraft-engine", Normal, true), ("egui", Normal, false)]),
-            c("photocraft-cli", &[("photocraft-ui-egui", Normal, true)]),
+            c("photowaraq-geom", &[("kurbo", Normal, false)]),
+            c("photowaraq-doc", &[("photowaraq-geom", Normal, true)]),
+            c("photowaraq-engine", &[("photowaraq-doc", Normal, true), ("photowaraq-testkit", Dev, true)]),
+            c("photowaraq-ui-egui", &[("photowaraq-engine", Normal, true), ("egui", Normal, false)]),
+            c("photowaraq-cli", &[("photowaraq-ui-egui", Normal, true)]),
         ];
         assert!(check(&g).is_empty(), "{:?}", check(&g));
     }
 
     #[test]
     fn upward_dependency_flagged() {
-        let v = check(&[c("photocraft-doc", &[("photocraft-engine", Normal, true)])]);
+        let v = check(&[c("photowaraq-doc", &[("photowaraq-engine", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 1, to: 5, .. }]));
     }
 
     #[test]
     fn sideways_dependency_flagged() {
-        let v = check(&[c("photocraft-ops", &[("photocraft-algo", Normal, true)])]);
+        let v = check(&[c("photowaraq-ops", &[("photowaraq-algo", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 2, to: 2, .. }]));
     }
 
     #[test]
     fn l0_foundation_chain_allowed_one_way() {
-        assert!(check(&[c("photocraft-raster", &[("photocraft-color", Normal, true), ("photocraft-geom", Normal, true)])]).is_empty());
-        assert!(check(&[c("photocraft-color", &[("photocraft-geom", Normal, true)])]).is_empty());
-        let v = check(&[c("photocraft-geom", &[("photocraft-raster", Normal, true)])]);
+        assert!(check(&[c("photowaraq-raster", &[("photowaraq-color", Normal, true), ("photowaraq-geom", Normal, true)])]).is_empty());
+        assert!(check(&[c("photowaraq-color", &[("photowaraq-geom", Normal, true)])]).is_empty());
+        let v = check(&[c("photowaraq-geom", &[("photowaraq-raster", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 0, to: 0, .. }]));
     }
 
     #[test]
     fn self_dev_dependency_ignored() {
-        assert!(check(&[c("photocraft-codecs", &[("photocraft-codecs", Dev, true)])]).is_empty());
+        assert!(check(&[c("photowaraq-codecs", &[("photowaraq-codecs", Dev, true)])]).is_empty());
     }
 
     #[test]
     fn upward_dev_dependency_flagged() {
-        let v = check(&[c("photocraft-geom", &[("photocraft-doc", Dev, true)])]);
+        let v = check(&[c("photowaraq-geom", &[("photowaraq-doc", Dev, true)])]);
         assert!(matches!(v[..], [Violation::Upward { kind: Dev, .. }]));
     }
 
     #[test]
     fn standalone_crates_have_no_workspace_deps() {
-        for s in ["photocraft-codecs", "photocraft-adobe-assets"] {
-            let v = check(&[c(s, &[("photocraft-geom", Normal, true)])]);
+        for s in ["photowaraq-codecs", "photowaraq-adobe-assets"] {
+            let v = check(&[c(s, &[("photowaraq-geom", Normal, true)])]);
             assert!(matches!(v[..], [Violation::StandaloneHasWorkspaceDep { .. }]), "{s}");
             assert!(check(&[c(s, &[("image", Normal, false)])]).is_empty());
         }
@@ -356,31 +356,31 @@ mod tests {
     #[test]
     fn standalone_crates_have_no_exceptions() {
         // Standalone crates may not use each other, in either direction.
-        for (from, to) in [("photocraft-codecs", "photocraft-adobe-assets"), ("photocraft-adobe-assets", "photocraft-codecs")] {
+        for (from, to) in [("photowaraq-codecs", "photowaraq-adobe-assets"), ("photowaraq-adobe-assets", "photowaraq-codecs")] {
             let v = check(&[c(from, &[(to, Normal, true)])]);
             assert!(matches!(v[..], [Violation::StandaloneHasWorkspaceDep { .. }]), "{from} -> {to}");
         }
         // Nor layered crates.
-        let v = check(&[c("photocraft-codecs", &[("photocraft-geom", Normal, true)])]);
+        let v = check(&[c("photowaraq-codecs", &[("photowaraq-geom", Normal, true)])]);
         assert!(matches!(v[..], [Violation::StandaloneHasWorkspaceDep { .. }]));
     }
 
     #[test]
     fn standalone_is_usable_from_higher_layers() {
-        assert!(check(&[c("photocraft-io", &[("photocraft-codecs", Normal, true)])]).is_empty());
-        let v = check(&[c("photocraft-geom", &[("photocraft-codecs", Normal, true)])]);
+        assert!(check(&[c("photowaraq-io", &[("photowaraq-codecs", Normal, true)])]).is_empty());
+        let v = check(&[c("photowaraq-geom", &[("photowaraq-codecs", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 0, to: 0, .. }]));
     }
 
     #[test]
     fn ui_crates_below_l6_flagged() {
-        for dep in ["egui", "eframe", "winit", "egui_kittest", "craft-ui", "rfd", "bevy_ecs", "bevy"] {
-            let v = check(&[c("photocraft-engine", &[(dep, Normal, false)])]);
+        for dep in ["egui", "eframe", "winit", "egui_kittest", "waraq-ui", "rfd", "bevy_ecs", "bevy"] {
+            let v = check(&[c("photowaraq-engine", &[(dep, Normal, false)])]);
             assert!(matches!(v[..], [Violation::UiBelowL6 { layer: 5, .. }]), "{dep}");
         }
-        assert!(check(&[c("photocraft-engine", &[("egui_extras_not", Normal, false)])]).is_empty());
-        assert!(check(&[c("photocraft-ui-egui", &[("craft-ui", Normal, false)])]).is_empty());
-        assert!(check(&[c("photocraft-platform", &[("winit", Normal, false)])]).is_empty());
+        assert!(check(&[c("photowaraq-engine", &[("egui_extras_not", Normal, false)])]).is_empty());
+        assert!(check(&[c("photowaraq-ui-egui", &[("waraq-ui", Normal, false)])]).is_empty());
+        assert!(check(&[c("photowaraq-platform", &[("winit", Normal, false)])]).is_empty());
     }
 
     fn with_features(name: &str, dep: &str, kind: DepKind, features: &[&str]) -> Crate {
@@ -389,28 +389,28 @@ mod tests {
     }
 
     #[test]
-    fn craft_facade_with_ui_features_flagged_below_l6() {
-        // #15467: the facade's UI features bring the whole craft UI framework.
+    fn waraq_facade_with_ui_features_flagged_below_l6() {
+        // #15467: the facade's UI features bring the whole waraq UI framework.
         for features in [&["ui"][..], &["imaging", "ui-app"], &["screen-testing"]] {
-            let v = check(&[with_features("photocraft-engine", "craft", Normal, features)]);
-            assert!(matches!(&v[..], [Violation::UiBelowL6 { layer: 5, dep, .. }] if dep == "craft"), "{features:?}");
-            let v = check(&[with_features("photocraft-text", "craft", Dev, features)]);
+            let v = check(&[with_features("photowaraq-engine", "waraq", Normal, features)]);
+            assert!(matches!(&v[..], [Violation::UiBelowL6 { layer: 5, dep, .. }] if dep == "waraq"), "{features:?}");
+            let v = check(&[with_features("photowaraq-text", "waraq", Dev, features)]);
             assert!(matches!(v[..], [Violation::UiBelowL6 { layer: 2, .. }]), "dev {features:?}");
         }
         // Its non-UI parts stay usable below L6 (what text, io and engine use today), and L6 may use it all.
         for features in [&[][..], &["imaging"], &["font-catalog", "font-manager"], &["automation", "color-ui", "keymap", "platform", "settings"]] {
-            assert!(check(&[with_features("photocraft-engine", "craft", Normal, features)]).is_empty(), "{features:?}");
+            assert!(check(&[with_features("photowaraq-engine", "waraq", Normal, features)]).is_empty(), "{features:?}");
         }
-        assert!(check(&[with_features("photocraft-ui-egui", "craft", Normal, &["ui", "screen-testing"])]).is_empty());
+        assert!(check(&[with_features("photowaraq-ui-egui", "waraq", Normal, &["ui", "screen-testing"])]).is_empty());
         // Only the facade is judged by its features.
-        assert!(check(&[with_features("photocraft-engine", "craft-imaging", Normal, &["ui"])]).is_empty());
+        assert!(check(&[with_features("photowaraq-engine", "waraq-imaging", Normal, &["ui"])]).is_empty());
     }
 
     #[test]
     fn metadata_reads_dependency_features() {
         let meta: Value = serde_json::from_str(
-            r#"{"packages":[{"name":"photocraft-engine","dependencies":[
-                {"name":"craft","kind":null,"features":["keymap","ui"]}]}]}"#,
+            r#"{"packages":[{"name":"photowaraq-engine","dependencies":[
+                {"name":"waraq","kind":null,"features":["keymap","ui"]}]}]}"#,
         )
         .unwrap();
         let g = from_metadata(&meta).unwrap();
@@ -421,8 +421,8 @@ mod tests {
     /// The keymap's egui conversions bring egui; the plain keymap does not.
     #[test]
     fn keymap_egui_is_a_ui_feature() {
-        assert!(matches!(check(&[with_features("photocraft-engine", "craft", Normal, &["keymap-egui"])])[..], [Violation::UiBelowL6 { .. }]));
-        assert!(check(&[with_features("photocraft-engine", "craft", Normal, &["keymap"])]).is_empty());
+        assert!(matches!(check(&[with_features("photowaraq-engine", "waraq", Normal, &["keymap-egui"])])[..], [Violation::UiBelowL6 { .. }]));
+        assert!(check(&[with_features("photowaraq-engine", "waraq", Normal, &["keymap"])]).is_empty());
     }
 
     /// A UI feature turned on by the package's own `[features]` (also through a renamed dependency) counts; other
@@ -431,17 +431,17 @@ mod tests {
     fn metadata_reads_features_forwarded_by_the_package() {
         let meta = |features: &str, rename: &str| -> Value {
             serde_json::from_str(&format!(
-                r#"{{"packages":[{{"name":"photocraft-engine","features":{features},"dependencies":[
-                    {{"name":"craft","kind":null,"features":["keymap"]{rename}}}]}}]}}"#
+                r#"{{"packages":[{{"name":"photowaraq-engine","features":{features},"dependencies":[
+                    {{"name":"waraq","kind":null,"features":["keymap"]{rename}}}]}}]}}"#
             ))
             .unwrap()
         };
-        for (features, rename) in [(r#"{"default":["craft/ui"]}"#, ""), (r#"{"gui":["c?/ui"]}"#, r#","rename":"c""#)] {
+        for (features, rename) in [(r#"{"default":["waraq/ui"]}"#, ""), (r#"{"gui":["c?/ui"]}"#, r#","rename":"c""#)] {
             let g = from_metadata(&meta(features, rename)).unwrap();
             assert!(matches!(check(&g)[..], [Violation::UiBelowL6 { .. }]), "{features}");
         }
         for (features, rename) in
-            [(r#"{"default":["craft/imaging"]}"#, ""), (r#"{"gui":["other/ui","dep:craft"]}"#, ""), (r#"{"gui":["craft/ui"]}"#, r#","rename":"c""#)]
+            [(r#"{"default":["waraq/imaging"]}"#, ""), (r#"{"gui":["other/ui","dep:waraq"]}"#, ""), (r#"{"gui":["waraq/ui"]}"#, r#","rename":"c""#)]
         {
             let g = from_metadata(&meta(features, rename)).unwrap();
             assert!(check(&g).is_empty(), "{features} {rename}: {:?}", check(&g));
@@ -450,25 +450,25 @@ mod tests {
 
     #[test]
     fn unregistered_crate_is_error() {
-        let v = check(&[c("photocraft-mystery", &[])]);
-        assert!(matches!(&v[..], [Violation::Unregistered { krate }] if krate == "photocraft-mystery"));
+        let v = check(&[c("photowaraq-mystery", &[])]);
+        assert!(matches!(&v[..], [Violation::Unregistered { krate }] if krate == "photowaraq-mystery"));
         assert!(v[0].to_string().contains("register"));
     }
 
     #[test]
     fn testkit_only_as_dev_dependency() {
-        let v = check(&[c("photocraft-raster", &[("photocraft-testkit", Normal, true)])]);
+        let v = check(&[c("photowaraq-raster", &[("photowaraq-testkit", Normal, true)])]);
         assert!(matches!(v[..], [Violation::TestkitAsNormalDep { .. }]));
-        assert!(check(&[c("photocraft-raster", &[("photocraft-testkit", Dev, true)])]).is_empty());
+        assert!(check(&[c("photowaraq-raster", &[("photowaraq-testkit", Dev, true)])]).is_empty());
         // testkit itself may use anything up to L5 but not L6 crates.
-        assert!(check(&[c("photocraft-testkit", &[("photocraft-engine", Normal, true)])]).is_empty());
-        assert!(!check(&[c("photocraft-testkit", &[("photocraft-ui-egui", Normal, true)])]).is_empty());
+        assert!(check(&[c("photowaraq-testkit", &[("photowaraq-engine", Normal, true)])]).is_empty());
+        assert!(!check(&[c("photowaraq-testkit", &[("photowaraq-ui-egui", Normal, true)])]).is_empty());
     }
 
     #[test]
     fn apps_and_xtask_exempt() {
-        for app in ["photocraft", "photocraft-cli", "photocraft-web", "photocraft-web-boot", "xtask"] {
-            assert!(check(&[c(app, &[("egui", Normal, false), ("photocraft-ui-egui", Normal, true)])]).is_empty());
+        for app in ["photowaraq", "photowaraq-cli", "photowaraq-web", "photowaraq-web-boot", "xtask"] {
+            assert!(check(&[c(app, &[("egui", Normal, false), ("photowaraq-ui-egui", Normal, true)])]).is_empty());
         }
     }
 
@@ -476,17 +476,17 @@ mod tests {
     fn metadata_parsing() {
         let meta: Value = serde_json::from_str(
             r#"{"packages":[
-                {"name":"photocraft-doc","dependencies":[
-                    {"name":"photocraft-geom","kind":null,"path":"/x/crates/geom"},
+                {"name":"photowaraq-doc","dependencies":[
+                    {"name":"photowaraq-geom","kind":null,"path":"/x/crates/geom"},
                     {"name":"serde","kind":null},
                     {"name":"proptest","kind":"dev"}]},
-                {"name":"photocraft-geom","dependencies":[]}
+                {"name":"photowaraq-geom","dependencies":[]}
             ]}"#,
         )
         .unwrap();
         let g = from_metadata(&meta).unwrap();
         assert_eq!(g.len(), 2);
-        let doc = g.iter().find(|c| c.name == "photocraft-doc").unwrap();
+        let doc = g.iter().find(|c| c.name == "photowaraq-doc").unwrap();
         assert!(doc.deps[0].workspace && !doc.deps[1].workspace);
         assert_eq!(doc.deps[2].kind, Dev);
         assert!(check(&g).is_empty());

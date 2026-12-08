@@ -1,18 +1,18 @@
 //! #14985: with a Satin page selected, a drag on the image changes the Satin's Angle and Distance,
 //! and the options bar says so. The draft-level tests call the drag directly; the canvas tests drive the dialog tool
 //! through `canvas::testing`, as a press, moves and a release on the image.
-use craft::imaging::layer_style::{EffectKind, StyleValue};
+use waraq::imaging::layer_style::{EffectKind, StyleValue};
 use egui::Modifiers;
 use serde_json::json;
 
 use super::open;
 use super::tests::{app_with_layer, draft, edit, first_of};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing::{clear_of_dialogs, ctx, frame, move_to, press, release, to_screen};
 use crate::dialogs::canvas_input::{self, DialogPick};
 
 /// A Satin page at Angle 90 and Distance 20, open in the dialog.
-fn satin() -> (Box<PhotocraftApp>, craft::ui::dialog::DialogId, craft::imaging::layer_style::EffectId) {
+fn satin() -> (Box<PhotowaraqApp>, waraq::ui::dialog::DialogId, waraq::imaging::layer_style::EffectId) {
     let mut app = app_with_layer(400);
     app.run("layer.layerStyle.satin", json!({"angle": 90, "distance": 20})).unwrap();
     let id = open(&mut app, Some(EffectKind::Satin.key())).unwrap();
@@ -24,13 +24,13 @@ fn satin() -> (Box<PhotocraftApp>, craft::ui::dialog::DialogId, craft::imaging::
     (app, id, fx)
 }
 
-fn shown(app: &PhotocraftApp, id: craft::ui::dialog::DialogId, fx: craft::imaging::layer_style::EffectId) -> (f64, f64) {
+fn shown(app: &PhotowaraqApp, id: waraq::ui::dialog::DialogId, fx: waraq::imaging::layer_style::EffectId) -> (f64, f64) {
     let p = &draft(app, id).style.effect(fx).unwrap().params;
     (p.number("angle").unwrap(), p.number("distance").unwrap())
 }
 
 /// Presses and drags by `total`, as the canvas tool does, from the Satin at 90 / 20.
-fn drag(app: &mut PhotocraftApp, total: [f64; 2]) {
+fn drag(app: &mut PhotowaraqApp, total: [f64; 2]) {
     assert!(canvas_input::drag_satin(app, true, [0.0, 0.0]), "the Satin page takes the press");
     assert!(canvas_input::drag_satin(app, false, total), "and the drag");
 }
@@ -142,24 +142,24 @@ fn a_quarter_pixel_keeps_its_direction_and_the_distance_is_bounded() {
 }
 
 /// The Satin on the active layer of `doc`, as `(angle, distance)`.
-fn satin_of(doc: &photocraft_doc::Document) -> Option<(f32, f32)> {
+fn satin_of(doc: &photowaraq_doc::Document) -> Option<(f32, f32)> {
     doc.layers.iter().rev().find_map(|l| {
         l.effects.items.iter().find_map(|e| match e {
-            photocraft_doc::Effect::Satin(s) => Some((s.angle, s.distance)),
+            photowaraq_doc::Effect::Satin(s) => Some((s.angle, s.distance)),
             _ => None,
         })
     })
 }
 
 /// The Satin dialog's app after the host lists the dialog it opened.
-fn canvas_app() -> (Box<PhotocraftApp>, craft::ui::dialog::DialogId, craft::imaging::layer_style::EffectId) {
+fn canvas_app() -> (Box<PhotowaraqApp>, waraq::ui::dialog::DialogId, waraq::imaging::layer_style::EffectId) {
     let (mut app, id, fx) = satin();
     frame(&mut app);
     (app, id, fx)
 }
 
 /// A press, two moves and (unless `hold`) a release on the image, from `start` by `delta` document pixels.
-fn canvas_drag(app: &mut PhotocraftApp, start: [f64; 2], delta: [f64; 2], mods: Modifiers, hold: bool) {
+fn canvas_drag(app: &mut PhotowaraqApp, start: [f64; 2], delta: [f64; 2], mods: Modifiers, hold: bool) {
     let end = [start[0] + delta[0], start[1] + delta[1]];
     move_to(app, start, mods);
     press(app, start, mods);
@@ -220,7 +220,7 @@ fn on_the_canvas_the_preview_follows_and_cancel_restores() {
 /// A release past the last move, with no move event there, still lands the Satin where the button came up.
 #[test]
 fn on_the_canvas_the_release_position_counts() {
-    use craft::ui::runtime::windows::{Released, WindowHost};
+    use waraq::ui::runtime::windows::{Released, WindowHost};
     let (mut app, id, fx) = canvas_app();
     let start = [200.0, 150.0];
     clear_of_dialogs(&mut app, start);
@@ -230,7 +230,7 @@ fn on_the_canvas_the_release_position_counts() {
     move_to(&mut app, [215.0, 150.0], Modifiers::NONE);
     assert_eq!(shown(&app, id, fx), (126.0, 25.0), "the last move: 15 px right");
     let end = to_screen(&app, [230.0, 150.0]);
-    WindowHost::of(&ctx(&app)).inject_release(egui::ViewportId::ROOT, Some(end), Released::Button(craft::behavior::PointerButton::Primary));
+    WindowHost::of(&ctx(&app)).inject_release(egui::ViewportId::ROOT, Some(end), Released::Button(waraq::behavior::PointerButton::Primary));
     frame(&mut app);
     assert_eq!(shown(&app, id, fx), (146.0, 36.0), "the release, 30 px right");
 }

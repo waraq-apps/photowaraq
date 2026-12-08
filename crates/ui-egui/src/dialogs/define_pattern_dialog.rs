@@ -3,32 +3,32 @@
 
 use std::hash::{Hash, Hasher};
 
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Picture, PictureSize};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::list::ThumbSize;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Picture, PictureSize};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::ThumbSize;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use egui::{Color32, ColorImage};
-use photocraft_engine::color_cmds::ColorExt;
+use photowaraq_engine::color_cmds::ColorExt;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const PREVIEW_EDGE: u32 = 64;
 
 /// A bounded display-colour thumbnail, preserving the command's merged-visible capture. Alpha
 /// is shown over white here only; the command retains the tile's real transparency and depth.
-pub(super) fn thumbnail(app: &PhotocraftApp) -> Result<ColorImage, String> {
-    let bounds = photocraft_engine::pattern_cmds::default_capture_bounds(&app.session).map_err(|e| e.to_string())?;
+pub(super) fn thumbnail(app: &PhotowaraqApp) -> Result<ColorImage, String> {
+    let bounds = photowaraq_engine::pattern_cmds::default_capture_bounds(&app.session).map_err(|e| e.to_string())?;
     let doc = &app.session.active().ok_or_else(|| "No document is open".to_owned())?.doc;
     let longest = bounds.width().max(bounds.height());
     let scale = (PREVIEW_EDGE as f64 / f64::from(longest)).min(1.0);
     let w = (f64::from(bounds.width()) * scale).round().max(1.0) as u32;
     let h = (f64::from(bounds.height()) * scale).round().max(1.0) as u32;
-    let reduced = photocraft_compose::render_reduced_rect(doc, bounds, w, h);
+    let reduced = photowaraq_compose::render_reduced_rect(doc, bounds, w, h);
     let image = app.session.color().canvas_display(doc).map_err(|e| e.to_string())?.to_rgba8(&reduced);
     if image.width != w || image.height != h || image.pixels.len() != w as usize * h as usize * 4 {
         return Err("Could not render the pattern thumbnail".to_owned());
@@ -49,7 +49,7 @@ pub(super) fn thumbnail(app: &PhotocraftApp) -> Result<ColorImage, String> {
 }
 
 /// One normal hosted parameter form, with the name and image sharing a single full-width row.
-pub(super) fn rows(app: &PhotocraftApp, fields: &DialogFields, mut params: Vec<Param>) -> Result<Vec<Param>, String> {
+pub(super) fn rows(app: &PhotowaraqApp, fields: &DialogFields, mut params: Vec<Param>) -> Result<Vec<Param>, String> {
     let preview = thumbnail(app)?;
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     preview.size.hash(&mut hash);

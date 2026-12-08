@@ -1,6 +1,6 @@
-use crate::PhotocraftApp;
-use craft::host::target::{Backend, Os, Runtime, WindowKind};
-use craft::window::{
+use crate::PhotowaraqApp;
+use waraq::host::target::{Backend, Os, Runtime, WindowKind};
+use waraq::window::{
     desktop::Desktop,
     policy::{TitleBarPref, decide},
 };
@@ -8,10 +8,10 @@ use egui::Key;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn home(documents: &[&str]) -> AppHarness {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     session.edit_prefs(|prefs| prefs.general.auto_show_home_screen = true);
     for name in documents {
         session.execute("file.new", json!({"name": name, "width": 8, "height": 8})).unwrap();
@@ -19,8 +19,8 @@ fn home(documents: &[&str]) -> AppHarness {
     let mut harness = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
         let desktop = Desktop::detect(Backend::X11);
         let frame = decide(Os::Windows, Runtime::Native, Backend::X11, &desktop, WindowKind::Main, TitleBarPref::Integrated, None);
-        PhotocraftApp::setup_window(&cc.egui_ctx, Default::default(), frame, None);
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default())
+        PhotowaraqApp::setup_window(&cc.egui_ctx, Default::default(), frame, None);
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), session, Default::default())
     });
     harness.run_steps(4);
     if !documents.is_empty() {

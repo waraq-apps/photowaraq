@@ -3,7 +3,7 @@
 //! filled area stays inside the canvas, and a layer mask target keeps the canvas as before.
 
 use super::*;
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 /// The reference's 20 × 20 test pattern: red, green, blue and black quadrants and one white pixel

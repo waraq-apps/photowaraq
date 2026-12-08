@@ -4,11 +4,11 @@
 //! ceiling, so a mapping regression (or a new unmapped event in the corpus) shows up here.
 #![cfg(feature = "corpus")]
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use std::path::{Path, PathBuf};
 
-use photocraft_engine::Session;
-use photocraft_engine::actions_cmds::{Action, ActionColor, ActionStep};
+use photowaraq_engine::Session;
+use photowaraq_engine::actions_cmds::{Action, ActionColor, ActionStep};
 use serde_json::json;
 
 fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -118,7 +118,7 @@ fn atn_corpus_loads_saves_and_reloads() {
     let (mut steps, mut unsupported) = (0usize, 0usize);
     for p in &files {
         let name = p.strip_prefix(&root).unwrap_or(p).display().to_string();
-        let data = photocraft_engine::paint::tile::b64_encode(&std::fs::read(p).unwrap());
+        let data = photowaraq_engine::paint::tile::b64_encode(&std::fs::read(p).unwrap());
         let mut s = Session::new();
         let loaded = match s.execute("actions.load", json!({"data": data})) {
             Ok(v) => v,
@@ -142,9 +142,9 @@ fn atn_corpus_loads_saves_and_reloads() {
                 continue;
             }
         };
-        let bytes = photocraft_engine::paint::tile::b64_decode(saved["data"].as_str().unwrap_or("")).unwrap_or_default();
+        let bytes = photowaraq_engine::paint::tile::b64_decode(saved["data"].as_str().unwrap_or("")).unwrap_or_default();
         let mut t = Session::new();
-        match t.execute("actions.load", json!({"data": photocraft_engine::paint::tile::b64_encode(&bytes)})) {
+        match t.execute("actions.load", json!({"data": photowaraq_engine::paint::tile::b64_encode(&bytes)})) {
             Ok(_) if t.actions().list.actions() == first.as_slice() => {}
             Ok(_) => {
                 // Name the first step that differs, so a mapping asymmetry is quick to find.

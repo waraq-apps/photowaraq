@@ -5,15 +5,15 @@
 //! These tests render the real app offscreen and read pixels back. They skip when no GPU adapter
 //! is available. The CPU canvas (no wgpu handed to the app) has its own pixel grid tests at the end.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, Size};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
-use photocraft_ui_egui::PhotocraftApp;
-use photocraft_ui_egui::control::{ControlRequest, Reply, handle};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, Size};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
+use photowaraq_ui_egui::PhotowaraqApp;
+use photowaraq_ui_egui::control::{ControlRequest, Reply, handle};
 use serde_json::json;
 
-type Harness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Harness = egui_kittest::Harness<'static, Box<PhotowaraqApp>>;
 
 const LIGHT: u8 = 255;
 const DARK: u8 = 204;
@@ -32,7 +32,7 @@ fn harness_with_scale(gpu: bool, ppp: f32) -> Option<Harness> {
     // inside the viewport without reading back a 2800 × 1600 frame.
     let size = if ppp > 1.0 {
         egui::vec2(820.0, 570.0)
-    } else if photocraft_testkit::full_sweep() {
+    } else if photowaraq_testkit::full_sweep() {
         // The full sweep also samples a 730 px wide document at 1×.
         egui::vec2(1400.0, 800.0)
     } else {
@@ -40,8 +40,8 @@ fn harness_with_scale(gpu: bool, ppp: f32) -> Option<Harness> {
     };
     let built = std::panic::catch_unwind(|| {
         egui_kittest::Harness::builder().with_size(size).with_pixels_per_point(ppp).with_max_steps(64).wgpu().build_eframe(|cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+            let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Default::default());
             if let Some(rs) = cc.wgpu_render_state.as_ref().filter(|_| gpu) {
                 app.set_wgpu(rs.clone());
             }
@@ -126,7 +126,7 @@ fn render_on(h: &mut Harness, gpu: bool, zoom: f32, doc: u32, black: bool) -> (S
     if black {
         // View geometry also works on scaled displays, independently of grid colour.
         let origin =
-            photocraft_ui_egui::canvas::active_view(h.state()).expect("view").to_screen(craft::behavior::kurbo::Point::ZERO) * h.ctx.pixels_per_point();
+            photowaraq_ui_egui::canvas::active_view(h.state()).expect("view").to_screen(waraq::behavior::kurbo::Point::ZERO) * h.ctx.pixels_per_point();
         return (img, origin.x.round() as u32, origin.y.round() as u32, (doc as f32 * zoom).round() as u32);
     }
     let r = h.state().last_canvas_rect;
@@ -141,12 +141,12 @@ fn render_on(h: &mut Harness, gpu: bool, zoom: f32, doc: u32, black: bool) -> (S
 
 #[test]
 fn checker_cells_are_8_screen_pixels_at_every_zoom() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return };
     h.run_steps(4);
     // The checker draws in screen points, independent of the document zoom.
     // Sample reduced, 1:1, fractional and magnified views, including 2× displays.
-    let zooms_1x: &[(f32, u32)] = if photocraft_testkit::full_sweep() {
+    let zooms_1x: &[(f32, u32)] = if photowaraq_testkit::full_sweep() {
         &[(0.5, 64), (1.0, 64), (1.1, 64), (2.0, 32), (3.3, 32), (5.5, 32), (8.0, 32), (13.0, 32), (32.0, 12)]
     } else {
         &[(0.5, 64), (1.0, 64), (1.1, 64)]
@@ -195,7 +195,7 @@ fn lit_columns(img: &Shot, x0: u32, y: u32, len: u32) -> Vec<u32> {
 
 #[test]
 fn pixel_grid_shows_above_500_percent_and_lightens_a_dark_pixel_by_about_a_quarter() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return };
     h.run_steps(4);
     open_document(&mut h, 24, true, true);
@@ -213,7 +213,7 @@ fn pixel_grid_shows_above_500_percent_and_lightens_a_dark_pixel_by_about_a_quart
 
 #[test]
 fn pixel_grid_is_not_drawn_over_empty_checker() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return };
     h.run_steps(4);
     open_document(&mut h, 24, false, true);
@@ -230,7 +230,7 @@ fn pixel_grid_is_not_drawn_over_empty_checker() {
 
 #[test]
 fn cpu_pixel_grid_shows_above_500_percent_over_content() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     for ppp in [1.0, 2.0] {
         let Some(mut h) = harness_with_scale(false, ppp) else { return };
         h.run_steps(4);
@@ -251,7 +251,7 @@ fn cpu_pixel_grid_shows_above_500_percent_over_content() {
 
 #[test]
 fn cpu_pixel_grid_is_not_drawn_over_empty_checker() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness_with(false) else { return };
     h.run_steps(4);
     // The CPU checker has soft cell edges of its own, so compare with and without the grid.
@@ -272,7 +272,7 @@ fn cpu_pixel_grid_is_not_drawn_over_empty_checker() {
 
 #[test]
 fn pixel_grid_does_not_flip_colour_across_mid_tones() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return };
     h.run_steps(4);
     // Put both sides of the old luma cutoff and the stronger dark/light lines in one frame.
@@ -331,7 +331,7 @@ fn grid_depths(gpu: bool, ppp: f32) -> Vec<SampleType> {
 }
 
 fn pixel_grid_is_solid_and_visible_at_scale(gpu: bool, ppp: f32) {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
 
     let Some(mut h) = harness_with_scale(gpu, ppp) else { return };
     for depth in grid_depths(gpu, ppp) {
@@ -348,7 +348,7 @@ fn pixel_grid_is_solid_and_visible_at_scale(gpu: bool, ppp: f32) {
         app.ui.view.show.pixel_grid = true;
         // Keep the 500% cutoff at each scale. Across the two scales, sample both
         // fractional and integer grid alignment, including the largest zoom.
-        let visible_zooms: &[f32] = if photocraft_testkit::full_sweep() {
+        let visible_zooms: &[f32] = if photowaraq_testkit::full_sweep() {
             &[7.119, 8.0, 22.825]
         } else if ppp == 1.0 {
             &[7.119]

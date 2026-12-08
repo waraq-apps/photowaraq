@@ -7,7 +7,7 @@ use std::io::Read;
 
 use super::pdf_overlapping_areas_tests::paint;
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 const CMD: &str = "file.export.artboardsToPdf";
 
@@ -27,7 +27,7 @@ fn session() -> Session {
 
 /// Runs the command with `params` plus a fresh `path`; the PDF's bytes, or the command's error.
 fn export(s: &mut Session, tag: &str, params: Value) -> Result<Vec<u8>> {
-    let dir = std::env::temp_dir().join(format!("photocraft-pdf-zip-{}-{tag}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-pdf-zip-{}-{tag}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = join(&dir.to_string_lossy(), "boards.pdf");
     let mut params = params;

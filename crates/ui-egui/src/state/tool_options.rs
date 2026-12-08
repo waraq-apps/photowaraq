@@ -1,9 +1,9 @@
-use craft::color_ui::ui::EyedropperOptions;
-use craft::draw::ui::crop::{CropSettings, CropSizeFields};
-use craft::draw::ui::{PathOptionsSettings, TransformSettings, VectorMode};
-use craft::imaging::ui::select::MagneticSettings;
+use waraq::color_ui::ui::EyedropperOptions;
+use waraq::draw::ui::crop::{CropSettings, CropSizeFields};
+use waraq::draw::ui::{PathOptionsSettings, TransformSettings, VectorMode};
+use waraq::imaging::ui::select::MagneticSettings;
 
-use craft::ui::contract::PlainData;
+use waraq::ui::contract::PlainData;
 
 use super::tool::Tool;
 use super::{Deserialize, Serialize};
@@ -151,7 +151,7 @@ pub struct ToolOptions {
     /// Selection Brush › gear › Overlay Option › Color (#16849): the tint the selection shows in
     /// while the tool is active, Magenta by default.
     pub selection_brush_overlay: SelectionOverlayColor,
-    /// Adjustment Brush: the Adjustment dropdown's entry (`photocraft_engine::adjustment_brush_cmds::ENTRIES`).
+    /// Adjustment Brush: the Adjustment dropdown's entry (`photowaraq_engine::adjustment_brush_cmds::ENTRIES`).
     pub adjustment_brush_kind: String,
     /// Adjustment Brush: Subtract (paints black into the mask) instead of Add.
     pub adjustment_brush_subtract: bool,
@@ -174,7 +174,7 @@ pub struct ToolOptions {
     /// true = "Classic gradient" (paints the pixels).
     pub gradient_classic: bool,
     /// Blend mode used by both live and classic gradient drags.
-    pub gradient_blend_mode: photocraft_color::BlendMode,
+    pub gradient_blend_mode: photowaraq_color::BlendMode,
     /// Classic gradient › Mode: Behind, which paints only the pixels' transparency (#12011).
     /// Picking it sets `gradient_blend_mode` to Normal, as the Paint Bucket's Behind does; picking
     /// any other mode leaves it.
@@ -183,7 +183,7 @@ pub struct ToolOptions {
     /// Paint Bucket fill source: false = Foreground colour, true = Pattern (Patterns panel selection).
     pub bucket_fill_pattern: bool,
     /// Paint Bucket › Mode (any layer mode; Clear is `bucket_clear`).
-    pub bucket_blend_mode: photocraft_color::BlendMode,
+    pub bucket_blend_mode: photowaraq_color::BlendMode,
     /// Paint Bucket › Mode: Clear, which erases the filled area (see `brush_clear`).
     pub bucket_clear: bool,
     /// Paint Bucket › Mode: Behind, which fills only the pixels' transparency (#12531). Picking
@@ -258,7 +258,7 @@ pub struct ToolOptions {
     pub protect_detail: bool,
     pub finger_painting: bool,
     /// Smudge › Mode (#12959): Normal, Darken, Lighten, Hue, Saturation, Color or Luminosity.
-    pub smudge_mode: photocraft_color::BlendMode,
+    pub smudge_mode: photowaraq_color::BlendMode,
     /// Quick Selection enhance edge.
     pub enhance_edge: bool,
     /// Pen: a work path or a shape layer.
@@ -284,8 +284,8 @@ pub struct ToolOptions {
     pub shape_stroke: crate::shape_stroke_ui::StrokeOptions,
     /// Shape tools: the gradient the next shape's fill / stroke takes (the swatches' Gradient
     /// tab) instead of the foreground / background colour; `None` = the colour.
-    pub shape_fill_gradient: Option<photocraft_doc::Fill>,
-    pub shape_stroke_gradient: Option<photocraft_doc::Fill>,
+    pub shape_fill_gradient: Option<photowaraq_doc::Fill>,
+    pub shape_stroke_gradient: Option<photowaraq_doc::Fill>,
     pub corner_radius: f32,
     /// The shape tools' and the Pen's (Shape mode) one Align Edges checkbox, as in the reference
     /// application: a drag lands on whole pixels, and the new shape layer gets Align Edges
@@ -341,7 +341,7 @@ pub struct ToolOptions {
     pub marquee_width: f32,
     #[serde(default = "one")]
     pub marquee_height: f32,
-    /// The unit Fixed Size's Width and Height show (a [`photocraft_engine::prefs::Unit`] name,
+    /// The unit Fixed Size's Width and Height show (a [`photowaraq_engine::prefs::Unit`] name,
     /// picked by right-clicking them); the size itself stays in pixels (#7910).
     #[serde(default = "default_marquee_unit")]
     pub marquee_unit: String,
@@ -444,7 +444,7 @@ pub struct ToolOptions {
     #[serde(default)]
     pub erase_to_history: bool,
     /// Mixer Brush › Useful mixer brush combinations: the entry last picked, an index into
-    /// `craft::draw::ui::MIXER_COMBINATIONS` (0 = Custom, #11946).
+    /// `waraq::draw::ui::MIXER_COMBINATIONS` (0 = Custom, #11946).
     pub mixer_combination: usize,
     /// Magnetic Lasso: detection width, edge contrast, frequency and Stylus Pressure.
     #[serde(default)]
@@ -620,7 +620,7 @@ impl Default for ToolOptions {
             remove_subtract: false,
             selection_brush_subtract: false,
             selection_brush_overlay: SelectionOverlayColor::Magenta,
-            adjustment_brush_kind: photocraft_engine::adjustment_brush_cmds::DEFAULT_KIND.into(),
+            adjustment_brush_kind: photowaraq_engine::adjustment_brush_cmds::DEFAULT_KIND.into(),
             adjustment_brush_subtract: false,
             adjustment_brush_overlay: false,
             adjustment_brush_choose_object: false,
@@ -630,11 +630,11 @@ impl Default for ToolOptions {
             gradient_reverse: false,
             gradient_dither: true,
             gradient_classic: false,
-            gradient_blend_mode: photocraft_color::BlendMode::Normal,
+            gradient_blend_mode: photowaraq_color::BlendMode::Normal,
             gradient_behind: false,
             fill_opacity: 100.0,
             bucket_fill_pattern: false,
-            bucket_blend_mode: photocraft_color::BlendMode::Normal,
+            bucket_blend_mode: photowaraq_color::BlendMode::Normal,
             bucket_clear: false,
             bucket_behind: false,
             type_font: "Inter".into(),
@@ -672,7 +672,7 @@ impl Default for ToolOptions {
             strength: 50.0,
             protect_detail: true,
             finger_painting: false,
-            smudge_mode: photocraft_color::BlendMode::Normal,
+            smudge_mode: photowaraq_color::BlendMode::Normal,
             enhance_edge: false,
             vector_mode: VectorMode::Path,
             pen_path_op: default_pen_path_op(),

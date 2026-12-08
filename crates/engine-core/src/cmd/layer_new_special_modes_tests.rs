@@ -3,9 +3,9 @@
 //! and the layered modes (RGB, Grayscale, CMYK, Lab, plus unmeasured Duotone) keep today's
 //! behaviour.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Document, LayerId, Size};
-use photocraft_geom::Rect;
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, LayerId, Size};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Session};

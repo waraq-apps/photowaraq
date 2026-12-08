@@ -2,19 +2,19 @@
 //! colour without a vector shape, gradient, pattern) match no Kind button, and a solid colour fill
 //! with a vector mask lists as a shape.
 
-use craft::layers::ui::filter::{FilterBy, FilterKind, LayerFilter};
+use waraq::layers::ui::filter::{FilterBy, FilterKind, LayerFilter};
 use serde_json::json;
 
 use super::tests::{filter, listed};
 
-fn new_session() -> photocraft_engine::Session {
-    let mut s = photocraft_engine::Session::new();
+fn new_session() -> photowaraq_engine::Session {
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     s
 }
 
 /// Make a layer with `cmd`, name it `name` and return its id.
-fn make(s: &mut photocraft_engine::Session, cmd: &str, params: serde_json::Value, name: &str) -> u64 {
+fn make(s: &mut photowaraq_engine::Session, cmd: &str, params: serde_json::Value, name: &str) -> u64 {
     let id = s.execute(cmd, params).unwrap()["layer"].as_u64().unwrap();
     s.execute("layer.setProps", json!({"layer": id, "name": name})).unwrap();
     id
@@ -25,7 +25,7 @@ fn kinds(kinds: &[FilterKind]) -> LayerFilter {
 }
 
 /// Every kind of fill layer, a solid fill with a vector mask, and a Gradient Map adjustment.
-fn fills() -> photocraft_engine::Session {
+fn fills() -> photowaraq_engine::Session {
     let mut s = new_session();
     make(&mut s, "layer.newFillLayer.solidColor", json!({"color": "#112233"}), "Solid");
     let shaped = make(&mut s, "layer.newFillLayer.solidColor", json!({"color": "#445566"}), "Solid shape");

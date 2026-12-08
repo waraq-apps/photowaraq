@@ -1,5 +1,5 @@
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::LayerId;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 use crate::{DocState, Session};

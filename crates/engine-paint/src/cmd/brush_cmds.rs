@@ -7,15 +7,15 @@
 //! param or a hash of the points, so a journaled command replays to identical pixels.
 
 use crate::preset_store::PresetStoreExt;
-use photocraft_geom::Rect;
-use photocraft_paint::mixer::MixerSettings;
-use photocraft_paint::replace::{Limits, ReplaceMode, ReplaceSettings, Sampling, ToleranceControl, apply_color_replacement, color_replacement_effect};
-use photocraft_paint::tile::PREVIEW_SIDE;
-use photocraft_paint::{BrushPreset, BrushSettings, Pattern, PresetCaptures, StoredTile, Stroke, StrokePoint, StrokeRenderer, TipShape, render_stroke_clipped};
+use photowaraq_geom::Rect;
+use photowaraq_paint::mixer::MixerSettings;
+use photowaraq_paint::replace::{Limits, ReplaceMode, ReplaceSettings, Sampling, ToleranceControl, apply_color_replacement, color_replacement_effect};
+use photowaraq_paint::tile::PREVIEW_SIDE;
+use photowaraq_paint::{BrushPreset, BrushSettings, Pattern, PresetCaptures, StoredTile, Stroke, StrokePoint, StrokeRenderer, TipShape, render_stroke_clipped};
 // The sampled-tip tile type, which the tests build tips from.
 #[cfg(test)]
-use photocraft_paint::GrayTile;
-use photocraft_raster::Surface;
+use photowaraq_paint::GrayTile;
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 pub use crate::brush_defs::{MAX_DEFINED_TIP, MAX_TIP};
@@ -190,7 +190,7 @@ pub fn merge_brush(base: &BrushSettings, patch: &Value, cmd: &str) -> Result<Bru
 }
 
 fn find_preset<'a>(s: &'a Session, name: &str, cmd: &str) -> Result<&'a BrushPreset> {
-    photocraft_paint::presets::find(&s.tools.presets, name).ok_or_else(|| bad(cmd, format!("no brush preset named `{name}`")))
+    photowaraq_paint::presets::find(&s.tools.presets, name).ok_or_else(|| bad(cmd, format!("no brush preset named `{name}`")))
 }
 
 /// Resolve the brush for a stroke command: session brush ← `preset` ← `brush` ← legacy scalar
@@ -232,13 +232,13 @@ pub fn resolve_brush(s: &Session, p: &Value, cmd: &str) -> Result<BrushSettings>
     b.erase = flag(p, "erase", false);
     b.seed = match p.get("seed").and_then(Value::as_u64) {
         Some(v) => v,
-        None => photocraft_paint::rng::seed_from_bytes(p.get("points").map(|v| v.to_string()).unwrap_or_default().as_bytes()),
+        None => photowaraq_paint::rng::seed_from_bytes(p.get("points").map(|v| v.to_string()).unwrap_or_default().as_bytes()),
     };
     validate_brush(&b, cmd)?;
     Ok(b)
 }
 
-fn layer_id(s: &Session, p: &Value) -> Result<photocraft_doc::LayerId> {
+fn layer_id(s: &Session, p: &Value) -> Result<photowaraq_doc::LayerId> {
     crate::commands::layer_param(s, p)
 }
 
@@ -249,7 +249,7 @@ fn damage_json(s: &mut Session, dmg: Rect) -> Value {
 
 /// The target layer (`None` for a channel), brush and zoom of a stroke. On a mask or channel the
 /// eraser paints the background colour (Photoshop).
-fn stroke_target(s: &Session, p: &Value, brush: BrushSettings) -> Result<(Option<photocraft_doc::LayerId>, BrushSettings, f32)> {
+fn stroke_target(s: &Session, p: &Value, brush: BrushSettings) -> Result<(Option<photowaraq_doc::LayerId>, BrushSettings, f32)> {
     use crate::channel_cmds::{Target, target_of};
 
     let target = target_of(p);
@@ -273,8 +273,8 @@ fn erase_locked(brush: &mut BrushSettings, lock: bool, bg: [f32; 4], bg_inks: Op
 /// The document's own CMYK profile (absent, built-in or not a CMYK document: `None`, the
 /// default conversions), which the stroke's colour conversions must honour — the compositors
 /// and composite exports enter the same scope.
-pub(crate) fn doc_cmyk_space(s: &Session) -> Option<std::sync::Arc<photocraft_color::convert::CmykSpace>> {
-    photocraft_color::convert::CmykSpace::for_profile(s.active().and_then(|d| d.doc.icc_profile.as_ref()))
+pub(crate) fn doc_cmyk_space(s: &Session) -> Option<std::sync::Arc<photowaraq_color::convert::CmykSpace>> {
+    photowaraq_color::convert::CmykSpace::for_profile(s.active().and_then(|d| d.doc.icc_profile.as_ref()))
 }
 
 /// [`stroke_with`] for another tool's stroke (the Adjustment Brush painting a mask): `brush`
@@ -297,13 +297,13 @@ fn stroke_with(s: &mut Session, cmd: &str, p: &Value, label: &str, brush: BrushS
     // instead of rendering the whole stroke again (the hitch at pen-up).
     let live = s.live_commit.take().filter(|l| l.matches(s, cmd, p, &pts));
     let from_live = live.is_some();
-    let is_bitmap_pixels = s.active().is_some_and(|st| st.doc.mode == photocraft_color::ColorMode::Bitmap)
+    let is_bitmap_pixels = s.active().is_some_and(|st| st.doc.mode == photowaraq_color::ColorMode::Bitmap)
         && crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels;
     let bitmap_fg = is_bitmap_pixels.then(|| bitmap_threshold_color(s, fg));
     let bitmap_bg = is_bitmap_pixels.then(|| bitmap_threshold_color(s, bg));
     let bitmap_raw_bg = is_bitmap_pixels.then(|| bitmap_threshold_color(s, raw_bg));
     let threshold = cmd == "paint.stroke" && threshold_mode(s, p).is_some();
-    let dmg = photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+    let dmg = photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || {
         s.edit(label, |doc, _| {
             if let Some(l) = live {
                 let (surf, _) = crate::channel_cmds::target_surface(doc, id, p)?;
@@ -403,10 +403,10 @@ fn apply_auto_erase(
 fn matches_auto_erase_foreground(brush: &BrushSettings, surf: &Surface, p0: &StrokePoint, fg: [f32; 4]) -> bool {
     let c = surf.rgba(p0.x.floor() as i32, p0.y.floor() as i32);
     let format = surf.format();
-    let mut px = photocraft_raster::from_rgba(&format, [fg[0], fg[1], fg[2], 1.0]);
+    let mut px = photowaraq_raster::from_rgba(&format, [fg[0], fg[1], fg[2], 1.0]);
     // The renderer's condition for painting the picked inks (`StrokeRenderer::composite`), keyed
     // on the foreground being probed.
-    if let (photocraft_color::ColorMode::Cmyk, Some((rgb, inks))) = (format.mode, brush.color_cmyk)
+    if let (photowaraq_color::ColorMode::Cmyk, Some((rgb, inks))) = (format.mode, brush.color_cmyk)
         && rgb == [fg[0], fg[1], fg[2]]
         && let Some(channels) = px.get_mut(..4)
     {
@@ -422,7 +422,7 @@ fn matches_auto_erase_foreground(brush: &BrushSettings, surf: &Surface, p0: &Str
 /// The Pencil's brush: the session brush made aliased (every pixel fully painted or untouched,
 /// dabs on the pixel grid), hard and at full flow, with the options-bar mode.
 fn pencil_brush(s: &Session, p: &Value) -> Result<BrushSettings> {
-    use photocraft_color::{ColorMode, SampleType, convert::rgb_to_gray};
+    use photowaraq_color::{ColorMode, SampleType, convert::rgb_to_gray};
 
     let mut brush = pencil_shape(with_blend_mode(resolve_brush(s, p, "paint.pencil")?, p), p)?;
     let block = flag(p, "block", false);
@@ -452,7 +452,7 @@ fn pencil_brush(s: &Session, p: &Value) -> Result<BrushSettings> {
 }
 
 /// The Pencil's colour (straight RGB in the RGB working space) as a Grayscale document takes it
-/// (#17559): converted through `craft-cms` (relative colorimetric, black point compensation) into
+/// (#17559): converted through `waraq-cms` (relative colorimetric, black point compensation) into
 /// the document's gray, not the Rec. 601 luma sum. In 8 and 16 bit that is the document's own
 /// gray profile (RGB 30,120,200 becomes 63.5 % ink, as the reference paints it); in 32 bit the
 /// linear version of it, as the 32-bit document stores linear light (82.7 % ink). It is returned
@@ -460,16 +460,16 @@ fn pencil_brush(s: &Session, p: &Value) -> Result<BrushSettings> {
 /// Grayscale documents outside the default gray working space (not measured) keep the colour.
 fn pencil_gray_in_doc(s: &Session, c: [f32; 4]) -> [f32; 4] {
     use crate::color_cmds::ColorExt;
-    use photocraft_color::{ColorMode, SampleType};
+    use photowaraq_color::{ColorMode, SampleType};
     let Some(st) = s.active().filter(|st| st.doc.mode == ColorMode::Grayscale) else { return c };
-    let default_gray = craft_cms::Builtin::DotGain20Compat;
+    let default_gray = waraq_cms::Builtin::DotGain20Compat;
     let doc_profile = crate::color_cmds::document_profile(&st.doc);
     if s.color().settings.working_gray != default_gray.id() || doc_profile.content_hash() != default_gray.profile().content_hash() {
         return c;
     }
-    let dst = if st.doc.depth == SampleType::F32 { std::sync::Arc::new(craft_cms::builtin::linear_gray().clone()) } else { doc_profile };
-    let opts = craft_cms::TransformOptions { intent: craft_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
-    let Ok(t) = craft_cms::cached(&s.color().working(ColorMode::Rgb), &dst, opts) else { return c };
+    let dst = if st.doc.depth == SampleType::F32 { std::sync::Arc::new(waraq_cms::builtin::linear_gray().clone()) } else { doc_profile };
+    let opts = waraq_cms::TransformOptions { intent: waraq_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
+    let Ok(t) = waraq_cms::cached(&s.color().working(ColorMode::Rgb), &dst, opts) else { return c };
     let mut out = [0.0f32; 16];
     if t.eval(&[c[0], c[1], c[2]], &mut out).is_err() || !out[0].is_finite() {
         return c;
@@ -502,8 +502,8 @@ fn mask_rgb_gray(c: [f32; 4]) -> [f32; 4] {
 /// documents and CMYK/Lab modes (not measured) keep the colour.
 fn mask_gray_in_doc(s: &Session, p: &Value, mut brush: BrushSettings) -> BrushSettings {
     use crate::channel_cmds::{Target, target_of};
-    use photocraft_color::{ColorMode, SampleType};
-    use photocraft_doc::LayerContent;
+    use photowaraq_color::{ColorMode, SampleType};
+    use photowaraq_doc::LayerContent;
 
     if brush.erase {
         return brush;
@@ -549,7 +549,7 @@ pub(crate) fn pencil_shape(mut brush: BrushSettings, p: &Value) -> Result<BrushS
     }
     // The Pencil ignores Flow Jitter (its Brush Settings block is locked): the stroke paints
     // without it, the saved brush keeps its value for the Brush.
-    brush.transfer.flow = photocraft_paint::brush::Dynamic::default();
+    brush.transfer.flow = photowaraq_paint::brush::Dynamic::default();
     Ok(brush)
 }
 
@@ -559,16 +559,16 @@ pub const BLOCK_SCREEN_PX: f64 = 16.0;
 
 /// The Eraser's Block edge in document pixels at view `zoom`: `16 / zoom`, not rounded, at least
 /// one pixel (a zoom that is not a positive number counts as 100 %). Each square's edges are
-/// rounded on their own around the pointer ([`photocraft_paint::block_square`], #17667).
+/// rounded on their own around the pointer ([`photowaraq_paint::block_square`], #17667).
 pub fn block_size(zoom: f64) -> f32 {
     let zoom = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
-    (BLOCK_SCREEN_PX / zoom).clamp(1.0, f64::from(photocraft_paint::brush::MAX_BRUSH_SIZE)) as f32
+    (BLOCK_SCREEN_PX / zoom).clamp(1.0, f64::from(photowaraq_paint::brush::MAX_BRUSH_SIZE)) as f32
 }
 
 /// The Eraser's Block mode (`"block": true`): a hard, aliased square of
 /// [`BLOCK_SCREEN_PX`] screen pixels at the stroke's `"zoom"`, the screen pixels from 7 before
 /// each point to 8 after it, mapped to document pixels with each edge rounded on its own
-/// ([`photocraft_paint::block_square`]). Size, opacity, flow, hardness and dynamics don't apply.
+/// ([`photowaraq_paint::block_square`]). Size, opacity, flow, hardness and dynamics don't apply.
 /// Colour, erase, smoothing and the seed are the resolved brush's.
 fn block_brush(b: BrushSettings, p: &Value) -> Result<BrushSettings> {
     let zoom = match p.get("zoom") {
@@ -594,7 +594,7 @@ fn block_brush(b: BrushSettings, p: &Value) -> Result<BrushSettings> {
 
 /// Is the stroke in Photoshop's Clear painting mode (`"mode": "clear"`, #3439)? It erases with the
 /// Brush's or Pencil's own brush; unlike a blend mode it is not a layer mode, so it is not a
-/// [`photocraft_color::BlendMode`].
+/// [`photowaraq_color::BlendMode`].
 fn clear_mode(p: &Value) -> bool {
     p.get("mode").and_then(Value::as_str).is_some_and(|m| m.eq_ignore_ascii_case("clear"))
 }
@@ -605,10 +605,10 @@ fn clear_mode(p: &Value) -> bool {
 fn with_blend_mode(mut b: BrushSettings, p: &Value) -> BrushSettings {
     b.erase |= clear_mode(p);
     if b.erase {
-        b.mode = photocraft_color::BlendMode::Normal;
+        b.mode = photowaraq_color::BlendMode::Normal;
         b.behind = false;
     } else if p.get("mode").and_then(Value::as_str).is_some_and(|m| m.eq_ignore_ascii_case("behind")) {
-        b.mode = photocraft_color::BlendMode::Normal;
+        b.mode = photowaraq_color::BlendMode::Normal;
         b.behind = true;
     } else if let Some(m) = p.get("mode").and_then(Value::as_str).and_then(crate::commands::parse_blend) {
         b.mode = m;
@@ -621,8 +621,8 @@ fn with_blend_mode(mut b: BrushSettings, p: &Value) -> BrushSettings {
 /// Mode list but still settable by command, a stored brush or a preset) paint as Threshold; in
 /// Bitmap, Multiply does the same (#17604). Dissolve keeps its mode, also with `behind` set.
 /// `threshold` is [`threshold_mode`]. The Pencil is not measured and keeps its mode.
-fn with_brush_blend_mode(b: BrushSettings, p: &Value, threshold: Option<photocraft_color::ColorMode>) -> BrushSettings {
-    use photocraft_color::{BlendMode, ColorMode};
+fn with_brush_blend_mode(b: BrushSettings, p: &Value, threshold: Option<photowaraq_color::ColorMode>) -> BrushSettings {
+    use photowaraq_color::{BlendMode, ColorMode};
 
     let mut b = with_blend_mode(b, p);
     let as_threshold = !b.erase
@@ -641,11 +641,11 @@ fn with_brush_blend_mode(b: BrushSettings, p: &Value, threshold: Option<photocra
 /// The document's mode when `p` paints the layer pixels of an Indexed Color or Bitmap document as
 /// a whole, where the Brush paints by Threshold (#17602, #17604); `None` for other modes and for a
 /// mask, an alpha channel or a selection of colour channels (those are gray).
-fn threshold_mode(s: &Session, p: &Value) -> Option<photocraft_color::ColorMode> {
+fn threshold_mode(s: &Session, p: &Value) -> Option<photowaraq_color::ColorMode> {
     let mode = s.active()?.doc.mode;
     let pixels = crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels;
     let colors = matches!(crate::color_channels::target(s, p), Ok(Some(_)));
-    (matches!(mode, photocraft_color::ColorMode::Indexed | photocraft_color::ColorMode::Bitmap) && pixels && !colors).then_some(mode)
+    (matches!(mode, photowaraq_color::ColorMode::Indexed | photowaraq_color::ColorMode::Bitmap) && pixels && !colors).then_some(mode)
 }
 
 /// When a stroke gets its first dab only although its path reaches past that dab: the distance
@@ -656,7 +656,7 @@ fn threshold_mode(s: &Session, p: &Value) -> Option<photocraft_color::ColorMode>
 /// Whether the first dab covers the path is judged by that dab's own diameter, so a light first
 /// point that shrinks a pressure-sized dab still warns.
 fn spacing_warning(brush: &BrushSettings, pts: &[StrokePoint]) -> Option<(f64, String)> {
-    use photocraft_paint::dynamics::{DabBuilder, StepInput, apply_pose, base_diameter};
+    use photowaraq_paint::dynamics::{DabBuilder, StepInput, apply_pose, base_diameter};
     let brush = brush.bounded_for_render();
     let first = pts.first()?;
     if !brush.spacing_enabled {
@@ -716,7 +716,7 @@ fn fill_region(s: &mut Session, p: &Value, label: &str, brush: BrushSettings, pt
     // the filled pixels kept in the table (black or white in Bitmap).
     let doc_threshold = threshold_mode(s, p);
     let threshold = doc_threshold.is_some() && threshold_indexed_bitmap(&mut brush);
-    if threshold && doc_threshold == Some(photocraft_color::ColorMode::Bitmap) {
+    if threshold && doc_threshold == Some(photowaraq_color::ColorMode::Bitmap) {
         brush.color = bitmap_threshold_color(s, brush.color);
     }
     // A hard brush (hardness 1) keeps the anti-aliased polygon edge; a soft one feathers it by half
@@ -727,7 +727,7 @@ fn fill_region(s: &mut Session, p: &Value, label: &str, brush: BrushSettings, pt
     // Edit › Fill does (blend_color_mask blends partial coverage through the colour's RGB).
     let picked = brush.color_cmyk.filter(|(rgb, _)| *rgb == [color[0], color[1], color[2]]).map(|(_, inks)| inks);
     let cmyk = doc_cmyk_space(s);
-    let dmg = photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+    let dmg = photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || {
         s.edit(label, |doc, _| {
             let sel = doc.selection.clone();
             let canvas = doc.bounds();
@@ -746,7 +746,7 @@ fn fill_region(s: &mut Session, p: &Value, label: &str, brush: BrushSettings, pt
                 by1 = by1.max(sp.y);
             }
             let ix = |v: f64| v.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32;
-            let reach = photocraft_algo::selection::feather_reach(feather_px);
+            let reach = photowaraq_algo::selection::feather_reach(feather_px);
             let pad = i32::try_from(reach).unwrap_or(i32::MAX).saturating_add(2);
             let bounds = Rect::new(
                 ix(bx0.floor()).saturating_sub(pad),
@@ -766,9 +766,9 @@ fn fill_region(s: &mut Session, p: &Value, label: &str, brush: BrushSettings, pt
             let peak = w.checked_mul(h).and_then(|n| n.checked_mul(5)).ok_or_else(|| crate::allocation::error(FILL, "requested size overflowed"))?;
             drop(crate::allocation::capacity::<f32>(peak, FILL)?);
             let xy: Vec<(f32, f32)> = pts.iter().map(|sp| (sp.x as f32, sp.y as f32)).collect();
-            let mut cov = photocraft_algo::selection::polygon(&xy, bounds, true);
+            let mut cov = photowaraq_algo::selection::polygon(&xy, bounds, true);
             if feather_px > 0.01 {
-                cov = photocraft_algo::selection::feather(&cov, w, h, feather_px);
+                cov = photowaraq_algo::selection::feather(&cov, w, h, feather_px);
             }
             if let Some(sel) = sel.as_ref() {
                 let sv = crate::allocation::read_region(sel, bounds, FILL)?;
@@ -781,7 +781,7 @@ fn fill_region(s: &mut Session, p: &Value, label: &str, brush: BrushSettings, pt
                     *c = if *c >= 0.5 { 1.0 } else { 0.0 };
                 }
             }
-            let coverage = photocraft_algo::selection::mask_to_surface(&cov, bounds);
+            let coverage = photowaraq_algo::selection::mask_to_surface(&cov, bounds);
             let pre = table.as_ref().map(|_| surf.clone());
             crate::pixel_fill::blend_color_mask(surf, bounds, color, picked, &coverage, mode, opacity, lock)?;
             // A blend mode the fill keeps (Difference, Screen, …) can leave the table: snap what
@@ -792,7 +792,7 @@ fn fill_region(s: &mut Session, p: &Value, label: &str, brush: BrushSettings, pt
                 let paintable: Vec<[u8; 3]> =
                     table.colors.iter().enumerate().filter(|(i, _)| table.transparent.is_none_or(|t| usize::from(t) != *i)).map(|(_, c)| *c).collect();
                 if lock && !paintable.is_empty() {
-                    let paintable = photocraft_doc::ColorTable { colors: paintable, transparent: None };
+                    let paintable = photowaraq_doc::ColorTable { colors: paintable, transparent: None };
                     crate::pixel_fill::keep_in_color_table(&paintable, pre, surf, bounds, true);
                 } else {
                     keep_in_color_table(table, pre, surf, bounds);
@@ -825,7 +825,7 @@ impl LiveStrokeExt for Session {
 /// `"seed": live.seed` gives the same pixels.
 pub struct LiveStroke {
     /// The active document with the stroke so far.
-    pub doc: std::sync::Arc<photocraft_doc::Document>,
+    pub doc: std::sync::Arc<photowaraq_doc::Document>,
     /// Jitter seed to pass to `paint.stroke`.
     pub seed: u64,
     /// Whether Pencil Auto Erase chose the background at the start of this stroke.
@@ -837,25 +837,25 @@ pub struct LiveStroke {
     mirror_distinct: Vec<bool>,
     /// What the symmetric preview drew last, once a mirror differs from the stroke, and how many
     /// passes it merged (a mirror joining redraws every tile).
-    union_live: Option<(photocraft_paint::UnionLive, usize)>,
+    union_live: Option<(photowaraq_paint::UnionLive, usize)>,
     pre: Surface,
     colors: Option<crate::color_channels::ColorChannels>,
     sel: Option<Surface>,
     lock: bool,
-    layer: Option<photocraft_doc::LayerId>,
+    layer: Option<photowaraq_doc::LayerId>,
     params: Value,
     /// Where the doc shows the stroke's end as finishing it would draw it (see `push`).
     tail: Rect,
     /// The document's CMYK profile the commit enters (`stroke_with`), so the preview shows the
     /// pixels a `paint.stroke` with `seed` will write.
-    cmyk: Option<std::sync::Arc<photocraft_color::convert::CmykSpace>>,
+    cmyk: Option<std::sync::Arc<photowaraq_color::convert::CmykSpace>>,
     /// Every point rendered so far, in order.
     points: Vec<StrokePoint>,
     /// The document and revision the stroke started on.
-    base: (photocraft_doc::DocId, u64),
+    base: (photowaraq_doc::DocId, u64),
 }
 
-pub use photocraft_engine_core::LiveCommit;
+pub use photowaraq_engine_core::LiveCommit;
 
 impl LiveStroke {
     /// Start from `paint.stroke` params; their `points` are rendered.
@@ -884,7 +884,7 @@ impl LiveStroke {
         let mut doc = (*st.doc).clone();
         let sel = doc.selection.clone();
         let table = paint_color_table(&doc, p);
-        let is_bitmap_pixels = doc.mode == photocraft_color::ColorMode::Bitmap && crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels;
+        let is_bitmap_pixels = doc.mode == photowaraq_color::ColorMode::Bitmap && crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels;
         let canvas = doc.bounds();
         let (surf, lock) = crate::channel_cmds::target_surface(&mut doc, layer, p)?;
         let clip = paintable_area(canvas, surf);
@@ -976,7 +976,7 @@ impl LiveStroke {
     }
 
     /// Does the stroke change with time while the pointer is held still (airbrush Build-up, or
-    /// smoothing still catching up)? See `photocraft_paint::dynamics::DabGenerator::wants_time`.
+    /// smoothing still catching up)? See `photowaraq_paint::dynamics::DabGenerator::wants_time`.
     pub fn wants_time(&self) -> bool {
         self.renderer.wants_time()
     }
@@ -990,7 +990,7 @@ impl LiveStroke {
         check_coords(pts, &self.cmd)?;
         self.points.extend_from_slice(pts);
         let cmyk = self.cmyk.clone();
-        let dmg = photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || -> Result<Rect> {
+        let dmg = photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || -> Result<Rect> {
             self.renderer.push(pts);
             if let Some(symmetry) = &self.symmetry {
                 for ((mirror, distinct), reflected) in self.mirrors.iter_mut().zip(&mut self.mirror_distinct).zip(symmetry.reflected_passes(pts)) {
@@ -1011,7 +1011,7 @@ impl LiveStroke {
                         if !old.is_empty() {
                             surf.write_region(old, &self.pre.read_region(old));
                         }
-                        (photocraft_paint::UnionLive::default(), true, old)
+                        (photowaraq_paint::UnionLive::default(), true, old)
                     }
                 };
                 let mut renderers: Vec<&mut StrokeRenderer> = std::iter::once(&mut self.renderer)
@@ -1091,7 +1091,7 @@ fn mixer_clean(s: &mut Session, _: &Value) -> Result<Value> {
 }
 
 /// A Mixer Brush toggle command: its id and the setting it flips.
-type MixerToggle = (&'static str, fn(&mut photocraft_paint::mixer::MixerSettings) -> &mut bool);
+type MixerToggle = (&'static str, fn(&mut photowaraq_paint::mixer::MixerSettings) -> &mut bool);
 
 /// The Mixer Brush's options-bar switches the toggle commands flip (#11959): (command id, field).
 const MIXER_TOGGLES: [MixerToggle; 3] = [
@@ -1146,18 +1146,18 @@ fn mixer_load_pixel(s: &mut Session, p: &Value) -> Result<Value> {
 /// `paint.colorReplacement`'s stroke and settings. The replacement colour is the brush colour
 /// (the foreground unless `color` says otherwise). It paints layer pixels only: a mask, alpha
 /// channel or Quick Mask `target` is refused rather than recolouring the layer instead.
-fn color_replacement_setup(s: &Session, p: &Value) -> Result<(Stroke, ReplaceSettings, photocraft_doc::LayerId)> {
+fn color_replacement_setup(s: &Session, p: &Value) -> Result<(Stroke, ReplaceSettings, photowaraq_doc::LayerId)> {
     let cmd = "paint.colorReplacement";
     // A mask, adjustment layer, group mask or channel target is refused first, with the
     // reference application's words (#17782), as are some but not all colour channels (#17783).
-    if let Some(why) = photocraft_engine_core::hidden_target::color_replacement_target(s, p) {
+    if let Some(why) = photowaraq_engine_core::hidden_target::color_replacement_target(s, p) {
         return Err(EngineError::Other(why.into()));
     }
     // The modes and depths the reference application refuses, with its words (#11923). The live
     // stroke runs this setup too, so it previews nothing in them. 32-bit Grayscale, CMYK and Lab,
     // Multichannel and Duotone weren't measured and keep painting.
     if let Some(st) = s.active() {
-        use photocraft_color::{ColorMode, SampleType};
+        use photowaraq_color::{ColorMode, SampleType};
         let why = match (st.doc.mode, st.doc.depth) {
             (ColorMode::Indexed, _) => Some("it does not work with Indexed Color images (convert image to RGB Color mode to edit)."),
             (ColorMode::Bitmap, _) | (ColorMode::Grayscale, SampleType::U8 | SampleType::U16) => Some("it only works in full color modes."),
@@ -1207,7 +1207,7 @@ fn color_replacement(s: &mut Session, p: &Value) -> Result<Value> {
     // The reference application names every click, stroke and Shift+click segment "Color
     // Replacement Tool" (#11933); the command's label is the same, so recorded actions match.
     // The dab's colour conversions run in the document's own CMYK space, as a Brush stroke's do (#11918).
-    let dmg = photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+    let dmg = photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || {
         s.edit(COLOR_REPLACEMENT_STEP, |doc, _| {
             let sel = doc.selection.clone();
             let lock = doc.effective_locks(id).transparency;
@@ -1231,7 +1231,7 @@ pub fn live_color_replacement(s: &Session, p: &Value) -> Result<crate::retouch_c
     // `live_background_eraser` arranges for its transparency lock.
     let first = if keep_mods { std::mem::take(&mut stroke.points) } else { Vec::new() };
     // The same CMYK space as the commit, so the preview's dabs recolour the same device colours.
-    photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+    photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || {
         let live = crate::retouch_cmds::LiveDab::with_effect(s, "paint.colorReplacement", p, stroke, Some(id), 0, |pre| {
             Box::new(color_replacement_effect(pre.clone(), rs))
         })?;
@@ -1372,20 +1372,20 @@ fn has_selection_and_pixels(s: &Session) -> std::result::Result<(), String> {
 }
 
 fn define_from_selection(s: &mut Session, p: &Value) -> Result<Value> {
-    define_from_selection_with_renderer(s, p, |doc, area, sink| photocraft_compose::try_render_bands(doc, area, 0, sink))
+    define_from_selection_with_renderer(s, p, |doc, area, sink| photowaraq_compose::try_render_bands(doc, area, 0, sink))
 }
 
 fn define_from_selection_with_renderer(
     s: &mut Session,
     p: &Value,
     render: impl FnOnce(
-        &photocraft_doc::Document,
-        photocraft_geom::Rect,
-        &mut dyn FnMut(photocraft_compose::Buffer) -> Result<()>,
-    ) -> std::result::Result<(), photocraft_compose::RenderBandsError<EngineError>>,
+        &photowaraq_doc::Document,
+        photowaraq_geom::Rect,
+        &mut dyn FnMut(photowaraq_compose::Buffer) -> Result<()>,
+    ) -> std::result::Result<(), photowaraq_compose::RenderBandsError<EngineError>>,
 ) -> Result<Value> {
     use crate::color_cmds::ColorExt;
-    use photocraft_color::ColorMode;
+    use photowaraq_color::ColorMode;
 
     let cmd = "brush.defineFromSelection";
     let name = name_param(p, cmd)?;
@@ -1406,7 +1406,7 @@ fn define_from_selection_with_renderer(
     // compositor holds one RGBA band, not a full-canvas RGBA plane; account for that
     // actual maximum band before allocating any sampling buffers.
     let mask_bytes = sel.map_or(0, |sel| (sel.channels() as u64).saturating_mul(4));
-    let band_rows = area.height().min(photocraft_compose::band_rows_for(area.width(), 0) as u32);
+    let band_rows = area.height().min(photowaraq_compose::band_rows_for(area.width(), 0) as u32);
     let band_bytes = u64::from(area.width()).saturating_mul(u64::from(band_rows)).saturating_mul(16);
     let dense_bytes = (len as u64).saturating_mul(4u64.saturating_add(mask_bytes)).saturating_add(band_bytes);
     if dense_bytes > crate::allocation::MAX_DENSE_BYTES {
@@ -1428,17 +1428,17 @@ fn define_from_selection_with_renderer(
     let source = if d.doc.mode == ColorMode::Rgb {
         crate::color_cmds::document_profile(&d.doc)
     } else {
-        crate::color_cmds::working_profile(photocraft_color::ColorMode::Rgb)
+        crate::color_cmds::working_profile(photowaraq_color::ColorMode::Rgb)
     };
     // RGB captures use Image > Mode > Grayscale's working space and conversion settings.
     // Other colour models still arrive in the compositor's existing RGB view.
     let (destination, intent, bpc) = if d.doc.mode == ColorMode::Rgb {
         (s.color().working(ColorMode::Grayscale), s.color().settings.intent(), s.color().settings.bpc)
     } else {
-        (std::sync::Arc::new(craft_cms::Builtin::SGray.profile().clone()), craft_cms::Intent::RelativeColorimetric, true)
+        (std::sync::Arc::new(waraq_cms::Builtin::SGray.profile().clone()), waraq_cms::Intent::RelativeColorimetric, true)
     };
-    let options = craft_cms::TransformOptions { intent, bpc, ..Default::default() };
-    let gray = craft_cms::cached(&source, &destination, options).map_err(|e| bad(cmd, format!("cannot convert brush source to gray: {e}")))?;
+    let options = waraq_cms::TransformOptions { intent, bpc, ..Default::default() };
+    let gray = waraq_cms::cached(&source, &destination, options).map_err(|e| bad(cmd, format!("cannot convert brush source to gray: {e}")))?;
     let mut converted = [0.0f32; 16];
     // Keep the allocation boundary fallible before entering compositor-owned scratch storage.
     crate::allocation::checkpoint("defining a brush from the selection")?;
@@ -1479,8 +1479,8 @@ fn define_from_selection_with_renderer(
     });
     match rendered {
         Ok(()) => {}
-        Err(photocraft_compose::RenderBandsError::Sink(error)) => return Err(error),
-        Err(photocraft_compose::RenderBandsError::Allocation(error)) => {
+        Err(photowaraq_compose::RenderBandsError::Sink(error)) => return Err(error),
+        Err(photowaraq_compose::RenderBandsError::Allocation(error)) => {
             return Err(crate::allocation::error("defining a brush from the selection", &error.to_string()));
         }
     }
@@ -1611,7 +1611,7 @@ pub fn restored_settings(s: &Session, v: &Value) -> Option<BrushSettings> {
     }
     let mut b = merge_brush(&BrushSettings::default(), v, "brush.restore").ok()?;
     validate_brush(&b, "brush.restore").ok()?;
-    b.size = b.size.clamp(1.0, photocraft_paint::MAX_BRUSH_SIZE);
+    b.size = b.size.clamp(1.0, photowaraq_paint::MAX_BRUSH_SIZE);
     for f in [&mut b.hardness, &mut b.opacity, &mut b.flow, &mut b.smoothing.amount] {
         *f = if f.is_nan() { 1.0 } else { f.clamp(0.0, 1.0) };
     }
@@ -1662,7 +1662,7 @@ fn light_json(b: &BrushSettings, skip: (bool, bool, bool)) -> Value {
         c.dual_brush.tip = TipShape::Round;
     }
     if skip.2 {
-        c.texture.pattern = photocraft_paint::Pattern::default();
+        c.texture.pattern = photowaraq_paint::Pattern::default();
     }
     serde_json::to_value(&c).unwrap_or(Value::Null)
 }
@@ -1841,7 +1841,7 @@ pub fn specs() -> Vec<CommandSpec> {
 /// tip (flow and softness ignored); below, nothing. Dissolve keeps scattering by opacity and hardness (#17602).
 /// For the targets [`threshold_mode`] names; returns whether the threshold applies.
 fn threshold_indexed_bitmap(brush: &mut BrushSettings) -> bool {
-    if brush.mode == photocraft_color::BlendMode::Dissolve || brush.erase {
+    if brush.mode == photowaraq_color::BlendMode::Dissolve || brush.erase {
         return false;
     }
     if brush.opacity < 0.5 {
@@ -1863,18 +1863,18 @@ fn threshold_indexed_bitmap(brush: &mut BrushSettings) -> bool {
 /// `DotGain20Compat`'s single-gamma 1.732 fit (`0.5^1.732 = 0.30103`, which flips 149/255).
 fn bitmap_threshold_color(s: &Session, c: [f32; 4]) -> [f32; 4] {
     use crate::color_cmds::ColorExt;
-    use photocraft_color::ColorMode;
-    let opts = craft_cms::TransformOptions { intent: craft_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
-    let dot_gain_20 = s.color().settings.working_gray == craft_cms::Builtin::DotGain20Compat.id();
+    use photowaraq_color::ColorMode;
+    let opts = waraq_cms::TransformOptions { intent: waraq_cms::Intent::RelativeColorimetric, bpc: true, ..Default::default() };
+    let dot_gain_20 = s.color().settings.working_gray == waraq_cms::Builtin::DotGain20Compat.id();
     let (dst, cutoff) =
-        if dot_gain_20 { (std::sync::Arc::new(craft_cms::builtin::linear_gray().clone()), 0.30) } else { (s.color().working(ColorMode::Grayscale), 0.5) };
-    let gray = craft_cms::cached(&s.color().working(ColorMode::Rgb), &dst, opts)
+        if dot_gain_20 { (std::sync::Arc::new(waraq_cms::builtin::linear_gray().clone()), 0.30) } else { (s.color().working(ColorMode::Grayscale), 0.5) };
+    let gray = waraq_cms::cached(&s.color().working(ColorMode::Rgb), &dst, opts)
         .ok()
         .and_then(|t| {
             let mut out = [0.0f32; 16];
             (t.eval(&[c[0], c[1], c[2]], &mut out).is_ok() && out[0].is_finite()).then(|| out[0].clamp(0.0, 1.0))
         })
-        .unwrap_or_else(|| photocraft_color::convert::rgb_to_gray([c[0], c[1], c[2]]));
+        .unwrap_or_else(|| photowaraq_color::convert::rgb_to_gray([c[0], c[1], c[2]]));
     let bw = if gray <= cutoff { 0.0 } else { 1.0 };
     [bw, bw, bw, c[3]]
 }
@@ -1882,20 +1882,20 @@ fn bitmap_threshold_color(s: &Session, c: [f32; 4]) -> [f32; 4] {
 /// The colour table painting on `p`'s target must stay inside: an Indexed Color document's, or
 /// pure black/white for a Bitmap document (#17601), when the target is layer pixels (masks and
 /// channels are gray, not indexed or bitmap).
-fn paint_color_table(doc: &photocraft_doc::Document, p: &Value) -> Option<photocraft_doc::ColorTable> {
+fn paint_color_table(doc: &photowaraq_doc::Document, p: &Value) -> Option<photowaraq_doc::ColorTable> {
     let pixels = crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels;
     if !pixels {
         return None;
     }
     match doc.mode {
-        photocraft_color::ColorMode::Indexed => doc.color_table.clone(),
-        photocraft_color::ColorMode::Bitmap => Some(photocraft_doc::ColorTable { colors: vec![[0, 0, 0], [255, 255, 255]], transparent: None }),
+        photowaraq_color::ColorMode::Indexed => doc.color_table.clone(),
+        photowaraq_color::ColorMode::Bitmap => Some(photowaraq_doc::ColorTable { colors: vec![[0, 0, 0], [255, 255, 255]], transparent: None }),
         _ => None,
     }
 }
 
 /// The colour `c` paints as in a document with `table` (see [`keep_in_color_table`]).
-fn table_color(table: &photocraft_doc::ColorTable, c: [f32; 4]) -> [f32; 4] {
+fn table_color(table: &photowaraq_doc::ColorTable, c: [f32; 4]) -> [f32; 4] {
     let mut px = [c];
     if !table.colors.is_empty() {
         // The transparent slot's stored RGB is not a paint colour. Keep the other entries in
@@ -1907,7 +1907,7 @@ fn table_color(table: &photocraft_doc::ColorTable, c: [f32; 4]) -> [f32; 4] {
         if colors.is_empty() {
             return [0.0; 4];
         }
-        photocraft_algo::quantize::quantize(&mut px, 1, &colors, photocraft_algo::quantize::Dither::None, 0.0, table.transparent.map(usize::from));
+        photowaraq_algo::quantize::quantize(&mut px, 1, &colors, photowaraq_algo::quantize::Dither::None, 0.0, table.transparent.map(usize::from));
     }
     let [c] = px;
     c
@@ -1916,7 +1916,7 @@ fn table_color(table: &photocraft_doc::ColorTable, c: [f32; 4]) -> [f32; 4] {
 /// Map the pixels of `r` that the stroke changed (they differ from `pre`) to their nearest
 /// colour-table entry, as the Indexed Color conversion does with no dither, so painting never
 /// leaves the table (#8669). One tile at a time: a long stroke's bounds can span the canvas.
-pub(crate) fn keep_in_color_table(table: &photocraft_doc::ColorTable, pre: &Surface, surf: &mut Surface, r: Rect) {
+pub(crate) fn keep_in_color_table(table: &photowaraq_doc::ColorTable, pre: &Surface, surf: &mut Surface, r: Rect) {
     if table.colors.is_empty() {
         return;
     }
@@ -1944,18 +1944,18 @@ pub(crate) fn keep_in_color_table(table: &photocraft_doc::ColorTable, pre: &Surf
         for (i, (q, b)) in data.chunks_exact(n).zip(before.chunks_exact(n)).enumerate() {
             if q != b {
                 changed.push(i);
-                px.push(photocraft_raster::to_rgba(&fmt, q));
+                px.push(photowaraq_raster::to_rgba(&fmt, q));
             }
         }
         if px.is_empty() {
             continue;
         }
         let w = px.len();
-        photocraft_algo::quantize::quantize(&mut px, w, &colors, photocraft_algo::quantize::Dither::None, 0.0, table.transparent.map(usize::from));
+        photowaraq_algo::quantize::quantize(&mut px, w, &colors, photowaraq_algo::quantize::Dither::None, 0.0, table.transparent.map(usize::from));
         let mut mapped = changed.into_iter().zip(px).peekable();
         for (i, q) in data.chunks_exact_mut(n).enumerate() {
             if let Some((_, c)) = mapped.next_if(|(j, _)| *j == i) {
-                photocraft_raster::from_rgba_into(&fmt, c, &mut enc);
+                photowaraq_raster::from_rgba_into(&fmt, c, &mut enc);
                 q.iter_mut().zip(enc).for_each(|(d, v)| *d = v);
             }
         }
@@ -2060,7 +2060,7 @@ mod preset_tool_options_tests {
                     let b = &s.tools.brush;
                     assert_eq!(
                         (b.mode, b.opacity, b.flow, b.pressure_size, b.pressure_opacity),
-                        (photocraft_color::BlendMode::Multiply, 0.5, 0.6, pressure, !pressure),
+                        (photowaraq_color::BlendMode::Multiply, 0.5, 0.6, pressure, !pressure),
                         "{name}"
                     );
                     assert_eq!(s.active().unwrap().history.past_len(), history);
@@ -2071,7 +2071,7 @@ mod preset_tool_options_tests {
         s.execute("tools.setBrush", json!({"mode": "Normal", "opacity": 0.9, "flow": 0.8, "pressureSize": false, "pressureOpacity": true})).unwrap();
         s.execute("tools.setBrush", json!({"preset": "With tool options"})).unwrap();
         let b = &s.tools.brush;
-        assert_eq!((b.mode, b.opacity, b.flow, b.pressure_size, b.pressure_opacity), (photocraft_color::BlendMode::Multiply, 0.5, 0.6, true, false));
+        assert_eq!((b.mode, b.opacity, b.flow, b.pressure_size, b.pressure_opacity), (photowaraq_color::BlendMode::Multiply, 0.5, 0.6, true, false));
         assert_eq!(s.active().unwrap().history.past_len(), history);
     }
 }

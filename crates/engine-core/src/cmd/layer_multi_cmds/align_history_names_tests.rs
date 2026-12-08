@@ -2,8 +2,8 @@
 //! with and without a pixel selection, instead of "Align" for all six. A run that a position-locked layer refuses
 //! records no state. The Distribute entries were not measured and keep their name.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

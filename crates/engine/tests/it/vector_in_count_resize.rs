@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 const POINT: [f64; 2] = [99.3, 99.7];
 

@@ -1,8 +1,8 @@
 use super::*;
 use crate::actions_cmds::ActionStep;
 use crate::actions_cmds::ActionsExt;
-use craft_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
-use craft_psd::descriptor::{Descriptor, ReferenceItem, UnicodeString, Value as D};
+use waraq_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
+use waraq_psd::descriptor::{Descriptor, ReferenceItem, UnicodeString, Value as D};
 use serde_json::json;
 
 fn item(event: &str, label: &str, d: Option<Descriptor>) -> AtnItem {
@@ -60,7 +60,7 @@ fn the_layers_list_survives_a_strict_roundtrip() {
     }
 
     // Strictly back into the same document, ids unchanged.
-    let r = s.execute("actions.load", json!({"data": photocraft_paint::tile::b64_encode(bytes.as_slice()), "set": "S"})).unwrap();
+    let r = s.execute("actions.load", json!({"data": photowaraq_paint::tile::b64_encode(bytes.as_slice()), "set": "S"})).unwrap();
     assert_eq!(r["actions"], json!(["Targets"]));
     assert_eq!(r["steps"], 2);
     let played = s.execute("actions.play", json!({"action": "Targets"})).unwrap();
@@ -177,7 +177,7 @@ fn a_list_with_properties_exports_exact_targets_in_order() {
         assert!(!item.enabled, "an unchecked source step stays unchecked through expansion");
         assert!(item.with_dialog, "a dialog source step keeps its dialog through expansion");
     }
-    assert!(s.active().unwrap().doc.walk()[1].2.blend == photocraft_color::BlendMode::Normal, "export writes no edit into the document");
+    assert!(s.active().unwrap().doc.walk()[1].2.blend == photowaraq_color::BlendMode::Normal, "export writes no edit into the document");
 
     let malformed = Action::new("Targets", vec![ActionStep::new("layer.setProps", json!({"layers": [first, "nope"], "opacity": 0.5}))]);
     let e = export("S", &[&malformed], &[], false).unwrap_err();

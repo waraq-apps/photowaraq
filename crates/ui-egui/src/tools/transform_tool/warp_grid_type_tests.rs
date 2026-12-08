@@ -6,7 +6,7 @@ use serde_json::json;
 use super::*;
 
 /// Whether one pass of [`show_warp`] over `app`'s open Warp shows the grid.
-fn shows_grid(app: &PhotocraftApp) -> bool {
+fn shows_grid(app: &PhotowaraqApp) -> bool {
     let (Some(t), Some(pv)) = (app.ui.transform.as_ref(), app.transform_preview.as_ref()) else { panic!("Warp is open") };
     let w = t.session.warp().expect("the Warp phase");
     let mut out = Shown::default();
@@ -20,8 +20,8 @@ fn shows_grid(app: &PhotocraftApp) -> bool {
 }
 
 /// A 64 × 64 document whose active layer is a pixel layer with a red square, or a type layer.
-fn app_with(type_layer: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(type_layer: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     app.sync_views();
     if type_layer {
@@ -30,7 +30,7 @@ fn app_with(type_layer: bool) -> Box<PhotocraftApp> {
         app.session.execute("layer.new.layer", json!({})).unwrap();
         app.session
             .edit("paint", |doc, a| {
-                doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(8, 8, 24, 24), &[1.0, 0.0, 0.0, 1.0]);
+                doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(8, 8, 24, 24), &[1.0, 0.0, 0.0, 1.0]);
                 Ok(())
             })
             .unwrap();

@@ -12,7 +12,7 @@ fn session() -> Session {
 
 fn anchors(s: &mut Session, p: Value) -> Vec<[f64; 2]> {
     let r = s.execute("layer.new.frame", p).unwrap();
-    let id = photocraft_doc::LayerId(r["layer"].as_u64().unwrap());
+    let id = photowaraq_doc::LayerId(r["layer"].as_u64().unwrap());
     let f = s.active().unwrap().doc.layer(id).unwrap().frame.clone().unwrap();
     f.outline().subpaths.iter().flat_map(|sp| sp.knots.iter().map(|k| [k.anchor.x, k.anchor.y])).collect()
 }

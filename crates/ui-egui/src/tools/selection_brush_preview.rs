@@ -15,17 +15,17 @@
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use craft::behavior::PixelSize;
-use craft::ui::canvas::{PixelRect, RasterSource};
-use craft::ui::primitives::Revision;
+use waraq::behavior::PixelSize;
+use waraq::ui::canvas::{PixelRect, RasterSource};
+use waraq::ui::primitives::Revision;
 use egui::{Color32, ColorImage};
-use photocraft_color::PixelFormat;
-use photocraft_doc::DocId;
-use photocraft_engine::selection_brush_cmds::{LiveStroke, composite_rect};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_doc::DocId;
+use photowaraq_engine::selection_brush_cmds::{LiveStroke, composite_rect};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::{SelectionOverlayColor, Tool};
 
 /// The tint's alpha over a fully selected pixel, the same for every overlay colour: 140/255 times the
@@ -74,7 +74,7 @@ struct Params {
 impl Params {
     /// The values the stroke's `select.brush` call gets (`retouch_ui::selection_brush_settings`),
     /// read back from per cent as the command reads them, so both composite with the same values.
-    fn of(app: &PhotocraftApp, alt: bool) -> Self {
+    fn of(app: &PhotowaraqApp, alt: bool) -> Self {
         let s = crate::retouch_ui::selection_brush_settings(app, alt);
         Params { size: s.size, hardness: s.hardness / 100.0, opacity: s.opacity / 100.0, subtract: s.subtract }
     }
@@ -152,18 +152,18 @@ impl Preview {
 /// Feeds the Selection Brush stroke's drag `points` (the whole stroke so far) to the preview, which
 /// the first call of a stroke makes. `alt`: Alt was held at the press. A Bitmap document shows no
 /// preview, as the command selects nothing there.
-pub(crate) fn feed(app: &mut PhotocraftApp, points: &[[f64; 3]], alt: bool) {
+pub(crate) fn feed(app: &mut PhotowaraqApp, points: &[[f64; 3]], alt: bool) {
     let Some(st) = app.session.active() else {
         app.selection_brush_preview = None;
         return;
     };
-    if st.doc.mode == photocraft_doc::ColorMode::Bitmap {
+    if st.doc.mode == photowaraq_doc::ColorMode::Bitmap {
         app.selection_brush_preview = None;
         return;
     }
     let (doc, revision, size) = (st.doc.id, st.revision, [st.doc.size.width, st.doc.size.height]);
     // A floating piece moved during the drag moves no revision but moves the selection it drops to.
-    let floating = photocraft_engine::float_cmds::floating(st).map(|f| f.offset);
+    let floating = photowaraq_engine::float_cmds::floating(st).map(|f| f.offset);
     let params = Params::of(app, alt);
     let stale = app
         .selection_brush_preview
@@ -172,7 +172,7 @@ pub(crate) fn feed(app: &mut PhotocraftApp, points: &[[f64; 3]], alt: bool) {
     if stale {
         // A new stroke, or the document changed under it: the whole stroke again over today's selection.
         // The selection the command meets on release: a floating piece drops first, moving it (#20340).
-        let selection = app.session.active().and_then(photocraft_engine::float_cmds::selection_after_drop);
+        let selection = app.session.active().and_then(photowaraq_engine::float_cmds::selection_after_drop);
         let mut preview = Preview::new(doc, revision, size, selection.as_deref(), params);
         preview.floating = floating;
         app.selection_brush_preview = Some(preview);
@@ -183,12 +183,12 @@ pub(crate) fn feed(app: &mut PhotocraftApp, points: &[[f64; 3]], alt: bool) {
 }
 
 /// Drops the preview: the stroke ended (committed, cancelled or replaced by another).
-pub(crate) fn clear(app: &mut PhotocraftApp) {
+pub(crate) fn clear(app: &mut PhotowaraqApp) {
     app.selection_brush_preview = None;
 }
 
 /// The preview document `doc` shows now: only while a Selection Brush stroke is being dragged on it.
-pub(crate) fn live(app: &PhotocraftApp, doc: DocId) -> Option<&Preview> {
+pub(crate) fn live(app: &PhotowaraqApp, doc: DocId) -> Option<&Preview> {
     let stroking = crate::canvas::paint_tool::stroking(app).is_some_and(|s| s.tool == Tool::SelectionBrush);
     let current = app.session.documents().iter().find(|st| st.doc.id == doc).map(|st| (st.revision, [st.doc.size.width, st.doc.size.height]));
     app.selection_brush_preview.as_ref().filter(|p| stroking && p.doc == doc && current == Some((p.revision, p.size)))
@@ -273,7 +273,7 @@ impl RasterSource for SelectionTint<'_> {
 
 /// Whether document views show the selection as the Selection Brush's tint instead of marching
 /// ants: while the tool is active (#16849).
-pub(crate) fn tints_selection(app: &PhotocraftApp) -> bool {
+pub(crate) fn tints_selection(app: &PhotowaraqApp) -> bool {
     app.ui.tool == Tool::SelectionBrush
 }
 

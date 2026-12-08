@@ -1,5 +1,5 @@
 //! Smart objects and smart filters through PSD export, over the corpus files of the run that have
-//! them (the samples of `photocraft_testkit::corpus`, every file with `PHOTOCRAFT_FULL_SWEEP=1`;
+//! them (the samples of `photowaraq_testkit::corpus`, every file with `PHOTOWARAQ_FULL_SWEEP=1`;
 //! feature `corpus`; run with `cargo xtask test-corpus`).
 //!
 //! For each file: import → export → import must give back, layer for layer, a live smart object
@@ -15,7 +15,7 @@ use crate::common;
 
 use std::sync::Arc;
 
-use photocraft_doc::{Document, LayerContent, SmartObject, SmartSource};
+use photowaraq_doc::{Document, LayerContent, SmartObject, SmartSource};
 
 fn smarts(doc: &Document) -> Vec<(String, SmartObject)> {
     doc.walk()
@@ -30,12 +30,12 @@ fn smarts(doc: &Document) -> Vec<(String, SmartObject)> {
 fn source_file(doc: &Document, sm: &SmartObject) -> Option<Vec<u8>> {
     match &sm.source {
         SmartSource::Embedded { bytes, .. } => Some(bytes.to_vec()),
-        SmartSource::Linked { path } => photocraft_io::linked::find_linked_file(&doc.metadata, path).map(|f| f.bytes),
+        SmartSource::Linked { path } => photowaraq_io::linked::find_linked_file(&doc.metadata, path).map(|f| f.bytes),
     }
 }
 
 /// Mask coverage over `area` (None = no mask: all ones).
-fn mask_values(sm: &SmartObject, area: photocraft_geom::Rect) -> Vec<f32> {
+fn mask_values(sm: &SmartObject, area: photowaraq_geom::Rect) -> Vec<f32> {
     let mut v = Vec::new();
     match &sm.filter_mask {
         Some(m) => m.values_into(area, &mut v),
@@ -83,7 +83,7 @@ fn compare(a: &Document, b: &Document, same_files: bool) -> Vec<String> {
 }
 
 fn round_trip(doc: &Document) -> Result<(Document, Vec<u8>), String> {
-    let out = photocraft_io::export(doc, "psd", &Default::default()).map_err(|e| e.to_string())?;
+    let out = photowaraq_io::export(doc, "psd", &Default::default()).map_err(|e| e.to_string())?;
     if let Some(w) = out.warnings.iter().find(|w| w.contains("smart object written as pixels")) {
         return Err(w.clone());
     }
@@ -91,7 +91,7 @@ fn round_trip(doc: &Document) -> Result<(Document, Vec<u8>), String> {
     if !errs.is_empty() {
         return Err(format!("strict structure: {errs:?}"));
     }
-    let back = photocraft_io::import("x.psd", &out.bytes).map_err(|e| e.to_string())?.document;
+    let back = photowaraq_io::import("x.psd", &out.bytes).map_err(|e| e.to_string())?.document;
     Ok((back, out.bytes))
 }
 
@@ -104,7 +104,7 @@ fn edit_filters(doc: &mut Document) -> bool {
         {
             f.visible = !f.visible;
             f.opacity = 0.4;
-            f.blend = photocraft_color::BlendMode::Multiply;
+            f.blend = photowaraq_color::BlendMode::Multiply;
             any = true;
         }
     }
@@ -118,7 +118,7 @@ fn re_embed(doc: &mut Document) -> bool {
         if let Some(l) = doc.layer_mut(id)
             && let LayerContent::Smart(sm) = &mut l.content
             && let SmartSource::Linked { path } = &sm.source
-            && let Some(f) = photocraft_io::linked::find_linked_file(&meta, path)
+            && let Some(f) = photowaraq_io::linked::find_linked_file(&meta, path)
         {
             sm.source = SmartSource::Embedded { file_name: f.file_name, bytes: Arc::new(f.bytes) };
             sm.psd_raw = None;
@@ -134,8 +134,8 @@ const SAMPLE_SMART_FILES: usize = 5;
 
 #[test]
 fn smart_objects_round_trip_through_psd() {
-    let root = photocraft_testkit::corpus::root();
-    let files: Vec<_> = ["psd", "psd-tools", "photoshop"].into_iter().flat_map(photocraft_testkit::corpus::psd_files).collect();
+    let root = photowaraq_testkit::corpus::root();
+    let files: Vec<_> = ["psd", "psd-tools", "photoshop"].into_iter().flat_map(photowaraq_testkit::corpus::psd_files).collect();
     let (mut checked, mut objects, mut with_filters, mut edited, mut embedded) = (0, 0, 0, 0, 0);
     let mut failures = Vec::new();
     for p in &files {
@@ -145,7 +145,7 @@ fn smart_objects_round_trip_through_psd() {
         if !bytes.windows(4).any(|w| matches!(w, b"SoLd" | b"SoLE" | b"PlLd")) {
             continue;
         }
-        let Ok(imp) = photocraft_io::import(&name, &bytes) else { continue };
+        let Ok(imp) = photowaraq_io::import(&name, &bytes) else { continue };
         let doc = imp.document;
         let n = smarts(&doc).len();
         if n == 0 {
@@ -174,12 +174,12 @@ fn smart_objects_round_trip_through_psd() {
                 Ok((back, out)) => {
                     compare(&em, &back, true).into_iter().for_each(|e| fail("re-embedded", e));
                     // The old files are gone: one lnk2 item per distinct source.
-                    let f = craft_psd::PsdFile::from_bytes(&out).unwrap();
+                    let f = waraq_psd::PsdFile::from_bytes(&out).unwrap();
                     let items: Vec<String> = f
                         .global_blocks
                         .iter()
                         .filter(|b| matches!(&b.key, b"lnk2" | b"lnk3" | b"lnkD" | b"lnkE"))
-                        .flat_map(|b| photocraft_io::linked::block_uuids(&b.data))
+                        .flat_map(|b| photowaraq_io::linked::block_uuids(&b.data))
                         .collect();
                     let mut used: Vec<String> = smarts(&back)
                         .iter()
@@ -208,7 +208,7 @@ fn smart_objects_round_trip_through_psd() {
     for f in &failures {
         eprintln!("  FAIL {f}");
     }
-    let floor = if photocraft_testkit::full_sweep() { 30 } else { SAMPLE_SMART_FILES };
+    let floor = if photowaraq_testkit::full_sweep() { 30 } else { SAMPLE_SMART_FILES };
     assert!(checked >= floor, "only {checked} corpus files with smart objects");
     assert!(failures.is_empty(), "{} failures", failures.len());
 }

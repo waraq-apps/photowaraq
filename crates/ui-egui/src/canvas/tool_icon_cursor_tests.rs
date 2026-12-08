@@ -3,22 +3,22 @@
 //! Lock give the crosshair. Driven through real egui input on the real canvas; the assertions read the cursor the
 //! window was given.
 
-use craft::behavior::{Cursor, CursorBadge, CursorIcon, PaintedCursor, PointerGlyph};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::behavior::{Cursor, CursorBadge, CursorIcon, PaintedCursor, PointerGlyph};
+use waraq::ui::runtime::windows::WindowHost;
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
 /// A point away from the harness's guide at x = 200.
 const AT: [f32; 2] = [100.0, 150.0];
 
-fn cursor_at(h: &mut Harness<'static, Box<PhotocraftApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
+fn cursor_at(h: &mut Harness<'static, Box<PhotowaraqApp>>, at: [f32; 2], mods: Modifiers) -> Option<Cursor> {
     hover(h, at[0], at[1], mods);
-    craft::ui::runtime::cursor::current(&h.ctx)
+    waraq::ui::runtime::cursor::current(&h.ctx)
 }
 
 fn arrow_with(tool: Tool) -> Option<Cursor> {
@@ -32,7 +32,7 @@ fn crosshair_with(tool: Tool) -> Option<Cursor> {
 const CROSSHAIR: Option<Cursor> = Some(Cursor::Painted(PaintedCursor::Crosshair));
 
 /// Precise Other Cursors, then Standard again, then Caps Lock: the crosshair, `own`, the crosshair.
-fn precise_and_caps_lock_give_the_crosshair(h: &mut Harness<'static, Box<PhotocraftApp>>, own: &Option<Cursor>) {
+fn precise_and_caps_lock_give_the_crosshair(h: &mut Harness<'static, Box<PhotowaraqApp>>, own: &Option<Cursor>) {
     h.state_mut().run("prefs.set", json!({"path": "cursors.other", "value": "precise"})).unwrap();
     assert_eq!(cursor_at(h, AT, Modifiers::NONE), CROSSHAIR, "Precise: the crosshair");
     h.state_mut().run("prefs.set", json!({"path": "cursors.other", "value": "standard"})).unwrap();

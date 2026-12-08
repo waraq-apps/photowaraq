@@ -1,4 +1,4 @@
-use craft::behavior::Cursor;
+use waraq::behavior::Cursor;
 use egui::{CursorIcon, Modifiers};
 use serde_json::json;
 

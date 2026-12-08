@@ -12,7 +12,7 @@ fn a_layer_mask_cannot_move_or_copy_to_the_background() {
     let doc = state.doc.clone();
     let history = state.history.entries();
     assert!(doc.is_background(background));
-    assert!(doc.layer(photocraft_doc::LayerId(source)).unwrap().mask.is_some());
+    assert!(doc.layer(photowaraq_doc::LayerId(source)).unwrap().mask.is_some());
 
     for (copy, replace) in [(false, false), (true, false), (false, true), (true, true)] {
         let error =

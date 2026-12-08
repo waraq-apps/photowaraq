@@ -132,7 +132,7 @@ What this script cannot do (the compiler points at each):
   - a recording field reached through another binding (`let a = &mut s.actions; a.playing`) or set
     in an `ActionState { .. }` literal: those fields are `s.recording.<field>` now;
   - a file that now calls `preset_store()` / `preset_store_mut()` needs
-    `use photocraft_engine::preset_store::PresetStoreExt;` (`crate::preset_store::...` in core);
+    `use photowaraq_engine::preset_store::PresetStoreExt;` (`crate::preset_store::...` in core);
   - an assignment to the old field (`s.preset_store = Some(store)`): attach a store with
     `Session::attach_preset_store`, which keeps it in the preset store slot;
   - edits to a moved definition: re-apply them in the new file named above;

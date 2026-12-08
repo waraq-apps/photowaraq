@@ -3,7 +3,7 @@
 //! are counted separately at each level.
 
 use super::*;
-use photocraft_doc::TextLayer;
+use photowaraq_doc::TextLayer;
 
 /// The issue's `l2f-test`, top to bottom: `Type` (text), group `Grp` holding `Inner` (red over
 /// the whole canvas), `Hidden` (hidden), `Blue Half`, `Red`, `Background`.
@@ -23,7 +23,7 @@ fn session() -> Session {
         let mut inner = doc.layers.pop().unwrap();
         let LayerContent::Raster(surface) = &mut inner.content else { panic!("Inner is a pixel layer") };
         let mut px = [0.0f32; 8];
-        let k = photocraft_raster::from_rgba_into(&surface.format(), INNER_RGBA, &mut px);
+        let k = photowaraq_raster::from_rgba_into(&surface.format(), INNER_RGBA, &mut px);
         surface.write_region(Rect::new(0, 0, 20, 15), &px[..k].repeat(20 * 15));
         doc.layers.push(Layer::group("Grp", vec![inner]));
         doc.layers.push(Layer::new("Type", LayerContent::Text(TextLayer { text: "T".into(), ..Default::default() })));
@@ -64,11 +64,11 @@ fn layers_in_a_group_get_a_file_each_and_the_group_none() {
     assert!(report.skipped.is_empty());
     // Inner's PSD keeps it inside Grp (Pass Through), with nothing else in the file.
     let (_, inner) = &written[1];
-    let doc = photocraft_io::import("x.psd", inner).unwrap().document;
+    let doc = photowaraq_io::import("x.psd", inner).unwrap().document;
     assert_eq!(doc.layers.len(), 1, "{:?}", doc.layers.iter().map(|l| &l.name).collect::<Vec<_>>());
     let grp = &doc.layers[0];
     assert_eq!(grp.name, "Grp");
-    assert_eq!(grp.blend, photocraft_doc::BlendMode::PassThrough);
+    assert_eq!(grp.blend, photowaraq_doc::BlendMode::PassThrough);
     let children: Vec<&str> = grp.children().unwrap().iter().map(|l| l.name.as_str()).collect();
     assert_eq!(children, ["Inner"]);
 }
@@ -115,10 +115,10 @@ fn a_hidden_groups_layers_follow_visible_layers_only() {
     assert!(report.files.contains(&"l2f-test_0000s_0000_Inner.png".to_string()), "{:?}", report.files);
     // Its file shows Inner although Grp is hidden in the document.
     let (_, inner) = written.iter().find(|(n, _)| n.contains("Inner")).unwrap();
-    let doc = photocraft_io::import("x.png", inner).unwrap().document;
+    let doc = photowaraq_io::import("x.png", inner).unwrap().document;
     assert_eq!((doc.size.width, doc.size.height), (20, 15));
     let red = |p: &[f32; 4]| p.iter().zip(INNER_RGBA).all(|(a, b)| (a - b).abs() < 0.01);
-    assert!(photocraft_compose::flatten(&doc).px.iter().any(red), "the Inner file shows Inner's red pixels");
+    assert!(photowaraq_compose::flatten(&doc).px.iter().any(red), "the Inner file shows Inner's red pixels");
     let (report, _) = export(&s, json!({"visibleOnly": true}));
     assert_eq!(report.files, ["l2f-test_0000_Type.png", "l2f-test_0002_Blue-Half.png", "l2f-test_0003_Red.png", "l2f-test_0004_Background.png"]);
     assert_eq!(skipped(&report), ["Inner", "Hidden"]);

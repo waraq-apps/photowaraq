@@ -1,6 +1,6 @@
 use super::*;
 use crate::smart_map::{UNSUPPORTED_FILTER, filter_from_item, item_for_filter};
-use photocraft_color::BlendMode;
+use photowaraq_color::BlendMode;
 
 // Parameter values observed in the supplied 18.4 PSD. No source pixels or private
 // document metadata are included in this synthetic regression fixture.
@@ -52,7 +52,7 @@ fn source_item() -> Descriptor {
 fn all_controls_item() -> Descriptor {
     let mut item = source_item();
     let mut d = get_desc(&item, "Fltr").unwrap().clone();
-    set(&mut d, "WBal", Value::Enumerated { type_id: craft_psd::descriptor::Id::new("WBal"), value: craft_psd::descriptor::Id::new("Cst ") });
+    set(&mut d, "WBal", Value::Enumerated { type_id: waraq_psd::descriptor::Id::new("WBal"), value: waraq_psd::descriptor::Id::new("Cst ") });
     set(&mut d, "ShpR", Value::Double(1.2));
     for (key, value) in [
         ("Temp", -26),
@@ -169,17 +169,17 @@ fn active_unimplemented_controls_and_malformed_curves_stay_opaque() {
 fn psd_reopen_keeps_editable_camera_raw_and_preserves_active_unsupported_optics() {
     use std::sync::Arc;
 
-    use photocraft_color::{ColorMode, SampleType};
-    use photocraft_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
-    use photocraft_geom::{Affine, Size};
-    use photocraft_raster::Surface;
+    use photowaraq_color::{ColorMode, SampleType};
+    use photowaraq_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
+    use photowaraq_geom::{Affine, Size};
+    use photowaraq_raster::Surface;
 
     let size = Size::new(2, 2);
     let mut source = Document::new("contents", size, ColorMode::Rgb, SampleType::U8);
     let mut pixels = Surface::new(source.pixel_format());
     pixels.fill_rect(source.bounds(), &[0.25, 0.50, 0.75, 1.0]);
     source.layers.push(Layer::new("synthetic pixels", LayerContent::Raster(pixels.clone())));
-    let bytes = Arc::new(photocraft_format::save_to_bytes(&source, &Default::default()).unwrap());
+    let bytes = Arc::new(photowaraq_format::save_to_bytes(&source, &Default::default()).unwrap());
 
     // Use the existing generated descriptor, not the optional external PSD. Nonzero MDis cannot
     // be rendered by the editable Camera Raw filter and must survive even when the layer is saved.
@@ -191,7 +191,7 @@ fn psd_reopen_keeps_editable_camera_raw_and_preserves_active_unsupported_optics(
             set(&mut item, "Fltr", Value::Descriptor(settings));
         }
         let mut smart =
-            SmartObject::new(SmartSource::Embedded { file_name: "contents.pcraft".into(), bytes: bytes.clone() }, Affine::IDENTITY, Some(pixels.clone()));
+            SmartObject::new(SmartSource::Embedded { file_name: "contents.pwaraq".into(), bytes: bytes.clone() }, Affine::IDENTITY, Some(pixels.clone()));
         smart.smart_filters.push(filter_from_item(&item));
         let mut doc = Document::new("camera raw compatibility", size, ColorMode::Rgb, SampleType::U8);
         doc.layers.push(Layer::new("edited", LayerContent::Smart(smart)));
@@ -217,10 +217,10 @@ fn psd_reopen_keeps_editable_camera_raw_and_preserves_active_unsupported_optics(
 fn psd_reopen_preserves_missing_vs_explicit_zero_camera_raw_exposure() {
     use std::sync::Arc;
 
-    use photocraft_color::{ColorMode, SampleType};
-    use photocraft_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
-    use photocraft_geom::{Affine, Size};
-    use photocraft_raster::Surface;
+    use photowaraq_color::{ColorMode, SampleType};
+    use photowaraq_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
+    use photowaraq_geom::{Affine, Size};
+    use photowaraq_raster::Surface;
 
     // Original in-code fixture: synthetic pixels and the existing generated Camera Raw
     // descriptor, with only the presence of the on-wire exposure changed.
@@ -229,7 +229,7 @@ fn psd_reopen_preserves_missing_vs_explicit_zero_camera_raw_exposure() {
     let mut pixels = Surface::new(source.pixel_format());
     pixels.fill_rect(source.bounds(), &[0.25, 0.50, 0.75, 1.0]);
     source.layers.push(Layer::new("synthetic pixels", LayerContent::Raster(pixels.clone())));
-    let bytes = Arc::new(photocraft_format::save_to_bytes(&source, &Default::default()).unwrap());
+    let bytes = Arc::new(photowaraq_format::save_to_bytes(&source, &Default::default()).unwrap());
 
     let cases = [("omitted exposure", None), ("explicit zero exposure", Some(Value::Double(0.0)))];
     let mut doc = Document::new("Camera Raw exposure presence", size, ColorMode::Rgb, SampleType::U8);
@@ -242,7 +242,7 @@ fn psd_reopen_preserves_missing_vs_explicit_zero_camera_raw_exposure() {
         }
         set(&mut item, "Fltr", Value::Descriptor(settings));
         let mut smart =
-            SmartObject::new(SmartSource::Embedded { file_name: "contents.pcraft".into(), bytes: bytes.clone() }, Affine::IDENTITY, Some(pixels.clone()));
+            SmartObject::new(SmartSource::Embedded { file_name: "contents.pwaraq".into(), bytes: bytes.clone() }, Affine::IDENTITY, Some(pixels.clone()));
         smart.smart_filters.push(filter_from_item(&item));
         doc.layers.push(Layer::new(*name, LayerContent::Smart(smart)));
     }
@@ -267,13 +267,13 @@ fn psd_reopen_preserves_missing_vs_explicit_zero_camera_raw_exposure() {
 #[test]
 #[ignore = "requires a user-supplied Camera Raw PSD"]
 fn all_sliders_fixture() {
-    let path = std::env::var("PHOTOCRAFT_CAMERA_RAW_PSD").expect("set PHOTOCRAFT_CAMERA_RAW_PSD");
+    let path = std::env::var("PHOTOWARAQ_CAMERA_RAW_PSD").expect("set PHOTOWARAQ_CAMERA_RAW_PSD");
     let doc = crate::import("fixture.psd", &std::fs::read(path).unwrap()).unwrap().document;
     let original = doc
         .walk()
         .into_iter()
         .find_map(|(_, _, layer)| {
-            let photocraft_doc::LayerContent::Smart(sm) = &layer.content else { return None };
+            let photowaraq_doc::LayerContent::Smart(sm) = &layer.content else { return None };
             sm.smart_filters.iter().find_map(|f| {
                 let item = item_for_filter(f).ok()?;
                 get_desc(&item, "Fltr").is_some_and(|d| d.class_id.is(CLASS)).then_some(item)

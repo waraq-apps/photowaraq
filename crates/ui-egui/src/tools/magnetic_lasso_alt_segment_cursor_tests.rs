@@ -1,19 +1,19 @@
 //! During Alt segments the Magnetic Lasso's pointer shows the Lasso's freehand glyph while dragging and the Polygonal
 //! Lasso's in straight-segment mode, with the badge the first click latched (#19897).
 
-use craft::behavior::{Cursor, CursorBadge, PaintedCursor};
-use craft::ui::primitives::ToolIcon;
-use craft::ui::runtime::{cursor, windows::WindowHost};
+use waraq::behavior::{Cursor, CursorBadge, PaintedCursor};
+use waraq::ui::primitives::ToolIcon;
+use waraq::ui::runtime::{cursor, windows::WindowHost};
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A blank 200 x 150 document with a small selection in its corner, the Magnetic Lasso, Caps Lock as given.
-fn app(caps_lock: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(caps_lock: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     app.sync_views();
@@ -22,31 +22,31 @@ fn app(caps_lock: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn down(app: &mut PhotocraftApp, (x, y): (f64, f64), m: Modifiers) {
+fn down(app: &mut PhotowaraqApp, (x, y): (f64, f64), m: Modifiers) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
 }
 
-fn to(app: &mut PhotocraftApp, (x, y): (f64, f64), m: Modifiers) {
+fn to(app: &mut PhotowaraqApp, (x, y): (f64, f64), m: Modifiers) {
     tool_event(app, ToolEvent::Move { x, y, pressure: 1.0 }, m);
 }
 
-fn up(app: &mut PhotocraftApp, (x, y): (f64, f64), m: Modifiers) {
+fn up(app: &mut PhotowaraqApp, (x, y): (f64, f64), m: Modifiers) {
     tool_event(app, ToolEvent::Up { x, y }, m);
 }
 
-fn click(app: &mut PhotocraftApp, at: (f64, f64), m: Modifiers) {
+fn click(app: &mut PhotowaraqApp, at: (f64, f64), m: Modifiers) {
     down(app, at, m);
     up(app, at, m);
 }
 
 /// The tool glyph beside the arrow and its badge; `None` for another cursor.
-fn glyph(app: &PhotocraftApp) -> Option<(ToolIcon, Option<CursorBadge>)> {
+fn glyph(app: &PhotowaraqApp) -> Option<(ToolIcon, Option<CursorBadge>)> {
     let Some(Cursor::Painted(PaintedCursor::PointerTool { icon, badge, .. })) = cursor::current(app.ctx()) else { return None };
     [ToolIcon::MagneticLasso, ToolIcon::Lasso, ToolIcon::PolygonalLasso].into_iter().find(|t| t.icon() == icon).map(|t| (t, badge))
 }
 
 /// An outline begun at (60, 60) with `start` held, led to (100, 60).
-fn outline(caps_lock: bool, start: Modifiers) -> Box<PhotocraftApp> {
+fn outline(caps_lock: bool, start: Modifiers) -> Box<PhotowaraqApp> {
     let mut app = app(caps_lock);
     click(&mut app, (60.0, 60.0), start);
     for x in [70.0, 80.0, 90.0, 100.0] {

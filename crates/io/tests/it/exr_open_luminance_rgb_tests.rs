@@ -2,11 +2,11 @@
 //! tagged linear sRGB, R = G = B = the file's value (above 1 kept), alpha kept; RGB files are
 //! unchanged.
 
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::Document;
-use photocraft_geom::Rect;
-use photocraft_io::{ImportOptions, ImportResult, exr_parts, import, import_file};
-use photocraft_raster::Interrupt;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::Document;
+use photowaraq_geom::Rect;
+use photowaraq_io::{ImportOptions, ImportResult, exr_parts, import, import_file};
+use photowaraq_raster::Interrupt;
 
 const W: u32 = 32;
 const H: u32 = 16;
@@ -73,7 +73,7 @@ fn rgba() -> Vec<u8> {
 
 /// File > Open: the file from disk.
 fn open_file(tag: &str, bytes: &[u8]) -> ImportResult {
-    let path = std::env::temp_dir().join(format!("photocraft-14069-{tag}-{}.exr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("photowaraq-14069-{tag}-{}.exr", std::process::id()));
     std::fs::write(&path, bytes).unwrap();
     let result = import_file("f.exr", &path, &ImportOptions::default(), &Interrupt::NONE);
     let _ = std::fs::remove_file(&path);
@@ -95,7 +95,7 @@ fn px(doc: &Document, x: i32, y: i32) -> Vec<f32> {
 fn assert_rgb(route: &str, r: &ImportResult, left: [f32; 4], right: [f32; 4]) {
     let d = &r.document;
     assert_eq!((d.mode, d.depth), (ColorMode::Rgb, SampleType::F32), "{route}: mode and depth");
-    assert_eq!(d.icc_profile, Some(craft_cms::Builtin::LinearSrgb.profile().to_bytes()), "{route}: linear sRGB, not linear gray");
+    assert_eq!(d.icc_profile, Some(waraq_cms::Builtin::LinearSrgb.profile().to_bytes()), "{route}: linear sRGB, not linear gray");
     assert_eq!(px(d, 4, 4), left, "{route}: left half");
     assert_eq!(px(d, 24, 4), right, "{route}: right half");
 }

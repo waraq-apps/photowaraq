@@ -1,12 +1,12 @@
 //! Canvas surround for an artboard document with a converted Background (#17309).
 
-use craft::behavior::CanvasView;
-use craft::behavior::kurbo::{Point, Rect as DocRect};
-use craft::ui::canvas::{PageFrame, Pasteboard};
+use waraq::behavior::CanvasView;
+use waraq::behavior::kurbo::{Point, Rect as DocRect};
+use waraq::ui::canvas::{PageFrame, Pasteboard};
 use egui::{Rect, pos2};
-use photocraft_doc::Document;
-use photocraft_engine::Session;
-use photocraft_geom::Rect as PixelRect;
+use photowaraq_doc::Document;
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect as PixelRect;
 use serde_json::json;
 
 use super::{doc_rect, uncovered};
@@ -48,9 +48,9 @@ fn a_converted_background_shows_around_the_board_but_stops_at_the_canvas() {
     assert!(!in_pasteboard(doc, on_board));
     assert!(in_pasteboard(doc, outside), "the real pasteboard beyond the canvas is still covered");
 
-    let green = photocraft_compose::render(doc, PixelRect::new(200, 150, 201, 151)).px[0];
+    let green = photowaraq_compose::render(doc, PixelRect::new(200, 150, 201, 151)).px[0];
     assert!(green[0] < 0.01 && green[1] > 0.5 && green[2] < 0.01 && green[3] > 0.99, "{green:?}");
-    let white = photocraft_compose::render(doc, PixelRect::new(30, 30, 31, 31)).px[0];
+    let white = photowaraq_compose::render(doc, PixelRect::new(30, 30, 31, 31)).px[0];
     assert!(white.iter().all(|channel| *channel > 0.99), "the board remains white above it: {white:?}");
 
     session.execute("layer.setProps", json!({"layer": layer.0, "visible": false})).unwrap();

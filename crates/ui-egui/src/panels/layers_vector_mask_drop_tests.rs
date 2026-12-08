@@ -1,19 +1,19 @@
-use craft::layers::ui::tree::LayerPart;
-use craft::ui::dialog::{StackDialog as _, StandardPrompt};
+use waraq::layers::ui::tree::LayerPart;
+use waraq::ui::dialog::{StackDialog as _, StandardPrompt};
 use egui::Modifiers;
 use egui_kittest::{Harness, kittest::Queryable};
-use photocraft_doc::{LayerContent, VectorMask};
-use photocraft_engine::Session;
+use photowaraq_doc::{LayerContent, VectorMask};
+use photowaraq_engine::Session;
 use serde_json::json;
 
 use super::layers_replace_mask_tests::harness;
 use crate::{
-    PhotocraftApp,
+    PhotowaraqApp,
     dialogs::{alerts, replace_vector_mask_prompt::ReplaceVectorMask},
     layers_panel_nodes::{drag, layer_id, name_point, thumb},
 };
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn setup() -> H {
     let mut session = Session::new();
@@ -114,7 +114,7 @@ fn reset_warning_dialogs_restores_a_dismissed_vector_mask_replacement_prompt() {
     drop_on(&mut h, "Target", Modifiers::ALT);
     assert!(alerts::prompt_tagged::<ReplaceVectorMask>(h.state()).is_none(), "the saved choice suppresses the prompt");
 
-    let reset = h.state_mut().session.execute(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    let reset = h.state_mut().session.execute(photowaraq_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     assert_eq!(reset["reset"], json!(1));
     assert!(!alerts::dismissed(h.state(), PREF));
     drop_on(&mut h, "Target", Modifiers::ALT);

@@ -1,6 +1,6 @@
 //! #14142: Print's Labels line is the title of the document being printed, as its tab shows it at its view's zoom.
 
-use craft::print::ui::HostedPrint;
+use waraq::print::ui::HostedPrint;
 use serde_json::json;
 
 use super::custom_paper_tests::{app_with_document, set_fields};

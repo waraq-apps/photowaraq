@@ -1,25 +1,25 @@
 //! Save identity belongs to the editable document, after a successful write only.
 
-use crate::{ExportSettings, PhotocraftApp, Services, menus};
-use photocraft_engine::Session;
+use crate::{ExportSettings, PhotowaraqApp, Services, menus};
+use photowaraq_engine::Session;
 use serde_json::json;
 use std::{cell::RefCell, rc::Rc};
 
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<PhotowaraqApp> {
     app_over(None)
 }
 
 /// The app over the file service `files` (the framework takes it when the app is built).
-fn app_over(files: Option<std::sync::Arc<dyn craft::host::Files>>) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(
+fn app_over(files: Option<std::sync::Arc<dyn waraq::host::Files>>) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(
         Session::new(),
         Services {
             files,
             import: Some(Box::new(|name, bytes, opts| {
-                photocraft_io::import_with_options(name, bytes, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
+                photowaraq_io::import_with_options(name, bytes, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
             })),
             export: Some(Box::new(|doc, path, _| {
-                photocraft_io::export(doc, path, &Default::default()).map(|r| (r.bytes, r.warnings)).map_err(|e| e.to_string())
+                photowaraq_io::export(doc, path, &Default::default()).map(|r| (r.bytes, r.warnings)).map_err(|e| e.to_string())
             })),
             write: Some(Box::new(|_, _| Ok(()))),
             automation_write: Some(Box::new(|_, _| Ok(()))),
@@ -31,7 +31,7 @@ fn app_over(files: Option<std::sync::Arc<dyn craft::host::Files>>) -> Box<Photoc
     app
 }
 
-fn identity(app: &PhotocraftApp) -> (String, Option<String>, u64, u64) {
+fn identity(app: &PhotowaraqApp) -> (String, Option<String>, u64, u64) {
     let st = app.session.active().unwrap();
     (st.doc.name.clone(), st.path.clone(), st.revision, st.saved_revision)
 }
@@ -39,11 +39,11 @@ fn identity(app: &PhotocraftApp) -> (String, Option<String>, u64, u64) {
 #[test]
 fn save_settings_share_only_the_open_documents_native_cache() {
     let mut app = app();
-    let first = app.save_settings().io_options().pcraft_cache.unwrap();
-    assert_eq!(Some(&first), app.session.pcraft_cache(app.session.active().unwrap().doc.id));
-    assert_eq!(first, app.save_settings().io_options().pcraft_cache.unwrap());
+    let first = app.save_settings().io_options().pwaraq_cache.unwrap();
+    assert_eq!(Some(&first), app.session.pwaraq_cache(app.session.active().unwrap().doc.id));
+    assert_eq!(first, app.save_settings().io_options().pwaraq_cache.unwrap());
     app.run("file.new", json!({"width": 2, "height": 2})).unwrap();
-    assert_ne!(first, app.save_settings().io_options().pcraft_cache.unwrap());
+    assert_ne!(first, app.save_settings().io_options().pwaraq_cache.unwrap());
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn new_document_psd_and_subsequent_save_as_adopt_the_written_file_name() {
         menus::invoke(&mut app, &ctx, "file.saveAs", json!({"path": "作品/My image.PSD"})).unwrap();
         assert_eq!(identity(&app), ("My image.PSD".into(), Some("作品/My image.PSD".into()), revision, revision));
         assert_eq!(app.session.active().unwrap().doc.id, id);
-        let reopened = photocraft_io::import("My image.PSD", &bytes.borrow()).unwrap();
+        let reopened = photowaraq_io::import("My image.PSD", &bytes.borrow()).unwrap();
         assert_eq!(reopened.document.size, app.session.active().unwrap().doc.size);
         assert_eq!(reopened.document.depth.bits(), depth);
         menus::invoke(&mut app, &ctx, "file.saveAs", json!({"path": "作品/次の画像.psd"})).unwrap();
@@ -119,7 +119,7 @@ fn save_copy_and_export_keep_the_editable_document_identity() {
 
 #[test]
 fn web_download_and_automation_saves_use_the_same_identity_completion() {
-    let mut app = app_over(Some(std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec!["Untitled-1.psd".into()])]))));
+    let mut app = app_over(Some(std::sync::Arc::new(waraq::host::ScriptedFiles::answering([waraq::host::Picked::Paths(vec!["Untitled-1.psd".into()])]))));
     app.save_as(None).unwrap();
     app.poll_file_dialog();
     assert_eq!(app.session.active().unwrap().doc.name, "Untitled-1.psd");
@@ -205,25 +205,25 @@ fn automation_flat_save_is_a_copy() {
     assert_eq!(st.saved_revision, st.revision);
 }
 
-/// Preferences › File Handling › Save Full-Size Composite in .pcraft Files reaches the exporter
+/// Preferences › File Handling › Save Full-Size Composite in .pwaraq Files reaches the exporter
 /// of Save As, Save and automation saves, and is off by default.
 #[test]
 fn full_composite_preference_reaches_the_exporter() {
     let seen = Rc::new(RefCell::new(Vec::new()));
     let mut app = app();
-    assert!(!app.save_settings().pcraft_full_composite, "off by default");
+    assert!(!app.save_settings().pwaraq_full_composite, "off by default");
     let log = seen.clone();
     app.services.export = Some(Box::new(move |_, _, settings: &ExportSettings| {
-        log.borrow_mut().push(settings.io_options().pcraft_full_composite);
+        log.borrow_mut().push(settings.io_options().pwaraq_full_composite);
         Ok((b"out".to_vec(), Vec::new()))
     }));
     let ctx = app.ctx().clone();
     for value in [true, false] {
-        app.run("prefs.set", json!({"path": "fileHandling.pcraftFullComposite", "value": value})).unwrap();
+        app.run("prefs.set", json!({"path": "fileHandling.pwaraqFullComposite", "value": value})).unwrap();
         seen.borrow_mut().clear();
-        menus::invoke(&mut app, &ctx, "file.saveAs", json!({"path": format!("{value}.pcraft")})).unwrap();
+        menus::invoke(&mut app, &ctx, "file.saveAs", json!({"path": format!("{value}.pwaraq")})).unwrap();
         menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
-        app.save_automation(Some(format!("{value} agent.pcraft"))).unwrap();
+        app.save_automation(Some(format!("{value} agent.pwaraq"))).unwrap();
         assert_eq!(*seen.borrow(), [value; 3], "{value}");
     }
 }
@@ -232,31 +232,31 @@ fn full_composite_preference_reaches_the_exporter() {
 /// a WebP lossy (at its quality) or lossless; a new document keeps the codec defaults.
 #[test]
 fn save_settings_start_at_the_opened_files_encoding() {
-    use photocraft_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+    use photowaraq_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
     let px: Vec<u8> = (0..32u32 * 24).flat_map(|i| [(i * 3) as u8, (i / 32 * 9) as u8, (i % 97) as u8]).collect();
     let img = Image::from_raw(32, 24, ChannelLayout::Rgb, SampleType::U8, px).unwrap();
     let mut app = app();
     assert_eq!(app.save_settings().jpeg_quality, None);
     assert!(app.save_settings().webp_lossless);
 
-    let jpeg = photocraft_codecs::encode(&img, Format::Jpeg, &EncodeOptions { jpeg_quality: 65, ..Default::default() }).unwrap();
+    let jpeg = photowaraq_codecs::encode(&img, Format::Jpeg, &EncodeOptions { jpeg_quality: 65, ..Default::default() }).unwrap();
     app.open_bytes("photo.jpg", &jpeg).unwrap();
     let q = app.save_settings().jpeg_quality.unwrap();
     assert!(q.abs_diff(65) <= 2, "estimated {q}");
 
-    let lossy = photocraft_codecs::encode(&img, Format::WebP, &EncodeOptions { webp_lossless: false, webp_quality: 80, ..Default::default() }).unwrap();
+    let lossy = photowaraq_codecs::encode(&img, Format::WebP, &EncodeOptions { webp_lossless: false, webp_quality: 80, ..Default::default() }).unwrap();
     app.open_bytes("photo.webp", &lossy).unwrap();
     let s = app.save_settings();
     assert!(!s.webp_lossless);
     assert!(s.webp_quality.unwrap().abs_diff(80) <= 2, "{:?}", s.webp_quality);
 
-    let lossless = photocraft_codecs::encode(&img, Format::WebP, &EncodeOptions::default()).unwrap();
+    let lossless = photowaraq_codecs::encode(&img, Format::WebP, &EncodeOptions::default()).unwrap();
     app.open_bytes("art.webp", &lossless).unwrap();
     assert!(app.save_settings().webp_lossless);
 }
 
 /// The names of the active document's History panel snapshots.
-fn snapshots(app: &PhotocraftApp) -> Vec<String> {
+fn snapshots(app: &PhotowaraqApp) -> Vec<String> {
     app.session.active().unwrap().snapshots().iter().map(|s| s.name.clone()).collect()
 }
 

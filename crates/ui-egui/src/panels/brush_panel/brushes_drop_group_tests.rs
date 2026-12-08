@@ -1,7 +1,7 @@
 //! A brush dropped on a group in the Brushes panel goes first in that group, in the grid as in the list (#17658).
 
 use crate::app::framework::BuildApp;
-use craft::ui::patterns::presets::PresetView;
+use waraq::ui::patterns::presets::PresetView;
 use egui::{Modifiers, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -13,13 +13,13 @@ fn kit(name: &str, group: &str) -> paint::BrushPreset {
 }
 
 /// The Brushes panel in `view` over Alpha: A1 A2 A3 and Beta: B1 B2.
-fn panel(view: PresetView) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn panel(view: PresetView) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     *app.session.tools.presets = std::sync::Arc::new(vec![kit("A1", "Alpha"), kit("A2", "Alpha"), kit("A3", "Alpha"), kit("B1", "Beta"), kit("B2", "Beta")]);
     app.ui.brushes_panel.view = view;
     // Frames 1/60 s apart, as on screen: the live region keeps an announcement for a quarter second.
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(400.0, 700.0)).with_step_dt(1.0 / 60.0).build_app(
-        move |ui, app: &mut PhotocraftApp| {
+        move |ui, app: &mut PhotowaraqApp| {
             if !ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 return;
             }
@@ -27,15 +27,15 @@ fn panel(view: PresetView) -> Harness<'static, Box<PhotocraftApp>> {
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
 
 /// The presets of `group`, in panel order.
-fn group(h: &Harness<'_, Box<PhotocraftApp>>, group: &str) -> Vec<String> {
+fn group(h: &Harness<'_, Box<PhotowaraqApp>>, group: &str) -> Vec<String> {
     let presets = h.state().session.tools.presets.as_slice();
-    photocraft_engine::brush_key_cmds::panel_layout(presets)
+    photowaraq_engine::brush_key_cmds::panel_layout(presets)
         .into_iter()
         .filter_map(|i| presets.get(i))
         .filter(|p| p.group == group)
@@ -43,17 +43,17 @@ fn group(h: &Harness<'_, Box<PhotocraftApp>>, group: &str) -> Vec<String> {
         .collect()
 }
 
-fn rect_of(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> egui::Rect {
+fn rect_of(h: &Harness<'_, Box<PhotowaraqApp>>, label: &str) -> egui::Rect {
     h.query_all(egui_kittest::kittest::by().label(label)).next().unwrap_or_else(|| panic!("the `{label}` row")).rect()
 }
 
-fn moves(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn moves(h: &Harness<'_, Box<PhotowaraqApp>>) -> usize {
     h.state().session.journal.iter().filter(|(id, _)| id == "brush.presets.move").count()
 }
 
 /// A press at `from`, a drag in steps to `to` with `mods` held, and the release there. Gives what the live region said
 /// in the frames after the release.
-fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2, mods: Modifiers) -> String {
+fn drag(h: &mut Harness<'_, Box<PhotowaraqApp>>, from: Pos2, to: Pos2, mods: Modifiers) -> String {
     h.hover_at(from);
     h.run_steps(2);
     h.drag_at(from);
@@ -73,7 +73,7 @@ fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, from: Pos2, to: Pos2, mods: Mod
 }
 
 /// What the live region says over the next few frames.
-fn listen(h: &mut Harness<'_, Box<PhotocraftApp>>) -> String {
+fn listen(h: &mut Harness<'_, Box<PhotowaraqApp>>) -> String {
     let mut said = String::new();
     for _ in 0..4 {
         h.run_steps(1);
@@ -83,7 +83,7 @@ fn listen(h: &mut Harness<'_, Box<PhotocraftApp>>) -> String {
 }
 
 /// What the panel's live region says.
-fn spoken(h: &Harness<'_, Box<PhotocraftApp>>) -> String {
+fn spoken(h: &Harness<'_, Box<PhotowaraqApp>>) -> String {
     h.query_all_by_role(egui::accesskit::Role::Status).filter_map(|n| n.accesskit_node().label()).collect::<Vec<_>>().join(" ")
 }
 
@@ -273,7 +273,7 @@ fn a_dropped_preset_lands_where_the_row_before_the_drop_says() {
         };
         let (dest, index) = place;
         let BrushKey::Folder { group, folder } = &dest else { panic!("{case}: {dest:?}") };
-        let mut s = photocraft_engine::Session::new();
+        let mut s = photowaraq_engine::Session::new();
         *s.tools.presets = std::sync::Arc::new(presets);
         let mut params = serde_json::json!({ "name": moved, "group": group, "folder": folder });
         if let Some(index) = index {
@@ -281,7 +281,7 @@ fn a_dropped_preset_lands_where_the_row_before_the_drop_says() {
         }
         s.execute("brush.presets.move", params).unwrap_or_else(|e| panic!("{case}: {e}"));
         let presets = s.tools.presets.as_slice();
-        let order: Vec<&paint::BrushPreset> = photocraft_engine::brush_key_cmds::panel_layout(presets).into_iter().filter_map(|i| presets.get(i)).collect();
+        let order: Vec<&paint::BrushPreset> = photowaraq_engine::brush_key_cmds::panel_layout(presets).into_iter().filter_map(|i| presets.get(i)).collect();
         let at = order.iter().position(|q| q.name == moved).expect("the moved preset");
         let landed = (BrushKey::Folder { group: order[at].group.clone(), folder: order[at].folder.clone() }, order.get(at + 1).map(|q| q.name.as_str()));
         if landed != (lands_in.clone(), followed_by) {

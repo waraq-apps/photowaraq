@@ -4,9 +4,9 @@
 //! stroke previews nothing. All colour channels paint as before; other colour modes weren't
 //! measured and keep painting.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Document, Size};
-use photocraft_engine_core::hidden_target::{COLOR_REPLACEMENT_ALPHA, COLOR_REPLACEMENT_COMPOSITE, COLOR_REPLACEMENT_MASK};
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, Size};
+use photowaraq_engine_core::hidden_target::{COLOR_REPLACEMENT_ALPHA, COLOR_REPLACEMENT_COMPOSITE, COLOR_REPLACEMENT_MASK};
 use serde_json::json;
 
 use super::*;

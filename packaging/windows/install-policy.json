@@ -1,302 +1,302 @@
 {
-  "id": "photocraft",
-  "name": "PhotoCraft",
+  "id": "photowaraq",
+  "name": "PhotoWaraq",
   "upgradeCode": "D9660F32-2D0A-4ABE-B73D-17BE25F1542C",
   "sources": [
-    "photocraft.wxs"
+    "photowaraq.wxs"
   ],
-  "icon": "assets/app-icon/photocraft.ico",
+  "icon": "assets/app-icon/photowaraq.ico",
   "localization": [
-    "photocraft.en-us.wxl"
+    "photowaraq.en-us.wxl"
   ],
   "extensions": [
     "UI",
     "Util"
   ],
   "payloads": [
-    "photocraft-cli.exe",
-    "photocraft.exe"
+    "photowaraq-cli.exe",
+    "photowaraq.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Photocraft.PhotoshopDocument\\shell\\open\\command",
+      "Software\\Classes\\Photowaraq.PhotoshopDocument\\shell\\open\\command",
       "",
-      "\"[#PhotocraftExe]\" \"%1\""
+      "\"[#PhotowaraqExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Photocraft.Image\\shell\\open\\command",
+      "Software\\Classes\\Photowaraq.Image\\shell\\open\\command",
       "",
-      "\"[#PhotocraftExe]\" \"%1\""
+      "\"[#PhotowaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.psd\\OpenWithProgids",
-      "Photocraft.PhotoshopDocument",
+      "Photowaraq.PhotoshopDocument",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.psb\\OpenWithProgids",
-      "Photocraft.PhotoshopDocument",
+      "Photowaraq.PhotoshopDocument",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.pdn\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.ora\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.kra\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.krz\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.png\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.jpg\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.jpeg\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.tif\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.tiff\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.webp\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.gif\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.bmp\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.tga\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.exr\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.hdr\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.avif\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.qoi\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.ico\\OpenWithProgids",
-      "Photocraft.Image",
+      "Photowaraq.Image",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe",
+      "Software\\Classes\\Applications\\photowaraq.exe",
       "FriendlyAppName",
-      "PhotoCraft"
+      "PhotoWaraq"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\photowaraq.exe\\shell\\open\\command",
       "",
-      "\"[#PhotocraftExe]\" \"%1\""
+      "\"[#PhotowaraqExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
-      ".pcraft",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
+      ".pwaraq",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".psd",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".psb",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".pdn",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".ora",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".kra",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".krz",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".png",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".jpg",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".jpeg",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".tif",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".tiff",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".webp",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".gif",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".bmp",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".tga",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".exr",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".hdr",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".avif",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".qoi",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\photocraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\photowaraq.exe\\SupportedTypes",
       ".ico",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\photocraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\photowaraq.exe",
       "",
-      "[#PhotocraftExe]"
+      "[#PhotowaraqExe]"
     ],
     [
       "-1",
-      "Software\\PhotoCraft",
+      "Software\\PhotoWaraq",
       "InstallDir",
       "[INSTALLFOLDER]"
     ]

@@ -18,9 +18,9 @@
 
 use std::sync::Arc;
 
-use craft_psd::ImageResource;
-use craft_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
-use photocraft_doc::{Color, CountGroup, Document, MeasurementScale, Note};
+use waraq_psd::ImageResource;
+use waraq_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
+use photowaraq_doc::{Color, CountGroup, Document, MeasurementScale, Note};
 
 pub const MEASUREMENT_SCALE: u16 = 1074;
 pub const COUNT_INFO: u16 = 1080;
@@ -104,7 +104,7 @@ enum Entry {
 }
 
 fn parse_entries(data: &[u8]) -> Option<Vec<Entry>> {
-    let records = craft_psd::annotations::read(data, Default::default()).ok()?;
+    let records = waraq_psd::annotations::read(data, Default::default()).ok()?;
     records
         .into_iter()
         .map(|r| {
@@ -129,11 +129,11 @@ pub fn parse_anno(data: &[u8]) -> Option<Vec<Note>> {
     Some(parse_entries(data)?.into_iter().filter_map(|e| if let Entry::Text(n) = e { Some(n) } else { None }).collect())
 }
 
-fn write_note(n: &Note) -> craft_psd::Result<Vec<u8>> {
-    let limits = craft_psd::annotations::Limits::default();
+fn write_note(n: &Note) -> waraq_psd::Result<Vec<u8>> {
+    let limits = waraq_psd::annotations::Limits::default();
     // Bound temporary text normalization before the shared fallible writer allocates.
     if text_bytes(&n.text, limits.bytes).is_none() {
-        return Err(craft_psd::PsdError::LimitExceeded("annotation text"));
+        return Err(waraq_psd::PsdError::LimitExceeded("annotation text"));
     }
     let (x, y) = (n.position[0].round() as i32, n.position[1].round() as i32);
     let pp = if n.popup == [0.0; 4] { [n.position[0] + 20.0, n.position[1] + 20.0, n.position[0] + 260.0, n.position[1] + 160.0] } else { n.popup };
@@ -141,8 +141,8 @@ fn write_note(n: &Note) -> craft_psd::Result<Vec<u8>> {
     let author = pascal_bytes(&n.author);
     let modified = pascal_bytes(&n.modified);
     let text = encode_text(&n.text);
-    craft_psd::annotations::write_text(
-        &craft_psd::annotations::Text {
+    waraq_psd::annotations::write_text(
+        &waraq_psd::annotations::Text {
             open: u8::from(n.open),
             flags: 0x1C,
             optional_blocks: 1,
@@ -168,21 +168,21 @@ fn write_note(n: &Note) -> craft_psd::Result<Vec<u8>> {
 
 /// An Anno block holding notes and byte-exact unknown records.
 /// Errors propagate to export instead of silently dropping annotations.
-pub fn write_anno(notes: &[Note], raw_extra: &[Vec<u8>]) -> craft_psd::Result<Vec<u8>> {
-    let limits = craft_psd::annotations::Limits::default();
+pub fn write_anno(notes: &[Note], raw_extra: &[Vec<u8>]) -> waraq_psd::Result<Vec<u8>> {
+    let limits = waraq_psd::annotations::Limits::default();
     if notes.len().checked_add(raw_extra.len()).is_none_or(|n| n > limits.records) {
-        return Err(craft_psd::PsdError::LimitExceeded("annotation count"));
+        return Err(waraq_psd::PsdError::LimitExceeded("annotation count"));
     }
     let mut owned = Vec::new();
-    owned.try_reserve_exact(notes.len()).map_err(|_| craft_psd::PsdError::OutOfMemory("annotation records"))?;
+    owned.try_reserve_exact(notes.len()).map_err(|_| waraq_psd::PsdError::OutOfMemory("annotation records"))?;
     let mut bytes = 8usize;
     for n in notes {
         let record = write_note(n)?;
-        bytes = bytes.checked_add(record.len()).filter(|&n| n <= limits.bytes).ok_or(craft_psd::PsdError::LimitExceeded("annotation bytes"))?;
+        bytes = bytes.checked_add(record.len()).filter(|&n| n <= limits.bytes).ok_or(waraq_psd::PsdError::LimitExceeded("annotation bytes"))?;
         owned.push(record);
     }
     let refs: Vec<&[u8]> = owned.iter().chain(raw_extra).map(Vec::as_slice).collect();
-    craft_psd::annotations::write(&refs, limits)
+    waraq_psd::annotations::write(&refs, limits)
 }
 
 /// The document's notes from its raw global blocks (empty when there is no `Anno` block).
@@ -198,7 +198,7 @@ pub fn anno_unreadable(doc: &Document) -> bool {
 /// Global blocks to write: the raw `Anno` block while it still describes `doc.notes` (or doesn't
 /// parse and no note was added), else a regenerated one in its place (appended when new, dropped
 /// when the last note is deleted).
-pub fn export_blocks(doc: &Document, mut blocks: Vec<photocraft_doc::PsdGlobalBlock>) -> Result<Vec<photocraft_doc::PsdGlobalBlock>, crate::IoError> {
+pub fn export_blocks(doc: &Document, mut blocks: Vec<photowaraq_doc::PsdGlobalBlock>) -> Result<Vec<photowaraq_doc::PsdGlobalBlock>, crate::IoError> {
     let at = blocks.iter().position(|(_, k, _)| *k == ANNO);
     let raw = at.map(|i| blocks[i].2.clone());
     let entries = raw.as_deref().and_then(|d| parse_entries(d));
@@ -275,7 +275,7 @@ pub fn write_scale_resource(s: &MeasurementScale) -> Vec<u8> {
     let d = Descriptor::new("null")
         .with("pixelLength", Value::Double(s.pixel_length))
         .with("logicalLength", Value::Double(s.logical_length))
-        .with("logicalUnits", Value::Text(craft_psd::descriptor::UnicodeString::new(&s.units)));
+        .with("logicalUnits", Value::Text(waraq_psd::descriptor::UnicodeString::new(&s.units)));
     let mut v = VersionedDescriptor::new(d).to_bytes();
     if v.len() % 2 == 1 {
         v.push(0);
@@ -309,7 +309,7 @@ pub fn fresh_scale_resource(doc: &Document) -> Option<Vec<u8>> {
 
 /// The TIFF's scale resource, kept opaque when its descriptor cannot be read.
 pub(crate) fn tiff_scale_resource(bytes: Option<&[u8]>) -> Option<ImageResource> {
-    craft_psd::tiff::resources_from_bytes(bytes?).ok()?.0.into_iter().find(|r| r.id == MEASUREMENT_SCALE)
+    waraq_psd::tiff::resources_from_bytes(bytes?).ok()?.0.into_iter().find(|r| r.id == MEASUREMENT_SCALE)
 }
 
 /// Apply the TIFF's scale and retain its original resource for the PSD writer's keep rules.
@@ -339,7 +339,7 @@ pub(crate) fn write_tiff_scale(doc: &Document, bytes: &mut Option<Vec<u8>>) -> R
         })
     });
     let mut resources = match bytes.as_deref().filter(|b| !b.is_empty()) {
-        Some(data) => craft_psd::tiff::resources_from_bytes(data)?.0,
+        Some(data) => waraq_psd::tiff::resources_from_bytes(data)?.0,
         None => Vec::new(),
     };
     if scale.is_none() && !resources.iter().any(|r| r.id == MEASUREMENT_SCALE) {
@@ -347,7 +347,7 @@ pub(crate) fn write_tiff_scale(doc: &Document, bytes: &mut Option<Vec<u8>>) -> R
     }
     resources.retain(|r| r.id != MEASUREMENT_SCALE);
     resources.extend(scale);
-    *bytes = if resources.is_empty() { None } else { Some(craft_psd::tiff::resources_to_bytes(&resources)?) };
+    *bytes = if resources.is_empty() { None } else { Some(waraq_psd::tiff::resources_to_bytes(&resources)?) };
     Ok(())
 }
 
@@ -505,7 +505,7 @@ mod tests {
 
     #[test]
     fn export_blocks_keeps_replaces_and_drops() {
-        let mut d = Document::new("n", photocraft_doc::Size::new(10, 10), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut d = Document::new("n", photowaraq_doc::Size::new(10, 10), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
         assert!(export_blocks(&d, vec![]).unwrap().is_empty());
         d.notes.push(Note { text: "héllo ✓".into(), author: "me".into(), position: [3.0, 4.0], ..Default::default() });
         let out = export_blocks(&d, vec![]).unwrap();
@@ -522,8 +522,8 @@ mod tests {
     /// Issue #944: an `Anno` block that doesn't parse was taken for "no notes" and dropped on save.
     #[test]
     fn export_blocks_keeps_an_unreadable_block() {
-        let mut d = Document::new("n", photocraft_doc::Size::new(10, 10), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-        let bad: Vec<photocraft_doc::PsdGlobalBlock> = vec![(*b"8BIM", ANNO, Arc::new(vec![0, 2, 0, 1, 0, 0, 0, 9]))];
+        let mut d = Document::new("n", photowaraq_doc::Size::new(10, 10), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
+        let bad: Vec<photowaraq_doc::PsdGlobalBlock> = vec![(*b"8BIM", ANNO, Arc::new(vec![0, 2, 0, 1, 0, 0, 0, 9]))];
         d.metadata.psd_global_blocks = bad.clone();
         assert!(anno_unreadable(&d) && notes_from_blocks(&d).is_empty());
         let out = export_blocks(&d, bad.clone()).unwrap();
@@ -558,7 +558,7 @@ mod tests {
     fn scale_resource_roundtrip_and_keep_rules() {
         let s = MeasurementScale { pixel_length: 150.0, logical_length: 2.0, units: "mm".into() };
         assert_eq!(scale_from_resource(&write_scale_resource(&s)), Some(s.clone()));
-        let mut d = Document::new("n", photocraft_doc::Size::new(10, 10), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut d = Document::new("n", photowaraq_doc::Size::new(10, 10), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
         assert!(fresh_scale_resource(&d).is_none());
         // An unparseable resource stays while the scale is untouched.
         d.metadata.psd_resources.push((MEASUREMENT_SCALE, String::new(), Arc::new(vec![0, 0, 0, 16, 1])));
@@ -567,7 +567,7 @@ mod tests {
         assert!(!keep_resource(&d, MEASUREMENT_SCALE));
         assert_eq!(scale_from_resource(&fresh_scale_resource(&d).unwrap()), Some(s));
         assert!(keep_resource(&d, COUNT_INFO));
-        d.measurement.count_groups.push(photocraft_doc::CountGroup { points: vec![[1.0, 1.0]], ..Default::default() });
+        d.measurement.count_groups.push(photowaraq_doc::CountGroup { points: vec![[1.0, 1.0]], ..Default::default() });
         assert!(!keep_resource(&d, COUNT_INFO));
     }
 }
@@ -578,17 +578,17 @@ mod tiff_scale_tests {
 
     #[test]
     fn merging_tiff_scale_preserves_existing_resources_and_removes_a_stale_scale() {
-        let mut doc = Document::new("Scale", photocraft_doc::Size::new(3, 2), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut doc = Document::new("Scale", photowaraq_doc::Size::new(3, 2), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
         let mut other = ImageResource::new(4000, vec![1, 2, 3]);
         other.name = b"Unknown".to_vec();
-        let original = craft_psd::tiff::resources_to_bytes(&[other.clone()]).unwrap();
+        let original = waraq_psd::tiff::resources_to_bytes(&[other.clone()]).unwrap();
         let mut bytes = Some(original.clone());
         write_tiff_scale(&doc, &mut bytes).unwrap();
         assert_eq!(bytes.as_ref(), Some(&original), "default scale must leave existing bytes alone");
         doc.measurement.scale = MeasurementScale { pixel_length: 100.0, logical_length: 2.0, units: "cm".into() };
         write_tiff_scale(&doc, &mut bytes).unwrap();
         write_tiff_scale(&doc, &mut bytes).unwrap();
-        let resources = craft_psd::tiff::resources_from_bytes(bytes.as_deref().unwrap()).unwrap().0;
+        let resources = waraq_psd::tiff::resources_from_bytes(bytes.as_deref().unwrap()).unwrap().0;
         assert_eq!(resources.iter().filter(|r| r.id == MEASUREMENT_SCALE).count(), 1);
         let preserved = resources.iter().find(|r| r.id == other.id).unwrap();
         assert_eq!(preserved.name, other.name);
@@ -617,10 +617,10 @@ mod tiff_scale_tests {
             for data in [write_scale_resource(&scale), vec![0, 0, 0, 16, 1]] {
                 let mut resource = ImageResource::new(MEASUREMENT_SCALE, data.clone());
                 resource.name = name.clone();
-                let original = craft_psd::tiff::resources_to_bytes(&[resource]).unwrap();
+                let original = waraq_psd::tiff::resources_to_bytes(&[resource]).unwrap();
                 let mut bytes = original.clone();
                 for _ in 0..3 {
-                    let mut doc = Document::new("Scale", photocraft_doc::Size::new(3, 2), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+                    let mut doc = Document::new("Scale", photowaraq_doc::Size::new(3, 2), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
                     import_scale_resource(&mut doc, tiff_scale_resource(Some(&bytes)));
                     let stored = &doc.metadata.psd_resources[0].1;
                     if name == [0x8e] {
@@ -644,7 +644,7 @@ mod tiff_scale_tests {
 
     #[test]
     fn merging_tiff_scale_refuses_a_damaged_resource_bundle_without_replacing_it() {
-        let mut doc = Document::new("Scale", photocraft_doc::Size::new(3, 2), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut doc = Document::new("Scale", photowaraq_doc::Size::new(3, 2), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
         doc.measurement.scale = MeasurementScale { pixel_length: 100.0, logical_length: 2.0, units: "cm".into() };
         let mut bytes = Some(vec![0xff; 3]);
         assert!(write_tiff_scale(&doc, &mut bytes).is_err());

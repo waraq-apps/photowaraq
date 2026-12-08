@@ -256,8 +256,8 @@ fn redefining_an_imported_palette_scoped_tile_restores_its_source_table() {
     let id = indexed_doc_and_pattern(&mut s);
     let entry = s.patterns.items.iter().position(|p| p.id == id).unwrap();
     let stored = s.patterns.items.remove(entry);
-    let bytes = photocraft_io::pattern_map::write_pat(&[stored]).unwrap();
-    s.execute("pattern.import", json!({"data": photocraft_paint::tile::b64_encode(&bytes)})).unwrap();
+    let bytes = photowaraq_io::pattern_map::write_pat(&[stored]).unwrap();
+    s.execute("pattern.import", json!({"data": photowaraq_paint::tile::b64_encode(&bytes)})).unwrap();
     let fill = s.execute("layer.newFillLayer.pattern", json!({"pattern": id})).unwrap();
     s.execute("layer.hideLayers", json!({"layer": fill["layer"]})).unwrap();
     let st = s.active().unwrap();
@@ -282,7 +282,7 @@ fn redefining_an_imported_palette_scoped_tile_restores_its_source_table() {
     assert_eq!(press_refusal(&s, &stroke(&id, false)), None);
 }
 
-/// An Indexed-source pattern saved before the colour table was recorded (an older `.pcraft` or
+/// An Indexed-source pattern saved before the colour table was recorded (an older `.pwaraq` or
 /// library index) has none to compare, so it keeps painting in an Indexed document, as it did.
 #[test]
 fn an_indexed_source_pattern_without_a_recorded_table_paints_as_before() {
@@ -329,9 +329,9 @@ fn a_pattern_imported_from_a_pat_file_stays_refused_in_an_indexed_document() {
     let mut s = crate::session();
     let pat = indexed_doc_and_pattern(&mut s);
     let stored = s.patterns.items.iter().find(|q| q.id == pat).cloned().unwrap();
-    let bytes = photocraft_io::pattern_map::write_pat(std::slice::from_ref(&stored)).unwrap();
+    let bytes = photowaraq_io::pattern_map::write_pat(std::slice::from_ref(&stored)).unwrap();
     let mut t = crate::session();
-    t.execute("pattern.import", json!({"data": photocraft_paint::tile::b64_encode(&bytes)})).unwrap();
+    t.execute("pattern.import", json!({"data": photowaraq_paint::tile::b64_encode(&bytes)})).unwrap();
     assert_eq!(t.patterns.items.iter().find(|q| q.id == pat).unwrap().source_mode, None, "the file records no source");
     new_doc(&mut t, "rgb", 8);
     to_indexed(&mut t);

@@ -1,19 +1,19 @@
 //! #14288: the Shape Name thumbnail shows the path that the command stores.
 
-use craft::keymap::Mods;
-use craft::ui::dialog::DialogId;
+use waraq::keymap::Mods;
+use waraq::ui::dialog::DialogId;
 use egui::accesskit::Role;
 use egui::{Color32, Event, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use photocraft_doc::vector::{Knot, Path, PathOp, Subpath};
+use photowaraq_doc::vector::{Knot, Path, PathOp, Subpath};
 use serde_json::json;
 
 use super::custom_shape_image;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "edit.defineCustomShape";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn polygon(points: &[[f64; 2]], closed: bool, op: PathOp) -> Subpath {
     Subpath { knots: points.iter().map(|[x, y]| Knot::corner(*x, *y)).collect(), closed, op }
@@ -71,8 +71,8 @@ fn degenerate_paths_show_an_empty_black_square() {
 
 fn dialog(path: Path, pen: bool) -> (H, DialogId) {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.session
@@ -141,7 +141,7 @@ fn path_resolution_is_the_same_for_preview_and_command_with_a_layer_path() {
         })
         .unwrap();
     let st = h.state().session.active().unwrap();
-    let expected = photocraft_engine::edit_menu_cmds::custom_shape_path(&st.doc, st.active_layer, Some("work")).unwrap();
+    let expected = photowaraq_engine::edit_menu_cmds::custom_shape_path(&st.doc, st.active_layer, Some("work")).unwrap();
     assert_eq!(expected.subpaths.len(), 2, "the targeted and layer paths are both present");
     crate::canvas::canvas_tool_menu::pen_dialogs::open(h.state_mut(), COMMAND, "work");
     let id = top(h.state());

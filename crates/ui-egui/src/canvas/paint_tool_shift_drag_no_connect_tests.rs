@@ -3,14 +3,14 @@
 use egui::{Modifiers, vec2};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 
 const Y: f64 = 380.0;
 
-fn scene() -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn scene() -> Result<Box<PhotowaraqApp>, String> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"}))?;
     testing::window(&mut app, vec2(1200.0, 900.0));
@@ -28,13 +28,13 @@ fn scene() -> Result<Box<PhotocraftApp>, String> {
     Ok(app)
 }
 
-fn alpha(app: &PhotocraftApp, x: i32) -> Result<f32, String> {
+fn alpha(app: &PhotowaraqApp, x: i32) -> Result<f32, String> {
     let state = app.session.active().ok_or("missing document")?;
-    let surface = state.active_layer.and_then(|layer| state.doc.layer(layer)).and_then(photocraft_doc::Layer::surface).ok_or("missing raster layer")?;
+    let surface = state.active_layer.and_then(|layer| state.doc.layer(layer)).and_then(photowaraq_doc::Layer::surface).ok_or("missing raster layer")?;
     Ok(surface.rgba(x, Y as i32)[3])
 }
 
-fn verify_one_step(app: &PhotocraftApp, before: usize) -> Result<(), String> {
+fn verify_one_step(app: &PhotowaraqApp, before: usize) -> Result<(), String> {
     let after = app.session.active().ok_or("missing document after stroke")?;
     assert_eq!(after.history.past_len(), before + 1);
     assert_eq!(after.history.undo_label(), Some("Background Eraser"));

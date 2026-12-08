@@ -1,12 +1,12 @@
 //! Tests that run vector commands, moved from the engine-core `layer_copy_cmds` tests: 5 test(s).
 
-use photocraft_color::ColorMode;
+use photowaraq_color::ColorMode;
 
-use photocraft_doc::{Document, LayerContent, LayerId};
+use photowaraq_doc::{Document, LayerContent, LayerId};
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 fn doc(s: &Session, i: usize) -> &Document {
     &s.documents()[i].doc
@@ -17,7 +17,7 @@ fn copied(r: &Value) -> LayerId {
 }
 
 /// The type layer `id` of document `i`.
-fn text(s: &Session, i: usize, id: LayerId) -> &photocraft_doc::TextLayer {
+fn text(s: &Session, i: usize, id: LayerId) -> &photowaraq_doc::TextLayer {
     match &doc(s, i).layer(id).unwrap().content {
         LayerContent::Text(t) => t,
         other => panic!("not type: {other:?}"),
@@ -132,7 +132,7 @@ fn red_styled_type_docs() -> (Session, LayerId) {
 }
 
 /// The colour Character Style 1 of document `i` sets, and whether "He" of `id` overrides it.
-fn style_color(s: &mut Session, i: usize, id: LayerId) -> (photocraft_color::Color, bool) {
+fn style_color(s: &mut Session, i: usize, id: LayerId) -> (photowaraq_color::Color, bool) {
     s.set_active(i);
     let c = s.execute("type.characterStyle.list", json!({"layer": id.0, "range": [0, 2]})).unwrap();
     let style = c["styles"].as_array().unwrap().iter().find(|x| x["name"] == "Character Style 1").unwrap();

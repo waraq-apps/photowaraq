@@ -75,7 +75,7 @@ pub fn cct(xy: [f64; 2]) -> f64 {
 /// Approximate temperature of an EXIF `LightSource` code (the
 /// CalibrationIlluminant tags use the EXIF 2.3 table). `None` for unknown.
 pub fn illuminant_temperature(code: u32) -> Option<f64> {
-    u16::try_from(code).ok().and_then(craft_develop::sensor::color::illuminant_temperature)
+    u16::try_from(code).ok().and_then(waraq_develop::sensor::color::illuminant_temperature)
 }
 
 /// Bradford chromatic adaptation from white `src` to white `dst` (XYZ).

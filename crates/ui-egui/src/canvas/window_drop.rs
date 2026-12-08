@@ -2,14 +2,14 @@
 //! other target takes them (the tab strip takes its own) open as documents, or are placed when dropped on the canvas.
 //! Without it a drop on the Home screen, which hides the tab strip, reached no target at all (#16588).
 
-use craft::behavior::{Input, Metrics, Sense};
-use craft::ui::contract::{Access, Common, Component, Cx, MeasureCx, NoValue, OsFiles, Outcome, Pointer as _, Props as _, Role, Show as _};
-use craft::ui::popover::WholeWindow;
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{ComponentStyle, StyleCx};
+use waraq::behavior::{Input, Metrics, Sense};
+use waraq::ui::contract::{Access, Common, Component, Cx, MeasureCx, NoValue, OsFiles, Outcome, Pointer as _, Props as _, Role, Show as _};
+use waraq::ui::popover::WholeWindow;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{ComponentStyle, StyleCx};
 use egui::{Rect, Response, Vec2};
 
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 use crate::file_open::DropTo;
 
 /// The style of the drop target: it paints nothing; the framework draws the drop mark around its rect.
@@ -36,7 +36,7 @@ impl Outcome for WindowFilesOutput {
 }
 
 /// A target over the whole window for files from the operating system. It takes no pointer input and paints nothing.
-#[derive(Component, craft::ui::contract::Props)]
+#[derive(Component, waraq::ui::contract::Props)]
 pub(crate) struct WindowFiles {
     #[common]
     common: Common,
@@ -90,10 +90,10 @@ pub(super) fn take(ui: &mut egui::Ui, rect: Rect) -> Option<OsFiles> {
     WindowFiles::new(tl!("Drop files to open them")).show_at(ui, rect).dropped
 }
 
-/// Opens or places `files`, by where the pointer is now ([`PhotocraftApp::drop_to`]): on the shown canvas they are
+/// Opens or places `files`, by where the pointer is now ([`PhotowaraqApp::drop_to`]): on the shown canvas they are
 /// placed in the document, anywhere else they open. Run after the document area drew, so the canvas rect is this
 /// pass's.
-pub(super) fn open(app: &mut PhotocraftApp, ctx: &egui::Context, files: OsFiles) {
+pub(super) fn open(app: &mut PhotowaraqApp, ctx: &egui::Context, files: OsFiles) {
     let at = app.cursor_pos(ctx);
     let mut to = app.drop_to(ctx, at);
     // The files go to the document the canvas shows there, which the drop activates, as a press does: on a pane of

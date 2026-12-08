@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use craft::keymap::CommandRef;
-use craft::menu::{Gate, ModalRules, PendingRule};
-use craft::ui::contract::MemoProps;
-use craft::ui::runtime::commands::CommandGate;
+use waraq::keymap::CommandRef;
+use waraq::menu::{Gate, ModalRules, PendingRule};
+use waraq::ui::contract::MemoProps;
+use waraq::ui::runtime::commands::CommandGate;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 mod bar;
 pub mod enable_rules;
@@ -39,7 +39,7 @@ pub(crate) use state::{retain_transform_modes, reveal_label};
 /// What may run from the menus now: the gate (a dialog, the shortcut recorder) and the per-command
 /// rules (a full-window workspace, a pending crop). Both bars, the runtime's command gate and
 /// [`allows`] read this one function.
-pub(crate) fn menu_gate(app: &PhotocraftApp) -> (Gate, ModalRules) {
+pub(crate) fn menu_gate(app: &PhotowaraqApp) -> (Gate, ModalRules) {
     let gate = Gate::default().modal(app.dialog_open() || crate::prefs_ui::shortcuts_open(app)).recording_shortcut(crate::prefs_ui::recording(app));
     let workspace = app.smart_svg.modal_open() || crate::distort_ui::modal_workspace(app).is_some();
     let pending = crate::crop_ui::pending(app);
@@ -60,10 +60,10 @@ pub(crate) fn menu_gate(app: &PhotocraftApp) -> (Gate, ModalRules) {
 /// command sets and dialog-scoped commands pass, and the runtime's own modal rule decides them. The shell's
 /// screen-mode commands are judged as their View › Screen Mode rows, and the rows' own rules
 /// ([`refused`]) apply to them: their keys and menu items are one command.
-pub(crate) fn command_gate(app: &PhotocraftApp) -> CommandGate {
+pub(crate) fn command_gate(app: &PhotowaraqApp) -> CommandGate {
     let (gate, rules) = menu_gate(app);
     // The refusals follow the rows' rules, so they are derived from the facts the menu model is built from.
-    let refused = craft::ui::runtime::derived::derived(app.ctx(), egui::Id::unique("photocraft-refused-commands"), &facts::MenuFacts::of(app), || refused(app));
+    let refused = waraq::ui::runtime::derived::derived(app.ctx(), egui::Id::unique("photowaraq-refused-commands"), &facts::MenuFacts::of(app), || refused(app));
     let fill_history = crate::caf_ui::owns_history_shortcuts(app) && !crate::prefs_ui::recording(app);
     let perspective = crate::perspective_crop_ui::menu_document(app).is_some();
     CommandGate::new(GateProps { gate, rules, refused, fill_history, perspective }, |props, command| {
@@ -84,7 +84,7 @@ struct GateProps {
 }
 
 /// [`command_gate`]'s test for one command, for callers that hold no gate.
-pub(crate) fn allows(app: &PhotocraftApp, command: &CommandRef) -> bool {
+pub(crate) fn allows(app: &PhotowaraqApp, command: &CommandRef) -> bool {
     let (gate, rules) = menu_gate(app);
     let perspective = crate::perspective_crop_ui::menu_document(app).is_some();
     gated(&gate, &rules, &refused(app), perspective, command)
@@ -106,7 +106,7 @@ pub(crate) use state::zoom_out_at_minimum;
 /// The framework commands PhotoWaraq's state turns off now: the shell's screen modes its View › Screen Mode rows
 /// grey (no full screen without a document, #9349; none while type is edited), and the canvas colour keys of the
 /// held Hand while type is edited, and the document canvas's Zoom Out at its minimum.
-fn refused(app: &PhotocraftApp) -> Vec<CommandRef> {
+fn refused(app: &PhotowaraqApp) -> Vec<CommandRef> {
     let screen_modes = crate::shortcut_dispatch::RUNTIME_COMMANDS
         .iter()
         .filter(|(id, _)| crate::shortcut_dispatch::is_screen_mode(id) && crate::view_cmds::is_enabled(app, id) == Some(false))
@@ -114,7 +114,7 @@ fn refused(app: &PhotocraftApp) -> Vec<CommandRef> {
     let colors = crate::canvas_tool_menu::CanvasColorCommands::ALL.into_iter().filter(|_| app.ui.text_edit.is_some()).map(CommandRef::from);
     // Full-window workspaces have their own canvas and zoom range.
     let zoom_out =
-        (zoom_out_at_minimum(app) && crate::distort_ui::modal_workspace(app).is_none()).then(|| CommandRef::from(craft::ui::canvas::ViewCommands::ZoomOut));
+        (zoom_out_at_minimum(app) && crate::distort_ui::modal_workspace(app).is_none()).then(|| CommandRef::from(waraq::ui::canvas::ViewCommands::ZoomOut));
     screen_modes.chain(colors).chain(zoom_out).collect()
 }
 
@@ -122,9 +122,9 @@ fn refused(app: &PhotocraftApp) -> Vec<CommandRef> {
 pub const TOP_MENUS: [&str; 10] = ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"];
 
 /// UI-level commands (handled by the shell rather than the engine): id, label, menu, shortcut.
-/// The table is the engine's ([`photocraft_engine::shell_commands::SHELL_COMMANDS`]), so the
+/// The table is the engine's ([`photowaraq_engine::shell_commands::SHELL_COMMANDS`]), so the
 /// commands and their keys exist without this UI (headless shortcut sets, lists, conflicts).
-pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = photocraft_engine::shell_commands::SHELL_COMMANDS;
+pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = photowaraq_engine::shell_commands::SHELL_COMMANDS;
 
 /// Window › <document>: the open documents, listed at the end of the Window menu as in Photoshop.
 /// The id ends in the document's index, which is its tab's position.
@@ -170,7 +170,7 @@ mod open_recent_tests {
 
     #[test]
     fn tracks_dedupes_caps_and_lists() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.push_recent("/tmp/a.png");
         app.push_recent("/tmp/b.psd");
         app.push_recent("/tmp/a.png"); // de-dupe → moves to front
@@ -216,16 +216,16 @@ mod open_recent_tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn opening_a_file_records_it_as_recent() {
-        use photocraft_color::{ColorMode, SampleType};
-        use photocraft_geom::Size;
+        use photowaraq_color::{ColorMode, SampleType};
+        use photowaraq_geom::Size;
         let services = crate::Services {
-            import: Some(Box::new(|_n: &str, _b: &[u8], _opts: &photocraft_io::ImportOptions| {
-                Ok((photocraft_doc::Document::new("t", Size::new(4, 4), ColorMode::Rgb, SampleType::U8), Vec::new()))
+            import: Some(Box::new(|_n: &str, _b: &[u8], _opts: &photowaraq_io::ImportOptions| {
+                Ok((photowaraq_doc::Document::new("t", Size::new(4, 4), ColorMode::Rgb, SampleType::U8), Vec::new()))
             })),
             ..Default::default()
         };
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
-        let path = std::env::temp_dir().join("photocraft_recent_test.pcraft");
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
+        let path = std::env::temp_dir().join("photowaraq_recent_test.pwaraq");
         std::fs::write(&path, b"x").unwrap();
         let p = path.to_string_lossy().to_string();
         let ctx = app.ctx().clone();
@@ -249,7 +249,7 @@ mod quick_export_label_tests {
         if !crate::i18n::needs_catalogs() {
             return;
         }
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         for (value, expected) in [("png", "PNG"), ("jpg", "JPG"), ("gif", "GIF"), ("webp", "WebP"), ("exr", "EXR")] {
             app.run("prefs.set", json!({"values": {"export.quickExportFormat": value}})).unwrap();
             let rows = menu_rows(&app);
@@ -272,7 +272,7 @@ mod reveal_label_tests {
 
     #[test]
     fn smart_objects_reveal_item_names_the_platform_file_manager() {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         let id = "layer.smartObjects.revealInFinder";
         let rows = menu_rows(&app);
         let reveal: Vec<_> = rows.iter().filter(|r| r.command.id == id).collect();
@@ -291,8 +291,8 @@ mod window_documents_tests {
     use super::*;
     use serde_json::json;
 
-    fn app(docs: usize) -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app(docs: usize) -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         for _ in 0..docs {
             app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
         }
@@ -301,14 +301,14 @@ mod window_documents_tests {
     }
 
     /// The rows after Window's last own item: a separator and the documents.
-    fn listed(app: &PhotocraftApp) -> Vec<(String, String, bool)> {
+    fn listed(app: &PhotowaraqApp) -> Vec<(String, String, bool)> {
         let rows = menu_rows(app);
         let window: Vec<_> = rows.iter().filter(|r| r.path == ["Window"]).collect();
         let at = window.iter().position(|r| r.command.id.starts_with(DOCUMENT_ITEM)).unwrap_or(window.len());
         if at > 0 && at < window.len() {
             assert_eq!(window[at - 1].label, "---", "a separator comes before the documents");
         }
-        window[at..].iter().map(|r| (r.command.id.clone(), r.label.clone(), matches!(r.kind, craft::menu::ItemKind::Check(true)))).collect()
+        window[at..].iter().map(|r| (r.command.id.clone(), r.label.clone(), matches!(r.kind, waraq::menu::ItemKind::Check(true)))).collect()
     }
 
     /// #2991: Window ends with the open documents, the front one checked, as in

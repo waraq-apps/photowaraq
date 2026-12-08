@@ -1,15 +1,15 @@
 //! Color Settings › Blend Text Colors Using Gamma is a checkbox with a 1.00 to 3.00 field
-//! (photocraft#14243): the box off keeps the field's value, a number in range sets the value and
+//! (photowaraq#14243): the box off keeps the field's value, a number in range sets the value and
 //! checks the box, the compositor takes up to 3.00, and settings saved as one number (1 = off)
 //! still load.
 //!
 //! In the `global_state` binary, beside `text_gamma.rs`: the text gamma is process-wide and would
 //! change how other tests' type layers composite.
 
-use photocraft_compose::psblend::{MAX_TEXT_GAMMA, TEXT_GAMMA, set_text_gamma, text_gamma};
-use photocraft_engine::Session;
-use photocraft_engine::color_cmds::{ColorExt, ColorSettings, MIN_TEXT_GAMMA};
-use photocraft_engine::prefs::SavedPrefsExt;
+use photowaraq_compose::psblend::{MAX_TEXT_GAMMA, TEXT_GAMMA, set_text_gamma, text_gamma};
+use photowaraq_engine::Session;
+use photowaraq_engine::color_cmds::{ColorExt, ColorSettings, MIN_TEXT_GAMMA};
+use photowaraq_engine::prefs::SavedPrefsExt;
 use serde_json::{Value, json};
 
 const CMD: &str = "edit.colorSettings";

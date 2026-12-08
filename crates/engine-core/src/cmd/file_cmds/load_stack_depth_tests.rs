@@ -4,7 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use super::*;
-use photocraft_color::SampleType;
+use photowaraq_color::SampleType;
 
 /// A 12 x 8 RGB document at `depth`, filled with `rgb`, saved as `<dir>/<name>`.
 fn file(dir: &std::path::Path, name: &str, depth: u32, rgb: [f32; 3]) -> String {
@@ -35,7 +35,7 @@ fn top_red(doc: &Document) -> f32 {
     let mut one = doc.clone();
     let top = one.layers.pop().unwrap();
     one.layers = vec![top].into();
-    photocraft_compose::render(&one, Rect::new(1, 1, 2, 2)).px[0][0]
+    photowaraq_compose::render(&one, Rect::new(1, 1, 2, 2)).px[0][0]
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn a_16_bit_file_raises_an_8_bit_stack_and_keeps_its_values() {
     // The 8-bit bottom layer looks as before.
     let mut only_base = Document::clone(doc);
     only_base.layers.truncate(1);
-    let px = photocraft_compose::render(&only_base, Rect::new(1, 1, 2, 2)).px[0];
+    let px = photowaraq_compose::render(&only_base, Rect::new(1, 1, 2, 2)).px[0];
     assert!((px[0] - 1.0).abs() < 1e-3 && px[1] < 1e-3 && px[2] < 1e-3, "{px:?}");
 }
 
@@ -83,7 +83,7 @@ fn the_smart_object_contents_are_16_bit() {
     let doc = &s.active().unwrap().doc;
     assert_eq!(doc.depth, SampleType::U16);
     let LayerContent::Smart(smart) = &doc.layers[0].content else { panic!("not a smart object") };
-    let photocraft_doc::SmartSource::Embedded { file_name, bytes } = &smart.source else { panic!("not embedded") };
-    assert_eq!(photocraft_io::import(file_name, bytes).unwrap().document.depth, SampleType::U16);
+    let photowaraq_doc::SmartSource::Embedded { file_name, bytes } = &smart.source else { panic!("not embedded") };
+    assert_eq!(photowaraq_io::import(file_name, bytes).unwrap().document.depth, SampleType::U16);
     // With `align`: `vector_in_file_cmds` in the engine's tests (Auto-Align is an engine-vector command).
 }

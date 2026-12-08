@@ -1,7 +1,7 @@
 //! #18510: in a Multichannel document the Art History Brush paints into one targeted channel and refuses with the
 //! reference application's alert while every channel is targeted.
 
-use photocraft_color::ColorMode;
+use photowaraq_color::ColorMode;
 use serde_json::{Value, json};
 
 use super::art_history_noop_state_tests::steps;
@@ -15,8 +15,8 @@ fn multichannel() -> (Session, usize) {
     s.execute("file.new", json!({"width": 48, "height": 32, "depth": 8, "mode": "rgb", "background": "white"})).unwrap();
     s.edit("setup", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [0.5, 0.5, 0.5, 1.0]);
-        let left = photocraft_geom::Rect::new(0, 0, 24, 32);
+        let px = photowaraq_raster::from_rgba(&surf.format(), [0.5, 0.5, 0.5, 1.0]);
+        let left = photowaraq_geom::Rect::new(0, 0, 24, 32);
         let data: Vec<f32> = (0..left.width() * left.height()).flat_map(|_| px.iter().copied()).collect();
         surf.write_region(left, &data);
         Ok(())

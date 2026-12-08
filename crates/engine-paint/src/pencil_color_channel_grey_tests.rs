@@ -1,6 +1,6 @@
 //! #17566: the Pencil writes the RGB8 foreground's luma into one selected color component.
 
-use photocraft_doc::Document;
+use photowaraq_doc::Document;
 use serde_json::json;
 
 use super::LiveStroke;

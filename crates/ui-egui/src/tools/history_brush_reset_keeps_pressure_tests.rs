@@ -4,19 +4,19 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::control::{ControlRequest, handle};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app
 }
 
 /// Run a menu command as the control channel does, then the frame's sync.
-fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
+fn invoke(app: &mut PhotowaraqApp, id: &str, params: serde_json::Value) {
     let ctx = app.ctx().clone();
     let (req, _rx) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
     handle(app, &ctx, &req);
@@ -24,20 +24,20 @@ fn invoke(app: &mut PhotocraftApp, id: &str, params: serde_json::Value) {
 }
 
 /// Pick `tool`, and swap its brush in as a frame does.
-fn pick(app: &mut PhotocraftApp, tool: Tool) {
+fn pick(app: &mut PhotowaraqApp, tool: Tool) {
     app.ui.tool = tool;
     crate::paint_mouse::sync_tool_brush(app);
     app.sync_views();
 }
 
 /// Pressure for Size and Pressure for Opacity, as `brush.get` reports them.
-fn pressure(app: &mut PhotocraftApp) -> (bool, bool) {
+fn pressure(app: &mut PhotowaraqApp) -> (bool, bool) {
     let b = app.run("brush.get", json!({})).unwrap();
     (b["pressureSize"].as_bool().unwrap(), b["pressureOpacity"].as_bool().unwrap())
 }
 
 /// Size, hardness and spacing of the live brush.
-fn tip(app: &mut PhotocraftApp) -> [f64; 3] {
+fn tip(app: &mut PhotowaraqApp) -> [f64; 3] {
     let b = app.run("brush.get", json!({})).unwrap();
     ["size", "hardness", "spacing"].map(|k| (b[k].as_f64().unwrap() * 1e4).round() / 1e4)
 }

@@ -1,7 +1,7 @@
 //! Paint helpers: Paint Bucket and Gradient tool.
 
-use photocraft_algo::paint::{FillMode, GradientShape, bucket_fill_inks, bucket_fill_region_inks, paint_gradient};
-use photocraft_color::{ColorMode, SampleType};
+use photowaraq_algo::paint::{FillMode, GradientShape, bucket_fill_inks, bucket_fill_region_inks, paint_gradient};
+use photowaraq_color::{ColorMode, SampleType};
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, parse_blend};
@@ -47,11 +47,11 @@ fn opacity(p: &Value, cmd: &str) -> Result<f32> {
 fn fill_mode(p: &Value, cmd: &str, clear: bool) -> Result<FillMode> {
     let bad = |msg: String| EngineError::BadParams { cmd: cmd.into(), msg };
     match p.get("mode") {
-        None | Some(Value::Null) => Ok(FillMode::Blend(photocraft_color::BlendMode::Normal)),
+        None | Some(Value::Null) => Ok(FillMode::Blend(photowaraq_color::BlendMode::Normal)),
         Some(Value::String(m)) if clear && m.eq_ignore_ascii_case("clear") => Ok(FillMode::Clear),
         Some(Value::String(m)) if m.eq_ignore_ascii_case("behind") => Ok(FillMode::Behind),
         Some(Value::String(m)) => parse_blend(m)
-            .filter(|m| *m != photocraft_color::BlendMode::PassThrough)
+            .filter(|m| *m != photowaraq_color::BlendMode::PassThrough)
             .map(FillMode::Blend)
             .ok_or_else(|| bad(format!("unknown blend mode `{m}`"))),
         Some(v) if clear => Err(bad(format!("`mode` must be a blend mode name, `behind` or `clear`, not {v}"))),
@@ -71,13 +71,13 @@ fn bucket(s: &mut Session, p: &Value) -> Result<Value> {
     let mode = fill_mode(p, "paint.bucket", true)?;
     let all = b(p, "sampleAllLayers", false) && crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Pixels;
     // Before the region, the target and the document copy: a Bitmap click changes nothing.
-    if s.active().is_some_and(|d| d.doc.mode == photocraft_color::ColorMode::Bitmap) {
+    if s.active().is_some_and(|d| d.doc.mode == photowaraq_color::ColorMode::Bitmap) {
         return Err(EngineError::Other(BITMAP_REFUSAL.into()));
     }
     // Other visible layers can define the region, but the fill still writes only to the target.
     let region = if all {
         let (area, img) = crate::selection_cmds::sample_rgba8(s, true)?;
-        let region = photocraft_algo::selection::wand_region(&img, area, (x, y), tol, contiguous, aa);
+        let region = photowaraq_algo::selection::wand_region(&img, area, (x, y), tol, contiguous, aa);
         drop(img);
         region
     } else {
@@ -88,9 +88,9 @@ fn bucket(s: &mut Session, p: &Value) -> Result<Value> {
     let pattern = if source == "pattern" {
         let pat = crate::pattern_cmds::resolve_param(s, "paint.bucket", p)?;
         // Through the grey profile where Edit › Fill and a pattern fill layer paint so (#14975).
-        use photocraft_compose::pattern::PatternSpace;
-        let space = s.active().map_or(PatternSpace::Mode(photocraft_color::ColorMode::Rgb), |d| PatternSpace::of_pixels(&d.doc));
-        let tile = photocraft_compose::pattern::Tile::new_in(&pat, space)
+        use photowaraq_compose::pattern::PatternSpace;
+        let space = s.active().map_or(PatternSpace::Mode(photowaraq_color::ColorMode::Rgb), |d| PatternSpace::of_pixels(&d.doc));
+        let tile = photowaraq_compose::pattern::Tile::new_in(&pat, space)
             .ok_or_else(|| EngineError::BadParams { cmd: "paint.bucket".into(), msg: "the pattern is empty or too large to paint".into() })?;
         let (scale, angle, _, phase) = crate::pattern_cmds::placement("paint.bucket", p)?;
         Some((tile, scale, angle, phase))
@@ -125,8 +125,8 @@ fn bucket(s: &mut Session, p: &Value) -> Result<Value> {
             false
         } else if let Some((tile, scale, angle, phase)) = &pattern {
             // Render the pattern over the canvas once, then sample it at each filled pixel.
-            let place = photocraft_compose::pattern::Placement::new(photocraft_geom::Rect::EMPTY, false, *phase, *scale, *angle);
-            let rendered = photocraft_compose::pattern::render(tile, &place, area);
+            let place = photowaraq_compose::pattern::Placement::new(photowaraq_geom::Rect::EMPTY, false, *phase, *scale, *angle);
+            let rendered = photowaraq_compose::pattern::render(tile, &place, area);
             let w = area.width() as usize;
             let src = |px: i32, py: i32| rendered[(py - area.y0) as usize * w + (px - area.x0) as usize];
             if let Some(region) = &region {
@@ -174,7 +174,7 @@ fn gradient(s: &mut Session, p: &Value) -> Result<Value> {
     // stops, as for Gradient Overlay: Photoshop 27.11's Classic black → white is 0.037 at t = 1/16
     // where straight stops give 0.0625.
     let method_param = p.get("method");
-    let method = method_param.and_then(Value::as_str).and_then(photocraft_io::GradientMethod::from_name);
+    let method = method_param.and_then(Value::as_str).and_then(photowaraq_io::GradientMethod::from_name);
     let stops = match method {
         Some(m) if stops.len() >= 2 => {
             let smoothness = (f(p, "smoothness", 100.0) / 100.0).clamp(0.0, 1.0);
@@ -182,26 +182,26 @@ fn gradient(s: &mut Session, p: &Value) -> Result<Value> {
             // the method, the opacity by Smooth's measured transparency curve (#12010). Merged
             // stops would take the nearest stop's alpha. Other Smoothness values keep that path;
             // the other methods use straight opacity between the merged stops until measured.
-            let split = if m == photocraft_io::GradientMethod::Smooth && smoothness >= 1.0 { split_stops(s, p, fg)? } else { None };
+            let split = if m == photowaraq_io::GradientMethod::Smooth && smoothness >= 1.0 { split_stops(s, p, fg)? } else { None };
             match split {
                 Some(split)
                     if crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Mask
                         && s.active().is_some_and(|st| {
-                            use photocraft_color::{ColorMode, SampleType};
+                            use photowaraq_color::{ColorMode, SampleType};
                             matches!(st.doc.mode, ColorMode::Rgb | ColorMode::Grayscale | ColorMode::Cmyk | ColorMode::Lab)
                                 && matches!(st.doc.depth, SampleType::U8 | SampleType::U16)
                         }) =>
                 {
-                    smooth_split_stops_with(split, photocraft_io::gradient_bake::bake_smooth_mask_opacity)
+                    smooth_split_stops_with(split, photowaraq_io::gradient_bake::bake_smooth_mask_opacity)
                 }
                 Some(split) => smooth_split_stops(split),
                 None => {
-                    let colors = stops.iter().map(|(t, c)| (*t, photocraft_color::Color::rgba(c[0], c[1], c[2], c[3]))).collect();
+                    let colors = stops.iter().map(|(t, c)| (*t, photowaraq_color::Color::rgba(c[0], c[1], c[2], c[3]))).collect();
                     let mids = vec![0.5; stops.len() - 1];
-                    let baked = if m == photocraft_io::GradientMethod::Smooth {
-                        photocraft_io::bake_gradient(colors, &mids, smoothness, m)
+                    let baked = if m == photowaraq_io::GradientMethod::Smooth {
+                        photowaraq_io::bake_gradient(colors, &mids, smoothness, m)
                     } else {
-                        photocraft_io::gradient_bake::bake_with_linear_alpha(colors, &mids, smoothness, m)
+                        photowaraq_io::gradient_bake::bake_with_linear_alpha(colors, &mids, smoothness, m)
                     };
                     baked
                         .into_iter()
@@ -233,7 +233,7 @@ fn gradient(s: &mut Session, p: &Value) -> Result<Value> {
                     matches!((doc.mode, doc.depth), (ColorMode::Rgb | ColorMode::Grayscale, _) | (ColorMode::Cmyk | ColorMode::Lab, SampleType::U8))
                 }
                 crate::channel_cmds::Target::Pixels => {
-                    (method_param.is_none() || method == Some(photocraft_io::GradientMethod::Classic))
+                    (method_param.is_none() || method == Some(photowaraq_io::GradientMethod::Classic))
                         && matches!((doc.mode, doc.depth), (ColorMode::Rgb, SampleType::U16 | SampleType::F32) | (ColorMode::Cmyk, SampleType::U16))
                 }
                 _ => false,
@@ -247,10 +247,10 @@ fn gradient(s: &mut Session, p: &Value) -> Result<Value> {
         // The RGB 8- and 16-bit layer mask uses Normal for modes that need a colour backdrop.
         let mode = if matches!(mode, FillMode::Blend(blend) if !blend.is_separable())
             && crate::channel_cmds::target_of(p) == crate::channel_cmds::Target::Mask
-            && doc.mode == photocraft_color::ColorMode::Rgb
-            && matches!(doc.depth, photocraft_color::SampleType::U8 | photocraft_color::SampleType::U16)
+            && doc.mode == photowaraq_color::ColorMode::Rgb
+            && matches!(doc.depth, photowaraq_color::SampleType::U8 | photowaraq_color::SampleType::U16)
         {
-            FillMode::Blend(photocraft_color::BlendMode::Normal)
+            FillMode::Blend(photowaraq_color::BlendMode::Normal)
         } else {
             mode
         };
@@ -280,12 +280,12 @@ pub(crate) const GRADIENT_MASK_STEP: &str = "Draw gradient on mask";
 /// every interval into four (385 stops instead of 97), and `paint_gradient` scans the stops for
 /// every pixel. Positions that differ still go through `apply_opacity`.
 pub(crate) fn smooth_split_stops(stops: gradients::FillStops) -> gradients::Stops {
-    smooth_split_stops_with(stops, photocraft_io::bake_gradient_smooth_opacity)
+    smooth_split_stops_with(stops, photowaraq_io::bake_gradient_smooth_opacity)
 }
 
 fn smooth_split_stops_with((cs, os): gradients::FillStops, bake_opacity: impl FnOnce(Vec<(f32, f32)>, &[f32]) -> Vec<(f32, f32)>) -> gradients::Stops {
     let mids = vec![0.5; cs.len().saturating_sub(1)];
-    let colours: gradients::Stops = photocraft_io::bake_gradient(cs, &mids, 1.0, photocraft_io::GradientMethod::Smooth)
+    let colours: gradients::Stops = photowaraq_io::bake_gradient(cs, &mids, 1.0, photowaraq_io::GradientMethod::Smooth)
         .into_iter()
         .map(|(t, c)| {
             let rgb = c.to_rgb();
@@ -323,7 +323,7 @@ fn split_stops(s: &Session, p: &Value, fg: [f32; 4]) -> Result<Option<gradients:
             let cs = colors
                 .iter()
                 .enumerate()
-                .map(|(i, c)| (if n > 1 { i as f32 / (n - 1) as f32 } else { 0.0 }, photocraft_color::Color::rgb(c[0], c[1], c[2])))
+                .map(|(i, c)| (if n > 1 { i as f32 / (n - 1) as f32 } else { 0.0 }, photowaraq_color::Color::rgb(c[0], c[1], c[2])))
                 .collect();
             (cs, gradients::transparency_param(p, "paint.gradient")?.unwrap_or_default())
         }

@@ -3,27 +3,27 @@
 //! the stroke, or paints into the mask of the active adjustment layer of that kind. The stroke
 //! shows as the painting tools' trail while it is drawn and is applied on release.
 
-use craft::behavior::IconId;
-use craft::behavior::kurbo::{Point, Rect};
-use craft::imaging::ui::select::SelectWords;
-use craft::ui::buttons::ToggleButton;
-use craft::ui::canvas::ToolContext;
-use craft::ui::canvas_controls::{Marquee, TaskBar};
-use craft::ui::choice::{Checkbox, Segmented};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, bind_tracked};
-use craft::ui::display::Divider;
-use craft::ui::pickers::Select;
-use photocraft_engine::adjustment_brush_cmds::{self as ab, ENTRIES, INDEXED_ALERT};
-use photocraft_engine::paint::MAX_BRUSH_SIZE;
+use waraq::behavior::IconId;
+use waraq::behavior::kurbo::{Point, Rect};
+use waraq::imaging::ui::select::SelectWords;
+use waraq::ui::buttons::ToggleButton;
+use waraq::ui::canvas::ToolContext;
+use waraq::ui::canvas_controls::{Marquee, TaskBar};
+use waraq::ui::choice::{Checkbox, Segmented};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, bind_tracked};
+use waraq::ui::display::Divider;
+use waraq::ui::pickers::Select;
+use photowaraq_engine::adjustment_brush_cmds::{self as ab, ENTRIES, INDEXED_ALERT};
+use photowaraq_engine::paint::MAX_BRUSH_SIZE;
 use serde_json::json;
 
 use super::option_cells;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::{TaskBarContext, Tool};
 
 /// The kind a stroke paints: the dropdown's entry, or the first offered one when the document's
 /// colour mode or bit depth greys it.
-pub fn kind(app: &PhotocraftApp) -> &'static str {
+pub fn kind(app: &PhotowaraqApp) -> &'static str {
     let stored = ab::entry_of(&app.ui.tool_options.adjustment_brush_kind).map_or(ab::DEFAULT_KIND, |e| e.kind);
     match app.session.active() {
         Some(st) => ab::offered_kind(stored, st.doc.mode, st.doc.depth),
@@ -33,7 +33,7 @@ pub fn kind(app: &PhotocraftApp) -> &'static str {
 
 /// Selecting an adjustment layer sets the dropdown to its kind, once per selection, so a later
 /// pick in the dropdown sticks.
-pub fn follow_active_layer(app: &mut PhotocraftApp) {
+pub fn follow_active_layer(app: &mut PhotowaraqApp) {
     let active = app.session.active().and_then(|st| st.active_layer).map(|l| l.0);
     if app.ui.tool_options.adjustment_brush_followed == active {
         return;
@@ -46,7 +46,7 @@ pub fn follow_active_layer(app: &mut PhotocraftApp) {
 
 /// Subtract (black over white) or Add (white over black): the mode and the colours the stroke
 /// paints the mask with.
-pub fn set_subtract(app: &mut PhotocraftApp, subtract: bool) {
+pub fn set_subtract(app: &mut PhotowaraqApp, subtract: bool) {
     app.ui.tool_options.adjustment_brush_subtract = subtract;
     let (fg, bg) = if subtract { ("#000000", "#ffffff") } else { ("#ffffff", "#000000") };
     if let Err(e) = app.run("tools.setColors", json!({"foreground": fg, "background": bg})) {
@@ -63,8 +63,8 @@ fn indexed_alert() -> &'static str {
 }
 
 /// A press in an Indexed Color document: the reference application's alert, and no stroke.
-pub fn press_refused(app: &mut PhotocraftApp) -> bool {
-    let indexed = app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Indexed);
+pub fn press_refused(app: &mut PhotowaraqApp) -> bool {
+    let indexed = app.session.active().is_some_and(|st| st.doc.mode == photowaraq_doc::ColorMode::Indexed);
     if indexed {
         let _ = crate::dialogs::alerts::alert(app, indexed_alert());
     }
@@ -73,7 +73,7 @@ pub fn press_refused(app: &mut PhotocraftApp) -> bool {
 
 /// Whether a press of `tool` is a "Choose an object" click or drag (#17619, #17620): the Adjustment
 /// Brush with its button on.
-pub fn choosing(app: &PhotocraftApp, tool: Tool) -> bool {
+pub fn choosing(app: &PhotowaraqApp, tool: Tool) -> bool {
     tool == Tool::AdjustmentBrush && app.ui.tool_options.adjustment_brush_choose_object
 }
 
@@ -88,14 +88,14 @@ pub fn choose_rect(points: &[[f64; 3]]) -> Option<Rect> {
 
 /// The W and H of a "Choose an object" drag beside the pointer (#17620), in the selection marquee's
 /// words and units; Show Transformation Values hides it, as it hides the marquee's.
-pub fn choose_readout(app: &PhotocraftApp, tool: Tool, points: &[[f64; 3]], cx: &mut ToolContext<'_>) {
+pub fn choose_readout(app: &PhotowaraqApp, tool: Tool, points: &[[f64; 3]], cx: &mut ToolContext<'_>) {
     let Some(r) = choose_rect(points).filter(|_| choosing(app, tool)) else { return };
     let (words, units) = (cx.words::<SelectWords>(), cx.units());
     cx.readout(vec![(words.width.clone(), units.pixels(r.width())), (words.height.clone(), units.pixels(r.height()))]);
 }
 
 /// The dashed rectangle of a "Choose an object" drag (#17620), over the canvas `canvas`.
-pub fn show_choose_rect(app: &PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect) {
+pub fn show_choose_rect(app: &PhotowaraqApp, ui: &mut egui::Ui, canvas: egui::Rect) {
     let Some(stroke) = crate::canvas::paint_tool::stroking(app).filter(|s| choosing(app, s.tool)) else { return };
     if let Some(r) = choose_rect(&stroke.points) {
         Marquee::rect(tl!("Choose an object rectangle"), r).show_at(ui, canvas);
@@ -112,7 +112,7 @@ fn no_object_alert() -> &'static str {
 pub const NO_OBJECT_PREF: &str = "adjustmentBrush.notFound";
 
 /// Applies a finished drag. Returns false for another tool.
-pub fn finish_stroke(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]], line: bool) -> bool {
+pub fn finish_stroke(app: &mut PhotowaraqApp, tool: Tool, points: &[[f64; 3]], line: bool) -> bool {
     if tool != Tool::AdjustmentBrush {
         return false;
     }
@@ -171,7 +171,7 @@ pub fn finish_stroke(app: &mut PhotocraftApp, tool: Tool, points: &[[f64; 3]], l
 }
 
 /// The Adjustment dropdown's rows: the entries in their groups, those the document can't take greyed.
-fn kind_entries(mode: photocraft_doc::ColorMode, depth: photocraft_doc::SampleType) -> Vec<Entry<&'static str>> {
+fn kind_entries(mode: photowaraq_doc::ColorMode, depth: photowaraq_doc::SampleType) -> Vec<Entry<&'static str>> {
     let mut rows = Vec::new();
     for e in ENTRIES.iter() {
         rows.push(Entry::new(e.kind, tl!(e.label).to_owned()).enabled(ab::enabled_in(e.kind, mode, depth)));
@@ -184,8 +184,8 @@ fn kind_entries(mode: photocraft_doc::ColorMode, depth: photocraft_doc::SampleTy
 
 /// The Adjustment dropdown named `name`, over the tool's kind: the options bar's and the task bar's.
 /// Choosing an entry is no history state; a greyed entry can't be picked.
-fn kind_select(ui: &mut egui::Ui, app: &mut PhotocraftApp, name: &str) {
-    let (mode, depth) = app.session.active().map_or((photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8), |st| (st.doc.mode, st.doc.depth));
+fn kind_select(ui: &mut egui::Ui, app: &mut PhotowaraqApp, name: &str) {
+    let (mode, depth) = app.session.active().map_or((photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8), |st| (st.doc.mode, st.doc.depth));
     let entries = kind_entries(mode, depth);
     let picked = Select::new(name.to_owned(), Bind::given(kind(app)), &entries).show(ui).events.committed().copied();
     if let Some(k) = picked.filter(|k| ab::enabled_in(k, mode, depth)) {
@@ -196,7 +196,7 @@ fn kind_select(ui: &mut egui::Ui, app: &mut PhotocraftApp, name: &str) {
 /// Whether the Adjustment Brush's contextual task bar can show now (#17621): the tool with a document
 /// open, Window › Contextual Task Bar ticked, the chrome shown, no dialog, and no Free Transform box,
 /// shape layer bar or Frame bar in its place.
-pub fn task_bar_eligible(app: &PhotocraftApp) -> bool {
+pub fn task_bar_eligible(app: &PhotowaraqApp) -> bool {
     app.ui.tool == Tool::AdjustmentBrush
         && app.ui.panels.context_task_bar
         && app.session.active().is_some()
@@ -211,7 +211,7 @@ pub fn task_bar_eligible(app: &PhotocraftApp) -> bool {
 /// Left to right as in the reference application: the grip, the Adjustment dropdown, "Apply to
 /// object" and the brush size, then the ⋯ menu. All three are the options bar's own state, so a
 /// change in one bar shows in the other. Returns whether it showed.
-pub fn task_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
+pub fn task_bar(app: &mut PhotowaraqApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
     if !task_bar_eligible(app) {
         return false;
     }
@@ -237,7 +237,7 @@ pub fn task_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) ->
     true
 }
 
-fn task_bar_contents(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn task_bar_contents(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     follow_active_layer(app);
     kind_select(ui, app, tl!("Adjustment"));
     // The options bar's "Choose an object" under its own visible label: one state, both pressed or both released.
@@ -260,7 +260,7 @@ fn task_bar_contents(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// The options bar, left to right as in the reference application: (the tool preset picker) ·
 /// Adjustment · Subtract / Add · Brush Preset · Pressure for Size · Choose an object · Overlay ·
 /// Opacity · Pressure for Opacity · Flow · Airbrush. Returns false for another tool.
-pub fn options_bar(ui: &mut egui::Ui, app: &mut PhotocraftApp, tool: Tool) -> bool {
+pub fn options_bar(ui: &mut egui::Ui, app: &mut PhotowaraqApp, tool: Tool) -> bool {
     if tool != Tool::AdjustmentBrush {
         return false;
     }
@@ -345,7 +345,7 @@ pub fn options_bar(ui: &mut egui::Ui, app: &mut PhotocraftApp, tool: Tool) -> bo
 }
 
 /// Whether showing the bar left the brush as it was, up to the rounding of the percent fields.
-fn out_unchanged(before: &photocraft_engine::BrushSettings, after: &photocraft_engine::BrushSettings) -> bool {
+fn out_unchanged(before: &photowaraq_engine::BrushSettings, after: &photowaraq_engine::BrushSettings) -> bool {
     let near = |a: f32, b: f32| (a - b).abs() < 0.005;
     near(before.opacity, after.opacity)
         && near(before.flow, after.flow)

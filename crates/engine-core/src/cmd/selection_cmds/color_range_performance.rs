@@ -1,7 +1,7 @@
 //! Opt-in release comparison; full-canvas buffers belong on a CI runner.
 use super::*;
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Layer, LayerContent, Size};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Layer, LayerContent, Size};
 use std::time::Instant;
 
 fn reference(s: &mut Session, p: &Value) {

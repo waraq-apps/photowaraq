@@ -1,17 +1,17 @@
 //! Tests that run vector commands, moved from the engine-core `atn_cmds` tests: 2 test(s).
 
 use crate::atn_fixtures::*;
-use craft_psd::atn::{self};
-use photocraft_engine::Session;
-use photocraft_engine::atn_cmds::PHOTOSHOP_STEP;
+use waraq_psd::atn::{self};
+use photowaraq_engine::Session;
+use photowaraq_engine::atn_cmds::PHOTOSHOP_STEP;
 
-use photocraft_engine::actions_cmds::ActionStep;
+use photowaraq_engine::actions_cmds::ActionStep;
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 
-use craft_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
+use waraq_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
 
-use craft_psd::descriptor::{Descriptor, ReferenceItem, UnicodeString, Value as D};
+use waraq_psd::descriptor::{Descriptor, ReferenceItem, UnicodeString, Value as D};
 
 use serde_json::json;
 
@@ -24,7 +24,7 @@ fn item(event: &str, label: &str, d: Option<Descriptor>) -> AtnItem {
 }
 
 fn b64(bytes: &[u8]) -> String {
-    photocraft_paint::tile::b64_encode(bytes)
+    photowaraq_paint::tile::b64_encode(bytes)
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn layer_comp_apply_unknown_references_are_kept_and_stop_playback() {
     assert!(played["failed"]["error"].as_str().unwrap().contains("Apply Layer Comp"), "{played}");
     assert_eq!(*s.active().unwrap().doc, *before);
     let saved = s.execute("actions.save", json!({"set": "Comps"})).unwrap();
-    let bytes = photocraft_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
+    let bytes = photowaraq_paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap();
     let file = atn::parse(&bytes).unwrap();
     assert_eq!(file.actions[0].items.len(), items.len());
     for (saved, original) in file.actions[0].items.iter().zip(&items) {

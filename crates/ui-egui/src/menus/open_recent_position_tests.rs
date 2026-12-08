@@ -2,14 +2,14 @@
 
 use super::*;
 
-fn app_with(recent: &[&str]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(recent: &[&str]) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     *app.ui.recent_files = recent.iter().map(|s| (*s).to_string()).collect();
     app
 }
 
 /// A row's id, `---` for a separator.
-fn id_of(row: &craft::menu::Row) -> String {
+fn id_of(row: &waraq::menu::Row) -> String {
     if row.label == "---" { "---".to_string() } else { row.command.id.clone() }
 }
 

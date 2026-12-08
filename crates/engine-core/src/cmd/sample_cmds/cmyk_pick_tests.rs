@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_doc::{Layer, Size};
+use photowaraq_doc::{Layer, Size};
 
 const INKS: [[f32; 4]; 4] = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]];
 
@@ -43,7 +43,7 @@ fn cmyk_picks_follow_layer_selection_and_no_adjustments() {
     assert_eq!(pick(&doc, SampleLayers::All), Some(INKS[1]));
     assert_eq!(pick(&doc, SampleLayers::Current), Some(INKS[0]));
     assert_eq!(pick(&doc, SampleLayers::CurrentAndBelow), Some(INKS[0]));
-    doc.layers.push(Layer::new("Invert", LayerContent::Adjustment(photocraft_doc::Adjustment::Invert)));
+    doc.layers.push(Layer::new("Invert", LayerContent::Adjustment(photowaraq_doc::Adjustment::Invert)));
     assert_eq!(pick(&doc, SampleLayers::AllNoAdjustments), Some(INKS[1]));
     assert_eq!(pick(&doc, SampleLayers::All), Some([1.0, 0.0, 1.0, 1.0]));
 }
@@ -77,7 +77,7 @@ fn cmyk_picks_decline_non_cmyk_unsupported_empty_and_invalid_samples() {
     assert_eq!(sample_cmyk_at(&doc, None, 2.0, 2.0, 1, None, SampleLayers::Current), None);
     doc.layers[0].surface_mut().unwrap().fill_rect(Rect::new(0, 0, 32, 8), &[0.0; 5]);
     assert_eq!(pick(&doc, 2.0, 1), None);
-    doc.layers[0].blend = photocraft_color::BlendMode::Hue;
+    doc.layers[0].blend = photowaraq_color::BlendMode::Hue;
     assert_eq!(pick(&doc, 2.0, 1), None);
     doc.mode = ColorMode::Rgb;
     assert_eq!(pick(&doc, 2.0, 1), None);

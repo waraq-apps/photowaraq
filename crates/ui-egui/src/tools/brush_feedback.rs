@@ -4,21 +4,21 @@
 //! its input is absent, so a pass without a stroke, marker, finder, ⇧ or resize costs only the
 //! checks. The module is `brush_feedback` because `crate::tool_feedback` is the canvas's own.
 
-use craft::behavior::geometry::Homography;
-use craft::behavior::kurbo::Point;
-use craft::ui::canvas::RasterDisplay;
-use craft::ui::canvas_controls::StraightLinePreview;
-use craft::ui::canvas_controls::brush::SourceMarker;
-use craft::ui::contract::Show as _;
-use craft::ui::style::DataColor;
+use waraq::behavior::geometry::Homography;
+use waraq::behavior::kurbo::Point;
+use waraq::ui::canvas::RasterDisplay;
+use waraq::ui::canvas_controls::StraightLinePreview;
+use waraq::ui::canvas_controls::brush::SourceMarker;
+use waraq::ui::contract::Show as _;
+use waraq::ui::style::DataColor;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// Shows the brush feedback over the canvas body. `rect` is the body's rect and `pointer` its
 /// hover position this pass; the parts that follow the pointer show only on the active document's
 /// main canvas. Called once per pass after the displays, in the order the parts stack.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect, pointer: Option<egui::Pos2>) {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotowaraqApp, rect: egui::Rect, pointer: Option<egui::Pos2>) {
     crate::stroke_trail::show(ui, app, rect);
     show_source_marker(ui, app, rect);
     let at = pointer.filter(|p| rect.contains(*p)).and_then(|p| crate::canvas::document_display::doc_point_at(app, p));
@@ -33,7 +33,7 @@ pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect,
     show_smoothing_string(ui, app, rect);
     crate::object_finder::show(ui, app, at);
     if let Some(at) = at {
-        let shift = craft::ui::runtime::pointer::mods(ui.ctx()).shift;
+        let shift = waraq::ui::runtime::pointer::mods(ui.ctx()).shift;
         let tool = app.ui.tool;
         crate::stroke_constraint::show_line_preview(ui, app, at, tool, shift);
     }
@@ -41,7 +41,7 @@ pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, rect: egui::Rect,
 }
 
 /// The Clone Source crosshair, while a Clone Stamp or Healing Brush stroke paints.
-fn show_source_marker(ui: &mut egui::Ui, app: &PhotocraftApp, rect: egui::Rect) {
+fn show_source_marker(ui: &mut egui::Ui, app: &PhotowaraqApp, rect: egui::Rect) {
     let Some(at) = crate::canvas::paint_tool::stroking(app).and_then(|s| s.points.last()).map(|p| [p[0], p[1]]) else { return };
     let Some(p) = crate::retouch_ui::source_marker_point(app, Some(at)) else { return };
     SourceMarker::new(tl!("Clone source"), Point::new(p[0], p[1])).show_at(ui, rect);
@@ -50,12 +50,12 @@ fn show_source_marker(ui: &mut egui::Ui, app: &PhotocraftApp, rect: egui::Rect) 
 /// The Clone Source overlay under the brush: the source's pixels at the hover point, shown through
 /// a mapped raster display. It hides while the brush is being resized and while Alt is held (Alt
 /// picks a new source).
-fn show_clone_overlay(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: Option<Point>, rect: egui::Rect) {
+fn show_clone_overlay(ui: &mut egui::Ui, app: &mut PhotowaraqApp, at: Option<Point>, rect: egui::Rect) {
     let Some(at) = at else { return };
     if !matches!(app.ui.tool, Tool::CloneStamp | Tool::Healing) {
         return;
     }
-    if app.brush_resize.active() || craft::ui::runtime::pointer::mods(ui.ctx()).alt {
+    if app.brush_resize.active() || waraq::ui::runtime::pointer::mods(ui.ctx()).alt {
         return;
     }
     let Some(source) = crate::canvas::strokes::clone_source(app, [at.x, at.y]) else { return };
@@ -66,7 +66,7 @@ fn show_clone_overlay(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: Option<Poi
 
 /// The brush leash: the line from the brush end to the pointer's end, in the Brush Leash colour with
 /// no halo, while a stroke's live preview lags and Show Brush Leash While Smoothing is on.
-fn show_smoothing_string(ui: &mut egui::Ui, app: &PhotocraftApp, rect: egui::Rect) {
+fn show_smoothing_string(ui: &mut egui::Ui, app: &PhotowaraqApp, rect: egui::Rect) {
     let cursors = &app.session.prefs().cursors;
     if !cursors.show_brush_leash_while_smoothing {
         return;

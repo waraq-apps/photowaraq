@@ -1,11 +1,11 @@
 use super::*;
 use crate::smart_cmds::source_cache_statistics;
-use photocraft_doc::SmartFilter;
-use photocraft_geom::Affine;
+use photowaraq_doc::SmartFilter;
+use photowaraq_geom::Affine;
 
 fn artwork(width: u32, height: u32) -> String {
-    let image = photocraft_codecs::Image::from_u8(width, height, photocraft_codecs::ChannelLayout::Rgb, [0, 255, 0].repeat((width * height) as usize)).unwrap();
-    let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let image = photowaraq_codecs::Image::from_u8(width, height, photowaraq_codecs::ChannelLayout::Rgb, [0, 255, 0].repeat((width * height) as usize)).unwrap();
+    let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     let encoded = base64::engine::general_purpose::STANDARD.encode(png);
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><image width="8" height="16" preserveAspectRatio="none" href="data:image/png;base64,{encoded}"/><rect x="8" width="8" height="16" fill="#808080"/><image width="1" height="1" href="data:image/png;base64,A"/></svg>"##
@@ -76,7 +76,7 @@ fn shared_svg_update_decodes_one_source_for_equal_scale_and_keeps_warning_caches
     let sm = smart(doc, id).unwrap();
     assert!(crate::smart_cmds::render(doc, sm).is_err(), "strict global cache must remain unpoisoned");
     let mut stack = sm.clone();
-    stack.stack_mode = Some(photocraft_doc::StackMode::Mean);
+    stack.stack_mode = Some(photowaraq_doc::StackMode::Mean);
     assert!(crate::smart_cmds::render(doc, &stack).is_err(), "Stack Mode still requires complete artwork");
     assert!(s.undo());
     assert_eq!(s.active().unwrap().doc, before);
@@ -93,7 +93,7 @@ fn shared_svg_update_render_failure_and_cancelled_authorization_preserve_documen
         sm.smart_filters.push(SmartFilter {
             command: if cancel { "image.adjustments.invert" } else { "unsupported.persisted.filter" }.into(),
             params: json!({}),
-            blend: photocraft_color::BlendMode::Normal,
+            blend: photowaraq_color::BlendMode::Normal,
             opacity: 1.,
             visible: true,
         });

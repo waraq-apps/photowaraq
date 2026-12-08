@@ -17,8 +17,8 @@ fn session() -> (Session, [LayerId; 4]) {
     // Edit › Fill lives in the paint crate; fill the new layer gray directly.
     s.edit("Fill", |doc, active| {
         let fmt = doc.pixel_format();
-        let area = photocraft_geom::Rect { x0: 0, y0: 0, x1: 100, y1: 100 };
-        let gray = photocraft_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]);
+        let area = photowaraq_geom::Rect { x0: 0, y0: 0, x1: 100, y1: 100 };
+        let gray = photowaraq_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]);
         doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(area, &gray);
         Ok(())
     })
@@ -44,8 +44,8 @@ fn children(s: &Session, group: LayerId) -> Vec<LayerId> {
 /// Makes `layer` the active one, then places a small PNG; the placed layer.
 fn place_with_active(s: &mut Session, layer: LayerId) -> LayerId {
     s.execute("layer.select", json!({"layer": layer.0})).unwrap();
-    let img = photocraft_codecs::Image::from_u8(10, 6, photocraft_codecs::ChannelLayout::Rgb, vec![200; 10 * 6 * 3]).unwrap();
-    let bytes = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let img = photowaraq_codecs::Image::from_u8(10, 6, photowaraq_codecs::ChannelLayout::Rgb, vec![200; 10 * 6 * 3]).unwrap();
+    let bytes = photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     let placed = LayerId(place_bytes(s, "src.png", bytes, None, &json!({})).unwrap()["layer"].as_u64().unwrap());
     assert_eq!(s.active().unwrap().active_layer, Some(placed), "the placed layer is active");
     placed

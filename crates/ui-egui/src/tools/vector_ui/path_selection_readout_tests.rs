@@ -1,22 +1,22 @@
 use std::sync::Arc;
 
-use craft::i18n::Format;
-use craft::ui::canvas::ToolHostResponse;
-use craft::ui::runtime::env::{Env, PointSize, UnitKind, Units, Words};
+use waraq::i18n::Format;
+use waraq::ui::canvas::ToolHostResponse;
+use waraq::ui::runtime::env::{Env, PointSize, UnitKind, Units, Words};
 use egui::Modifiers;
-use photocraft_doc::{LayerContent, Path};
-use photocraft_geom::Affine;
+use photowaraq_doc::{LayerContent, Path};
+use photowaraq_geom::Affine;
 use serde_json::json;
 
 use super::path_ops::path_selection_readout;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, testing, tool_event_response};
 use crate::state::Tool;
 
 const SAVED: &str = "Saved";
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
@@ -24,15 +24,15 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn event(app: &mut PhotocraftApp, event: ToolEvent) -> ToolHostResponse {
+fn event(app: &mut PhotowaraqApp, event: ToolEvent) -> ToolHostResponse {
     tool_event_response(app, event, Modifiers::NONE)
 }
 
-fn drag_to(app: &mut PhotocraftApp, [x, y]: [f64; 2]) -> ToolHostResponse {
+fn drag_to(app: &mut PhotowaraqApp, [x, y]: [f64; 2]) -> ToolHostResponse {
     event(app, ToolEvent::Move { x, y, pressure: 1.0 })
 }
 
-fn path(app: &PhotocraftApp, saved: bool) -> &Path {
+fn path(app: &PhotowaraqApp, saved: bool) -> &Path {
     let st = app.session.active().unwrap();
     if saved {
         return &st.doc.paths.iter().find(|path| path.name == SAVED).unwrap().path;

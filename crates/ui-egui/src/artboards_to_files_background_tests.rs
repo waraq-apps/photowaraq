@@ -7,9 +7,9 @@
 //! Board` 0,0-200,150 (white, pixel layer `Red` 220,30,30 at 20,20-120,100), `Blue Board`
 //! 120,30-320,230 (white, pixel layer `Blue` 30,30,220 at 130,40-230,140) and `Empty Board`
 //! 600,0-700,100 (white, no layers).
-use crate::PhotocraftApp;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use crate::PhotowaraqApp;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::{Role, Toggled};
 use egui::vec2;
 use egui_kittest::Harness;
@@ -22,11 +22,11 @@ const RED: [u8; 4] = [220, 30, 30, 255];
 const BLUE: [u8; 4] = [30, 30, 220, 255];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The app with the issue's document open; no layer is selected.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 400, "background": "transparent", "name": "abfiles-test"})).unwrap();
     for (name, rect, layer) in [
         ("Red Board", [0, 0, 200, 150], Some(("Red", [20, 20, 100, 80], "#DC1E1E"))),
@@ -48,8 +48,8 @@ fn harness() -> H {
         .with_size(vec2(1440.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h
 }
 
@@ -150,8 +150,8 @@ fn run(h: &mut H, dialog: DialogId, dir: &std::path::Path) -> [Written; 3] {
     let read = |board: &str| {
         let path = on_disk.iter().find(|p| p.file_name().unwrap().to_string_lossy().contains(board)).unwrap();
         let bytes = std::fs::read(path).unwrap();
-        let doc = photocraft_io::import(&path.to_string_lossy(), &bytes).unwrap().document;
-        let px = photocraft_compose::flatten(&doc).px.iter().map(|px| px.map(|c| (c * 255.0).round() as u8)).collect();
+        let doc = photowaraq_io::import(&path.to_string_lossy(), &bytes).unwrap().document;
+        let px = photowaraq_compose::flatten(&doc).px.iter().map(|px| px.map(|c| (c * 255.0).round() as u8)).collect();
         Written { bytes, size: (doc.size.width, doc.size.height), px }
     };
     let files = [read("Red"), read("Blue"), read("Empty")];

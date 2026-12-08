@@ -4,8 +4,8 @@
 
 use std::collections::HashSet;
 
-use photocraft_doc::{Document, LayerContent, SmartSource};
-use photocraft_geom::TILE_SIZE;
+use photowaraq_doc::{Document, LayerContent, SmartSource};
+use photowaraq_geom::TILE_SIZE;
 
 /// Bytes per pixel of the compositor's working buffer (`RGBA`, `f32`), filled when a flat format
 /// is written.
@@ -13,7 +13,7 @@ const COMPOSITE_BYTES_PER_PX: u64 = 16;
 
 /// Formats that keep the layers: their model is built from the layer pixels, not a composite.
 fn keeps_layers(ext: &str) -> bool {
-    matches!(ext, "psd" | "psb" | "pcraft" | "ora" | "kra" | "xcf")
+    matches!(ext, "psd" | "psb" | "pwaraq" | "ora" | "kra" | "xcf")
 }
 
 /// Formats whose writer fills a composite of the canvas: every flat format, and OpenRaster for
@@ -76,13 +76,13 @@ fn merged_image_bytes(doc: &Document) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::{ColorMode, SampleType};
-    use photocraft_doc::{Layer, SmartObject};
-    use photocraft_geom::Affine;
+    use photowaraq_color::{ColorMode, SampleType};
+    use photowaraq_doc::{Layer, SmartObject};
+    use photowaraq_geom::Affine;
     use std::sync::Arc;
 
     fn doc_with_smart_object(len: usize) -> Document {
-        let mut doc = Document::new("t", photocraft_geom::Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
+        let mut doc = Document::new("t", photowaraq_geom::Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
         let source = SmartSource::Embedded { file_name: "a.png".into(), bytes: Arc::new(vec![0; len]) };
         doc.layers.push(Layer::new("so", LayerContent::Smart(SmartObject::new(source, Affine::IDENTITY, None))));
         doc
@@ -95,7 +95,7 @@ mod tests {
         let merged = 64 * 64 * 4 * 2;
         assert_eq!(estimate_export_bytes(&doc, "x.psd"), (10 << 20) + merged);
         assert_eq!(estimate_export_bytes(&doc, "/a/b/x.PSD"), (10 << 20) + merged);
-        assert_eq!(estimate_export_bytes(&doc, "x.pcraft"), 10 << 20);
+        assert_eq!(estimate_export_bytes(&doc, "x.pwaraq"), 10 << 20);
         assert_eq!(estimate_export_bytes(&doc, "png"), (10 << 20) + 64 * 64 * 16);
         // OpenRaster keeps the layers but also writes a merged image, flattened first.
         assert_eq!(estimate_export_bytes(&doc, "x.ora"), (10 << 20) + 64 * 64 * 16);
@@ -111,8 +111,8 @@ mod tests {
 
     #[test]
     fn an_empty_document_needs_next_to_nothing() {
-        let doc = Document::new("t", photocraft_geom::Size::new(10, 10), ColorMode::Rgb, SampleType::U8);
+        let doc = Document::new("t", photowaraq_geom::Size::new(10, 10), ColorMode::Rgb, SampleType::U8);
         assert_eq!(estimate_export_bytes(&doc, "psd"), 10 * 10 * 4 * 2, "only the merged image");
-        assert_eq!(estimate_export_bytes(&doc, "pcraft"), 0);
+        assert_eq!(estimate_export_bytes(&doc, "pwaraq"), 0);
     }
 }

@@ -19,8 +19,8 @@ use std::fmt;
 use std::ops::{Bound, Deref, DerefMut};
 use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType, read_sample, read_samples, write_sample};
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType, read_sample, read_samples, write_sample};
+use photowaraq_geom::{Rect, TILE_SIZE, TileCoord};
 
 /// The bytes a surface in `fmt` keeps for pixels written over `rect`: every tile the rect
 /// touches, whole. Importers admit decoded pixels by their logical size; a narrow or scattered
@@ -35,7 +35,7 @@ pub fn stored_tiles_bytes(tiles: u64, fmt: &PixelFormat) -> u64 {
 }
 
 /// A checked surface allocation could not be represented or reserved.
-#[derive(Clone, Debug, PartialEq, Eq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Eq, waraq_ui_macros::PlainData)]
 pub enum AllocationError {
     ScratchRead(String),
     SizeOverflow,
@@ -63,7 +63,7 @@ impl fmt::Display for AllocationError {
 impl std::error::Error for AllocationError {}
 
 /// Failure to prepare an interruptible row write.
-#[derive(Clone, Debug, PartialEq, Eq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Eq, waraq_ui_macros::PlainData)]
 pub enum RowWriteError {
     Allocation(AllocationError),
     Cancelled(Cancelled),
@@ -259,7 +259,7 @@ impl Tile {
 // (`bytes_mut`) change them. The exception is a scratch read error: `bytes` then returns a zero placeholder, and a
 // later successful reload returns the real pixels, both through `&self`. Both transitions move
 // `spill::read_error_generation`, so views that show document pixels also key on it.
-impl craft_tracked::PlainData for Tile {}
+impl waraq_tracked::PlainData for Tile {}
 
 impl Clone for Tile {
     fn clone(&self) -> Self {
@@ -355,7 +355,7 @@ pub struct Surface {
 
 // `generation` names the current pixels: a read assigns the number once, and every write goes through `&mut`
 // (`note_mutation`), which clears it. A shared reference can't change the pixels or which number names them.
-impl craft_tracked::PlainData for Surface {}
+impl waraq_tracked::PlainData for Surface {}
 
 impl Clone for Surface {
     fn clone(&self) -> Self {
@@ -623,7 +623,7 @@ fn decode_tile_row_rgba(fmt: &PixelFormat, t: &[u8], base: usize, dst: &mut [[f3
                 let rgb = match previous {
                     Some((key, rgb)) if key == ink => rgb,
                     _ => {
-                        let rgb = photocraft_color::convert::cmyk_to_rgb(ink.map(|v| v as f32 / 255.0));
+                        let rgb = photowaraq_color::convert::cmyk_to_rgb(ink.map(|v| v as f32 / 255.0));
                         previous = Some((ink, rgb));
                         rgb
                     }
@@ -1747,8 +1747,8 @@ pub fn to_rgba(format: &PixelFormat, px: &[f32]) -> [f32; 4] {
     let a = if format.alpha { px[n] } else { 1.0 };
     let rgb = match format.mode {
         ColorMode::Grayscale | ColorMode::Bitmap | ColorMode::Duotone => [px[0]; 3],
-        ColorMode::Cmyk => photocraft_color::convert::cmyk_to_rgb([px[0], px[1], px[2], px[3]]),
-        ColorMode::Lab => photocraft_color::convert::lab_to_srgb([px[0] * 100.0, px[1] * 255.0 - 128.0, px[2] * 255.0 - 128.0]),
+        ColorMode::Cmyk => photowaraq_color::convert::cmyk_to_rgb([px[0], px[1], px[2], px[3]]),
+        ColorMode::Lab => photowaraq_color::convert::lab_to_srgb([px[0] * 100.0, px[1] * 255.0 - 128.0, px[2] * 255.0 - 128.0]),
         _ => [px[0], px[1], px[2]],
     };
     [rgb[0], rgb[1], rgb[2], a]
@@ -1757,10 +1757,10 @@ pub fn to_rgba(format: &PixelFormat, px: &[f32]) -> [f32; 4] {
 pub fn from_rgba(format: &PixelFormat, rgba: [f32; 4]) -> Vec<f32> {
     let rgb = [rgba[0], rgba[1], rgba[2]];
     let mut out: Vec<f32> = match format.mode {
-        ColorMode::Grayscale | ColorMode::Bitmap | ColorMode::Duotone => vec![photocraft_color::convert::rgb_to_gray(rgb)],
-        ColorMode::Cmyk => photocraft_color::convert::rgb_to_cmyk(rgb).to_vec(),
+        ColorMode::Grayscale | ColorMode::Bitmap | ColorMode::Duotone => vec![photowaraq_color::convert::rgb_to_gray(rgb)],
+        ColorMode::Cmyk => photowaraq_color::convert::rgb_to_cmyk(rgb).to_vec(),
         ColorMode::Lab => {
-            let l = photocraft_color::convert::srgb_to_lab(rgb);
+            let l = photowaraq_color::convert::srgb_to_lab(rgb);
             vec![l[0] / 100.0, (l[1] + 128.0) / 255.0, (l[2] + 128.0) / 255.0]
         }
         _ => rgb.to_vec(),
@@ -1778,15 +1778,15 @@ pub fn from_rgba_into(format: &PixelFormat, rgba: [f32; 4], out: &mut [f32]) -> 
     let rgb = [rgba[0], rgba[1], rgba[2]];
     let n = match format.mode {
         ColorMode::Grayscale | ColorMode::Bitmap | ColorMode::Duotone => {
-            out[0] = photocraft_color::convert::rgb_to_gray(rgb);
+            out[0] = photowaraq_color::convert::rgb_to_gray(rgb);
             1
         }
         ColorMode::Cmyk => {
-            out[..4].copy_from_slice(&photocraft_color::convert::rgb_to_cmyk(rgb));
+            out[..4].copy_from_slice(&photowaraq_color::convert::rgb_to_cmyk(rgb));
             4
         }
         ColorMode::Lab => {
-            let l = photocraft_color::convert::srgb_to_lab(rgb);
+            let l = photowaraq_color::convert::srgb_to_lab(rgb);
             out[..3].copy_from_slice(&[l[0] / 100.0, (l[1] + 128.0) / 255.0, (l[2] + 128.0) / 255.0]);
             3
         }

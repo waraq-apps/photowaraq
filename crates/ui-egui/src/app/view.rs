@@ -1,6 +1,6 @@
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// Zoom of the active document's main view: screen (device) pixels per document pixel, the
     /// user-facing factor (`100%` is `1.0`).
     pub fn current_zoom(&self) -> f32 {
@@ -23,6 +23,6 @@ impl PhotocraftApp {
     /// (`size.hit.target`, screen points) over the view's zoom. The tools read the same reach through
     /// `ToolContext::reach`.
     pub fn tool_reach(&self) -> f64 {
-        f64::from(craft::ui::runtime::env::Env::root_hit_reach(self.ctx())) / f64::from(self.point_zoom().max(0.01))
+        f64::from(waraq::ui::runtime::env::Env::root_hit_reach(self.ctx())) / f64::from(self.point_zoom().max(0.01))
     }
 }

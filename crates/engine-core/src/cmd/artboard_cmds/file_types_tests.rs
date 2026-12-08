@@ -27,7 +27,7 @@ fn boards() -> Session {
 }
 
 fn out_dir(tag: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("photocraft-13635-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-13635-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir.to_string_lossy().into_owned()
@@ -47,7 +47,7 @@ fn png_color_type(path: &str) -> u8 {
 }
 
 fn size_of(path: &str, ext: &str) -> (u32, u32) {
-    let d = photocraft_io::import(&format!("x.{ext}"), &std::fs::read(path).unwrap()).unwrap().document;
+    let d = photowaraq_io::import(&format!("x.{ext}"), &std::fs::read(path).unwrap()).unwrap().document;
     (d.size.width, d.size.height)
 }
 
@@ -64,8 +64,8 @@ fn png8_writes_indexed_pngs() {
     assert!(files[2].ends_with("abfiles-testRed-Board.png"), "{files:?}");
     assert_eq!(size_of(&files[2], "png"), (200, 150));
     // Red stays red through the palette.
-    let red = photocraft_io::import("x.png", &std::fs::read(&files[2]).unwrap()).unwrap().document;
-    let px = photocraft_compose::flatten(&red).px.clone();
+    let red = photowaraq_io::import("x.png", &std::fs::read(&files[2]).unwrap()).unwrap().document;
+    let px = photowaraq_compose::flatten(&red).px.clone();
     assert!(px[0][0] > 0.99 && px[0][1] < 0.01 && px[0][2] < 0.01, "{:?}", px[0]);
     let _ = std::fs::remove_dir_all(&dir);
 }

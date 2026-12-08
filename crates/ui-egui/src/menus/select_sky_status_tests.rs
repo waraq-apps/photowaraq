@@ -1,18 +1,18 @@
-use craft::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
-use photocraft_geom::Rect;
+use waraq::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 #[test]
 fn select_sky_menu_explains_an_empty_result_and_clears_it_after_success() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.background_jobs = true;
     app.run("file.new", json!({"width": 96, "height": 80})).unwrap();
     app.session.execute("edit.fill", json!({"color": "#504020"})).unwrap();
     app.session.execute("select.rect", json!({"x": 10, "y": 60, "width": 12, "height": 10})).unwrap();
     let ctx = app.ctx().clone();
-    let click = |app: &mut PhotocraftApp| {
+    let click = |app: &mut PhotowaraqApp| {
         let item = Fired::new(CommandRef::new("select.sky"), FireSource::Menu, FirePhase::Press, 0.0);
         crate::shortcut_dispatch::run_fired(app, &ctx, &[item]);
     };
@@ -30,7 +30,7 @@ fn select_sky_menu_explains_an_empty_result_and_clears_it_after_success() {
     app.session
         .edit("Paint sky", |doc, active| {
             let surface = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-            let blue = photocraft_raster::from_rgba(&surface.format(), [0.30, 0.65, 0.95, 1.0]);
+            let blue = photowaraq_raster::from_rgba(&surface.format(), [0.30, 0.65, 0.95, 1.0]);
             surface.fill_rect(Rect::new(0, 0, 96, 46), &blue);
             Ok(())
         })

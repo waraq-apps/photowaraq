@@ -1,7 +1,7 @@
 //! `layer.new.layerFromBackground` takes the New Layer dialog's values, `name`, `color`, `mode` and `opacity`
 //! (#14819), with the names, values and ranges of `layer.new.layer`; without them the layer is made as before.
 
-use photocraft_doc::{BlendMode, LabelColor, Layer};
+use photowaraq_doc::{BlendMode, LabelColor, Layer};
 use serde_json::{Value, json};
 
 use crate::Session;

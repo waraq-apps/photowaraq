@@ -11,16 +11,16 @@
 //! content, or the canvas for a filter saved before the pins followed the object (its `pinSpace` field); on any other
 //! layer the selection's when there is one, else the canvas.
 
-use craft::imaging::ui::blur_pins::{DEFAULT_AMOUNT, MAX_PINS};
-use craft::imaging::ui::{BlurKind, BlurPin, BlurPins, BlurPinsOverlay, BlurPinsPanel, IrisShape, TiltBand};
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::dialog::StackDialog as _;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param};
+use waraq::imaging::ui::blur_pins::{DEFAULT_AMOUNT, MAX_PINS};
+use waraq::imaging::ui::{BlurKind, BlurPin, BlurPins, BlurPinsOverlay, BlurPinsPanel, IrisShape, TiltBand};
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::dialog::StackDialog as _;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param};
 use serde_json::{Value, json};
 
-use photocraft_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
+use photowaraq_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 pub const COMMAND: &str = "filter.blurGallery.fieldBlur";
 pub const IRIS: &str = "filter.blurGallery.irisBlur";
@@ -58,7 +58,7 @@ pub(crate) fn object_space(fields: &DialogFields) -> bool {
 /// Opening a saved smart filter's dialog on `recorded` params: the space its pins were saved in. A filter recorded
 /// without one keeps the canvas, as the engine renders it, and OK writes that choice down.
 pub(crate) fn seed_saved_space(fields: &mut DialogFields, command: &str, recorded: &serde_json::Map<String, Value>) {
-    if !photocraft_engine::smart_cmds::is_blur_gallery(command) {
+    if !photowaraq_engine::smart_cmds::is_blur_gallery(command) {
         return;
     }
     let space = recorded.get(PIN_SPACE).and_then(Value::as_str).unwrap_or("canvas");
@@ -67,7 +67,7 @@ pub(crate) fn seed_saved_space(fields: &mut DialogFields, command: &str, recorde
 
 /// The placed content of the active Smart Object, as the engine resolves its filters' pins against it, kept for the
 /// document's revision: the overlay asks on every pass, and the engine reads the object's source to answer.
-fn object_bounds_cached(app: &PhotocraftApp) -> Option<[f64; 4]> {
+fn object_bounds_cached(app: &PhotowaraqApp) -> Option<[f64; 4]> {
     /// (document, layer, revision) and the bounds found for it.
     type Cached = ((u64, u64, u64), Option<[f64; 4]>);
     thread_local! {
@@ -84,10 +84,10 @@ fn object_bounds_cached(app: &PhotocraftApp) -> Option<[f64; 4]> {
     // included (transparent or undecodable content stays so until the document changes).
     let readable = matches!(
         st.doc.layer(layer).map(|l| &l.content),
-        Some(photocraft_doc::LayerContent::Smart(sm)) if photocraft_engine::smart_cmds::source_bytes(&st.doc.metadata, &sm.source).is_some()
+        Some(photowaraq_doc::LayerContent::Smart(sm)) if photowaraq_engine::smart_cmds::source_bytes(&st.doc.metadata, &sm.source).is_some()
     );
     let b = readable
-        .then(|| photocraft_engine::smart_cmds::object_bounds(&st.doc, layer))
+        .then(|| photowaraq_engine::smart_cmds::object_bounds(&st.doc, layer))
         .flatten()
         .map(|b| [f64::from(b.x0), f64::from(b.y0), f64::from(b.x1), f64::from(b.y1)]);
     if readable {
@@ -96,22 +96,22 @@ fn object_bounds_cached(app: &PhotocraftApp) -> Option<[f64; 4]> {
     b
 }
 
-fn rect_array(b: photocraft_geom::Rect) -> [f64; 4] {
+fn rect_array(b: photowaraq_geom::Rect) -> [f64; 4] {
     [f64::from(b.x0), f64::from(b.y0), f64::from(b.x1), f64::from(b.y1)]
 }
 
 /// Whether the active layer is a Smart Object, whose filters the engine resolves without the selection.
-pub(crate) fn smart_layer_active(app: &PhotocraftApp) -> bool {
+pub(crate) fn smart_layer_active(app: &PhotowaraqApp) -> bool {
     app.session
         .active()
-        .is_some_and(|st| st.active_layer.and_then(|l| st.doc.layer(l)).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Smart(_))))
+        .is_some_and(|st| st.active_layer.and_then(|l| st.doc.layer(l)).is_some_and(|l| matches!(l.content, photowaraq_doc::LayerContent::Smart(_))))
 }
 
 /// The bounds the pins are fractions of, in document pixels, as the engine resolves them. On a Smart Object: the
 /// placed content when the filter's pins are for the object (`object`) and it has any, else the canvas (the engine
 /// ignores the selection there, and an empty object falls back to the canvas). On any other layer: the selection's,
 /// else the canvas. Takes `&mut` because the selection's bounds are cached in the app.
-pub(crate) fn document_bounds(app: &mut PhotocraftApp, object: bool) -> Option<[f64; 4]> {
+pub(crate) fn document_bounds(app: &mut PhotowaraqApp, object: bool) -> Option<[f64; 4]> {
     let canvas = app.session.active()?.doc.bounds();
     if smart_layer_active(app) {
         return Some(if object { object_bounds_cached(app).unwrap_or_else(|| rect_array(canvas)) } else { rect_array(canvas) });
@@ -122,13 +122,13 @@ pub(crate) fn document_bounds(app: &mut PhotocraftApp, object: bool) -> Option<[
 }
 
 /// The bounds of a saved filter whose pins are fractions of the canvas, for the row of a dialog that opened on one.
-pub(crate) fn canvas_bounds(app: &mut PhotocraftApp) -> Option<[f64; 4]> {
+pub(crate) fn canvas_bounds(app: &mut PhotowaraqApp) -> Option<[f64; 4]> {
     document_bounds(app, false)
 }
 
 /// The kind, bounds and start pin a Blur Gallery `command` opens with; `None` for another command or without a
 /// document. The bounds are those of a new filter (the object's on a Smart Object).
-pub(crate) fn initial(app: &mut PhotocraftApp, command: &str) -> Option<(BlurKind, [f64; 4], BlurPin)> {
+pub(crate) fn initial(app: &mut PhotowaraqApp, command: &str) -> Option<(BlurKind, [f64; 4], BlurPin)> {
     let kind = kind_of(command)?;
     let bounds = document_bounds(app, true)?;
     Some((kind, bounds, start_of(&DialogFields::new(), kind)))
@@ -266,14 +266,14 @@ pub(crate) fn blur_row(kind: BlurKind, bounds: [f64; 4], canvas: [f64; 4], on_ob
 /// Whether the Blur Gallery pins are drawn and take input: View › Show › Edit Pins hides them, and hides only these (the
 /// pin warp's pins stay). Show Extras is not part of this gate: the pins show with Extras off today and the issue
 /// (#18535) did not measure otherwise.
-pub(crate) fn pins_shown(app: &PhotocraftApp) -> bool {
+pub(crate) fn pins_shown(app: &PhotowaraqApp) -> bool {
     app.ui.view.show.edit_pins
 }
 
 /// The pins over the canvas while a Blur Gallery dialog is the top dialog. Called among the canvas body's controls
 /// with the canvas's rect. Each pass reads the pins from the dialog's fields and writes back only its own edit, so a
 /// second pass in one frame applies only the input it has.
-pub(crate) fn overlay(app: &mut PhotocraftApp, ui: &mut egui::Ui, at: egui::Rect) {
+pub(crate) fn overlay(app: &mut PhotowaraqApp, ui: &mut egui::Ui, at: egui::Rect) {
     if !pins_shown(app) {
         return;
     }

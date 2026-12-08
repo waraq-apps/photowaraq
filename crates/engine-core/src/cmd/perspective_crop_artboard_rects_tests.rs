@@ -1,4 +1,4 @@
-use photocraft_geom::Point;
+use photowaraq_geom::Point;
 
 use super::*;
 

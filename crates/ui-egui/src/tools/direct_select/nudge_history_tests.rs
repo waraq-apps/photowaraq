@@ -4,17 +4,17 @@
 //! nudged.
 
 use egui::{Key, Modifiers};
-use photocraft_geom::Point;
+use photowaraq_geom::Point;
 use serde_json::json;
 
 use super::convert_point_history_tests::{added, click, drag};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// A square work path with corners at (40, 40), (120, 40), (120, 120) and (40, 120).
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::DirectSelection;
@@ -23,11 +23,11 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn anchor(app: &PhotocraftApp, knot: usize) -> Point {
+fn anchor(app: &PhotowaraqApp, knot: usize) -> Point {
     app.session.active().unwrap().doc.work_path.as_ref().unwrap().subpaths[0].knots[knot].anchor
 }
 
-fn nudge(app: &mut PhotocraftApp, mods: Modifiers) {
+fn nudge(app: &mut PhotowaraqApp, mods: Modifiers) {
     testing::key(app, Key::ArrowRight, mods);
 }
 

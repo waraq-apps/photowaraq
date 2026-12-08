@@ -2,14 +2,14 @@ use egui::accesskit::Role;
 use egui::{Pos2, pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::presets::{PresetsExt, tools::ToolPreset};
+use photowaraq_engine::presets::{PresetsExt, tools::ToolPreset};
 use serde_json::json;
 
 use super::TOOL_PRESETS;
 use crate::input::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services, Tool};
+use crate::{PhotowaraqApp, Services, Tool};
 
-fn hover(h: &mut Harness<'_, Box<PhotocraftApp>>, point: Pos2) -> Vec<String> {
+fn hover(h: &mut Harness<'_, Box<PhotowaraqApp>>, point: Pos2) -> Vec<String> {
     h.hover_at(point);
     h.run_steps(45);
     h.query_all_by_role(Role::Tooltip).filter_map(|node| node.accesskit_node().label()).collect()
@@ -19,7 +19,7 @@ fn hover(h: &mut Harness<'_, Box<PhotocraftApp>>, point: Pos2) -> Vec<String> {
 fn tool_preset_rows_show_the_full_name_wherever_the_row_is_hovered() {
     let short = "Soft Round 100 px";
     let long = "Long Tool Preset Name for Testing Elision and the Unchanged Accessible Brush Tool Name".repeat(4);
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.ui.tool = Tool::Brush;
     app.session.presets_mut().tool_presets =

@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use photocraft_color::read_sample;
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
-use photocraft_raster::{Surface, spill};
+use photowaraq_color::read_sample;
+use photowaraq_geom::{Rect, TILE_SIZE, TileCoord};
+use photowaraq_raster::{Surface, spill};
 
 #[derive(Clone, Copy)]
 struct TileStats {
@@ -111,7 +111,7 @@ impl RectangleScan {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
+    use photowaraq_color::{ColorMode, PixelFormat, SampleType};
 
     fn mask() -> Surface {
         Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::F32, false))

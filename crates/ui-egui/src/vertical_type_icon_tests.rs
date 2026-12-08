@@ -1,7 +1,7 @@
 //! #12062: the Vertical Type tool has its own glyph (a T with a downward arrow), so the rail, the
 //! T group's flyout and the options bar's tool preset picker tell it from the horizontal Type tool.
 
-use craft::ui::primitives::has_icon;
+use waraq::ui::primitives::has_icon;
 
 use crate::icon_data::ICONS;
 use crate::icons::{register, tool_icon};

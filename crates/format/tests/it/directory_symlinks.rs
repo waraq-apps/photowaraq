@@ -3,10 +3,10 @@
 use crate::common;
 
 use common::temp_dir;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::Document;
-use photocraft_format::{PcraftWriter, SaveOptions};
-use photocraft_geom::Size;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::Document;
+use photowaraq_format::{PwaraqWriter, SaveOptions};
+use photowaraq_geom::Size;
 
 fn empty_doc() -> Document {
     Document::new("clean", Size::new(1, 1), ColorMode::Rgb, SampleType::U8)
@@ -15,8 +15,8 @@ fn empty_doc() -> Document {
 #[test]
 fn directory_cleanup_preserves_unrelated_zst_files() {
     let root = temp_dir("unrelated-object");
-    let bundle = root.join("project.pcraft");
-    let mut writer = PcraftWriter::new();
+    let bundle = root.join("project.pwaraq");
+    let mut writer = PwaraqWriter::new();
     writer.save_dir(&empty_doc(), &bundle, &SaveOptions::default()).unwrap();
 
     // An empty document writes no objects, so a save creates neither folder.
@@ -37,8 +37,8 @@ fn directory_cleanup_preserves_unrelated_zst_files() {
 #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
 mod permissions {
     use super::*;
-    use photocraft_format::load_path;
-    use photocraft_raster::Rgba8Image;
+    use photowaraq_format::load_path;
+    use photowaraq_raster::Rgba8Image;
     use std::os::unix::fs::{PermissionsExt, symlink};
     use std::path::{Path, PathBuf};
 
@@ -72,8 +72,8 @@ mod permissions {
     #[test]
     fn directory_save_without_previews_does_not_require_composite_read_permission() {
         let root = temp_dir("composite-search-only");
-        let bundle = root.join("project.pcraft");
-        let mut writer = PcraftWriter::new();
+        let bundle = root.join("project.pwaraq");
+        let mut writer = PwaraqWriter::new();
         writer.save_dir(&empty_doc(), &bundle, &SaveOptions::default()).unwrap();
         make_dirs(&bundle);
         let restricted = RestoreMode::set(&bundle.join("composite"), 0o300);
@@ -89,9 +89,9 @@ mod permissions {
     #[test]
     fn directory_save_cleans_stale_previews_through_search_only_root_and_composite() {
         let root = temp_dir("bundle-search-only");
-        let bundle = root.join("project.pcraft");
-        let link = root.join("linked.pcraft");
-        let mut writer = PcraftWriter::new();
+        let bundle = root.join("project.pwaraq");
+        let link = root.join("linked.pwaraq");
+        let mut writer = PwaraqWriter::new();
         writer.save_dir(&empty_doc(), &bundle, &SaveOptions::default()).unwrap();
         make_dirs(&bundle);
         symlink(&bundle, &link).unwrap();
@@ -118,8 +118,8 @@ mod permissions {
     #[test]
     fn directory_save_writes_current_preview_without_composite_read_permission() {
         let root = temp_dir("preview-search-only");
-        let bundle = root.join("project.pcraft");
-        let mut writer = PcraftWriter::new();
+        let bundle = root.join("project.pwaraq");
+        let mut writer = PwaraqWriter::new();
         writer.save_dir(&empty_doc(), &bundle, &SaveOptions::default()).unwrap();
         make_dirs(&bundle);
         let restricted = RestoreMode::set(&bundle.join("composite"), 0o300);
@@ -137,8 +137,8 @@ mod permissions {
     #[test]
     fn denied_stale_preview_cleanup_is_retried_after_a_successful_save() {
         let root = temp_dir("denied-preview-cleanup");
-        let bundle = root.join("project.pcraft");
-        let mut writer = PcraftWriter::new();
+        let bundle = root.join("project.pwaraq");
+        let mut writer = PwaraqWriter::new();
         let original = empty_doc();
         writer.save_dir(&original, &bundle, &SaveOptions::default()).unwrap();
         make_dirs(&bundle);
@@ -168,8 +168,8 @@ mod permissions {
     #[test]
     fn denied_object_cleanup_remains_best_effort_after_manifest_commit() {
         let root = temp_dir("denied-object-cleanup");
-        let bundle = root.join("project.pcraft");
-        let mut writer = PcraftWriter::new();
+        let bundle = root.join("project.pwaraq");
+        let mut writer = PwaraqWriter::new();
         writer.save_dir(&empty_doc(), &bundle, &SaveOptions::default()).unwrap();
         make_dirs(&bundle);
         let orphan = bundle.join("tiles").join(format!("{}.zst", "d".repeat(64)));

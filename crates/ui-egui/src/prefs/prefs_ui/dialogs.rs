@@ -8,26 +8,26 @@
 
 use std::sync::Arc;
 
-use craft::host::Host;
-use craft::i18n::Lang;
-use craft::theme::variant::Tone;
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{Alert, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::host::Host;
+use waraq::i18n::Lang;
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{Alert, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
 #[cfg(test)]
-use craft::ui::patterns::preferences::PrefValue;
-use craft::ui::patterns::preferences::{
+use waraq::ui::patterns::preferences::PrefValue;
+use waraq::ui::patterns::preferences::{
     Closed, PageInfo, PreferencesDraft, PreferencesLayout, PreferencesModel, PreferencesState, PreferencesWindow, RowKind, SettingsDocument, SettingsDraft,
     StandardPage,
 };
-use craft::ui::runtime::env::{Label, Words, WordsOverride, with_env};
-use craft::ui::runtime::memory::SaveKey;
-use craft::ui::runtime::requests::ColorRequest;
-use photocraft_engine::prefs::{GuidesGridAndSlices, SECTIONS};
+use waraq::ui::runtime::env::{Label, Words, WordsOverride, with_env};
+use waraq::ui::runtime::memory::SaveKey;
+use waraq::ui::runtime::requests::ColorRequest;
+use photowaraq_engine::prefs::{GuidesGridAndSlices, SECTIONS};
 use serde_json::{Value, json};
 
 use super::custom_rows::{PrefsCustom, RangeNotice};
 use super::fields::{PrefPages, rules};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::color_picker_ui::PickWindow;
 
 /// The document the window edits between passes. The custom rows borrow the app, so each pass attaches `PrefsCustom`
@@ -38,7 +38,7 @@ type Doc = SettingsDocument<PrefPages, ()>;
 
 /// Shell front ends for Edit-menu commands invoked without parameters (dialogs, pickers).
 /// `None` when `id` isn't handled here.
-pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn invoke(app: &mut PhotowaraqApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let empty = params.as_object().is_none_or(|o| o.is_empty());
     if !empty {
         return None;
@@ -60,7 +60,7 @@ pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &V
             super::shortcuts::open(app, 1);
             Some(Ok(super::shortcuts::control_reply()))
         }
-        photocraft_engine::prefs::save_formats::COMMAND => dialog(Ok(crate::dialogs::save_formats_customize::open(app))),
+        photowaraq_engine::prefs::save_formats::COMMAND => dialog(Ok(crate::dialogs::save_formats_customize::open(app))),
         // Its own dialog, Customize Toolbar (#14616), as in the reference application; the rail's "…" button opens it too.
         "edit.toolbar" => Some(Ok(json!({"dialog": super::customize_toolbar::open(app).value().to_string()}))),
         "edit.colorSettings" => {
@@ -73,13 +73,13 @@ pub fn invoke(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: &V
             if app
                 .session
                 .active()
-                .is_some_and(|st| st.doc.walk().iter().all(|(_, _, layer)| !matches!(layer.content, photocraft_doc::LayerContent::Text(_)))) =>
+                .is_some_and(|st| st.doc.walk().iter().all(|(_, _, layer)| !matches!(layer.content, photowaraq_doc::LayerContent::Text(_)))) =>
         {
             Some(Ok(Value::Null))
         }
         "edit.fade" | "edit.findAndReplaceText" | "edit.defineBrushPreset" | "edit.defineCustomShape" | "edit.autoAlignLayers" | "edit.autoBlendLayers" => {
             if !app.session.is_enabled(id) {
-                return Some(Err(photocraft_engine::commands::find(id)
+                return Some(Err(photowaraq_engine::commands::find(id)
                     .map_or("not available".into(), |c| format!("{} is not available right now", c.label.trim_end_matches('…')))));
             }
             dialog(crate::filter_dialog::open(app, id))
@@ -170,7 +170,7 @@ impl StackDialog for PrefsDialog {
     type Result = PrefsAnswer;
 
     fn id(&self) -> DialogId {
-        dialog_id("photocraft.preferences")
+        dialog_id("photowaraq.preferences")
     }
 
     fn key(&self) -> Option<&str> {
@@ -194,7 +194,7 @@ impl StackDialog for PrefsDialog {
                     // The reference application's layout: framed page list and groups, OK, Cancel, Prev and Next
                     // in a column at the right (#17014).
                     .layout(PreferencesLayout::Classic)
-                    .remember(SaveKey::new("photocraft.preferences"))
+                    .remember(SaveKey::new("photowaraq.preferences"))
                     .show(ui, &mut with_custom)
             },
         );
@@ -251,23 +251,23 @@ impl StackDialog for PrefsDialog {
 }
 
 /// Whether the Preferences window is open.
-pub fn window_open(app: &PhotocraftApp) -> bool {
+pub fn window_open(app: &PhotowaraqApp) -> bool {
     app.framework.dialogs.is_open::<PrefsDialog>()
 }
 
 /// The open draft the canvas reads for grid and slice display. Guides stay tied to the saved settings.
-pub(crate) fn overlay_preview(app: &PhotocraftApp) -> Option<GuidesGridAndSlices> {
+pub(crate) fn overlay_preview(app: &PhotowaraqApp) -> Option<GuidesGridAndSlices> {
     app.framework.dialogs.get::<PrefsDialog>()?.doc.as_ref()?.draft().get("guidesGridAndSlices")
 }
 
 /// The grid and slice values a memoized canvas shows while Preferences is open.
-pub(crate) fn overlay_preview_key(app: &PhotocraftApp) -> Option<u128> {
+pub(crate) fn overlay_preview_key(app: &PhotowaraqApp) -> Option<u128> {
     app.framework.dialogs.get::<PrefsDialog>().and_then(|dialog| draft_overlay_key(dialog.doc.as_ref()?.draft()))
 }
 
 fn draft_overlay_key(draft: &SettingsDraft) -> Option<u128> {
     let g: GuidesGridAndSlices = draft.get("guidesGridAndSlices")?;
-    Some(craft::ui::contract::MemoKey::of(&(
+    Some(waraq::ui::contract::MemoKey::of(&(
         g.grid_color,
         g.grid_style.name(),
         g.gridline_every.to_bits(),
@@ -279,7 +279,7 @@ fn draft_overlay_key(draft: &SettingsDraft) -> Option<u128> {
 }
 
 /// Opens Edit › Preferences on `section` (`general` for an unknown one). With the window open only its page changes.
-pub fn open_preferences(app: &mut PhotocraftApp, section: &str) {
+pub fn open_preferences(app: &mut PhotowaraqApp, section: &str) {
     let section = if SECTIONS.iter().any(|(id, _)| *id == section) { section } else { "general" };
     if let Some(open) = app.framework.dialogs.get_mut::<PrefsDialog>() {
         open.state.selected = section.to_string();
@@ -329,7 +329,7 @@ fn language_of(host: &Host, code: &str) -> Lang {
 /// Writes the keys Apply or OK changed through the engine, and returns the `prefs.set` reply. Only these keys go,
 /// so a setting changed elsewhere while the window is open is not overwritten. Keys Reset Section removed go through
 /// `prefs.reset`.
-fn write_edits(app: &mut PhotocraftApp, (values, resets): Edits) -> Result<Value, String> {
+fn write_edits(app: &mut PhotowaraqApp, (values, resets): Edits) -> Result<Value, String> {
     let mut reply = json!({});
     if values.as_object().is_some_and(|map| !map.is_empty()) {
         reply = app.run("prefs.set", json!({"values": values}))?;
@@ -341,7 +341,7 @@ fn write_edits(app: &mut PhotocraftApp, (values, resets): Edits) -> Result<Value
 }
 
 /// Writes every batch of edits; the reply of the last `prefs.set`. The first refusal stops the rest.
-fn write_all(app: &mut PhotocraftApp, batches: Vec<Edits>) -> Result<Value, String> {
+fn write_all(app: &mut PhotowaraqApp, batches: Vec<Edits>) -> Result<Value, String> {
     let mut reply = json!({});
     for edits in batches {
         reply = write_edits(app, edits)?;
@@ -350,7 +350,7 @@ fn write_all(app: &mut PhotocraftApp, batches: Vec<Edits>) -> Result<Value, Stri
 }
 
 /// Hands the open window what it reads of the app, before the host runs it.
-pub(crate) fn feed(app: &mut PhotocraftApp) {
+pub(crate) fn feed(app: &mut PhotowaraqApp) {
     let Some(shown_rev) = app.framework.dialogs.get::<PrefsDialog>().map(|d| d.saved_rev) else { return };
     let custom = PrefsCustom::new(&*app, crate::color_picker_ui::window_picker_open(app, PickWindow::Preferences));
     let rev = app.session.prefs.rev();
@@ -366,7 +366,7 @@ pub(crate) fn feed(app: &mut PhotocraftApp) {
 
 /// Carries the window's requests out after a host pass: the answer it ended with, the edits Apply filed, the colour
 /// picker its swatch asked for and the picker's answer. A window that is gone takes its picker with it.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let (mut batches, mut range_alert) = match app.framework.dialogs.take::<PrefsDialog>() {
         Some(DialogResult::Ok(PrefsAnswer(edits, range_alert))) => (edits, range_alert),
         _ => (Vec::new(), None),
@@ -410,7 +410,7 @@ mod reset_warning_dialogs_tests;
 
 /// Applies the open window's draft as its Apply button does and keeps the window open. `Err` when it is closed, a
 /// colour picker it opened is still open, or the engine refuses a value.
-pub fn apply_window(app: &mut PhotocraftApp) -> Result<Value, String> {
+pub fn apply_window(app: &mut PhotowaraqApp) -> Result<Value, String> {
     // The window judges Apply on what it reads of the app (an open picker among it), as its button does after a feed.
     feed(app);
     let Some(dialog) = app.framework.dialogs.get_mut::<PrefsDialog>() else { return Err("Preferences is not open".into()) };
@@ -427,7 +427,7 @@ pub fn apply_window(app: &mut PhotocraftApp) -> Result<Value, String> {
 /// Sets a row of the open window's draft as the user editing it would (type and range checks included).
 /// `false` when the window is closed.
 #[cfg(test)]
-pub(crate) fn set_draft(app: &mut PhotocraftApp, key: &str, value: PrefValue) -> bool {
+pub(crate) fn set_draft(app: &mut PhotowaraqApp, key: &str, value: PrefValue) -> bool {
     match app.framework.dialogs.get_mut::<PrefsDialog>().and_then(|d| d.doc.as_mut()) {
         Some(doc) => {
             doc.set(key, value);
@@ -444,7 +444,7 @@ mod find_replace_empty_tests {
 
     #[test]
     fn find_replace_empty_menu_invocation_is_silent() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         let command = "edit.findAndReplaceText";
         assert!(!crate::menus::is_enabled(&app, command));

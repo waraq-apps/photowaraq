@@ -12,7 +12,7 @@ fn a_warp_box_holding_the_whole_layer_gives_what_compositing_over_the_cleared_la
         // What the warp built before the shortcut: the warp composited over the cleared layer.
         let map = |x: f64, y: f64| w.map(x, y);
         // With the kernel the layer's format gives the warp (#17577).
-        let interp = photocraft_algo::warp::warp_interp(Interp::Bicubic, surf.format());
+        let interp = photowaraq_algo::warp::warp_interp(Interp::Bicubic, surf.format());
         let warped = warp_mesh_surface_with(&surf, rect, &map, Fold::IN_PLACE, interp, &Interrupt::NONE).unwrap();
         let mut want = surf.clone();
         crate::pixels::try_clear_surface(&mut want, rect, None).unwrap();

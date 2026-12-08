@@ -1,12 +1,12 @@
 use super::{Deserialize, Serialize};
 
-use craft::behavior::Anchor9;
-use craft::behavior::geometry::TransformMode;
-use craft::behavior::geometry::quad::BoxState;
-use craft::behavior::kurbo::{Point, Rect};
-use craft::draw::ui::transform::{TransformSession, TransformWarp};
-use craft::imaging::ui::warp::WarpMesh;
-use photocraft_algo::transform::Homography;
+use waraq::behavior::Anchor9;
+use waraq::behavior::geometry::TransformMode;
+use waraq::behavior::geometry::quad::BoxState;
+use waraq::behavior::kurbo::{Point, Rect};
+use waraq::draw::ui::transform::{TransformSession, TransformWarp};
+use waraq::imaging::ui::warp::WarpMesh;
+use photowaraq_algo::transform::Homography;
 use serde_json::{Value, json};
 
 /// The source frame as `[x0, y0, x1, y1]`, the form the engine commands and the record take.
@@ -30,12 +30,12 @@ fn mode_name(mode: TransformMode) -> &'static str {
     }
 }
 
-/// The app's warp as the framework session holds it in the Warp phase: PhotoWaraq's [`Warp`](photocraft_geom::warp::Warp)
+/// The app's warp as the framework session holds it in the Warp phase: PhotoWaraq's [`Warp`](photowaraq_geom::warp::Warp)
 /// with the control mesh the imaging warp grid edits, copied once when the warp is made.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SessionWarp {
     /// The warp the engine commands take.
-    pub warp: photocraft_geom::warp::Warp,
+    pub warp: photowaraq_geom::warp::Warp,
     /// The same warp's control mesh in the imaging library's form.
     pub mesh: WarpMesh,
     /// The warp is Warp Text on an editable type layer: committing it changes the style even when it is the
@@ -49,7 +49,7 @@ pub struct SessionWarp {
 
 impl SessionWarp {
     /// The session warp of `warp`; `on_type` for Warp Text.
-    pub fn new(warp: photocraft_geom::warp::Warp, on_type: bool) -> Self {
+    pub fn new(warp: photowaraq_geom::warp::Warp, on_type: bool) -> Self {
         let source = warp.to_mesh(1, 1);
         let points = source.points.iter().map(|p| Point::new(p[0], p[1])).collect();
         let bounds = Rect::new(warp.bounds[0], warp.bounds[1], warp.bounds[2], warp.bounds[3]);
@@ -224,9 +224,9 @@ impl FreeTransform {
 
     /// Sets the box through the session as a typed field would: one undo step.
     #[cfg(test)]
-    pub(crate) fn edit_box(&mut self, f: impl FnOnce(&mut craft::behavior::geometry::BoxState)) {
-        use craft::behavior::{EditEvent, Mixed};
-        use craft::draw::ui::transform::TransformEdit;
+    pub(crate) fn edit_box(&mut self, f: impl FnOnce(&mut waraq::behavior::geometry::BoxState)) {
+        use waraq::behavior::{EditEvent, Mixed};
+        use waraq::draw::ui::transform::TransformEdit;
         let before = *self.session.state();
         let mut after = before;
         f(&mut after);
@@ -316,7 +316,7 @@ impl PartialEq for CamTransform {
 }
 
 /// View-menu overlays.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, craft::ui::contract::MemoProps)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, waraq::ui::contract::MemoProps)]
 #[serde(default)]
 pub struct Extras {
     pub rulers: bool,

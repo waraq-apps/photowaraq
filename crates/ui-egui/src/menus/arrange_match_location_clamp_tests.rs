@@ -1,21 +1,21 @@
-use craft::behavior::CanvasView;
-use craft::behavior::kurbo::{Point, Rect as DocRect, Size};
-use craft::ui::canvas::{CanvasSpace, ToolHost, ViewCommands};
+use waraq::behavior::CanvasView;
+use waraq::behavior::kurbo::{Point, Rect as DocRect, Size};
+use waraq::ui::canvas::{CanvasSpace, ToolHost, ViewCommands};
 use egui::{Pos2, Rect, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
 use crate::canvas::document_display::{CanvasHost, active_view};
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 const MATCH_LOCATION: &str = "window.arrange.matchLocation";
 const MATCH_ALL: &str = "window.arrange.matchAll";
 const ACTIONS: [&str; 2] = [MATCH_LOCATION, MATCH_ALL];
 
 fn harness(height: u32) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     for _ in 0..2 {
         app.run("file.new", json!({"width": 2000, "height": height, "background": "transparent"})).unwrap();
     }

@@ -3,23 +3,23 @@
 use super::*;
 use crate::paint_test_support::drawn_text;
 use crate::prefs_ui::{apply_window, open_preferences, set_draft, window_open};
-use crate::{PhotocraftApp, Services};
-use craft::settings::testing::MemoryFiles;
-use craft::settings::{Location, OpenOptions, SettingsStore};
-use craft::ui::patterns::preferences::PrefValue;
-use photocraft_engine::prefs::SavedPrefsExt;
+use crate::{PhotowaraqApp, Services};
+use waraq::settings::testing::MemoryFiles;
+use waraq::settings::{Location, OpenOptions, SettingsStore};
+use waraq::ui::patterns::preferences::PrefValue;
+use photowaraq_engine::prefs::SavedPrefsExt;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
 
 /// The folder of the scratch settings store; its file lives in memory.
-const DIR: &str = "/memory/photocraft";
+const DIR: &str = "/memory/photowaraq";
 
 /// Services whose preferences store reads and writes `files`. A zero debounce makes the first frame after a
 /// change write it.
 fn services_on(files: &Arc<MemoryFiles>) -> Services {
     let options = OpenOptions::new(Location::Dir(DIR.into())).debounce(Duration::ZERO).files(files.clone());
-    Services { settings: Some(SettingsStore::<photocraft_engine::prefs::SavedPrefs>::open_with(options)), ..Default::default() }
+    Services { settings: Some(SettingsStore::<photowaraq_engine::prefs::SavedPrefs>::open_with(options)), ..Default::default() }
 }
 
 /// The saved `interface.language`.
@@ -33,11 +33,11 @@ fn saved_language(files: &MemoryFiles) -> Value {
 /// a drawn text that starts with it.
 fn file_title(lang: Lang) -> String {
     with_language(lang, || {
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+        let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
         let mut h = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1200.0, 80.0))
             .with_context(app.ctx().clone())
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::menus::menu_bar(app, ui), app);
+            .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::menus::menu_bar(app, ui), app);
         h.run_steps(2);
         drawn_text(&h).into_iter().next().expect("the bar's first title")
     })
@@ -150,7 +150,7 @@ fn cjk_font_order_follows_the_selected_language() {
     for (code, han) in [("zh-hans", "Simplified"), ("ja", "Japanese"), ("ko", "Korean")] {
         with_language(lang(code), || {
             // The font stack takes the Han preference from the UI language, whatever the OS locale.
-            let preferred = craft::ui::fonts::han_for_locale(crate::i18n::current().code(), crate::cjk_fonts::os_locale());
+            let preferred = waraq::ui::fonts::han_for_locale(crate::i18n::current().code(), crate::cjk_fonts::os_locale());
             assert_eq!(format!("{preferred:?}"), format!("Some({han})"), "{code}");
         });
     }
@@ -162,7 +162,7 @@ fn korean_glyphs_remain_available_after_repeated_language_switches() {
     if !needs_catalogs() {
         return;
     }
-    use photocraft_text::cjk::{self, CjkChar, CjkScript};
+    use photowaraq_text::cjk::{self, CjkChar, CjkScript};
     #[cfg(target_os = "linux")]
     assert!(crate::cjk_fonts::wait_for_fontconfig_cjk_scan(), "Fontconfig CJK lookup did not finish within 10 seconds");
     if !cjk::font_files(CjkScript::Korean).iter().any(|font| font.path.is_file()) {
@@ -190,14 +190,14 @@ fn korean_glyphs_remain_available_after_repeated_language_switches() {
     });
 }
 
-fn harness() -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> egui_kittest::Harness<'static, Box<PhotowaraqApp>> {
     harness_with_services(Services::default())
 }
 
-fn harness_with_services(services: Services) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
+fn harness_with_services(services: Services) -> egui_kittest::Harness<'static, Box<PhotowaraqApp>> {
     let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services);
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), services);
         app.run("file.new", json!({"name": "User layer name", "width": 64, "height": 64})).expect("new document");
         app
     });
@@ -282,7 +282,7 @@ fn a_control_request_changes_the_drawing_language_in_the_same_frame() {
         let document = h.state().session.active().expect("document").doc.clone();
         for code in ["zh-hans", "ja", "ko", "ru", "uk", "fr", "id", "en"] {
             let (tx, rx) = std::sync::mpsc::channel();
-            h.state_mut().control = Some(craft::automation::ControlChannel::new(rx));
+            h.state_mut().control = Some(waraq::automation::ControlChannel::new(rx));
             let (request, reply) =
                 crate::control::ControlRequest::new("engine.execute", json!({"command": "prefs.set", "params": {"path": "interface.language", "value": code}}));
             tx.send(request).expect("request");
@@ -331,7 +331,7 @@ fn preferences_preview_does_not_commit_until_applied_and_survives_reload() {
         h.step();
         assert_eq!(current(), lang("ko"));
         let saved = h.state().session.prefs_to_json();
-        let mut restored = photocraft_engine::Session::new();
+        let mut restored = photowaraq_engine::Session::new();
         restored.load_prefs_json(&saved).expect("reload preferences");
         assert_eq!(restored.prefs().interface.language, "ko");
     });

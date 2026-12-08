@@ -2,16 +2,16 @@
 //! gear. On (the default) a drag's box snaps to whole pixels; off a rectangle keeps the drag's
 //! fractional coordinates. It is greyed outside Shape mode, where the box still snaps.
 
-use craft::draw::geometry::ShapeGeometry;
-use craft::draw::ui::VectorMode;
-use craft::draw::ui::shape_drag::ShapeKind;
-use craft::keymap::Mods;
+use waraq::draw::geometry::ShapeGeometry;
+use waraq::draw::ui::VectorMode;
+use waraq::draw::ui::shape_drag::ShapeKind;
+use waraq::keymap::Mods;
 use egui::accesskit::Toggled;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::test_input::harness;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::{Tool, ToolOptions};
 
 const START: [f64; 2] = [10.3, 10.6];
@@ -19,8 +19,8 @@ const END: [f64; 2] = [40.7, 30.2];
 const GEAR: &str = "Set additional shape and path options";
 
 /// A 200 × 100 document with the Rectangle tool and its options set by `set`.
-fn app(set: impl FnOnce(&mut ToolOptions)) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(set: impl FnOnce(&mut ToolOptions)) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.ui.tool = Tool::Rectangle;
     set(&mut app.ui.tool_options);
@@ -29,21 +29,21 @@ fn app(set: impl FnOnce(&mut ToolOptions)) -> Box<PhotocraftApp> {
 
 /// A Rectangle drag the framework tool committed as the box from `from` to `to` with corner radius
 /// `radius`: the exact fractions go to `finish_drag` as the tool hands them over.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], radius: f64) {
-    let rect = craft::behavior::kurbo::Rect::new(from[0], from[1], to[0], to[1]);
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2], radius: f64) {
+    let rect = waraq::behavior::kurbo::Rect::new(from[0], from[1], to[0], to[1]);
     super::shapes::finish_drag(app, ShapeKind::Rectangle, &ShapeGeometry::Rect { rect, radii: [radius; 4] }, Mods::default());
 }
 
-fn layer_count(app: &PhotocraftApp) -> usize {
+fn layer_count(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
 /// The active shape layer's live rectangle `[x, y, w, h]`, its kind and its path's `[x0, y0, x1, y1]`.
-fn drawn_layer(app: &mut PhotocraftApp) -> ([f64; 4], String, [f64; 4]) {
+fn drawn_layer(app: &mut PhotowaraqApp) -> ([f64; 4], String, [f64; 4]) {
     let st = app.session.active().unwrap();
     let id = st.active_layer.unwrap();
     let path = match &st.doc.layer(id).unwrap().content {
-        photocraft_doc::LayerContent::Shape(sh) => sh.path.clone(),
+        photowaraq_doc::LayerContent::Shape(sh) => sh.path.clone(),
         other => panic!("not a shape layer: {other:?}"),
     };
     let (x0, y0, x1, y1) = path.control_bounds().unwrap();
@@ -82,8 +82,8 @@ fn a_rounded_rectangle_follows_the_checkbox_too() {
         assert_close(live, want);
         let st = app.session.active().unwrap();
         let radii = match &st.doc.layer(st.active_layer.unwrap()).unwrap().content {
-            photocraft_doc::LayerContent::Shape(sh) => match sh.live {
-                Some(photocraft_doc::LiveShape::Rect { radii, .. }) => radii,
+            photowaraq_doc::LayerContent::Shape(sh) => match sh.live {
+                Some(photowaraq_doc::LiveShape::Rect { radii, .. }) => radii,
                 ref other => panic!("a live rectangle, got {other:?}"),
             },
             _ => panic!("a shape layer"),

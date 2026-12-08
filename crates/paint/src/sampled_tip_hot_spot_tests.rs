@@ -1,6 +1,6 @@
 //! #18234: even sampled axes anchor their middle pixel centre, with fractional scaling preserved.
 
-use photocraft_geom::Point;
+use photowaraq_geom::Point;
 
 use super::*;
 use crate::tile::GrayTile;

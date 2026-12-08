@@ -1,6 +1,6 @@
 //! #19587: Scripts retain the guide operations and each user-facing operation has its own History name.
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 #[test]

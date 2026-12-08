@@ -1,7 +1,7 @@
 //! #12006: a live Gradient drag (`gradient.fill.create`) makes a fill layer that keeps the Smooth
-//! interpolation method, renders with it, keeps it through `.pcraft` and PSD, and reports it.
+//! interpolation method, renders with it, keeps it through `.pwaraq` and PSD, and reports it.
 
-use photocraft_doc::{Document, Fill, LayerContent};
+use photowaraq_doc::{Document, Fill, LayerContent};
 use serde_json::json;
 
 use super::{CREATE, GET, LayerId, SET};
@@ -17,7 +17,7 @@ fn dragged() -> (Session, LayerId) {
 
 /// Red (0..255) of the flattened document at (x, 300).
 fn red(doc: &Document, x: usize) -> f32 {
-    photocraft_compose::flatten(doc).px[300 * doc.size.width as usize + x][0] * 255.0
+    photowaraq_compose::flatten(doc).px[300 * doc.size.width as usize + x][0] * 255.0
 }
 
 fn fill(doc: &Document, id: LayerId) -> &Fill {
@@ -60,13 +60,13 @@ fn set_with_an_unknown_method_is_an_error() {
     assert_eq!(fill(&s.active().unwrap().doc, id), &before);
 }
 
-/// Verifies that `.pcraft` save and load keep the method and the pixels.
+/// Verifies that `.pwaraq` save and load keep the method and the pixels.
 #[test]
-fn pcraft_keeps_the_method() {
+fn pwaraq_keeps_the_method() {
     let (s, id) = dragged();
     let doc = &s.active().unwrap().doc;
-    let bytes = photocraft_format::save_to_bytes(doc, &Default::default()).unwrap();
-    let back = photocraft_format::load_from_bytes(&bytes).unwrap();
+    let bytes = photowaraq_format::save_to_bytes(doc, &Default::default()).unwrap();
+    let back = photowaraq_format::load_from_bytes(&bytes).unwrap();
     let Fill::Gradient { interpolation, .. } = fill(&back, id) else { panic!("not a gradient fill") };
     assert_eq!(interpolation.as_ref().map(|i| i.method.as_str()), Some("smooth"));
     assert_eq!(fill(&back, id), fill(doc, id));
@@ -82,8 +82,8 @@ fn psd_keeps_the_method_and_the_pixels() {
         s.execute("file.new", json!({"width": 800, "height": 600, "depth": 8, "mode": mode, "background": "white"})).unwrap();
         s.execute(CREATE, json!({"from": [100, 300], "to": [700, 300], "stops": [[0, "#000000"], [1, "#ffffff"]], "dither": false})).unwrap();
         let doc = &s.active().unwrap().doc;
-        let out = photocraft_io::export(doc, "x.psd", &photocraft_io::ExportOptions::default()).unwrap();
-        let back = photocraft_io::import("x.psd", &out.bytes).unwrap().document;
+        let out = photowaraq_io::export(doc, "x.psd", &photowaraq_io::ExportOptions::default()).unwrap();
+        let back = photowaraq_io::import("x.psd", &out.bytes).unwrap().document;
         let layer = back.layers.iter().find(|l| matches!(l.content, LayerContent::Fill(Fill::Gradient { .. }))).expect("the fill layer comes back");
         let Fill::Gradient { interpolation, stops, .. } = fill(&back, layer.id) else { panic!("not a gradient fill") };
         assert_eq!(interpolation.as_ref().map(|i| i.method.as_str()), Some("smooth"), "{mode}");
@@ -98,7 +98,7 @@ fn psd_keeps_the_method_and_the_pixels() {
 /// its baked stops stay in the document's mode.
 #[test]
 fn other_modes_keep_the_method_in_the_document_mode() {
-    for (mode, want) in [("gray", photocraft_color::ColorMode::Grayscale), ("cmyk", photocraft_color::ColorMode::Cmyk)] {
+    for (mode, want) in [("gray", photowaraq_color::ColorMode::Grayscale), ("cmyk", photowaraq_color::ColorMode::Cmyk)] {
         let mut s = crate::session();
         s.execute("file.new", json!({"width": 800, "height": 600, "depth": 8, "mode": mode, "background": "white"})).unwrap();
         let r = s.execute(CREATE, json!({"from": [100, 300], "to": [700, 300], "stops": [[0, "#000000"], [1, "#ffffff"]], "dither": false})).unwrap();

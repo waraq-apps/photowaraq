@@ -3,13 +3,13 @@
 //! and the copy; the extension lines run from the measured object's edge across the measuring line to the far edge
 //! of the selected layer, in dots; a distance's label sits beside the line's middle.
 
-use craft::behavior::CanvasView;
-use craft::behavior::kurbo::Point;
+use waraq::behavior::CanvasView;
+use waraq::behavior::kurbo::Point;
 use egui::{Color32, Modifiers, PointerButton, Pos2, Shape, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use super::{PhotocraftApp, Rect, Tool};
+use super::{PhotowaraqApp, Rect, Tool};
 use crate::app::framework::BuildApp as _;
 
 const A: Rect = Rect::new(100.0, 100.0, 300.0, 260.0);
@@ -19,8 +19,8 @@ const COLOR: Color32 = Color32::from_rgb(0x0b, 0xd4, 0x31);
 
 /// The spec's test document: A, C and B (selected, top) on a white 1000 × 800 Background, the Move tool, Smart Guides
 /// on in the colour `COLOR`, shown at `zoom` around the canvas's centre.
-fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness(zoom: f32) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800, "background": "white"})).unwrap();
     for (name, x, y, width, height) in [("A", 100, 100, 200, 160), ("C", 400, 100, 100, 100), ("B", 600, 400, 150, 120)] {
         app.run("layer.new.layer", json!({"name": name})).unwrap();
@@ -33,7 +33,7 @@ fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
     app.ui.view.extras = true;
     app.ui.view.show.smart_guides = true;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(900.0, 700.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut PhotowaraqApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -48,12 +48,12 @@ fn harness(zoom: f32) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn view(h: &Harness<'static, Box<PhotocraftApp>>) -> CanvasView {
+fn view(h: &Harness<'static, Box<PhotowaraqApp>>) -> CanvasView {
     crate::canvas::testing::view(h.state()).unwrap()
 }
 
 /// The screen point of document point (x, y), which the canvas shows.
-fn screen(h: &Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Pos2 {
+fn screen(h: &Harness<'static, Box<PhotowaraqApp>>, x: f64, y: f64) -> Pos2 {
     let view = view(h);
     let at = view.to_screen(Point::new(x, y));
     assert!(view.rect.expand(1.0).contains(at), "({x}, {y}) shows: {view:?}");
@@ -81,7 +81,7 @@ fn collect(shape: &Shape, out: &mut Painted) {
     }
 }
 
-fn painted(h: &Harness<'static, Box<PhotocraftApp>>) -> Painted {
+fn painted(h: &Harness<'static, Box<PhotowaraqApp>>) -> Painted {
     let mut out = Painted::default();
     for shape in &h.output().shapes {
         collect(&shape.shape, &mut out);
@@ -100,7 +100,7 @@ fn painted(h: &Harness<'static, Box<PhotocraftApp>>) -> Painted {
 }
 
 /// Rests the pointer on document point (x, y) with ⌘ held and no button down.
-fn command_hover(h: &mut Harness<'static, Box<PhotocraftApp>>, x: f64, y: f64) -> Painted {
+fn command_hover(h: &mut Harness<'static, Box<PhotowaraqApp>>, x: f64, y: f64) -> Painted {
     let at = screen(h, x, y);
     h.event(egui::Event::ModifiersChanged(Modifiers::COMMAND));
     h.event(egui::Event::PointerMoved(at));
@@ -124,7 +124,7 @@ fn has_upright(rules: &[[Pos2; 2]], x: f32, y0: f32, y1: f32) -> bool {
 }
 
 /// The outline of document box `r`: a rule on the pixels each edge's coordinate falls in, closed at the corners.
-fn outlined(h: &Harness<'static, Box<PhotocraftApp>>, rules: &[[Pos2; 2]], r: Rect) -> bool {
+fn outlined(h: &Harness<'static, Box<PhotowaraqApp>>, rules: &[[Pos2; 2]], r: Rect) -> bool {
     let (p0, p1) = (screen(h, r.x0, r.y0), screen(h, r.x1, r.y1));
     has_level(rules, p0.y, p0.x, p1.x + 1.0)
         && has_level(rules, p1.y, p0.x, p1.x + 1.0)

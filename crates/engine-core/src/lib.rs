@@ -63,14 +63,14 @@ pub use video_cmds::render_video_with;
 
 use std::sync::Arc;
 
-use photocraft_doc::{Document, LayerId};
-use photocraft_ops::{History, LayerTarget};
+use photowaraq_doc::{Document, LayerId};
+use photowaraq_ops::{History, LayerTarget};
 use serde_json::Value;
 
 pub use commands::{CommandSpec, command_specs};
-pub use photocraft_doc as doc;
-pub use photocraft_paint as paint;
-pub use photocraft_paint::BrushSettings;
+pub use photowaraq_doc as doc;
+pub use photowaraq_paint as paint;
+pub use photowaraq_paint::BrushSettings;
 
 pub mod cmd;
 mod doc_state;
@@ -174,21 +174,21 @@ pub use state::LiveCommit;
 /// that version of the layer, which may differ from the open one or be gone from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TypeLayerRef {
-    pub doc: photocraft_doc::DocId,
+    pub doc: photowaraq_doc::DocId,
     pub layer: LayerId,
     pub first_snapshot: bool,
 }
 
 /// The pixels of a raster layer (typically one a command just created), as an error instead
 /// of a panic if the layer has none.
-pub fn pixels_mut(l: &mut photocraft_doc::Layer) -> Result<&mut photocraft_raster::Surface> {
+pub fn pixels_mut(l: &mut photowaraq_doc::Layer) -> Result<&mut photowaraq_raster::Surface> {
     let id = l.id;
     l.surface_mut().ok_or_else(|| EngineError::Other(format!("layer {id:?} has no pixels")))
 }
 
 /// The active document's active layer, for `enabled` predicates.
 /// Why a pixel edit is refused when the active layer is the empty Background row of a Multichannel
-/// document ([`photocraft_doc::Document::is_multichannel_inks_only`]): the image lives in the ink
+/// document ([`photowaraq_doc::Document::is_multichannel_inks_only`]): the image lives in the ink
 /// channels, and that row never shows a pixel, so an edit of it would report success and change
 /// nothing (#18164). A targeted channel is edited instead.
 pub fn ink_background_refusal(s: &Session) -> Option<&'static str> {
@@ -197,7 +197,7 @@ pub fn ink_background_refusal(s: &Session) -> Option<&'static str> {
         .then_some("the image of a Multichannel document is in its channels; target a channel to edit it")
 }
 
-pub fn active_layer_of(s: &Session) -> std::result::Result<&photocraft_doc::Layer, String> {
+pub fn active_layer_of(s: &Session) -> std::result::Result<&photowaraq_doc::Layer, String> {
     let d = s.active().ok_or("no document open")?;
     d.active_layer.and_then(|id| d.doc.layer(id)).ok_or_else(|| "no active layer".into())
 }
@@ -205,9 +205,9 @@ pub fn active_layer_of(s: &Session) -> std::result::Result<&photocraft_doc::Laye
 #[derive(Default)]
 pub struct Session {
     /// The open documents, each in a `Tracked`: views key on its revision, which every write moves.
-    docs: Vec<craft_tracked::Tracked<DocState>>,
+    docs: Vec<waraq_tracked::Tracked<DocState>>,
     /// Each open document's native save cache, shared with its save workers; dropped when the document closes.
-    pcraft_caches: std::collections::HashMap<photocraft_doc::DocId, photocraft_io::PcraftExportCache>,
+    pwaraq_caches: std::collections::HashMap<photowaraq_doc::DocId, photowaraq_io::PwaraqExportCache>,
     documents_generation: u64,
     /// Override Open belongs only to one Batch scratch session, never to caller preferences.
     pub(crate) batch_open: Option<state::BatchOpen>,
@@ -216,14 +216,14 @@ pub struct Session {
     /// Frozen RAW workflow settings for one noninteractive Batch input.
     pub(crate) batch_raw_open: Option<prefs::RawDefaults>,
     /// Admitted document identities in opening order, independent of visual-tab reordering.
-    open_document_order: Vec<photocraft_doc::DocId>,
+    open_document_order: Vec<photowaraq_doc::DocId>,
     active: Option<usize>,
     /// Monotonic counter, bumped whenever a different document becomes active (including a
     /// switch away and back inside one pass). UI work that must not cross documents (control
     /// screenshots, automation input) binds to it.
     active_generation: u64,
     /// The document id [`Self::active_generation`] was last bumped for.
-    active_doc_for_generation: Option<photocraft_doc::DocId>,
+    active_doc_for_generation: Option<photowaraq_doc::DocId>,
     /// Change marker: advances at least once whenever the active document or layer changes through
     /// the `Session` API (commands via `execute`, `start` and finished jobs, `select_layer`,
     /// `restore_layer_selection`, `layer_multi_cmds::set_selection`, `set_active_layer`, undo / redo /
@@ -235,7 +235,7 @@ pub struct Session {
     /// Log of executed commands (for action recording and debugging).
     pub journal: Vec<(String, Value)>,
     /// Text layer changed by the last journal entry, for folding Type tool keystrokes.
-    typed_layer: Option<(photocraft_doc::DocId, LayerId)>,
+    typed_layer: Option<(photowaraq_doc::DocId, LayerId)>,
     /// Coalescing key of the command being executed.
     pub coalesce_request: Option<String>,
     /// Set by the Type tools only while their gesture makes the layer a typing session edits
@@ -251,18 +251,18 @@ pub struct Session {
     #[cfg(test)]
     batch_history_observer: Option<fn(&Session)>,
     /// Pixels copied with Edit › Copy / Cut (shared by all documents, like Photoshop).
-    pub clipboard: craft_tracked::Tracked<Option<state::Clip>>,
+    pub clipboard: waraq_tracked::Tracked<Option<state::Clip>>,
     /// Layer › Layer Style › Copy Layer Style: the effects and the Blending Options
     /// ([`CopiedStyle`]: layer opacity, blend mode, fill opacity, Advanced Blending, Blend If, channels).
-    pub style_clipboard: craft_tracked::Tracked<Option<CopiedStyle>>,
+    pub style_clipboard: waraq_tracked::Tracked<Option<CopiedStyle>>,
     /// Shape path context menu: copied vector fill and stroke styles.
-    pub path_fill_clipboard: Option<photocraft_doc::Fill>,
+    pub path_fill_clipboard: Option<photowaraq_doc::Fill>,
     /// Complete stroke and the source layer's Align Edges setting.
-    pub path_stroke_clipboard: Option<(photocraft_doc::ShapeStroke, bool)>,
+    pub path_stroke_clipboard: Option<(photowaraq_doc::ShapeStroke, bool)>,
     /// Open Edit Contents documents and the smart objects they update.
     pub smart_links: Vec<state::SmartLink>,
     /// Type › Save Default Type Styles: character and paragraph style new type layers start from.
-    pub type_defaults: Option<(photocraft_doc::text::CharStyle, photocraft_doc::text::ParagraphStyle)>,
+    pub type_defaults: Option<(photowaraq_doc::text::CharStyle, photowaraq_doc::text::ParagraphStyle)>,
     /// Quick Mask Options (colour, opacity, colour indicates) used when entering Quick Mask.
     pub quick_mask_options: state::QuickMaskOptions,
     /// Colour channel the running command may change (a single colour channel is targeted).
@@ -286,7 +286,7 @@ pub struct Session {
     /// Gate for every command the session runs, including the ones a command runs on its own
     /// behalf and `actions.play` steps. Untrusted sessions (MCP, the control channel) install
     /// the same check a top-level request sees. `None` runs everything, which is what a local
-    /// UI and `photocraft-cli run` do.
+    /// UI and `photowaraq-cli run` do.
     pub authorize: Option<fn(&str, &serde_json::Value) -> Result<()>>,
     /// The gate automation runs under in this process (the desktop's policy). An action
     /// automation wrote ([`actions_cmds::Action::automation`]) plays under it when no gate is
@@ -303,10 +303,10 @@ pub struct Session {
     samplers_removed: usize,
     /// The canvas-geometry map the next [`Session::edit`] applies to the Color Sampler points (crop,
     /// Canvas Size, Image Size, rotation set it just before their edit). Consumed by the edit.
-    sampler_map: Option<photocraft_geom::Affine>,
+    sampler_map: Option<photowaraq_geom::Affine>,
     /// The same edit's map in edge coordinates, for the painting symmetry (Image Rotation maps the
     /// samplers' pixel centres instead). Consumed by the edit.
-    symmetry_map: Option<photocraft_geom::Affine>,
+    symmetry_map: Option<photowaraq_geom::Affine>,
     /// Each open document's linked smart objects' files: size and modification time when last
     /// seen ([`link_watch`]).
     pub link_stamps: std::collections::HashMap<(u64, String), state::Stamp>,
@@ -314,9 +314,9 @@ pub struct Session {
     pub link_scan: Option<state::LinkScan>,
     /// Each open document's linked smart objects' files that were not there when last looked at
     /// ([`LinkWatchExt::missing_links`](crate::link_watch::LinkWatchExt::missing_links)). Written only when the set changes, so its revision says when the list did.
-    link_missing: craft_tracked::Tracked<std::collections::HashSet<(u64, String)>>,
+    link_missing: waraq_tracked::Tracked<std::collections::HashSet<(u64, String)>>,
     /// A finished live stroke offered to the `paint.stroke` / `paint.pencil` that commits it
-    /// (`photocraft_engine_paint::brush_cmds::LiveStrokeExt` and `retouch_cmds::LiveRetouchExt` offer it).
+    /// (`photowaraq_engine_paint::brush_cmds::LiveStrokeExt` and `retouch_cmds::LiveRetouchExt` offer it).
     pub live_commit: Option<state::LiveCommit>,
     /// Documents a background open decoded but held back until the user answers the profile
     /// prompt ([`ColorState::open_question`](color_cmds::ColorState::open_question)): `(id,
@@ -327,7 +327,7 @@ pub struct Session {
     next_pending_preflight: u64,
     /// Shared native memory supervision, owned and stopped by the last session using it.
     scratch_runtime: Option<scratch::Runtime>,
-    /// [`photocraft_raster::spill::epoch`] when History's byte limits were last applied: a
+    /// [`photowaraq_raster::spill::epoch`] when History's byte limits were last applied: a
     /// scratch disk that pauses or resumes changes the limit ([`Session::sync_scratch_state`]).
     scratch_epoch: u64,
     /// The document before the latest [`Session::edit`] of the running command, which

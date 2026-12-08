@@ -4,11 +4,11 @@
 //! without an adapter that renders 32-bit float targets (like `crates/gpu/tests/it/parity.rs`).
 
 use eframe::wgpu;
-use photocraft_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerId, LayerMask, Size};
-use photocraft_geom::Rect;
-use photocraft_gpu::{Compositor, render_to_vec};
-use photocraft_ui_egui::adjust_preview::{PREVIEW_LAYER, preview_document};
+use photowaraq_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, Layer, LayerId, LayerMask, Size};
+use photowaraq_geom::Rect;
+use photowaraq_gpu::{Compositor, render_to_vec};
+use photowaraq_ui_egui::adjust_preview::{PREVIEW_LAYER, preview_document};
 use serde_json::{Value, json};
 
 fn block_on<F: std::future::Future>(f: F) -> F::Output {
@@ -84,7 +84,7 @@ fn document(mode: ColorMode, depth: SampleType, selection: bool) -> (Document, L
     top.blend = BlendMode::Screen;
     doc.layers.extend([target, clip, top]);
     if selection {
-        let mut sel = photocraft_raster::Surface::new(PixelFormat::GRAY8);
+        let mut sel = photowaraq_raster::Surface::new(PixelFormat::GRAY8);
         sel.fill_rect(Rect::from_xywh(8, 4, 30, 26), &[1.0]);
         sel.fill_rect(Rect::from_xywh(8, 4, 8, 26), &[0.5]);
         doc.selection = Some(sel);
@@ -125,7 +125,7 @@ fn clipped_document(mode: ColorMode, depth: SampleType, selection: bool) -> (Doc
     top.blend = BlendMode::Screen;
     doc.layers.extend([outer, top]);
     if selection {
-        let mut sel = photocraft_raster::Surface::new(PixelFormat::GRAY8);
+        let mut sel = photowaraq_raster::Surface::new(PixelFormat::GRAY8);
         sel.fill_rect(Rect::from_xywh(8, 4, 30, 26), &[1.0]);
         sel.fill_rect(Rect::from_xywh(8, 4, 8, 26), &[0.5]);
         doc.selection = Some(sel);
@@ -182,18 +182,18 @@ fn max_diff(a: &[[f32; 4]], b: &[[f32; 4]], skip: usize) -> f32 {
 
 #[test]
 fn preview_layer_composites_on_the_gpu_like_the_command() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some((device, queue, mut comp)) = gpu() else { return };
     // GPU vs CPU of the same document (as the compositor parity tests), and GPU preview vs the
     // command's CPU result (adds the command's rounding to the layer depth).
     let (tol_gpu, tol_cmd) = (2.0 / 255.0, 2.5 / 255.0);
     let mut worst = 0.0f32;
-    let full_sweep = photocraft_testkit::full_sweep();
+    let full_sweep = photowaraq_testkit::full_sweep();
     for mode in [ColorMode::Rgb, ColorMode::Grayscale] {
         for (depth_index, depth) in [SampleType::U8, SampleType::U16, SampleType::F32].into_iter().enumerate() {
             for selection in [false, true] {
                 let (doc, target) = document(mode, depth, selection);
-                for (kind_index, kind) in photocraft_ui_egui::adjust_editors::KINDS.into_iter().enumerate() {
+                for (kind_index, kind) in photowaraq_ui_egui::adjust_editors::KINDS.into_iter().enumerate() {
                     // Keep every shader at every mode and depth, sampling both mask
                     // paths. The CPU test preview_composite_matches_the_destructive_command
                     // already compares all combinations; the full GPU sweep keeps them too.
@@ -217,14 +217,14 @@ fn preview_layer_composites_on_the_gpu_like_the_command() {
                     // may flip a few pixels sitting right at a step (1 % allowed).
                     let skip = if matches!(kind, "threshold" | "posterize") && depth != SampleType::U8 { (b.width() * b.height()) as usize / 100 } else { 0 };
                     let on_gpu = render_to_vec(&mut comp, &device, &queue, &preview, b).unwrap_or_else(|e| panic!("{what}: {e:?}"));
-                    let on_cpu = photocraft_compose::render(&preview, b).into_px();
+                    let on_cpu = photowaraq_compose::render(&preview, b).into_px();
                     let d = max_diff(&on_gpu, &on_cpu, skip);
                     assert!(d <= tol_gpu, "{what}: GPU vs CPU {:.2}/255", d * 255.0);
-                    let mut s = photocraft_engine::Session::new();
+                    let mut s = photowaraq_engine::Session::new();
                     s.add_document(doc.clone(), None);
                     s.select_layer(target).unwrap();
                     s.execute(&format!("image.adjustments.{kind}"), params).unwrap();
-                    let cmd = photocraft_compose::render(&s.active().unwrap().doc, b).into_px();
+                    let cmd = photowaraq_compose::render(&s.active().unwrap().doc, b).into_px();
                     let d = max_diff(&on_gpu, &cmd, skip);
                     worst = worst.max(d);
                     assert!(d <= tol_cmd, "{what}: GPU preview vs command {:.2}/255", d * 255.0);
@@ -239,7 +239,7 @@ fn preview_layer_composites_on_the_gpu_like_the_command() {
 /// like the destructive command's result.
 #[test]
 fn clipped_target_preview_composites_on_the_gpu_like_the_command() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some((device, queue, mut comp)) = gpu() else { return };
     let (tol_gpu, tol_cmd) = (2.0 / 255.0, 2.5 / 255.0);
     let mut worst = 0.0f32;
@@ -253,7 +253,7 @@ fn clipped_target_preview_composites_on_the_gpu_like_the_command() {
     const PAIRS: [(SampleType, bool); 6] =
         [(SampleType::U8, false), (SampleType::U16, true), (SampleType::F32, false), (SampleType::U8, true), (SampleType::U16, false), (SampleType::F32, true)];
     for (mode, offset) in [(ColorMode::Rgb, 0), (ColorMode::Grayscale, 3)] {
-        for (i, kind) in photocraft_ui_egui::adjust_editors::KINDS.into_iter().enumerate() {
+        for (i, kind) in photowaraq_ui_egui::adjust_editors::KINDS.into_iter().enumerate() {
             let (depth, selection) = PAIRS[(i + offset) % PAIRS.len()];
             let (doc, target) = clipped_document(mode, depth, selection);
             let params = sample(kind);
@@ -272,14 +272,14 @@ fn clipped_target_preview_composites_on_the_gpu_like_the_command() {
             let b = preview.bounds();
             let skip = if matches!(kind, "threshold" | "posterize") && depth != SampleType::U8 { (b.width() * b.height()) as usize / 100 } else { 0 };
             let on_gpu = render_to_vec(&mut comp, &device, &queue, &preview, b).unwrap_or_else(|e| panic!("{what}: {e:?}"));
-            let on_cpu = photocraft_compose::render(&preview, b).into_px();
+            let on_cpu = photowaraq_compose::render(&preview, b).into_px();
             let d = max_diff(&on_gpu, &on_cpu, skip);
             assert!(d <= tol_gpu, "{what}: GPU vs CPU {:.2}/255", d * 255.0);
-            let mut s = photocraft_engine::Session::new();
+            let mut s = photowaraq_engine::Session::new();
             s.add_document(doc.clone(), None);
             s.select_layer(target).unwrap();
             s.execute(&format!("image.adjustments.{kind}"), params.clone()).unwrap();
-            let cmd = photocraft_compose::render(&s.active().unwrap().doc, b).into_px();
+            let cmd = photowaraq_compose::render(&s.active().unwrap().doc, b).into_px();
             let d = max_diff(&on_gpu, &cmd, skip);
             worst = worst.max(d);
             assert!(d <= tol_cmd, "{what}: GPU preview vs command {:.2}/255", d * 255.0);
@@ -291,18 +291,18 @@ fn clipped_target_preview_composites_on_the_gpu_like_the_command() {
 /// The zoomed-out proxy preview (own document and layer ids) composites on the GPU like the CPU.
 #[test]
 fn proxy_preview_composites_on_the_gpu() {
-    let _gpu = photocraft_testkit::gpu_lock();
-    use photocraft_ui_egui::adjust_preview::{base_document, proxy_base, proxy_with_settings};
+    let _gpu = photowaraq_testkit::gpu_lock();
+    use photowaraq_ui_egui::adjust_preview::{base_document, proxy_base, proxy_with_settings};
     let Some((device, queue, mut comp)) = gpu() else { return };
     for selection in [false, true] {
         let (doc, target) = document(ColorMode::Rgb, SampleType::U8, selection);
         let proxy = proxy_base(&base_document(&doc, target).unwrap(), 2);
         // Render the full document too, so both share the compositor's resident textures.
         comp.render(&device, &queue, &doc, doc.bounds(), |_, _| {}).unwrap();
-        for kind in photocraft_ui_egui::adjust_editors::KINDS {
+        for kind in photowaraq_ui_egui::adjust_editors::KINDS {
             let p = proxy_with_settings(&proxy, kind, &sample(kind)).unwrap();
             let on_gpu = render_to_vec(&mut comp, &device, &queue, &p, p.bounds()).unwrap();
-            let on_cpu = photocraft_compose::render(&p, p.bounds()).into_px();
+            let on_cpu = photowaraq_compose::render(&p, p.bounds()).into_px();
             let d = max_diff(&on_gpu, &on_cpu, 0);
             assert!(d <= 2.0 / 255.0, "{kind} selection {selection}: {:.2}/255", d * 255.0);
         }

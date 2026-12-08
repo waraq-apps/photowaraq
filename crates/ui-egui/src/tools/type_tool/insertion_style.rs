@@ -1,11 +1,11 @@
 //! A caret's pending style is view state; inserted runs still travel through `type.edit`.
-use craft::text::ui::editor::EditKind;
+use waraq::text::ui::editor::EditKind;
 
 use super::options_bar::styles_at;
-use super::{LayerId, PhotocraftApp, json, text_layer};
+use super::{LayerId, PhotowaraqApp, json, text_layer};
 use crate::state::TypeInsertionStyle;
 
-pub(super) fn pending(app: &PhotocraftApp) -> Option<&TypeInsertionStyle> {
+pub(super) fn pending(app: &PhotowaraqApp) -> Option<&TypeInsertionStyle> {
     let ed = app.ui.text_edit.as_ref()?;
     let p = app.ui.type_insertion_style.as_ref()?;
     let st = app.session.active()?;
@@ -14,7 +14,7 @@ pub(super) fn pending(app: &PhotocraftApp) -> Option<&TypeInsertionStyle> {
 }
 
 /// Backspace/Delete select the removed character before replacing it; the typing font survives that.
-fn pending_across_deletion(app: &PhotocraftApp, start: usize, end: usize, kind: EditKind) -> Option<TypeInsertionStyle> {
+fn pending_across_deletion(app: &PhotowaraqApp, start: usize, end: usize, kind: EditKind) -> Option<TypeInsertionStyle> {
     if kind != EditKind::Deleted {
         return None;
     }
@@ -25,7 +25,7 @@ fn pending_across_deletion(app: &PhotocraftApp, start: usize, end: usize, kind: 
         .then(|| p.clone())
 }
 
-pub(super) fn shown(app: &PhotocraftApp, c: &mut photocraft_doc::text::CharStyle) {
+pub(super) fn shown(app: &PhotowaraqApp, c: &mut photowaraq_doc::text::CharStyle) {
     if let Some(p) = pending(app) {
         // The caret may now inherit from a different run, for example after Backspace.
         let (size, shift) = (c.size_pt, c.baseline_shift_pt);
@@ -39,7 +39,7 @@ pub(super) fn shown(app: &PhotocraftApp, c: &mut photocraft_doc::text::CharStyle
     }
 }
 
-fn update_caret_style(app: &mut PhotocraftApp, update: impl FnOnce(&mut TypeInsertionStyle, &photocraft_doc::TextLayer)) -> bool {
+fn update_caret_style(app: &mut PhotowaraqApp, update: impl FnOnce(&mut TypeInsertionStyle, &photowaraq_doc::TextLayer)) -> bool {
     if app.ui.text_edit.as_ref().is_none_or(|ed| ed.caret != ed.anchor) {
         return false;
     }
@@ -68,12 +68,12 @@ fn update_caret_style(app: &mut PhotocraftApp, update: impl FnOnce(&mut TypeInse
     true
 }
 
-pub(super) fn set_font(app: &mut PhotocraftApp, props: &serde_json::Value) -> bool {
+pub(super) fn set_font(app: &mut PhotowaraqApp, props: &serde_json::Value) -> bool {
     if props.get("font").is_none() && props.get("fontStyle").is_none() {
         return false;
     }
     update_caret_style(app, |next, _| {
-        photocraft_engine::type_cmds::apply_char_props(&mut next.style, props);
+        photowaraq_engine::type_cmds::apply_char_props(&mut next.style, props);
         next.size_explicit |= props.get("size").is_some_and(serde_json::Value::is_number);
         next.baseline_shift_explicit |= props.get("baselineShift").is_some_and(serde_json::Value::is_number);
     })
@@ -81,30 +81,30 @@ pub(super) fn set_font(app: &mut PhotocraftApp, props: &serde_json::Value) -> bo
 
 /// ⇧⌘> / ⇧⌘< (with or without ⌥) at a bare caret in non-empty text (#17903): steps only the pending
 /// typing size in layer-shown points, leaving existing characters untouched.
-pub(super) fn step_size(app: &mut PhotocraftApp, by: f32) -> bool {
+pub(super) fn step_size(app: &mut PhotowaraqApp, by: f32) -> bool {
     update_caret_style(app, |next, t| {
         let m = t.transform.m;
         let scale = (m[0] * m[3] - m[1] * m[2]).abs().sqrt() as f32;
         let scale = if scale.is_finite() && scale > 1e-3 { scale } else { 1.0 };
         next.style.size_pt = (next.style.size_pt + by / scale)
-            .clamp(photocraft_engine::type_cmds::TYPE_SIZE_MIN_PT as f32, photocraft_engine::type_cmds::TYPE_SIZE_MAX_PT as f32);
+            .clamp(photowaraq_engine::type_cmds::TYPE_SIZE_MIN_PT as f32, photowaraq_engine::type_cmds::TYPE_SIZE_MAX_PT as f32);
         next.size_explicit = true;
     })
 }
 
 /// ⇧⌥↑ / ⇧⌥↓ at a bare caret in non-empty text (#17903): steps only the pending baseline shift.
-pub(super) fn step_baseline_shift(app: &mut PhotocraftApp, by: f32) -> bool {
+pub(super) fn step_baseline_shift(app: &mut PhotowaraqApp, by: f32) -> bool {
     update_caret_style(app, |next, _| {
         let base = if next.style.baseline_shift_pt.is_finite() { next.style.baseline_shift_pt } else { 0.0 };
         next.style.baseline_shift_pt =
-            (base + by).clamp(-photocraft_engine::type_cmds::BASELINE_SHIFT_MAX_PT, photocraft_engine::type_cmds::BASELINE_SHIFT_MAX_PT);
+            (base + by).clamp(-photowaraq_engine::type_cmds::BASELINE_SHIFT_MAX_PT, photowaraq_engine::type_cmds::BASELINE_SHIFT_MAX_PT);
         next.baseline_shift_explicit = true;
     })
 }
 
 /// Keeps pending choices after a character change at the same caret. Metrics just written to the
 /// document are inherited from it, and pending overrides for other metrics stay in the layer's own units.
-pub(super) fn rebase(app: &mut PhotocraftApp, mut kept: TypeInsertionStyle, props: &serde_json::Value) {
+pub(super) fn rebase(app: &mut PhotowaraqApp, mut kept: TypeInsertionStyle, props: &serde_json::Value) {
     let Some((mut style, _)) = styles_at(app) else { return };
     let Some(st) = app.session.active() else { return };
     let chosen = &kept.style;
@@ -129,7 +129,7 @@ pub(super) fn rebase(app: &mut PhotocraftApp, mut kept: TypeInsertionStyle, prop
             let Some(value) = value.as_f64() else { continue };
             match style.variations.iter_mut().find(|v| v.axis == *axis) {
                 Some(v) => v.value = value as f32,
-                None => style.variations.push(photocraft_doc::text::FontVariation { axis: axis.clone(), value: value as f32 }),
+                None => style.variations.push(photowaraq_doc::text::FontVariation { axis: axis.clone(), value: value as f32 }),
             }
         }
     }
@@ -145,7 +145,7 @@ pub(super) fn stored_chars(text: &str) -> usize {
 }
 
 /// Replace and style the inserted characters atomically, including paste and a composition's marked text.
-pub(super) fn replace(app: &mut PhotocraftApp, start: usize, end: usize, text: &str, kind: EditKind) -> bool {
+pub(super) fn replace(app: &mut PhotowaraqApp, start: usize, end: usize, text: &str, kind: EditKind) -> bool {
     let Some(ed) = app.ui.text_edit.clone() else { return false };
     let pending = pending(app).cloned().or_else(|| pending_across_deletion(app, start, end, kind));
     let caret = start.saturating_add(stored_chars(text));

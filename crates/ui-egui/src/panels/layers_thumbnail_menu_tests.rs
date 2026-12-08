@@ -2,15 +2,15 @@
 //! not the whole layer menu. The entries, their order and the greyed states are pinned; frames,
 //! artboards and the name area keep the full layer menu as before.
 
-use craft::layers::ui::panel::{LayersEvent, MenuTarget};
-use craft::layers::ui::tree::{LayerPart, LayerRowKey, LayerTree};
-use craft::ui::contract::Entry;
-use craft::ui::list::ThumbSize;
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use waraq::layers::ui::panel::{LayersEvent, MenuTarget};
+use waraq::layers::ui::tree::{LayerPart, LayerRowKey, LayerTree};
+use waraq::ui::contract::Entry;
+use waraq::ui::list::ThumbSize;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::panels::layers_events::apply_layers_events;
 use crate::panels::layers_tree::{CLIP_THUMBS, PhotoLayers, SELECT_PIXELS, THUMB_SIZE, row_menu};
 
@@ -77,11 +77,11 @@ struct Kinds {
 }
 
 /// A 60 x 40 document with one layer of every kind on top of a white Background.
-fn kinds() -> (Box<PhotocraftApp>, Kinds) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn kinds() -> (Box<PhotowaraqApp>, Kinds) {
+    let mut app = PhotowaraqApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 60, "height": 40, "background": "white"})).unwrap();
     let background = app.session.active().unwrap().doc.layers.first().unwrap().id;
-    let created = |app: &mut PhotocraftApp| app.session.active().unwrap().active_layer.unwrap();
+    let created = |app: &mut PhotowaraqApp| app.session.active().unwrap().active_layer.unwrap();
     app.run("layer.new.layer", json!({"name": "Pix"})).unwrap();
     let pixel = created(&mut app);
     app.run("select.rect", json!({"x": 2, "y": 2, "width": 10, "height": 10})).unwrap();
@@ -114,12 +114,12 @@ fn kinds() -> (Box<PhotocraftApp>, Kinds) {
     (app, Kinds { pixel, shape, smart, typed, adjust, group, frame, artboard, background })
 }
 
-fn activate(app: &mut PhotocraftApp, id: LayerId) {
+fn activate(app: &mut PhotowaraqApp, id: LayerId) {
     app.run("layer.select", json!({"layer": id.0, "mode": "replace"})).unwrap();
 }
 
 /// The menu a right-click on `id`'s thumbnail builds for the panel.
-fn thumb_menu(app: &PhotocraftApp, id: LayerId) -> Vec<Entry<String>> {
+fn thumb_menu(app: &PhotowaraqApp, id: LayerId) -> Vec<Entry<String>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     let mut target = MenuTarget::new(Some(LayerRowKey::Layer(id)));
@@ -229,7 +229,7 @@ fn picking_the_transparency_rows_loads_the_layers_pixels() {
     let ctx = app.ctx().clone();
     activate(&mut app, k.pixel);
     let target = MenuTarget::new(Some(LayerRowKey::Layer(k.pixel)));
-    let pick = |app: &mut PhotocraftApp, op: &str| {
+    let pick = |app: &mut PhotowaraqApp, op: &str| {
         apply_layers_events(app, &ctx, vec![LayersEvent::menu(target.clone(), format!("{LOAD_PIXELS}{op}"))]);
     };
 
@@ -318,7 +318,7 @@ fn the_thumbnail_menu_offers_the_rows_colour_submenu() {
 #[test]
 fn a_hidden_locked_or_clipped_row_keeps_todays_menu() {
     let (mut app, k) = kinds();
-    let set = |app: &mut PhotocraftApp, id: LayerId, key: &str, on: bool| app.run("layer.setProps", json!({"layer": id.0, key: on})).unwrap();
+    let set = |app: &mut PhotowaraqApp, id: LayerId, key: &str, on: bool| app.run("layer.setProps", json!({"layer": id.0, key: on})).unwrap();
     // `state` is the value that puts the row into the unmeasured state, `plain` the value it had before.
     for (key, state, plain, case) in [("visible", false, true, "hidden"), ("locked", true, false, "locked"), ("clipped", true, false, "clipped")] {
         for (kind, id) in [("pixel", k.pixel), ("shape", k.shape)] {
@@ -340,11 +340,11 @@ fn a_hidden_locked_or_clipped_row_keeps_todays_menu() {
 #[test]
 fn a_background_with_an_extra_lock_keeps_todays_layer_menu() {
     let (mut app, k) = kinds();
-    let shown = |app: &PhotocraftApp| -> (bool, bool) {
+    let shown = |app: &PhotowaraqApp| -> (bool, bool) {
         let values: Vec<String> = thumb_menu(app, k.background).into_iter().filter_map(|e| e.value().cloned()).collect();
         (values.iter().any(|v| v.starts_with(LOAD_PIXELS)), values.iter().any(|v| v == "layer.duplicate"))
     };
-    let own_locks = photocraft_doc::Locks { transparency: true, position: true, ..Default::default() };
+    let own_locks = photowaraq_doc::Locks { transparency: true, position: true, ..Default::default() };
     assert_eq!(shown(&app), (true, false), "the Background with its own locks opens the short menu");
     for key in ["all", "artboard"] {
         app.run("layer.setProps", json!({"layer": k.background.0, "locks": {key: true}})).unwrap();

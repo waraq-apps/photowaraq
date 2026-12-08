@@ -27,8 +27,8 @@ pub(crate) fn batch_inputs(p: &Value, cmd: &str) -> Result<Vec<String>> {
 fn batch_rejects_a_non_path_input_before_writing() {
     let dir = tempfile::tempdir().unwrap();
     let input = dir.path().join("source.png");
-    let image = photocraft_codecs::Image::from_u8(4, 4, photocraft_codecs::ChannelLayout::Rgb, vec![255; 48]).unwrap();
-    let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let image = photowaraq_codecs::Image::from_u8(4, 4, photowaraq_codecs::ChannelLayout::Rgb, vec![255; 48]).unwrap();
+    let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     std::fs::write(&input, bytes).unwrap();
     for (cmd, format) in [("file.automate.batch", "png"), ("file.scripts.imageProcessor", "jpg")] {
         let output = dir.path().join(format);
@@ -206,7 +206,7 @@ pub(super) fn process_tree(
 /// PhotoWaraq opens but can't write, camera raws above all (#5799: a folder of ARWs failed on
 /// every file), GIMP files (`gz` is the last extension of `.xcf.gz`), Photoshop templates and the
 /// codec formats without a writer in this build. Those are saved as PSD, the format Photoshop's
-/// Save As offers for a raw. Formats the codecs read that are missing from `photocraft_formats`,
+/// Save As offers for a raw. Formats the codecs read that are missing from `photowaraq_formats`,
 /// the registry export looks writers up in (JPEG 2000), are saved as PSD too.
 /// An input whose file name has no extension (a dot in a folder name doesn't count) is saved as PNG.
 /// The format Batch's "Save in the same format" writes for `path`: its own, or PSD for a file
@@ -217,11 +217,11 @@ pub fn same_format(path: &str) -> String {
         "tx",
     ];
     let ext = extension(path).unwrap_or_else(|| "png".into());
-    let no_writer = match photocraft_formats::from_extension(&ext) {
-        Some(f) => f.capabilities().write != photocraft_formats::Availability::Available,
-        None => photocraft_codecs::from_extension(&ext).is_some_and(|f| f.caps().read),
+    let no_writer = match photowaraq_formats::from_extension(&ext) {
+        Some(f) => f.capabilities().write != photowaraq_formats::Availability::Available,
+        None => photowaraq_codecs::from_extension(&ext).is_some_and(|f| f.caps().read),
     };
-    if photocraft_io::raw::EXTENSIONS.contains(&ext.as_str()) || IMPORT_ONLY.contains(&ext.as_str()) || no_writer { "psd".into() } else { ext }
+    if photowaraq_io::raw::EXTENSIONS.contains(&ext.as_str()) || IMPORT_ONLY.contains(&ext.as_str()) || no_writer { "psd".into() } else { ext }
 }
 
 #[cfg(test)]
@@ -237,8 +237,8 @@ fn same_format_takes_the_file_names_extension() {
     for name in ["/in/scan.dcm", "/in/scan.DICOM", "/in/scan.dc3", "/in/page.xcf", "/in/page.xcf.gz", "/in/page.xcfgz", "/in/card.psdt", "/in/wall.tx"] {
         assert_eq!(same_format(name), "psd", "{name}");
     }
-    for f in photocraft_formats::Format::ALL.into_iter().filter(|f| {
-        f.capabilities().read == photocraft_formats::Availability::Available && f.capabilities().write != photocraft_formats::Availability::Available
+    for f in photowaraq_formats::Format::ALL.into_iter().filter(|f| {
+        f.capabilities().read == photowaraq_formats::Availability::Available && f.capabilities().write != photowaraq_formats::Availability::Available
     }) {
         for ext in f.extensions() {
             assert_eq!(same_format(&format!("/in/a.{ext}")), "psd", "{f:?} .{ext}");
@@ -248,9 +248,9 @@ fn same_format_takes_the_file_names_extension() {
     // such as JPEG 2000, are saved as PSD. JPEG-LS has a registry entry that writes.
     assert_eq!(same_format("/in/scan.jls"), "jls");
     assert_eq!(same_format("/in/scan.jp2"), "psd");
-    for f in photocraft_codecs::Format::ALL.into_iter().filter(|f| f.caps().read) {
+    for f in photowaraq_codecs::Format::ALL.into_iter().filter(|f| f.caps().read) {
         for ext in f.extensions() {
-            if photocraft_formats::from_extension(ext).is_none() {
+            if photowaraq_formats::from_extension(ext).is_none() {
                 assert_eq!(same_format(&format!("/in/a.{ext}")), "psd", "{f:?} .{ext}");
             }
         }
@@ -485,7 +485,7 @@ fn save_unique_output(out: &str, bytes: &[u8]) -> Result<PublishedOutput> {
             Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => return Err(EngineError::Other(format!("{candidate}: {error}"))),
         }
-        match photocraft_format::write_noreplace(path, bytes) {
+        match photowaraq_format::write_noreplace(path, bytes) {
             Ok(()) => return Ok(PublishedOutput { path: candidate, warning: None }),
             Err(error) if error.published => return Ok(PublishedOutput { path: candidate, warning: Some(error.to_string()) }),
             Err(error) if error.error.kind() == ErrorKind::AlreadyExists => {}
@@ -1137,9 +1137,9 @@ pub(super) fn batch(s: &mut Session, p: &Value) -> Result<Value> {
                 if save_and_close
                     && !extension(out).is_some_and(|ext| {
                         ext == encode_format
-                            && (matches!(ext.as_str(), "psd" | "psb" | "pcraft" | "ora")
-                                || photocraft_formats::from_extension(&ext)
-                                    .is_some_and(|format| format.capabilities().write == photocraft_formats::Availability::Available))
+                            && (matches!(ext.as_str(), "psd" | "psb" | "pwaraq" | "ora")
+                                || photowaraq_formats::from_extension(&ext)
+                                    .is_some_and(|format| format.capabilities().write == photowaraq_formats::Availability::Available))
                     })
                 {
                     return Err(EngineError::Other(format!("Save and Close needs Save As for this source format: {out}")).into());
@@ -1164,12 +1164,12 @@ pub(super) fn batch(s: &mut Session, p: &Value) -> Result<Value> {
                     // All recorded Opens passed their gates before inspecting the original source,
                     // including when this result is a saved snapshot whose document has been closed.
                     preserve_source(out)?;
-                    let tiff = extension(out).and_then(|ext| photocraft_formats::from_extension(&ext)) == Some(photocraft_formats::Format::Tiff);
+                    let tiff = extension(out).and_then(|ext| photowaraq_formats::from_extension(&ext)) == Some(photowaraq_formats::Format::Tiff);
                     if tiff {
                         if !matches!(
                             doc.pixel_format().mode,
-                            photocraft_color::ColorMode::Rgb | photocraft_color::ColorMode::Grayscale | photocraft_color::ColorMode::Cmyk
-                        ) || doc.mode == photocraft_color::ColorMode::Multichannel
+                            photowaraq_color::ColorMode::Rgb | photowaraq_color::ColorMode::Grayscale | photowaraq_color::ColorMode::Cmyk
+                        ) || doc.mode == photowaraq_color::ColorMode::Multichannel
                         {
                             return Err(EngineError::Other("Save and Close cannot preserve this TIFF color mode".into()));
                         }
@@ -1458,10 +1458,10 @@ fn mark_script_limit(s: &Session, result: &mut Value) {
 /// Check source structure once at the common pre-write seam, after Open authorization and ownership.
 fn preserve_source(path: &str) -> Result<()> {
     let bytes = read_file(path)?;
-    if photocraft_codecs::has_unretained_source_data(&bytes).map_err(|e| EngineError::Other(format!("cannot inspect source data: {e}")))? {
+    if photowaraq_codecs::has_unretained_source_data(&bytes).map_err(|e| EngineError::Other(format!("cannot inspect source data: {e}")))? {
         return Err(EngineError::Other("Save and Close cannot preserve additional source data; save to a separate output folder".into()));
     }
-    if photocraft_formats::detect(path, &bytes) == Some(photocraft_formats::Format::OpenExr) {
+    if photowaraq_formats::detect(path, &bytes) == Some(photowaraq_formats::Format::OpenExr) {
         preserve_exr(&bytes)?;
     }
     Ok(())
@@ -1469,7 +1469,7 @@ fn preserve_source(path: &str) -> Result<()> {
 
 /// Only a single flat, unprefixed RGB(A) source can be preserved by the EXR writer.
 fn preserve_exr(bytes: &[u8]) -> Result<()> {
-    let parts = photocraft_codecs::exr_info(bytes, &Default::default()).map_err(|e| EngineError::Other(format!("cannot inspect EXR source: {e}")))?;
+    let parts = photowaraq_codecs::exr_info(bytes, &Default::default()).map_err(|e| EngineError::Other(format!("cannot inspect EXR source: {e}")))?;
     if parts.len() != 1
         || parts.first().is_none_or(|p| {
             p.data_window != (0, 0, p.width, p.height)
@@ -1497,7 +1497,7 @@ mod action_history_tests {
 
     #[derive(Debug)]
     struct Observed {
-        id: photocraft_doc::DocId,
+        id: photowaraq_doc::DocId,
         past: usize,
         label: String,
         name: String,
@@ -1525,8 +1525,8 @@ mod action_history_tests {
     #[test]
     fn batch_and_droplet_document_history_boundaries() {
         let dir = tempfile::tempdir().unwrap();
-        let image = photocraft_codecs::Image::from_u8(4, 4, photocraft_codecs::ChannelLayout::Rgb, vec![255; 48]).unwrap();
-        let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let image = photowaraq_codecs::Image::from_u8(4, 4, photowaraq_codecs::ChannelLayout::Rgb, vec![255; 48]).unwrap();
+        let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
         let paths: Vec<_> = ["a.png", "b.png"]
             .iter()
             .map(|name| {
@@ -1710,8 +1710,8 @@ mod action_history_tests {
     /// Cancellation after a completed edit retains an undoable prefix without leaving a Batch-owned scope open.
     fn cancelled_folder_batch_finalizes_its_completed_prefix() {
         let dir = tempfile::tempdir().unwrap();
-        let image = photocraft_codecs::Image::from_u8(4, 4, photocraft_codecs::ChannelLayout::Rgb, vec![255; 48]).unwrap();
-        let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let image = photowaraq_codecs::Image::from_u8(4, 4, photowaraq_codecs::ChannelLayout::Rgb, vec![255; 48]).unwrap();
+        let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
         let input = dir.path().join("input.png");
         std::fs::write(&input, bytes).unwrap();
         let mut s = crate::session();

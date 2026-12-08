@@ -11,16 +11,16 @@
 //! direction (start dab 88,88 → 112,112), so a line from 100,100 to 200,100 bounds 88,88 →
 //! 212,112 -- the same flat band the reference application's 89,89 → 110,110 start dab shows.
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A fresh transparent document with the default brush and no smoothing, as the issue measured.
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 320, "height": 320, "background": "transparent"})).unwrap();
     app.session.tools.brush.smoothing.amount = 0.0;
     app.ui.tool = tool;
@@ -28,7 +28,7 @@ fn app(tool: Tool) -> Box<PhotocraftApp> {
 }
 
 /// ⇧-drag from `from` through `mids` to `to`, holding ⇧ the whole way.
-fn shift_drag(app: &mut PhotocraftApp, from: [f64; 2], mids: &[[f64; 2]], to: [f64; 2]) {
+fn shift_drag(app: &mut PhotowaraqApp, from: [f64; 2], mids: &[[f64; 2]], to: [f64; 2]) {
     let shift = egui::Modifiers::SHIFT;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, shift);
     for p in mids.iter().chain(std::iter::once(&to)) {
@@ -37,15 +37,15 @@ fn shift_drag(app: &mut PhotocraftApp, from: [f64; 2], mids: &[[f64; 2]], to: [f
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, shift);
 }
 
-fn bounds(app: &PhotocraftApp) -> Rect {
+fn bounds(app: &PhotowaraqApp) -> Rect {
     app.session.documents()[0].doc.layers[0].surface().unwrap().content_bounds()
 }
 
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &PhotowaraqApp, x: i32, y: i32) -> f32 {
     app.session.documents()[0].doc.layers[0].surface().unwrap().rgba(x, y)[3]
 }
 
-fn points(app: &PhotocraftApp) -> Vec<[f64; 2]> {
+fn points(app: &PhotowaraqApp) -> Vec<[f64; 2]> {
     let p = app.session.journal.iter().rev().find(|(id, _)| id == "paint.stroke").map(|(_, p)| p.clone()).unwrap();
     p["points"].as_array().unwrap().iter().map(|q| [q[0].as_f64().unwrap(), q[1].as_f64().unwrap()]).collect()
 }

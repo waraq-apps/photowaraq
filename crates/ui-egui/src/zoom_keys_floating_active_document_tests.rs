@@ -8,9 +8,9 @@ use egui_kittest::Harness;
 use serde_json::json;
 
 use crate::shortcut_dispatch::tests::{app_harness, tap};
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn zooms(h: &AppHarness) -> Vec<f32> {
     h.state().ui.views.iter().map(|view| view.zoom).collect()
@@ -42,8 +42,8 @@ fn assert_shortcuts_match_menu(h: &mut AppHarness, active: usize) {
     }
 }
 
-fn documents() -> photocraft_engine::Session {
-    let mut session = photocraft_engine::Session::new();
+fn documents() -> photowaraq_engine::Session {
+    let mut session = photowaraq_engine::Session::new();
     session.execute("prefs.set", json!({"path": "general.animatedZoom", "value": false})).unwrap();
     for (name, width, height) in [("A", 1800, 1200), ("B", 1490, 1030), ("C", 1300, 850)] {
         session.execute("file.new", json!({"name": name, "width": width, "height": height})).unwrap();
@@ -53,7 +53,7 @@ fn documents() -> photocraft_engine::Session {
 
 #[test]
 fn zoom_shortcuts_follow_the_active_document_when_all_documents_float() {
-    let mut h = app_harness(PhotocraftApp::new(documents(), Services::default()));
+    let mut h = app_harness(PhotowaraqApp::new(documents(), Services::default()));
     invoke(&mut h, "window.arrange.floatAllInWindows");
     assert!(h.state().ui.document_windows.docked.is_empty());
     assert_eq!(h.state().ui.document_windows.floating.len(), 3);
@@ -96,13 +96,13 @@ fn main_window_zoom_shortcuts_reach_a_separate_viewport() {
         output.textures_delta.clear();
     });
     let mut h = Harness::builder().with_size(egui::vec2(1100.0, 780.0)).with_max_steps(64).build_eframe(|cc| {
-        use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+        use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
 
-        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-        PhotocraftApp::setup_window(&cc.egui_ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
+        PhotowaraqApp::setup_window(&cc.egui_ctx, Default::default(), Decision { frame, overridden: None, desktop }, None);
         cc.egui_ctx.set_embed_viewports(false);
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), documents(), Services::default())
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), documents(), Services::default())
     });
     h.run_steps(4);
     invoke(&mut h, "window.arrange.floatAllInWindows");

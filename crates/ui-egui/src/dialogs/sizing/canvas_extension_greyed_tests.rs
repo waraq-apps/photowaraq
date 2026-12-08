@@ -1,7 +1,7 @@
 //! #14546: Canvas Size greys the "Canvas extension color" label and dropdown in a document
 //! without a Background layer, and the new canvas area stays transparent there.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
@@ -10,8 +10,8 @@ use super::*;
 
 const LABEL: &str = "Canvas extension color";
 
-fn app_with(background: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(background: &str) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.session.execute("file.new", json!({"width": 400, "height": 300, "background": background})).unwrap();
     app
 }
@@ -19,8 +19,8 @@ fn app_with(background: &str) -> Box<PhotocraftApp> {
 /// Opens Canvas Size in a rendered app and returns whether every extension colour control is disabled.
 fn extension_disabled(background: &str) -> bool {
     let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_max_steps(8).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.run("prefs.set", json!({"path": "interface.language", "value": "en"})).unwrap();
         app.session.execute("file.new", json!({"width": 400, "height": 300, "background": background})).unwrap();
         app
@@ -34,7 +34,7 @@ fn extension_disabled(background: &str) -> bool {
 }
 
 /// Writes the extension colour as `ui.dialog.set` does.
-fn set_extension(app: &mut PhotocraftApp, id: DialogId) -> Result<(), String> {
+fn set_extension(app: &mut PhotowaraqApp, id: DialogId) -> Result<(), String> {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "extension", json!("white")).map(|_| ()).map_err(|e| e.to_string())
 }
@@ -62,12 +62,12 @@ fn growing_without_a_background_leaves_the_new_area_transparent() {
     let mut app = app_with("transparent");
     let id = open(&mut app, CANVAS_COMMAND).expect("a document is open");
     let ctx = app.ctx().clone();
-    for (field, value) in [("width", json!(500)), ("height", json!(400)), ("anchor", serde_json::to_value(craft::behavior::Anchor9::TopLeft).unwrap())] {
+    for (field, value) in [("width", json!(500)), ("height", json!(400)), ("anchor", serde_json::to_value(waraq::behavior::Anchor9::TopLeft).unwrap())] {
         app.framework.dialogs.set_json_field(&ctx, id, field, value).unwrap_or_else(|e| panic!("{field}: {e}"));
     }
     crate::dialogs::testing::confirm(&mut app, id).unwrap();
     let doc = &app.session.active().unwrap().doc;
-    assert_eq!(doc.size, photocraft_doc::Size::new(500, 400));
+    assert_eq!(doc.size, photowaraq_doc::Size::new(500, 400));
     assert!(doc.background().is_none());
     let mut seen = 0;
     for layer in &doc.layers {

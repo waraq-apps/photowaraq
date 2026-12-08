@@ -6,8 +6,8 @@ use crate::canvas::testing;
 
 const OPACITY: f32 = 0.473;
 
-fn app(vary: bool, disable: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(vary: bool, disable: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.ui.tool = Tool::Brush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -19,7 +19,7 @@ fn app(vary: bool, disable: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn drag(app: &mut PhotowaraqApp, x: f64, y: f64) {
     let chord = egui::Modifiers { alt: true, ctrl: true, ..Default::default() };
     testing::press(app, [100.0, 50.0], chord);
     testing::move_to(app, [x, y], chord);
@@ -28,7 +28,7 @@ fn drag(app: &mut PhotocraftApp, x: f64, y: f64) {
 
 #[test]
 fn the_brush_hud_opacity_preference_defaults_off_in_saved_settings() {
-    use photocraft_engine::prefs::Tools;
+    use photowaraq_engine::prefs::Tools;
 
     let old: Tools = serde_json::from_value(json!({"varyRoundBrushHardnessOnHud": false})).unwrap();
     assert!(!old.disable_brush_opacity_on_hud);
@@ -80,7 +80,7 @@ fn cancelling_the_hud_restores_exact_opacity_after_the_preference_turns_on() {
 
         // A lost pointer puts the start values back; Escape keeps the values reached (#17615).
         let mut resize = std::mem::take(&mut app.brush_resize);
-        resize.cancel(&mut app, craft::behavior::CancelReason::Blur);
+        resize.cancel(&mut app, waraq::behavior::CancelReason::Blur);
         app.brush_resize = resize;
         let brush = &app.session.tools.brush;
         assert_eq!((brush.size, brush.hardness, brush.opacity), (40.0, 0.5, OPACITY));

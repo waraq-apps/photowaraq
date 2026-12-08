@@ -7,12 +7,12 @@
 //! Groups and adjustment layers that have a mask still refuse the drop: what Photoshop does there was
 //! not measured.
 
-use craft::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
-use photocraft_doc::{Layer, LayerContent, LayerId};
+use waraq::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
+use photowaraq_doc::{Layer, LayerContent, LayerId};
 use serde_json::{Value, json};
 
 use super::alerts;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// Its "Don't show again", under `Preferences::dialogs`.
 pub const PREF: &str = "layer.layerMask.replace";
@@ -47,7 +47,7 @@ pub(crate) fn move_action(from: LayerId, to: LayerId, copy: bool, replace: bool)
 
 /// A layer mask dropped from `from` onto `to`, which already has one. `Some` step to run at once when
 /// "Don't show again" was ticked before; otherwise opens the question and returns `None`.
-pub(crate) fn ask(app: &mut PhotocraftApp, from: LayerId, to: LayerId, copy: bool) -> Option<(String, Value)> {
+pub(crate) fn ask(app: &mut PhotowaraqApp, from: LayerId, to: LayerId, copy: bool) -> Option<(String, Value)> {
     if alerts::dismissed(app, PREF) {
         return Some(move_action(from, to, copy, true));
     }
@@ -65,7 +65,7 @@ pub(crate) fn ask(app: &mut PhotocraftApp, from: LayerId, to: LayerId, copy: boo
 
 /// The `PROMPTS` entry: Yes replaces the mask in one step and keeps a ticked "Don't show again"; No
 /// changes nothing. `false` for another family's answer.
-pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn answer(app: &mut PhotowaraqApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     let Some(ask) = answer.take_tag::<ReplaceMask>() else { return false };
     if answer.choice != PromptChoice::Proceed {
         return true;
@@ -79,7 +79,7 @@ pub(crate) fn answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut
 }
 
 /// Runs the replacement when the document is still the one, in the revision, the question was asked in.
-fn confirm(app: &mut PhotocraftApp, ask: &ReplaceMask) -> Result<Value, String> {
+fn confirm(app: &mut PhotowaraqApp, ask: &ReplaceMask) -> Result<Value, String> {
     let current = app.session.active().map(|st| (st.doc.id.0, st.revision));
     if current != Some((ask.document, ask.revision)) {
         return Err(tl!("The document changed. Drag the mask again to replace it.").into());

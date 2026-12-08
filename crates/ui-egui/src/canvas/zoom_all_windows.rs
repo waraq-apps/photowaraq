@@ -11,12 +11,12 @@
 //! (temporary) Zoom, the wheel and the view commands do not report one, so they zoom only their own
 //! view. This module only steps the other views.
 
-use craft::behavior::canvas::ZoomScheme;
-use craft::behavior::kurbo::Size;
-use craft::ui::canvas::ViewZoomStep;
+use waraq::behavior::canvas::ZoomScheme;
+use waraq::behavior::kurbo::Size;
+use waraq::ui::canvas::ViewZoomStep;
 
 use super::scroll_all_windows::{Source, each_other_view};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 #[cfg(test)]
 #[path = "zoom_all_windows_tests.rs"]
@@ -24,7 +24,7 @@ mod zoom_all_windows_tests;
 
 /// Steps every shown view except `source` one ladder stop in the direction of `step`, about its own
 /// centre. Does nothing unless the Zoom tool's Zoom All Windows option is on.
-pub fn follow(app: &mut PhotocraftApp, source: Source, step: ViewZoomStep) {
+pub fn follow(app: &mut PhotowaraqApp, source: Source, step: ViewZoomStep) {
     if !app.ui.tool_options.zoom_all_windows {
         return;
     }

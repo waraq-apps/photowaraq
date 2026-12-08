@@ -14,14 +14,14 @@ const WARP_BLOCK: [&str; 5] = [
 ];
 
 /// Is the Warp row of the open box's right-click menu enabled?
-fn warp_row(app: &PhotocraftApp) -> bool {
+fn warp_row(app: &PhotowaraqApp) -> bool {
     let words = TransformMenuWords::english();
     open(app).session.menu(&words).iter().find(|e| matches!(e.value(), Some(TransformChoice::Warp))).map(|e| e.is_enabled()).expect("the menu has a Warp row")
 }
 
 #[test]
 fn a_group_box_greys_warp_in_its_menu_and_in_edit_transform() {
-    let mut app = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
+    let mut app = app_with_square(64, photowaraq_geom::Rect::new(8, 8, 24, 24));
     let ctx = app.ctx().clone();
     app.session.execute("layer.new.groupFromLayers", json!({})).unwrap();
     let st = app.session.active().unwrap();
@@ -44,10 +44,10 @@ fn a_group_box_greys_warp_in_its_menu_and_in_edit_transform() {
 #[test]
 fn single_pixel_type_and_smart_object_layers_keep_warp() {
     let ctx = egui::Context::default();
-    let pixel = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
-    let mut typed = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
+    let pixel = app_with_square(64, photowaraq_geom::Rect::new(8, 8, 24, 24));
+    let mut typed = app_with_square(64, photowaraq_geom::Rect::new(8, 8, 24, 24));
     typed.run("type.create", json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();
-    let mut smart = app_with_square(64, photocraft_geom::Rect::new(8, 8, 24, 24));
+    let mut smart = app_with_square(64, photowaraq_geom::Rect::new(8, 8, 24, 24));
     smart.session.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     for (name, mut app) in [("pixel", pixel), ("type", typed), ("smart object", smart)] {
         begin(&mut app, &ctx).unwrap();

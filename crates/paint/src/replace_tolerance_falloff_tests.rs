@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::{BrushSettings, StrokePoint};
-use photocraft_color::PixelFormat;
+use photowaraq_color::PixelFormat;
 
 /// Eight 100 px blocks at y 300..600, block i = (200, 40 + 20 i, 40); a 40 px hard round tip
 /// swept from x 50 to `end_x` at y 450 in Color mode with blue, Sampling Once, Discontiguous.
@@ -12,7 +12,7 @@ fn blocks_after(tolerance: f32, end_x: f64) -> Vec<[f32; 3]> {
     let mut s = Surface::new(fmt);
     for i in 0..8 {
         let c = [200.0 / 255.0, (40.0 + 20.0 * i as f32) / 255.0, 40.0 / 255.0, 1.0];
-        s.fill_rect(Rect::new(100 * i, 300, 100 * i + 100, 600), &photocraft_raster::from_rgba(&fmt, c));
+        s.fill_rect(Rect::new(100 * i, 300, 100 * i + 100, 600), &photowaraq_raster::from_rgba(&fmt, c));
     }
     let stroke = Stroke {
         brush: BrushSettings { size: 40.0, hardness: 1.0, spacing: 0.25, pressure_size: false, ..Default::default() },
@@ -93,8 +93,8 @@ fn the_tolerance_fades_over_its_whole_range() {
 fn a_border_click_partly_replaces_the_neighbouring_colour() {
     let fmt = PixelFormat::RGBA8;
     let mut s = Surface::new(fmt);
-    s.fill_rect(Rect::new(0, 0, 200, 450), &photocraft_raster::from_rgba(&fmt, [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]));
-    s.fill_rect(Rect::new(0, 450, 200, 600), &photocraft_raster::from_rgba(&fmt, [200.0 / 255.0, 60.0 / 255.0, 40.0 / 255.0, 1.0]));
+    s.fill_rect(Rect::new(0, 0, 200, 450), &photowaraq_raster::from_rgba(&fmt, [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]));
+    s.fill_rect(Rect::new(0, 450, 200, 600), &photowaraq_raster::from_rgba(&fmt, [200.0 / 255.0, 60.0 / 255.0, 40.0 / 255.0, 1.0]));
     let stroke = Stroke {
         brush: BrushSettings { size: 40.0, hardness: 1.0, spacing: 0.25, pressure_size: false, ..Default::default() },
         points: vec![StrokePoint::new(100.0, 449.5, 1.0)],

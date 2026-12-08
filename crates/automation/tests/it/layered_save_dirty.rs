@@ -1,8 +1,8 @@
 //! Regression for #1547: a successful save back to the document's own PSD or PSB file must
-//! record the current revision as saved, so the session stops reporting `dirty` (as `.pcraft`
+//! record the current revision as saved, so the session stops reporting `dirty` (as `.pwaraq`
 //! already did). A flat export stays a copy and leaves the dirty state and path alone.
 
-use photocraft_automation::Headless;
+use photowaraq_automation::Headless;
 use serde_json::json;
 
 fn tmp(name: &str) -> std::path::PathBuf {
@@ -42,7 +42,7 @@ fn pathless_save_clears_dirty(dir: &std::path::Path, name: &str) {
 
     let bytes = std::fs::read(&path).unwrap();
     if name.ends_with("psd") {
-        assert!(photocraft_io::is_psd(&bytes), "{name}: PSD magic");
+        assert!(photowaraq_io::is_psd(&bytes), "{name}: PSD magic");
     } else {
         assert_eq!(&bytes[..4], b"8BPS", "{name}: PSB magic");
     }
@@ -57,12 +57,12 @@ fn pathless_psd_and_psb_saves_clear_dirty() {
 }
 
 /// The control from the issue: exporting a flat copy is not a document save, so it must neither
-/// clear `dirty` nor retarget the document's path. A `.pcraft` save sets the path on both the old
+/// clear `dirty` nor retarget the document's path. A `.pwaraq` save sets the path on both the old
 /// and the new code, so this test isolates the flat-export behaviour.
 #[test]
 fn a_flat_export_is_a_copy_and_leaves_the_document_dirty() {
     let dir = tmp("copy");
-    let native = dir.join("doc.pcraft");
+    let native = dir.join("doc.pwaraq");
     let png = dir.join("copy.png");
     let mut headless = Headless::trusted_local();
     headless.handle("doc.new", json!({"width": 8, "height": 8, "background": "white"})).unwrap();
@@ -92,10 +92,10 @@ fn doc_save_takes_tiff_options() {
     let p = path.to_str().unwrap();
     headless.handle("doc.save", json!({"path": p, "tiffCompression": "zip", "tiffTransparency": false, "tiffPyramid": true})).unwrap();
     let bytes = std::fs::read(&path).unwrap();
-    let info = photocraft_codecs::tiff_info(&bytes).unwrap();
+    let info = photowaraq_codecs::tiff_info(&bytes).unwrap();
     assert_eq!(info.pages.len(), 3);
     assert!(info.pages.iter().all(|pg| pg.compression == 8));
-    assert!(!photocraft_codecs::decode(&bytes).unwrap().layout().has_alpha());
+    assert!(!photowaraq_codecs::decode(&bytes).unwrap().layout().has_alpha());
     let bad = dir.join("bad.tif");
     for params in [json!({"tiffCompression": "jpeg"}), json!({"tiffPyramid": 1}), json!({"tiffTransparency": "no"})] {
         let mut params = params;

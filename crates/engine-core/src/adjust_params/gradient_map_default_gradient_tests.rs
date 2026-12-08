@@ -1,6 +1,6 @@
 //! The destructive Gradient Map captures the swatches from which it opens (#14686).
 
-use photocraft_doc::LayerContent;
+use photowaraq_doc::LayerContent;
 
 use super::*;
 use crate::Session;
@@ -19,7 +19,7 @@ fn gray_fixture(s: &mut Session) {
             .into_iter()
             .flat_map(|gray| {
                 let v = f32::from(gray) / 255.0;
-                photocraft_raster::from_rgba(&format, [v, v, v, 1.0])
+                photowaraq_raster::from_rgba(&format, [v, v, v, 1.0])
             })
             .collect();
         surface.write_region(rect, &pixels);

@@ -1,13 +1,13 @@
 use super::*;
 use crate::{Services, menus};
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use craft::automation::actions::ActionStep;
-use craft::host::{FileFilter, ScriptedFiles};
-use craft::ui::dialog::DialogId;
+use waraq::automation::actions::ActionStep;
+use waraq::host::{FileFilter, ScriptedFiles};
+use waraq::ui::dialog::DialogId;
 
 #[path = "tests/save_a_copy_format_list_tests.rs"]
 mod save_a_copy_format_list_tests;
@@ -17,16 +17,16 @@ type Written = Rc<RefCell<Vec<String>>>;
 
 /// An app with an untitled document, whose file dialogs stay open until the test answers them
 /// (`answer`), and whose writer records the paths it wrote.
-fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written) {
+fn app() -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>, Written) {
     app_with(Arc::new(ScriptedFiles::held()))
 }
 
 /// [`app`] over `files`, for a test whose dialogs answer themselves.
-fn app_with(files: Arc<ScriptedFiles>) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written) {
+fn app_with(files: Arc<ScriptedFiles>) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>, Written) {
     let written: Written = Default::default();
     let w = written.clone();
     let services = Services {
-        export: Some(Box::new(|_: &photocraft_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new())))),
+        export: Some(Box::new(|_: &photowaraq_doc::Document, _: &str, _: &crate::ExportSettings| Ok((b"out".to_vec(), Vec::new())))),
         write: Some(Box::new(move |path: &str, _: &[u8]| {
             w.borrow_mut().push(path.to_string());
             Ok(())
@@ -34,7 +34,7 @@ fn app_with(files: Arc<ScriptedFiles>) -> (Box<PhotocraftApp>, Arc<ScriptedFiles
         files: Some(files.clone()),
         ..Default::default()
     };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     (app, files, written)
 }
@@ -84,19 +84,19 @@ fn pdn_save_requests_a_native_copy_without_overwriting_the_source() {
     st.path = Some("/pics/layers.PDN".into());
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "/pics/layers.pcraft");
-    answer(&files, chose("/pics/layers.pcraft"));
+    assert_eq!(asked_save(&files), "/pics/layers.pwaraq");
+    answer(&files, chose("/pics/layers.pwaraq"));
     app.poll_file_dialog();
-    assert_eq!(*written.borrow(), ["/pics/layers.pcraft"]);
-    assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/layers.pcraft"));
+    assert_eq!(*written.borrow(), ["/pics/layers.pwaraq"]);
+    assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/layers.pwaraq"));
 }
 
 /// A real flat JPEG import, optionally edited to contain another layer. A filename without a
 /// path is the web/download case; desktop opens also retain their source location.
-fn jpeg_app(path: Option<&str>, layered: bool) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written) {
+fn jpeg_app(path: Option<&str>, layered: bool) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>, Written) {
     let (mut app, files, written) = app();
-    let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "My image.JPEG", &Default::default()).unwrap().bytes;
-    let doc = photocraft_io::import("My image.JPEG", &bytes).unwrap().document;
+    let bytes = photowaraq_io::export(&app.session.active().unwrap().doc, "My image.JPEG", &Default::default()).unwrap().bytes;
+    let doc = photowaraq_io::import("My image.JPEG", &bytes).unwrap().document;
     app.session.add_document(doc, path.map(str::to_string));
     if layered {
         app.run("layer.new.layer", json!({})).unwrap();
@@ -107,38 +107,38 @@ fn jpeg_app(path: Option<&str>, layered: bool) -> (Box<PhotocraftApp>, Arc<Scrip
 // PLAN: assumed dialogs-w59: `app.parked_save: Option<ParkedSave>` with `path`, `copy` and `record` as the old `jpeg_options` had, and JPEG Options hosted as `format_prompts::HostedFormatOptions` with `quality` and `format` fields.
 /// What the open JPEG Options asks about: the file, whether the save is a copy, and the command
 /// it records as.
-fn parked(app: &PhotocraftApp) -> Option<(String, bool, &'static str)> {
+fn parked(app: &PhotowaraqApp) -> Option<(String, bool, &'static str)> {
     app.parked_save.as_ref().map(|p| (p.path.clone(), p.copy, p.record))
 }
 
 /// The id of the open JPEG Options dialog.
-fn options_dialog(app: &PhotocraftApp) -> Option<DialogId> {
+fn options_dialog(app: &PhotowaraqApp) -> Option<DialogId> {
     let host = &app.framework.dialogs;
-    host.stack().ids().find(|id| host.get_by_id::<craft::ui::patterns::form_dialogs::HostedFormatOptions>(*id).is_some())
+    host.stack().ids().find(|id| host.get_by_id::<waraq::ui::patterns::form_dialogs::HostedFormatOptions>(*id).is_some())
 }
 
 /// The value of a field of the open JPEG Options dialog.
-fn option_field(app: &PhotocraftApp, field: &str) -> Value {
+fn option_field(app: &PhotowaraqApp, field: &str) -> Value {
     let id = options_dialog(app).expect("JPEG Options is open");
     let dialog = app.framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).expect("listed");
     dialog.fields.expect("the dialog reports its fields")[field].clone()
 }
 
 /// The user sets a field of the open JPEG Options dialog.
-fn set_option(app: &mut PhotocraftApp, field: &str, value: Value) {
+fn set_option(app: &mut PhotowaraqApp, field: &str, value: Value) {
     let ctx = app.ctx().clone();
     let id = options_dialog(app).expect("JPEG Options is open");
     app.framework.dialogs.set_json_field(&ctx, id, field, value).unwrap_or_else(|e| panic!("JPEG Options takes `{field}`: {e}"));
 }
 
 /// The user answers OK in the open JPEG Options.
-fn confirm_options(app: &mut PhotocraftApp) {
+fn confirm_options(app: &mut PhotowaraqApp) {
     let ctx = app.ctx().clone();
     crate::format_prompts::confirm(app, &ctx);
 }
 
 /// The user cancels the open JPEG Options: the save it held is dropped.
-fn cancel_options(app: &mut PhotocraftApp) {
+fn cancel_options(app: &mut PhotowaraqApp) {
     let ctx = app.ctx().clone();
     let id = options_dialog(app).expect("JPEG Options is open");
     app.framework.dialogs.cancel_by_id(&ctx, id);
@@ -180,7 +180,7 @@ fn save_dialog_preserves_flat_and_existing_layered_format_defaults() {
         ("/pics/My image.JPEG", false),
         ("/pics/My image.PSD", true),
         ("/pics/My image.psb", true),
-        ("/pics/My image.pcraft", true),
+        ("/pics/My image.pwaraq", true),
         ("/pics/My image.TIF", true),
         ("/pics/My image.tiff", true),
     ] {
@@ -234,8 +234,8 @@ fn a_jpeg_with_transparency_is_offered_as_png() {
 /// A Grayscale layer without an alpha channel is opaque, never read past its colour samples.
 #[test]
 fn a_layer_without_alpha_is_opaque() {
-    let doc = photocraft_doc::Document::new("gray", photocraft_geom::Size::new(3, 3), photocraft_doc::ColorMode::Grayscale, photocraft_color::SampleType::U8);
-    let layer = photocraft_doc::Layer::raster("gray", photocraft_color::PixelFormat::GRAY8);
+    let doc = photowaraq_doc::Document::new("gray", photowaraq_geom::Size::new(3, 3), photowaraq_doc::ColorMode::Grayscale, photowaraq_color::SampleType::U8);
+    let layer = photowaraq_doc::Layer::raster("gray", photowaraq_color::PixelFormat::GRAY8);
     assert!(crate::opaque_layer(&doc, &layer));
 }
 
@@ -243,8 +243,8 @@ fn a_layer_without_alpha_is_opaque() {
 fn transparent_png_keeps_its_format_until_its_lone_layer_becomes_smart() {
     let (mut app, files, written) = app();
     std::sync::Arc::make_mut(app.session.active_mut().unwrap().doc_mut()).layers[0].surface_mut().unwrap().write_pixel(0, 0, &[1.0, 0.0, 0.0, 0.0]);
-    let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "transparent.PNG", &Default::default()).unwrap().bytes;
-    let doc = photocraft_io::import("transparent.PNG", &bytes).unwrap().document;
+    let bytes = photowaraq_io::export(&app.session.active().unwrap().doc, "transparent.PNG", &Default::default()).unwrap().bytes;
+    let doc = photowaraq_io::import("transparent.PNG", &bytes).unwrap().document;
     assert_eq!(doc.layers.len(), 1);
     assert!(!doc.layers[0].locks.transparency, "transparent PNG imports as an unlocked raster layer");
     assert_eq!(doc.layers[0].surface().unwrap().pixel(0, 0)[3], 0.0);
@@ -256,7 +256,7 @@ fn transparent_png_keeps_its_format_until_its_lone_layer_becomes_smart() {
     app.poll_file_dialog();
     app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
     assert_eq!(app.session.active().unwrap().doc.layers.len(), 1);
-    assert!(matches!(app.session.active().unwrap().doc.layers[0].content, photocraft_doc::LayerContent::Smart(_)));
+    assert!(matches!(app.session.active().unwrap().doc.layers[0].content, photowaraq_doc::LayerContent::Smart(_)));
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
     assert_eq!(asked_save(&files), "/pics/transparent.psd");
     assert!(written.borrow().is_empty());
@@ -328,7 +328,7 @@ fn plain_save_of_a_flat_jpeg_records_and_replays_a_changed_quality() {
     let (mut app, files, written) = jpeg_app(Some("/pics/photo.jpg"), false);
     let qualities: Rc<RefCell<Vec<Option<u8>>>> = Rc::default();
     let q = qualities.clone();
-    app.services.export = Some(Box::new(move |_: &photocraft_doc::Document, _: &str, s: &crate::ExportSettings| {
+    app.services.export = Some(Box::new(move |_: &photowaraq_doc::Document, _: &str, s: &crate::ExportSettings| {
         q.borrow_mut().push(s.jpeg_quality);
         Ok((b"out".to_vec(), Vec::new()))
     }));
@@ -347,8 +347,8 @@ fn plain_save_of_a_flat_jpeg_records_and_replays_a_changed_quality() {
     app.run("actions.stop", json!({})).unwrap();
     assert_eq!(app.session.actions().list.action(0).unwrap().steps, [ActionStep::new("file.save", json!({"quality": 3, "jpegFormat": "progressive"}))]);
     // Played on another flat JPEG: written over itself at quality 3, with no dialog or prompt.
-    let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "other.jpg", &Default::default()).unwrap().bytes;
-    let index = app.session.add_document(photocraft_io::import("other.jpg", &bytes).unwrap().document, Some("/pics/other.jpg".into()));
+    let bytes = photowaraq_io::export(&app.session.active().unwrap().doc, "other.jpg", &Default::default()).unwrap().bytes;
+    let index = app.session.add_document(photowaraq_io::import("other.jpg", &bytes).unwrap().document, Some("/pics/other.jpg".into()));
     app.session.set_active(index);
     written.borrow_mut().clear();
     let played = app.run("actions.play", json!({"action": 0})).unwrap();
@@ -356,7 +356,7 @@ fn plain_save_of_a_flat_jpeg_records_and_replays_a_changed_quality() {
     assert!(parked(&app).is_none(), "playback does not ask");
     assert_eq!(files.open(), 0, "no Save dialog");
     assert_eq!(*written.borrow(), ["/pics/other.jpg"]);
-    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photocraft_engine::file_cmds::jpeg_quality(3.0)));
+    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photowaraq_engine::file_cmds::jpeg_quality(3.0)));
 }
 
 #[test]
@@ -364,13 +364,13 @@ fn menu_place_starts_transform_for_each_chosen_image() {
     for command in ["file.placeEmbedded", "file.placeLinked"] {
         let (mut app, files, _) = app();
         app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
-        let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
+        let bytes = photowaraq_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
         let ctx = egui::Context::default();
         let initial_layers = app.session.active().unwrap().doc.layer_count();
         let initial_history = app.session.active().unwrap().history.past_len();
         let linked_dir = (command == "file.placeLinked").then(|| {
             let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-            let dir = std::env::temp_dir().join(format!("photocraft-menu-place-{}-{unique}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("photowaraq-menu-place-{}-{unique}", std::process::id()));
             std::fs::create_dir(&dir).unwrap();
             dir
         });
@@ -392,7 +392,7 @@ fn menu_place_starts_transform_for_each_chosen_image() {
             assert_eq!(transform.made, Some(crate::state::MadeLayer::Place));
             if index == 0 {
                 let layer = st.active_layer.unwrap();
-                let photocraft_doc::LayerContent::Smart(smart) = &st.doc.layer(layer).unwrap().content else { panic!("placed Smart Object") };
+                let photowaraq_doc::LayerContent::Smart(smart) = &st.doc.layer(layer).unwrap().content else { panic!("placed Smart Object") };
                 let original_scale = smart.transform.m[0];
                 // PLAN: assumed tools-w2: the open session is `app.ui.transform.session`, whose box `state()` is edited through `apply(TransformEdit::Box(..), now)`.
                 let transform = app.ui.transform.as_mut().unwrap();
@@ -401,14 +401,14 @@ fn menu_place_starts_transform_for_each_chosen_image() {
                 for corner in &mut doubled.quad {
                     corner.x = left + (corner.x - left) * 2.0;
                 }
-                let before = craft::behavior::Mixed::Same(*transform.session.state());
+                let before = waraq::behavior::Mixed::Same(*transform.session.state());
                 transform
                     .session
-                    .apply(craft::draw::ui::transform::TransformEdit::Box(craft::behavior::EditEvent::set(before, doubled, "Resize".into(), None)), 0.0);
+                    .apply(waraq::draw::ui::transform::TransformEdit::Box(waraq::behavior::EditEvent::set(before, doubled, "Resize".into(), None)), 0.0);
                 crate::transform_tool::commit(&mut app);
                 assert!(app.ui.transform.is_none(), "resizing the placed image must commit");
                 let st = app.session.active().unwrap();
-                let photocraft_doc::LayerContent::Smart(smart) = &st.doc.layer(layer).unwrap().content else { panic!("placed Smart Object") };
+                let photowaraq_doc::LayerContent::Smart(smart) = &st.doc.layer(layer).unwrap().content else { panic!("placed Smart Object") };
                 assert!((smart.transform.m[0] - original_scale * 2.0).abs() < 1e-8, "placement width must double");
                 assert_eq!(app.session.active().unwrap().history.past_len(), initial_history + 1);
             } else {
@@ -432,7 +432,7 @@ fn menu_place_starts_transform_for_each_chosen_image() {
 fn menu_place_runs_in_the_background_and_starts_transform_when_it_lands() {
     let (mut app, files, _) = app();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
-    let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
+    let bytes = photowaraq_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
     app.background_jobs = true;
     let ctx = egui::Context::default();
     let layers = app.session.active().unwrap().doc.layer_count();
@@ -482,7 +482,7 @@ fn menu_place_preserves_an_unfinished_transform() {
         let (mut app, files, _) = app();
         app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
         app.run("layer.new.layerFromBackground", json!({})).unwrap();
-        let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
+        let bytes = photowaraq_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
         let ctx = egui::Context::default();
         if !start_before_picker {
             menus::invoke(&mut app, &ctx, "file.placeEmbedded", json!({})).unwrap();
@@ -747,24 +747,24 @@ fn an_answer_of_the_wrong_kind_is_an_error_not_a_crash() {
 }
 
 /// The app with a painted layer converted to a smart object and a duplicate instance of it.
-fn smart_app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written, [u64; 2]) {
+fn smart_app() -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>, Written, [u64; 2]) {
     let (mut app, files, written) = app();
     app.run("layer.new.layer", json!({})).unwrap();
     app.session
         .edit("paint", |doc, active| {
-            doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &[0.0, 0.0, 1.0, 1.0]);
+            doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(0, 0, 4, 4), &[0.0, 0.0, 1.0, 1.0]);
             Ok(())
         })
         .unwrap();
     let a = app.run("layer.smartObjects.convertToSmartObject", json!({})).unwrap()["layer"].as_u64().unwrap();
     let b = app.run("layer.duplicate", json!({"layer": a})).unwrap()["layer"].as_u64().unwrap();
-    app.session.select_layer(photocraft_doc::LayerId(a)).unwrap();
+    app.session.select_layer(photowaraq_doc::LayerId(a)).unwrap();
     (app, files, written, [a, b])
 }
 
-fn smart_source(app: &PhotocraftApp, id: u64) -> photocraft_doc::SmartSource {
-    match &app.session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
-        photocraft_doc::LayerContent::Smart(sm) => sm.source.clone(),
+fn smart_source(app: &PhotowaraqApp, id: u64) -> photowaraq_doc::SmartSource {
+    match &app.session.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap().content {
+        photowaraq_doc::LayerContent::Smart(sm) => sm.source.clone(),
         other => panic!("not a smart object: {}", other.kind_name()),
     }
 }
@@ -774,7 +774,7 @@ fn place_embedded_uses_the_single_file_picker_and_accepts_contents() {
     let (mut app, files, _) = app();
     let ctx = egui::Context::default();
     assert!(menus::is_enabled(&app, "file.placeEmbedded"));
-    let source = photocraft_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
+    let source = photowaraq_io::export(&app.session.active().unwrap().doc, "source.png", &Default::default()).unwrap().bytes;
     let layers_before = app.session.active().unwrap().doc.layers.len();
 
     // Cancel leaves the document alone and does not report an error.
@@ -797,8 +797,8 @@ fn place_embedded_uses_the_single_file_picker_and_accepts_contents() {
     assert_eq!(app.ui.transform.as_ref().and_then(|t| t.made), Some(crate::state::MadeLayer::Place));
     assert!(matches!(
         &layer.content,
-        photocraft_doc::LayerContent::Smart(sm)
-            if matches!(&sm.source, photocraft_doc::SmartSource::Embedded { file_name, .. } if file_name == "source.png")
+        photowaraq_doc::LayerContent::Smart(sm)
+            if matches!(&sm.source, photowaraq_doc::SmartSource::Embedded { file_name, .. } if file_name == "source.png")
     ));
 
     // Finish the successful placement before starting the next picker.
@@ -825,20 +825,20 @@ fn replace_contents_picks_a_file_for_every_instance() {
     app.poll_file_dialog();
     assert_eq!(ids.map(|id| smart_source(&app, id)), before);
     // A picked file (by contents, as on the web) replaces the contents of both instances.
-    let png = photocraft_io::export(&app.session.active().unwrap().doc, "png", &Default::default()).unwrap().bytes;
+    let png = photowaraq_io::export(&app.session.active().unwrap().doc, "png", &Default::default()).unwrap().bytes;
     menus::invoke(&mut app, &ctx, "layer.smartObjects.replaceContents", json!({})).unwrap();
     answer(&files, Picked::Contents(vec![("art.png".into(), png)]));
     app.poll_file_dialog();
     assert!(!app.ui.status_error, "{}", app.ui.status);
     for id in ids {
-        assert!(matches!(smart_source(&app, id), photocraft_doc::SmartSource::Embedded { ref file_name, .. } if file_name == "art.png"));
+        assert!(matches!(smart_source(&app, id), photowaraq_doc::SmartSource::Embedded { ref file_name, .. } if file_name == "art.png"));
     }
     // A file that isn't an image is an error, and the contents stay.
     menus::invoke(&mut app, &ctx, "layer.smartObjects.replaceContents", json!({})).unwrap();
     answer(&files, Picked::Contents(vec![("notes.png".into(), b"not an image".to_vec())]));
     app.poll_file_dialog();
     assert!(app.ui.status_error);
-    assert!(matches!(smart_source(&app, ids[1]), photocraft_doc::SmartSource::Embedded { ref file_name, .. } if file_name == "art.png"));
+    assert!(matches!(smart_source(&app, ids[1]), photowaraq_doc::SmartSource::Embedded { ref file_name, .. } if file_name == "art.png"));
 }
 
 /// Layer › Smart Objects › Relink to File… (and the layer context menu item) asks for a file and
@@ -855,14 +855,14 @@ fn relink_to_file_picks_a_file_for_every_instance() {
     app.poll_file_dialog();
     assert_eq!(ids.map(|id| smart_source(&app, id)), before);
     // The web picker answers only a name and bytes: nothing to link to, so the contents stay.
-    let png = photocraft_io::export(&app.session.active().unwrap().doc, "png", &Default::default()).unwrap().bytes;
+    let png = photowaraq_io::export(&app.session.active().unwrap().doc, "png", &Default::default()).unwrap().bytes;
     menus::invoke(&mut app, &ctx, "layer.smartObjects.relinkToFile", json!({})).unwrap();
     answer(&files, Picked::Contents(vec![("art.png".into(), png.clone())]));
     app.poll_file_dialog();
     assert!(app.ui.status_error);
     assert_eq!(ids.map(|id| smart_source(&app, id)), before);
     // A file picked on disk links both instances to its path.
-    let dir = std::env::temp_dir().join(format!("pcraft-relink-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pwaraq-relink-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("art.png");
     std::fs::write(&path, &png).unwrap();
@@ -873,7 +873,7 @@ fn relink_to_file_picks_a_file_for_every_instance() {
     assert!(!app.ui.status_error, "{}", app.ui.status);
     std::fs::remove_dir_all(&dir).ok();
     for id in ids {
-        assert_eq!(smart_source(&app, id), photocraft_doc::SmartSource::Linked { path: path.clone() });
+        assert_eq!(smart_source(&app, id), photowaraq_doc::SmartSource::Linked { path: path.clone() });
     }
 }
 
@@ -883,7 +883,7 @@ fn smart_object_source_picker_reports_an_unapplied_filter() -> Result<(), String
     let (mut app, files, _, [id, _]) = smart_app();
     let ctx = egui::Context::default();
     let doc = &app.session.active().ok_or("missing document")?.doc;
-    let png = photocraft_io::export(doc, "png", &Default::default()).map_err(|e| e.to_string())?.bytes;
+    let png = photowaraq_io::export(doc, "png", &Default::default()).map_err(|e| e.to_string())?.bytes;
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
     let convert_to = dir.path().join("converted.png");
     let relink_to = dir.path().join("relinked.png");
@@ -893,14 +893,14 @@ fn smart_object_source_picker_reports_an_unapplied_filter() -> Result<(), String
 
     app.session
         .edit("retain an unsupported filter", |doc, _| {
-            let id = photocraft_doc::LayerId(id);
-            let Some(photocraft_doc::LayerContent::Smart(sm)) = doc.layer_mut(id).map(|layer| &mut layer.content) else {
-                return Err(photocraft_engine::EngineError::Other("fixture is not a Smart Object".into()));
+            let id = photowaraq_doc::LayerId(id);
+            let Some(photowaraq_doc::LayerContent::Smart(sm)) = doc.layer_mut(id).map(|layer| &mut layer.content) else {
+                return Err(photowaraq_engine::EngineError::Other("fixture is not a Smart Object".into()));
             };
-            sm.smart_filters.push(photocraft_doc::SmartFilter {
+            sm.smart_filters.push(photowaraq_doc::SmartFilter {
                 command: "filter.fixtureUnsupported".into(),
                 params: json!({"name": FILTER_NAME}),
-                blend: photocraft_doc::BlendMode::Normal,
+                blend: photowaraq_doc::BlendMode::Normal,
                 opacity: 1.0,
                 visible: true,
             });
@@ -927,9 +927,9 @@ fn smart_object_source_picker_reports_an_unapplied_filter() -> Result<(), String
         assert!(app.ui.status.contains(warning.as_str()), "{command}: {}", app.ui.status);
         let source = smart_source(&app, id);
         if command == "layer.smartObjects.replaceContents" {
-            assert!(matches!(source, photocraft_doc::SmartSource::Embedded { file_name, .. } if file_name == expected));
+            assert!(matches!(source, photowaraq_doc::SmartSource::Embedded { file_name, .. } if file_name == expected));
         } else {
-            assert_eq!(source, photocraft_doc::SmartSource::Linked { path: expected.into() });
+            assert_eq!(source, photowaraq_doc::SmartSource::Linked { path: expected.into() });
         }
     }
     Ok(())
@@ -940,19 +940,19 @@ fn export_contents_suggests_the_contents_file_name() {
     let (mut app, files, written, _) = smart_app();
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, "layer.smartObjects.exportContents", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "Layer 1.pcraft");
-    answer(&files, chose("/out/contents.pcraft"));
+    assert_eq!(asked_save(&files), "Layer 1.pwaraq");
+    answer(&files, chose("/out/contents.pwaraq"));
     app.poll_file_dialog();
-    assert_eq!(*written.borrow(), ["/out/contents.pcraft"]);
+    assert_eq!(*written.borrow(), ["/out/contents.pwaraq"]);
 }
 
 #[test]
 fn convert_to_linked_asks_where_to_write_the_contents() {
     let (mut app, files, _, ids) = smart_app();
     let ctx = egui::Context::default();
-    let dir = std::env::temp_dir().join(format!("pcraft-convert-linked-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pwaraq-convert-linked-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("linked.pcraft").to_string_lossy().into_owned();
+    let path = dir.join("linked.pwaraq").to_string_lossy().into_owned();
     menus::invoke(&mut app, &ctx, "layer.smartObjects.convertToLinked", json!({})).unwrap();
     assert_eq!(last_request(&files).kind, PickKind::Save);
     answer(&files, chose(&path));
@@ -961,7 +961,7 @@ fn convert_to_linked_asks_where_to_write_the_contents() {
     assert!(std::fs::metadata(&path).is_ok_and(|m| m.len() > 0));
     std::fs::remove_dir_all(&dir).ok();
     for id in ids {
-        assert_eq!(smart_source(&app, id), photocraft_doc::SmartSource::Linked { path: path.clone() });
+        assert_eq!(smart_source(&app, id), photowaraq_doc::SmartSource::Linked { path: path.clone() });
     }
 }
 
@@ -981,7 +981,7 @@ fn quick_export_selected_layers_writes_separate_pngs_with_one_prompt() {
     let capture = sources.clone();
     app.services.export = Some(Box::new(move |doc, path, _| {
         assert_eq!(doc.layers.len(), 1, "each PNG must contain just its source layer");
-        let png = photocraft_io::export(doc, path, &Default::default()).unwrap();
+        let png = photowaraq_io::export(doc, path, &Default::default()).unwrap();
         assert!(png.bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
         capture.borrow_mut().push(doc.name.clone());
         Ok((png.bytes, Vec::new()))
@@ -992,7 +992,7 @@ fn quick_export_selected_layers_writes_separate_pngs_with_one_prompt() {
     assert_eq!(files.requests().len(), 1, "one destination for the entire selection");
     // Selection changes while choosing a destination must not change the captured sources.
     app.run("layer.select", json!({"layer": selected[0].0})).unwrap();
-    assert_eq!(files.requests()[0].kind, craft::host::PickKind::Folder);
+    assert_eq!(files.requests()[0].kind, waraq::host::PickKind::Folder);
     answer(&files, Picked::Paths(vec![out.path().to_path_buf()]));
     app.poll_file_dialog();
     assert_eq!(written.borrow().len(), selected.len());
@@ -1008,7 +1008,7 @@ fn quick_export_selected_layers_writes_separate_pngs_with_one_prompt() {
 /// own file (a document opened from photo.png), and keeps writing beside a PSD without a prompt.
 #[test]
 fn same_folder_quick_export_asks_before_replacing_the_documents_own_file() {
-    let dir = std::env::temp_dir().join(format!("photocraft-quick-own-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-quick-own-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let own = dir.join("photo.png").to_string_lossy().into_owned();
@@ -1038,10 +1038,10 @@ fn same_folder_quick_export_asks_before_replacing_the_documents_own_file() {
 /// asks for a name), and a notice says so. Documents bound to other files are left alone.
 #[test]
 fn saving_over_the_file_of_another_open_document_detaches_it() {
-    let dir = std::env::temp_dir().join(format!("photocraft-save-over-tab-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-save-over-tab-{}", std::process::id()));
     let (a, d) = (dir.join("a.psd").to_string_lossy().into_owned(), dir.join("d.psd").to_string_lossy().into_owned());
     let (mut app, files, written) = app();
-    let saved_as = |app: &mut PhotocraftApp, path: &str| {
+    let saved_as = |app: &mut PhotowaraqApp, path: &str| {
         let st = app.session.active_mut().unwrap();
         st.path = Some(path.to_string());
         st.saved_revision = st.revision;
@@ -1196,7 +1196,7 @@ fn render_video_menu_asks_for_directory_and_writes_frames_only_after_confirmatio
 type Disk = Rc<RefCell<std::collections::HashMap<String, u64>>>;
 
 /// Gives `app` file stamps from a fake disk that its own writes update too.
-fn on_disk(app: &mut PhotocraftApp) -> Disk {
+fn on_disk(app: &mut PhotowaraqApp) -> Disk {
     let disk = Disk::default();
     let (read, wrote) = (disk.clone(), disk.clone());
     app.services.file_stamp = Some(Box::new(move |path| read.borrow().get(path).map(|&n| crate::FileStamp { len: n, modified: None })));
@@ -1214,7 +1214,7 @@ fn changed_by_another_app(disk: &Disk, path: &str) {
 }
 
 /// The changed-on-disk question of a Save, when one is open.
-fn disk_prompt(app: &PhotocraftApp) -> Option<DialogId> {
+fn disk_prompt(app: &PhotowaraqApp) -> Option<DialogId> {
     crate::dialogs::alerts::prompt_tagged::<crate::disk_change_prompt::HeldSave>(app)
 }
 
@@ -1320,11 +1320,11 @@ type Qualities = Rc<RefCell<Vec<Option<u8>>>>;
 
 /// [`jpeg_app`] opened from `path` and edited, whose exporter records the JPEG quality of each
 /// save (#2223).
-fn flat_jpeg_app(path: &str) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Written, Qualities) {
+fn flat_jpeg_app(path: &str) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>, Written, Qualities) {
     let (mut app, files, written) = jpeg_app(Some(path), false);
     let qualities = Qualities::default();
     let q = qualities.clone();
-    app.services.export = Some(Box::new(move |_: &photocraft_doc::Document, _: &str, s: &crate::ExportSettings| {
+    app.services.export = Some(Box::new(move |_: &photowaraq_doc::Document, _: &str, s: &crate::ExportSettings| {
         q.borrow_mut().push(s.jpeg_quality);
         Ok((b"out".to_vec(), Vec::new()))
     }));
@@ -1365,7 +1365,7 @@ fn save_asks_jpeg_options_then_writes_a_flat_jpeg_over_itself() {
     set_option(&mut app, "format", json!("progressive"));
     confirm_options(&mut app);
     assert_eq!(*written.borrow(), ["/pics/photo.jpg", "/pics/photo.jpg"]);
-    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photocraft_engine::file_cmds::jpeg_quality(3.0)));
+    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photowaraq_engine::file_cmds::jpeg_quality(3.0)));
     assert_eq!(app.session.journal.last(), Some(&("file.save".to_string(), json!({"quality": 3, "jpegFormat": "progressive"}))));
     assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/photo.jpg"));
     // A script's `quality` answers it: no prompt.
@@ -1373,7 +1373,7 @@ fn save_asks_jpeg_options_then_writes_a_flat_jpeg_over_itself() {
     menus::invoke(&mut app, &ctx, "file.save", json!({"quality": 12})).unwrap();
     assert!(parked(&app).is_none());
     assert_eq!(written.borrow().len(), 3);
-    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photocraft_engine::file_cmds::jpeg_quality(12.0)));
+    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photowaraq_engine::file_cmds::jpeg_quality(12.0)));
     // Once a layer is added, Save asks where to save a PSD instead (#2234).
     app.run("layer.new.layer", json!({})).unwrap();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
@@ -1384,9 +1384,9 @@ fn save_asks_jpeg_options_then_writes_a_flat_jpeg_over_itself() {
 }
 
 /// Adds another flat JPEG, opened from `path`, and makes it active.
-fn add_flat_jpeg(app: &mut PhotocraftApp, path: &str) {
-    let bytes = photocraft_io::export(&app.session.active().unwrap().doc, "other.jpg", &Default::default()).unwrap().bytes;
-    let doc = photocraft_io::import("other.jpg", &bytes).unwrap().document;
+fn add_flat_jpeg(app: &mut PhotowaraqApp, path: &str) {
+    let bytes = photowaraq_io::export(&app.session.active().unwrap().doc, "other.jpg", &Default::default()).unwrap().bytes;
+    let doc = photowaraq_io::import("other.jpg", &bytes).unwrap().document;
     let index = app.session.add_document(doc, Some(path.to_string()));
     app.session.set_active(index);
 }
@@ -1412,7 +1412,7 @@ fn flat_jpeg_saves_are_recorded_and_replay_over_the_open_file() {
     assert!(played.get("failed").is_none(), "{played}");
     assert!(parked(&app).is_none(), "playback does not ask");
     assert_eq!(*written.borrow(), ["/pics/other.jpg"]);
-    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photocraft_engine::file_cmds::jpeg_quality(5.0)));
+    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photowaraq_engine::file_cmds::jpeg_quality(5.0)));
     assert!(files.requests().is_empty(), "no Save dialog");
 }
 
@@ -1466,7 +1466,7 @@ fn a_scripted_quality_survives_the_changed_on_disk_prompt() {
     let ctx = app.ctx().clone();
     let qualities: Rc<RefCell<Vec<Option<u8>>>> = Rc::default();
     let q = qualities.clone();
-    app.services.export = Some(Box::new(move |_: &photocraft_doc::Document, _: &str, s: &crate::ExportSettings| {
+    app.services.export = Some(Box::new(move |_: &photowaraq_doc::Document, _: &str, s: &crate::ExportSettings| {
         q.borrow_mut().push(s.jpeg_quality);
         Ok((b"out".to_vec(), Vec::new()))
     }));
@@ -1483,7 +1483,7 @@ fn a_scripted_quality_survives_the_changed_on_disk_prompt() {
     crate::dialogs::confirm(&mut app, &ctx, id).unwrap();
     assert!(parked(&app).is_none(), "the script answered JPEG Options");
     assert_eq!(*written.borrow(), [path]);
-    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photocraft_engine::file_cmds::jpeg_quality(5.0)));
+    assert_eq!(qualities.borrow().last().copied().flatten(), Some(photowaraq_engine::file_cmds::jpeg_quality(5.0)));
     // Recorded as a plain Save keeping the answer, so a replay writes the file it's played on.
     assert_eq!(app.session.journal.last(), Some(&("file.save".to_string(), json!({"quality": 5}))));
 }
@@ -1542,7 +1542,7 @@ fn exports_start_in_the_last_exported_folder() {
     std::fs::create_dir(&renders).unwrap();
     let renders_text = renders.to_string_lossy().into_owned();
     app.session.active_mut().unwrap().path = Some("/proj/original.psd".into());
-    let remembered = |app: &PhotocraftApp| app.session.prefs().export.last_folder.clone();
+    let remembered = |app: &PhotowaraqApp| app.session.prefs().export.last_folder.clone();
     // No export yet: beside the document. Cancelled, nothing is remembered.
     app.pick_export("a.png", |_, _| Ok(Value::Null)).unwrap();
     assert_eq!(asked_save(&files), joined("/proj", "a.png"));
@@ -1611,7 +1611,7 @@ fn a_picked_path_that_is_not_valid_unicode_is_an_error() {
     let good = std::env::temp_dir().join("ok.png");
     let (mut app, files, _) = app();
     let reached = Rc::new(Cell::new(false));
-    let ask_save = |app: &mut PhotocraftApp| {
+    let ask_save = |app: &mut PhotowaraqApp| {
         let seen = reached.clone();
         app.pick_save("x.png", move |_, path| {
             seen.set(true);
@@ -1670,11 +1670,11 @@ fn save_types(suggested: &str) -> Vec<(String, Vec<String>)> {
 /// Every flat format Save As offers is one PhotoWaraq writes, and ICO is among them (#4357).
 #[test]
 fn save_as_offers_only_writable_formats_including_ico() {
-    // Layered formats, and PDF, are written by `photocraft-io`, not a codec.
-    let layered = ["psd", "psb", "pcraft", "ora", "pdf"];
+    // Layered formats, and PDF, are written by `photowaraq-io`, not a codec.
+    let layered = ["psd", "psb", "pwaraq", "ora", "pdf"];
     for (name, exts) in filters::SAVE_FILTERS {
         for ext in exts.iter().filter(|e| !layered.contains(e)) {
-            let format = photocraft_codecs::from_extension(ext).unwrap_or_else(|| panic!("{name}: .{ext} is no known format"));
+            let format = photowaraq_codecs::from_extension(ext).unwrap_or_else(|| panic!("{name}: .{ext} is no known format"));
             assert!(format.caps().write, "{name}: .{ext} can't be written");
         }
     }
@@ -1703,7 +1703,7 @@ fn save_as_offers_only_writable_formats_including_ico() {
     // stay absent from both Open filters rather than advertising an unavailable decoder.
     for (name, exts) in filters::SAVE_FILTERS {
         for ext in exts.iter().filter(|e| **e != "pdf") {
-            if photocraft_codecs::from_extension(ext).is_some_and(|format| !format.caps().read) {
+            if photowaraq_codecs::from_extension(ext).is_some_and(|format| !format.caps().read) {
                 assert!(!filters::OPEN_EXTS.contains(ext), "{name}: export-only .{ext} must not appear in All Formats");
                 assert!(!filters::OPEN_FILTERS.iter().any(|(_, open)| open.contains(ext)), "{name}: export-only .{ext} must not appear in an Open type");
                 continue;
@@ -1715,19 +1715,19 @@ fn save_as_offers_only_writable_formats_including_ico() {
     assert_eq!(save_types("icon.ico")[0].0, "ICO", "an .ico name leads with its own type");
     // What Save As writes there: an icon up to 256×256, and a clear error past that.
     let doc = |side: u32| {
-        let mut s = photocraft_engine::Session::new();
+        let mut s = photowaraq_engine::Session::new();
         s.execute("file.new", json!({"width": side, "height": side})).unwrap();
         s.active().unwrap().doc.clone()
     };
     let opts = Default::default();
-    let icon = photocraft_io::export(&doc(256), "icon.ico", &opts).unwrap();
+    let icon = photowaraq_io::export(&doc(256), "icon.ico", &opts).unwrap();
     assert_eq!(icon.bytes[..4], [0, 0, 1, 0], "an ICO header");
     // And what the Netpbm and Radiance rows write.
-    let pnm = photocraft_io::export(&doc(4), "x.pnm", &opts).unwrap();
+    let pnm = photowaraq_io::export(&doc(4), "x.pnm", &opts).unwrap();
     assert_eq!(pnm.bytes[..2], *b"P6", "an RGB document saves as a binary pixmap");
-    let hdr = photocraft_io::export(&doc(4), "x.hdr", &opts).unwrap();
+    let hdr = photowaraq_io::export(&doc(4), "x.hdr", &opts).unwrap();
     assert!(hdr.bytes.starts_with(b"#?RADIANCE"), "a Radiance header");
-    let err = photocraft_io::export(&doc(300), "icon.ico", &opts).map(|_| ()).unwrap_err().to_string();
+    let err = photowaraq_io::export(&doc(300), "icon.ico", &opts).map(|_| ()).unwrap_err().to_string();
     assert!(err.contains("256"), "{err}");
 }
 

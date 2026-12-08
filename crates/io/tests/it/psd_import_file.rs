@@ -1,15 +1,15 @@
 //! `import_file` parses a PSD/PSB from the open file (channel data read as it is decoded) and must
 //! open the same document, with the same warnings, as importing the file's bytes.
 
-use craft_psd::testgen;
-use photocraft_io::{ImportResult, import, import_file};
-use photocraft_raster::Interrupt;
+use waraq_psd::testgen;
+use photowaraq_io::{ImportResult, import, import_file};
+use photowaraq_raster::Interrupt;
 
 struct TempDir(std::path::PathBuf);
 
 impl TempDir {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("photocraft-import-file-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("photowaraq-import-file-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
     }
@@ -28,7 +28,7 @@ impl Drop for TempDir {
 }
 
 /// The document's debug form with every `…Id(n)` number blanked.
-fn without_ids(doc: &photocraft_doc::Document) -> String {
+fn without_ids(doc: &photowaraq_doc::Document) -> String {
     let s = format!("{doc:?}");
     let mut out = String::with_capacity(s.len());
     let mut rest = s.as_str();
@@ -40,8 +40,8 @@ fn without_ids(doc: &photocraft_doc::Document) -> String {
     out
 }
 
-fn open(name: &str, path: &std::path::Path) -> Result<ImportResult, photocraft_io::IoError> {
-    import_file(name, path, &photocraft_io::ImportOptions::default(), &Interrupt::NONE)
+fn open(name: &str, path: &std::path::Path) -> Result<ImportResult, photowaraq_io::IoError> {
+    import_file(name, path, &photowaraq_io::ImportOptions::default(), &Interrupt::NONE)
 }
 
 // Every generated case still runs once, with the same document and warning comparisons.
@@ -96,8 +96,8 @@ fn import_file_opens_what_importing_the_bytes_opens_part_3() {
 #[test]
 fn import_file_reads_other_formats_whole() {
     let dir = TempDir::new("other");
-    let doc = photocraft_doc::Document::new("x", photocraft_geom::Size::new(3, 2), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
-    let png = photocraft_io::export(&doc, "x.png", &Default::default()).unwrap().bytes;
+    let doc = photowaraq_doc::Document::new("x", photowaraq_geom::Size::new(3, 2), photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U8);
+    let png = photowaraq_io::export(&doc, "x.png", &Default::default()).unwrap().bytes;
     let path = dir.write("x.png", &png);
     let r = open("x.png", &path).unwrap();
     assert_eq!(r.document.size, doc.size);
@@ -107,7 +107,7 @@ fn import_file_reads_other_formats_whole() {
 fn import_file_fails_cleanly() {
     let dir = TempDir::new("fail");
     assert!(open("missing.psd", &dir.0.join("missing.psd")).is_err());
-    let bytes = testgen::small(craft_psd::Version::Psd, craft_psd::Compression::Rle).to_bytes().unwrap();
+    let bytes = testgen::small(waraq_psd::Version::Psd, waraq_psd::Compression::Rle).to_bytes().unwrap();
     // Cut inside the layer records, inside the channel data, and inside the merged image.
     for cut in [10, 60, bytes.len() / 2, bytes.len() - 5] {
         let name = format!("cut{cut}.psd");
@@ -125,18 +125,18 @@ fn import_file_fails_cleanly() {
 #[test]
 fn a_cancelled_import_file_reports_cancelled() {
     let dir = TempDir::new("cancel");
-    let bytes = testgen::small(craft_psd::Version::Psd, craft_psd::Compression::Zip).to_bytes().unwrap();
+    let bytes = testgen::small(waraq_psd::Version::Psd, waraq_psd::Compression::Zip).to_bytes().unwrap();
     let path = dir.write("c.psd", &bytes);
     let cancel = || true;
     let ctl = Interrupt::cancel_only(&cancel);
-    assert!(matches!(import_file("c.psd", &path, &photocraft_io::ImportOptions::default(), &ctl), Err(photocraft_io::IoError::Cancelled)));
+    assert!(matches!(import_file("c.psd", &path, &photowaraq_io::ImportOptions::default(), &ctl), Err(photowaraq_io::IoError::Cancelled)));
 }
 
 /// A read that fails while the layers are decoded from the file (it is truncated or rewritten,
 /// its drive goes away) fails the open: no layer is left empty for a save to lose.
 #[test]
 fn a_read_failing_while_layers_decode_fails_the_open() {
-    use craft_psd::ReadAt;
+    use waraq_psd::ReadAt;
     /// The file's bytes, failing every read of channel data (as a dropped network share or a
     /// truncated file would) except the 2-byte compression fields the parse reads.
     struct Failing {
@@ -147,18 +147,18 @@ fn a_read_failing_while_layers_decode_fails_the_open() {
         fn len(&self) -> u64 {
             self.bytes.len() as u64
         }
-        fn read_at(&self, offset: u64, buf: &mut [u8]) -> craft_psd::Result<()> {
+        fn read_at(&self, offset: u64, buf: &mut [u8]) -> waraq_psd::Result<()> {
             let end = offset + buf.len() as u64;
             if self.data.iter().any(|&(a, b)| offset < b && end > a) {
-                return Err(craft_psd::PsdError::Read("the drive went away".into()));
+                return Err(waraq_psd::PsdError::Read("the drive went away".into()));
             }
             self.bytes.as_slice().read_at(offset, buf)
         }
     }
-    for c in [craft_psd::Compression::Rle, craft_psd::Compression::Raw, craft_psd::Compression::Zip] {
-        let file = testgen::layered(craft_psd::Version::Psd, craft_psd::ColorMode::Rgb, 8, c);
+    for c in [waraq_psd::Compression::Rle, waraq_psd::Compression::Raw, waraq_psd::Compression::Zip] {
+        let file = testgen::layered(waraq_psd::Version::Psd, waraq_psd::ColorMode::Rgb, 8, c);
         let bytes = file.to_bytes().unwrap();
-        let lazy = craft_psd::PsdFile::from_source(craft_psd::Source::new(bytes.clone())).unwrap();
+        let lazy = waraq_psd::PsdFile::from_source(waraq_psd::Source::new(bytes.clone())).unwrap();
         let data: Vec<(u64, u64)> = lazy
             .layers()
             .iter()
@@ -170,9 +170,9 @@ fn a_read_failing_while_layers_decode_fails_the_open() {
         assert!(!data.is_empty());
         // Opening the same file whole succeeds: only the failed reads fail the open.
         assert!(import("x.psd", &bytes).is_ok());
-        let r = photocraft_io::import_source_for_open_with("x.psd", craft_psd::Source::new(Failing { bytes, data }), &Interrupt::NONE);
+        let r = photowaraq_io::import_source_for_open_with("x.psd", waraq_psd::Source::new(Failing { bytes, data }), &Interrupt::NONE);
         match r {
-            Err(photocraft_io::IoError::Read(msg)) => assert!(msg.contains("the drive went away"), "{c:?}: {msg}"),
+            Err(photowaraq_io::IoError::Read(msg)) => assert!(msg.contains("the drive went away"), "{c:?}: {msg}"),
             r => panic!("{c:?}: the open didn't fail: {:?}", r.map(|(r, damaged)| (r.warnings, damaged))),
         }
     }
@@ -188,12 +188,12 @@ enum NativeTextFixture {
 /// Writes a real native PSD containing flat or nested raster content, or nested
 /// editable type whose cache is rendered before the observed import takes place.
 fn native_text_fixture(dir: &TempDir, kind: NativeTextFixture) -> std::path::PathBuf {
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
-    use photocraft_doc::{
+    use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+    use photowaraq_doc::{
         Document, Layer, LayerContent, TextLayer,
         text::{CharStyle, TextRun},
     };
-    use photocraft_geom::{Affine, Rect, Size};
+    use photowaraq_geom::{Affine, Rect, Size};
 
     let mut doc = Document::new("native text dependency", Size::new(96, 40), ColorMode::Rgb, SampleType::U8);
     let leaf = match kind {
@@ -209,7 +209,7 @@ fn native_text_fixture(dir: &TempDir, kind: NativeTextFixture) -> std::path::Pat
             };
             text.sync_summary();
             // Prepare the cached appearance unlocked, before the observed import.
-            photocraft_text::TextEngine::new().render_layer(&mut text, doc.resolution_dpi, doc.pixel_format());
+            photowaraq_text::TextEngine::new().render_layer(&mut text, doc.resolution_dpi, doc.pixel_format());
             assert!(!text.cache.as_ref().unwrap().content_bounds().is_empty());
             Layer::new("type", LayerContent::Text(text))
         }
@@ -223,15 +223,15 @@ fn native_text_fixture(dir: &TempDir, kind: NativeTextFixture) -> std::path::Pat
         NativeTextFixture::FlatRaster => leaf,
         _ => Layer::group("outer", vec![Layer::group("inner", vec![leaf])]),
     });
-    let bytes = photocraft_io::export(&doc, "native.psd", &Default::default()).unwrap().bytes;
+    let bytes = photowaraq_io::export(&doc, "native.psd", &Default::default()).unwrap().bytes;
     assert!(bytes.starts_with(b"8BPS"));
     dir.write("native.psd", &bytes)
 }
 
 /// Checks imported nesting and editable text/font metadata or exact raster pixels,
 /// so an early-return dependency check cannot pass by dropping the fixture's data.
-fn check_native_text_fixture(doc: &photocraft_doc::Document, kind: NativeTextFixture) {
-    use photocraft_doc::LayerContent;
+fn check_native_text_fixture(doc: &photowaraq_doc::Document, kind: NativeTextFixture) {
+    use photowaraq_doc::LayerContent;
     assert_eq!((doc.size.width, doc.size.height), (96, 40));
     let layers = doc.walk();
     let types: Vec<_> = layers
@@ -282,14 +282,14 @@ fn native_text_dependency_case(tag: &str, kind: NativeTextFixture) {
     let dir = TempDir::new(tag);
     let path = native_text_fixture(&dir, kind);
     // Normal unlocked import establishes the same file's successful model and appearance.
-    let expected = photocraft_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE).unwrap();
+    let expected = photowaraq_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE).unwrap();
     check_native_text_fixture(&expected.0.document, kind);
-    let held = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+    let held = photowaraq_text::shared().lock().unwrap_or_else(|e| e.into_inner());
     let (started_tx, started_rx) = mpsc::channel();
     let (done_tx, done_rx) = mpsc::channel();
     let worker = std::thread::spawn(move || {
         let _ = started_tx.send(());
-        let imported = photocraft_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE);
+        let imported = photowaraq_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE);
         let _ = done_tx.send(());
         imported
     });

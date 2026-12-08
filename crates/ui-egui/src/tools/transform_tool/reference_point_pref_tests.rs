@@ -3,31 +3,31 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use craft::settings::SettingsFiles;
-use craft::settings::testing::MemoryFiles;
+use waraq::settings::SettingsFiles;
+use waraq::settings::testing::MemoryFiles;
 use egui::accesskit::{Role, Toggled};
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::prefs::SavedPrefsExt;
+use photowaraq_engine::prefs::SavedPrefsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 const PREF: &str = "tools.showReferencePoint";
 const PREF_LABEL: &str = "Show Reference Point when using Transform";
 const BAR_LABEL: &str = "Show Reference Point";
 const POINT_LABEL: &str = "Reference point";
-const CONFIG: &str = "/memory/photocraft/config.toml";
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+const CONFIG: &str = "/memory/photowaraq/config.toml";
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn harness(files: &Arc<MemoryFiles>) -> AppHarness {
     let files = Arc::clone(files);
     // Leave room for the checkbox in the options bar's scrollable row.
     let mut h = Harness::builder().with_size(egui::vec2(2400.0, 1000.0)).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::testing::services_over(&files));
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::testing::services_over(&files));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("shape.create", json!({"kind": "rect", "rect": [100, 100, 100, 80], "fill": "#ff0000"})).unwrap();
         app
@@ -42,7 +42,7 @@ fn invoke(h: &mut AppHarness, id: &str) {
     h.run_steps(4);
 }
 
-fn pref(app: &PhotocraftApp) -> Option<Value> {
+fn pref(app: &PhotowaraqApp) -> Option<Value> {
     app.session.prefs().get(PREF)
 }
 
@@ -120,7 +120,7 @@ fn preference_and_options_bar_share_the_reference_point_across_restart() {
     assert_transform(&mut restarted, true);
 }
 
-fn assert_migrated(app: &PhotocraftApp, show: bool) {
+fn assert_migrated(app: &PhotowaraqApp, show: bool) {
     assert_eq!(pref(app), Some(json!(show)));
     assert!(app.ui.tool_options.transform.relative_position, "the other tool option survives");
     let options = &app.session.prefs().tool_options;
@@ -159,19 +159,19 @@ fn old_reference_point_memory_loads_from_native_and_legacy_files() {
     ] {
         let files = Arc::new(MemoryFiles::new());
         files.write(Path::new(CONFIG), &format!("schema_version = 1\n{toml}\n")).unwrap();
-        let native = PhotocraftApp::new(photocraft_engine::Session::new(), crate::testing::services_over(&files));
+        let native = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::testing::services_over(&files));
         assert_migrated(&native, show);
 
-        let mut session = photocraft_engine::Session::new();
+        let mut session = photowaraq_engine::Session::new();
         assert!(session.load_prefs_json(&json.to_string()).unwrap().is_empty());
-        let legacy = PhotocraftApp::new(session, crate::Services::default());
+        let legacy = PhotowaraqApp::new(session, crate::Services::default());
         assert_migrated(&legacy, show);
     }
 }
 
 #[test]
 fn move_preset_restores_its_reference_point_snapshot_after_reset_all_tools() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("prefs.set", json!({"path": PREF, "value": true})).unwrap();
     let params = crate::preset_panels::tool_presets::new_params(&app, Tool::Move);
     let saved = app.run("tool.presets.new", params).unwrap();

@@ -1,8 +1,8 @@
 //! Paint helpers: bucket fill and the gradient tool.
 
-use photocraft_color::blend::{self, BlendMode};
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba_into};
+use photowaraq_color::blend::{self, BlendMode};
+use photowaraq_geom::Rect;
+use photowaraq_raster::{Surface, from_rgba_into};
 use serde::{Deserialize, Serialize};
 
 /// How a fill lays down its colour: blended with a mode, Clear, which erases what it covers
@@ -91,8 +91,8 @@ fn composite_area(
     let fmt = s.format();
     let n = fmt.channels();
     let levels = match fmt.sample {
-        photocraft_color::SampleType::U8 => Some(255.0),
-        photocraft_color::SampleType::U16 => Some(65535.0),
+        photowaraq_color::SampleType::U8 => Some(255.0),
+        photowaraq_color::SampleType::U16 => Some(65535.0),
         _ => None,
     };
     let tiles: Vec<Rect> = area.tiles().map(|tc| tc.rect().intersect(&area)).filter(|r| !r.is_empty()).collect();
@@ -118,7 +118,7 @@ fn composite_area(
                 }
                 let i = ((y - r.y0) as usize * w + (x - r.x0) as usize) * n;
                 let px = &mut region[i..i + n];
-                let d = photocraft_raster::to_rgba(&fmt, px);
+                let d = photowaraq_raster::to_rgba(&fmt, px);
                 if k <= 0.0 {
                     // A rim pixel: only its transparency takes the fill, so opaque art stays as it is.
                     k = on_rim * (1.0 - d[3].clamp(0.0, 1.0));
@@ -159,7 +159,7 @@ fn composite_area(
                 from_rgba_into(&fmt, o, &mut enc);
                 // A colour picked as CMYK inks replaces fully covered pixels of a CMYK target as it is.
                 if let Some(i) = inks
-                    && fmt.mode == photocraft_color::ColorMode::Cmyk
+                    && fmt.mode == photowaraq_color::ColorMode::Cmyk
                     && (mode == FillMode::Blend(BlendMode::Normal) || (mode == FillMode::Behind && d[3] <= 0.0))
                     && k >= 1.0
                 {
@@ -187,7 +187,7 @@ fn composite_blend(mode: BlendMode, backdrop: [f32; 4], source: [f32; 4], covera
 }
 
 /// [`FillMode::Behind`] for one pixel: `src` laid under `d` at coverage `k`, with the Brush's
-/// Behind formula (`photocraft_paint`'s render): the fill's share is `src α × k × (1 − d α)`.
+/// Behind formula (`photowaraq_paint`'s render): the fill's share is `src α × k × (1 − d α)`.
 fn behind(d: [f32; 4], src: [f32; 4], k: f32) -> [f32; 4] {
     let da = d[3].clamp(0.0, 1.0);
     let underneath = src[3].clamp(0.0, 1.0) * k.clamp(0.0, 1.0) * (1.0 - da);
@@ -221,11 +221,11 @@ pub fn paint_gradient(
     // the noise, as do 8 and 32 bit.
     let fmt = s.format();
     let smooth_16 =
-        fmt.sample == photocraft_color::SampleType::U16 && matches!(fmt.mode, photocraft_color::ColorMode::Rgb | photocraft_color::ColorMode::Grayscale);
+        fmt.sample == photowaraq_color::SampleType::U16 && matches!(fmt.mode, photowaraq_color::ColorMode::Rgb | photowaraq_color::ColorMode::Grayscale);
     let dither = dither && !smooth_16;
     let hard_mix_rgb8 = mode == FillMode::Blend(BlendMode::HardMix)
-        && fmt.mode == photocraft_color::ColorMode::Rgb
-        && fmt.sample == photocraft_color::SampleType::U8
+        && fmt.mode == photowaraq_color::ColorMode::Rgb
+        && fmt.sample == photowaraq_color::SampleType::U8
         && !dither;
     composite_area(
         s,
@@ -238,7 +238,7 @@ pub fn paint_gradient(
             let mut c = sample_stops(stops, if reverse { 1.0 - t } else { t });
             if dither {
                 // One quantisation step of monochromatic noise breaks 8-bit banding without speckle.
-                let n = (photocraft_color::dither_noise(x, y) - 0.5) / 255.0;
+                let n = (photowaraq_color::dither_noise(x, y) - 0.5) / 255.0;
                 for ch in c.iter_mut().take(3) {
                     *ch = (*ch + n).clamp(0.0, 1.0);
                 }
@@ -255,7 +255,7 @@ pub fn paint_gradient(
         lock_transparency,
         None,
         None,
-        fmt.mode == photocraft_color::ColorMode::Cmyk,
+        fmt.mode == photowaraq_color::ColorMode::Cmyk,
     );
 }
 
@@ -337,11 +337,11 @@ pub fn bucket_fill_inks(
     // Keep the previous alpha band for every other mode and depth, and for the semi-transparent
     // seeds and pixels of a locked fill, which were not measured either.
     let alpha = match (s.format().mode, s.format().sample, lock_transparency) {
-        (photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8, false) => crate::selection::BucketAlpha::Visible,
-        (photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U16, false) if s.format().alpha => crate::selection::BucketAlpha::Stepped16(s),
-        (photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U16, false) => crate::selection::BucketAlpha::Visible,
+        (photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U8, false) => crate::selection::BucketAlpha::Visible,
+        (photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U16, false) if s.format().alpha => crate::selection::BucketAlpha::Stepped16(s),
+        (photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U16, false) => crate::selection::BucketAlpha::Visible,
         // Two opaque colours of a locked fill match as they do unlocked (#17739).
-        (photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8 | photocraft_color::SampleType::U16, true) => crate::selection::BucketAlpha::Locked,
+        (photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U8 | photowaraq_color::SampleType::U16, true) => crate::selection::BucketAlpha::Locked,
         _ => crate::selection::BucketAlpha::Band,
     };
     let Some(region) = crate::selection::wand_region_bucket(&img, area, seed, tolerance, contiguous, anti_alias, alpha) else { return false };
@@ -461,7 +461,7 @@ mod gradient_cmyk_ink_blend_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::PixelFormat;
+    use photowaraq_color::PixelFormat;
 
     #[test]
     fn gradient_t_shapes() {
@@ -591,7 +591,7 @@ mod tests {
     fn bucket_on_transparency_writes_the_picked_cmyk_inks_at_the_edge() {
         let a = Rect::new(0, 0, 8, 1);
         let inks = [1.0f32, 0.0, 0.0, 0.0];
-        let rgb = photocraft_color::convert::cmyk_to_rgb(inks).map(|c| c.clamp(0.0, 1.0));
+        let rgb = photowaraq_color::convert::cmyk_to_rgb(inks).map(|c| c.clamp(0.0, 1.0));
         let src = |_, _| [rgb[0], rgb[1], rgb[2], 1.0];
         let raw = |s: &Surface, x: i32| -> Vec<f32> { s.read_region(Rect::new(x, 0, x + 1, 1)).into_iter().take(4).collect() };
         let is_inks = |got: &[f32]| got.iter().zip(inks).all(|(a, b)| (a - b).abs() < 0.02);

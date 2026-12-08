@@ -2,21 +2,21 @@
 //! selected. Canvas size and orientation, resolution, colour mode and bit depth, and the
 //! Rulers & Grids and Guides controls. Every edit dispatches an engine or view command, so the panel stays thin.
 
-use craft::behavior::{IconId, Mixed};
-use craft::keymap::CommandRef;
-use craft::ui::buttons::{IconButton, ToggleButton};
-use craft::ui::contract::{Bind, Entry, Gap, GlyphLabel, LabelKind, LabelScheme, Props as _, Show, ShowContainer, SideLabel, Sizing};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::sections::Section;
-use craft::ui::text::{LinkedFields, LinkedLayout, NumberField};
-use photocraft_doc::{ColorMode, Document, Layer, LayerId, SampleType};
+use waraq::behavior::{IconId, Mixed};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::{IconButton, ToggleButton};
+use waraq::ui::contract::{Bind, Entry, Gap, GlyphLabel, LabelKind, LabelScheme, Props as _, Show, ShowContainer, SideLabel, Sizing};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::sections::Section;
+use waraq::ui::text::{LinkedFields, LinkedLayout, NumberField};
+use photowaraq_doc::{ColorMode, Document, Layer, LayerId, SampleType};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The most a canvas side can be, in pixels.
 const MAX_SIDE: f64 = 300_000.0;
@@ -191,7 +191,7 @@ fn command_toggles(ui: &mut egui::Ui, toggles: &[(&'static str, &'static str, &'
 
 /// The Properties panel for the document itself (no layer selected): the Canvas section (size,
 /// orientation, resolution, mode, depth, fill), then Rulers & Grids and Guides. Edits run as engine commands.
-pub fn properties(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn properties(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let Some(st) = app.session.active() else { return };
     let facts = Facts {
         width: st.doc.size.width,
@@ -249,29 +249,29 @@ mod tests {
     #[test]
     fn tiny_document_in_inches_is_not_resized_by_showing_it() {
         use egui_kittest::Harness;
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 1, "height": 1, "resolution": 300, "background": "white"})).unwrap();
-        app.session.prefs.edit(|p| p.units_and_rulers.rulers = photocraft_engine::prefs::Unit::Inches);
+        app.session.prefs.edit(|p| p.units_and_rulers.rulers = photowaraq_engine::prefs::Unit::Inches);
         let undo = app.session.active().unwrap().history.entries().len();
         let mut h = Harness::builder()
             .with_context(app.ctx().clone())
             .with_size(vec2(320.0, 600.0))
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| properties(app, ui), app);
-        PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+            .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| properties(app, ui), app);
+        PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
         h.run_steps(3);
         let st = h.state().session.active().unwrap();
         assert_eq!((st.doc.size.width, st.doc.size.height), (1, 1));
         assert_eq!(st.history.entries().len(), undo, "no history step");
     }
 
-    fn harness(width: f32) -> egui_kittest::Harness<'static, Box<PhotocraftApp>> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn harness(width: f32) -> egui_kittest::Harness<'static, Box<PhotowaraqApp>> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 580, "height": 175, "resolution": 72, "background": "white"})).unwrap();
         let mut h = egui_kittest::Harness::builder()
             .with_context(app.ctx().clone())
             .with_size(vec2(width, 700.0))
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| properties(app, ui), app);
-        PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+            .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| properties(app, ui), app);
+        PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
         h.run_steps(4);
         h
     }
@@ -316,7 +316,7 @@ mod tests {
     #[test]
     fn document_dropdowns_map_to_live_mode_commands() {
         for id in MODES.iter().map(|m| m.2).chain(DEPTHS.iter().map(|d| d.2)) {
-            assert!(photocraft_engine::commands::find(id).is_some(), "{id} is not an engine command");
+            assert!(photowaraq_engine::commands::find(id).is_some(), "{id} is not an engine command");
         }
     }
 }

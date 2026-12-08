@@ -1,0 +1,66 @@
+[package]
+name = "photowaraq-cli"
+description = "Headless PhotoWaraq: convert, inspect, run commands, batch, MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[features]
+default = ["gpu"]
+# Open HEIC/HEIF photos (the optional waraq-heif crate). Not default so distributors choose
+# it; official builds (CI, packaging/, release) build with `--features heif`.
+heif = ["photowaraq-codecs/heif"]
+# Optional native GPU rendering backend, enabled by default in native CLI builds.
+gpu = ["photowaraq-automation/gpu"]
+
+[lints]
+workspace = true
+
+[lib]
+name = "photowaraq_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "photowaraq-cli"
+path = "src/main.rs"
+
+[[example]]
+name = "gpu_bench"
+required-features = ["gpu"]
+
+[dependencies]
+photowaraq-automation = { path = "../../crates/automation" }
+# The suite's AI-MCP flag (`waraq::automation::agents::mcp_flag`): `mcp` reaches the open window only with it.
+waraq = { workspace = true, features = ["automation-agents"] }
+photowaraq-doc = { workspace = true }
+photowaraq-engine = { workspace = true }
+photowaraq-io = { workspace = true, features = ["pdf-editable"] }
+photowaraq-raster = { workspace = true }
+photowaraq-format = { path = "../../crates/format" }
+photowaraq-codecs = { workspace = true }
+clap = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+serde = { workspace = true }
+tempfile = "3"
+# Reading back a saved PSD's merged-image flag (#8064).
+waraq-psd = { workspace = true }
+# A real ICC profile for the --metadata test (#9466).
+waraq-cms = { workspace = true }
+# Synthetic camera raws (#7789).
+photowaraq-raw = { workspace = true, features = ["testgen"] }
+# Shell completions and man pages (examples/man-and-completions.rs, for the packages); not in
+# the binary.
+clap_complete = { workspace = true }
+clap_mangen = { workspace = true }
+# The PSD write recipe runner (tests/it/psd_write_oracle.rs).
+xtask = { path = "../../xtask" }
+
+[build-dependencies]
+# Icon + VERSIONINFO for photowaraq-cli.exe; build.rs only uses it when targeting Windows.
+winresource = "0.1"
+

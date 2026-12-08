@@ -3,7 +3,7 @@
 //! only a pass or two later; the window cannot wrap before that, so the zoom change stays pending
 //! until the pass that can.
 
-use photocraft_doc::DocId;
+use photowaraq_doc::DocId;
 
 use crate::canvas::document_windows::{records_zoom, refits, reported, wants_wrap, wrap_baseline, zoomed_while_hidden};
 use crate::state::View;

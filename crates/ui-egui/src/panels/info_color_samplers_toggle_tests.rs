@@ -1,5 +1,5 @@
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::{CommandRef, CommandState};
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::{CommandRef, CommandState};
 use egui::accesskit::{Role, Toggled};
 use egui::{Event, Modifiers, PointerButton, Pos2, Shape};
 use egui_kittest::Harness;
@@ -10,38 +10,38 @@ use super::sampler_rows;
 use crate::canvas::testing::to_screen;
 use crate::input::shortcut_dispatch::tests::app_harness;
 use crate::panels::{panel_docking, region_versions, registry};
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 const MENU_LABEL: &str = "Color Samplers";
 const POINT: [f64; 2] = [25.5, 18.5];
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), Services::default())
+fn app() -> Box<PhotowaraqApp> {
+    PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default())
 }
 
-fn add_document(app: &mut PhotocraftApp) {
+fn add_document(app: &mut PhotowaraqApp) {
     app.run("file.new", json!({"width": 64, "height": 48, "background": "white"})).unwrap();
 }
 
-fn add_sampler(app: &mut PhotocraftApp) {
+fn add_sampler(app: &mut PhotowaraqApp) {
     app.run("view.colorSamplers.add", json!({"x": POINT[0], "y": POINT[1]})).unwrap();
 }
 
-fn command(app: &PhotocraftApp) -> CommandRef {
+fn command(app: &PhotowaraqApp) -> CommandRef {
     let info = registry::entry("info").unwrap();
     let rows = (info.rows)(app);
     let [PanelRow::Command(command)] = rows.as_slice() else { panic!("one Info command") };
     command.clone()
 }
 
-fn menu_state(app: &PhotocraftApp) -> CommandState {
+fn menu_state(app: &PhotowaraqApp) -> CommandState {
     let info = registry::entry("info").unwrap();
     let command = command(app);
     (info.states)(app, info.id).iter().find(|(cmd, _)| cmd == &command).unwrap().1.clone()
 }
 
-fn fire(app: &mut PhotocraftApp) {
+fn fire(app: &mut PhotowaraqApp) {
     let ctx = app.ctx().clone();
     let command = command(app);
     assert!(registry::run_fired(app, &ctx, &command));

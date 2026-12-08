@@ -4,8 +4,8 @@ use serde_json::json;
 
 use super::*;
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn app() -> Box<PhotowaraqApp> {
+    PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default())
 }
 
 #[test]
@@ -18,7 +18,7 @@ fn the_saved_view_round_trips_through_the_prefs_and_old_keys_still_restore() {
 
     // A view the user changed is written by `save` and read back by `restore` in a fresh state.
     let mut settings = a.ui.brush_picker_state.settings();
-    settings.parts = settings.parts.set(craft::draw::ui::brush_presets::BrushCardPart::Tip, true);
+    settings.parts = settings.parts.set(waraq::draw::ui::brush_presets::BrushCardPart::Tip, true);
     settings.search = false;
     save(&mut a, &settings);
     assert_ne!(a.session.prefs().brush_picker, Value::Null, "the view is in the prefs");

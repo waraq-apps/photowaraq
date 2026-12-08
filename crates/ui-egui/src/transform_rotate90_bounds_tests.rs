@@ -1,20 +1,20 @@
 //! Free Transform's Rotate and Flip presets commit the layer on whole pixels (#16759): the same
 //! bounds and pixels as the direct Edit > Transform command, with no extra empty row or column.
 
-use craft::behavior::kurbo::Vec2;
+use waraq::behavior::kurbo::Vec2;
 use egui::Key;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The epic's measured document: 800 x 600 with a red 300 x 200 pixel layer at 100,100.
 fn harness(depth: u32) -> AppHarness {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "depth": depth})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
@@ -23,7 +23,7 @@ fn harness(depth: u32) -> AppHarness {
     app.sync_views();
     app.ui.tool = Tool::Move;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1200.0, 900.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut PhotowaraqApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,

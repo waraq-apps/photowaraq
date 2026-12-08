@@ -2,10 +2,10 @@
 //! lands in a running shell when such a language is chosen.
 
 use super::*;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::i18n::{self, Lang};
 use egui_kittest::Harness;
-use photocraft_text::scripts;
+use photowaraq_text::scripts;
 use serde_json::json;
 
 #[test]
@@ -18,14 +18,14 @@ fn right_to_left_scripts_by_language_code() {
     }
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<PhotowaraqApp>> {
     harness_with(Harness::builder())
 }
 
-fn harness_with(builder: egui_kittest::HarnessBuilder<Box<PhotocraftApp>>) -> Harness<'static, Box<PhotocraftApp>> {
+fn harness_with(builder: egui_kittest::HarnessBuilder<Box<PhotowaraqApp>>) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = builder.with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro_medium());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro_medium());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 64, "height": 64})).expect("new document");
         app
     });
@@ -34,7 +34,7 @@ fn harness_with(builder: egui_kittest::HarnessBuilder<Box<PhotocraftApp>>) -> Ha
 }
 
 /// The middle of the Layers group across the window.
-fn dock_x(h: &Harness<'static, Box<PhotocraftApp>>) -> f32 {
+fn dock_x(h: &Harness<'static, Box<PhotowaraqApp>>) -> f32 {
     crate::panel_docking::probe::group_rect(h, "layers").expect("Layers docked").center().x
 }
 
@@ -49,12 +49,12 @@ fn hebrew_and_urdu_mirror_the_shell_and_draw_their_letters() {
     let _lang = i18n::language_scope(Lang::EN);
     for (code, letter) in [("he", 'ש'), ("ur", 'ر')] {
         let lang = Lang::from_code(code).expect("registered language");
-        // Builds with craft-fonts (CI: `CRAFT_FONTS_REQUIRED`) draw these letters from the first
+        // Builds with waraq-fonts (CI: `WARAQ_FONTS_REQUIRED`) draw these letters from the first
         // frame and check them. Without it the host's fonts decide, so the harness allows tofu
         // and only the mirroring is checked.
-        let fonts = craft_font_covers(letter);
+        let fonts = waraq_font_covers(letter);
         if !fonts {
-            eprintln!("{code}: no craft-fonts face for {letter}; glyphs not checked (build with CRAFT_FONTS_DIR)");
+            eprintln!("{code}: no waraq-fonts face for {letter}; glyphs not checked (build with WARAQ_FONTS_DIR)");
         }
         let mut h = if fonts { harness() } else { harness_with(Harness::builder().allow_missing_glyphs()) };
         h.state_mut().run("prefs.set", json!({"path": "interface.language", "value": code})).expect("choose language");
@@ -73,9 +73,9 @@ fn hebrew_and_urdu_mirror_the_shell_and_draw_their_letters() {
     }
 }
 
-/// Whether craft-fonts has a face for `letter`. Only those are served in the first frame (the
+/// Whether waraq-fonts has a face for `letter`. Only those are served in the first frame (the
 /// eager provider); installed fonts arrive a frame later through the lazy loader, which the
 /// harness's strict missing-glyph policy doesn't wait for (`cjk_fonts` tests).
-fn craft_font_covers(letter: char) -> bool {
-    photocraft_text::craft_fonts::CRAFT_FONTS.iter().any(|f| !f.bytes.is_empty() && scripts::covering_face(f.bytes, letter).is_some())
+fn waraq_font_covers(letter: char) -> bool {
+    photowaraq_text::waraq_fonts::WARAQ_FONTS.iter().any(|f| !f.bytes.is_empty() && scripts::covering_face(f.bytes, letter).is_some())
 }

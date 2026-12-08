@@ -233,7 +233,7 @@ pub const TXT2_STYLISTIC_SETS: &str = "85";
 fn add_txt2_features(style: &mut CharStyle, txt2_style: &E) {
     let mut set = |tag: String, value: u16| {
         if !style.features.iter().any(|f| f.tag == tag) {
-            style.features.push(photocraft_doc::text::FontFeature { tag, value });
+            style.features.push(photowaraq_doc::text::FontFeature { tag, value });
         }
     };
     for (key, tag) in TXT2_FEATURES {
@@ -596,7 +596,7 @@ pub(crate) fn char_style(base: &[Option<&E>], d: &E, fonts: &[String], k: f32) -
     s.discretionary_ligatures = flag("DLigatures").unwrap_or(false);
     for (key, tag) in OPENTYPE_KEYS {
         if flag(key) == Some(true) {
-            s.features.push(photocraft_doc::text::FontFeature { tag: tag.to_string(), value: 1 });
+            s.features.push(photowaraq_doc::text::FontFeature { tag: tag.to_string(), value: 1 });
         }
     }
     s.kerning = if flag("AutoKerning") == Some(false) { Kerning::Off } else { Kerning::Metrics };

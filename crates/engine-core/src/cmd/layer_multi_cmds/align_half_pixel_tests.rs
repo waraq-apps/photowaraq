@@ -3,8 +3,8 @@
 //! rounded towards the left and up, which left the layer one pixel off. A selection that is not a plain rectangle
 //! was not measured as the reference and keeps the rounding it had.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

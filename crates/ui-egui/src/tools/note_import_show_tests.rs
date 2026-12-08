@@ -3,34 +3,34 @@
 
 use std::sync::Arc;
 
-use craft::host::{Picked, ScriptedFiles};
+use waraq::host::{Picked, ScriptedFiles};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::panel_docking::{is_front, is_shown, show_panel};
 use crate::tools::analysis::NOTES;
 
 /// A document with no notes, file dialogs the test answers, and a saved document holding two notes.
-fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>, Vec<u8>) {
+fn app() -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>, Vec<u8>) {
     let files = Arc::new(ScriptedFiles::held());
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     for x in [10, 60] {
         app.run("notes.add", json!({"x": x, "y": 20})).unwrap();
     }
-    let source = photocraft_format::save_to_bytes(&app.session.active().unwrap().doc, &Default::default()).unwrap();
+    let source = photowaraq_format::save_to_bytes(&app.session.active().unwrap().doc, &Default::default()).unwrap();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     (app, files, source)
 }
 
-fn import(app: &mut PhotocraftApp, files: &ScriptedFiles, picked: Picked) {
+fn import(app: &mut PhotowaraqApp, files: &ScriptedFiles, picked: Picked) {
     crate::menus::invoke(app, &egui::Context::default(), "file.import.notes", json!({})).unwrap();
     files.answer(picked).expect("Import Notes opens a file dialog");
     app.poll_file_dialog();
 }
 
-fn notes(app: &PhotocraftApp) -> usize {
+fn notes(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().doc.notes.len()
 }
 
@@ -42,7 +42,7 @@ fn an_import_shows_the_notes_and_leaves_the_panel_alone() {
         app.ui.view.show.notes = false;
         let extras = app.ui.view.extras;
         let panel = (is_shown(&app, NOTES), is_front(&app, NOTES));
-        import(&mut app, &files, Picked::Contents(vec![("notes.pcraft".into(), source)]));
+        import(&mut app, &files, Picked::Contents(vec![("notes.pwaraq".into(), source)]));
         assert!(!app.ui.status_error, "{}", app.ui.status);
         assert!(notes(&app) > 0, "the notes are imported");
         assert!(app.ui.view.show.notes, "View › Show › Notes is on again");
@@ -54,7 +54,7 @@ fn an_import_shows_the_notes_and_leaves_the_panel_alone() {
 
 #[test]
 fn a_cancelled_or_failed_import_changes_neither() {
-    for picked in [Picked::Cancelled, Picked::Contents(vec![("notes.pcraft".into(), b"not a document".to_vec())])] {
+    for picked in [Picked::Cancelled, Picked::Contents(vec![("notes.pwaraq".into(), b"not a document".to_vec())])] {
         let (mut app, files, _) = app();
         show_panel(&mut app, NOTES, Some(false)).unwrap();
         app.ui.view.show.notes = false;

@@ -1,36 +1,36 @@
 //! The Preferences rows the app draws itself (`RuleKind::Custom`): memory, graphics, scratch disks, the lists with a
 //! Clear button, the pressure curve, the tablet input and the Appearance page; and the Agents page
-//! (`craft::automation::ui::agents`), drawn whole on the desktop. Every row edits the window's draft; nothing is
+//! (`waraq::automation::ui::agents`), drawn whole on the desktop. Every row edits the window's draft; nothing is
 //! written before Apply or OK.
 
-use craft::behavior::{IconId, NumberCodec, PaintedCursor};
-use craft::theme::variant::Tone;
-use craft::theme::{ModeChoice, Size, ThemeId};
-use craft::theme_store::ui::AppearancePage;
-use craft::theme_store::{SelectionChange, SuiteView};
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup, Swatch};
-use craft::ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Picture, PictureSize, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::preferences::PathSetting;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::painted_image;
-use craft::ui::runtime::cursor::CursorBitmap;
-use craft::ui::runtime::env::{Env, Label, Word, system_appearance};
-use craft::ui::runtime::requests::ColorRequest;
-use craft::ui::sections::{GroupBox, Section};
-use craft::ui::style::TypeRole;
-use craft::ui::text::{NumberField, TextField, TextWords};
+use waraq::behavior::{IconId, NumberCodec, PaintedCursor};
+use waraq::theme::variant::Tone;
+use waraq::theme::{ModeChoice, Size, ThemeId};
+use waraq::theme_store::ui::AppearancePage;
+use waraq::theme_store::{SelectionChange, SuiteView};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup, Swatch};
+use waraq::ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Picture, PictureSize, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::preferences::PathSetting;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::painted_image;
+use waraq::ui::runtime::cursor::CursorBitmap;
+use waraq::ui::runtime::env::{Env, Label, Word, system_appearance};
+use waraq::ui::runtime::requests::ColorRequest;
+use waraq::ui::sections::{GroupBox, Section};
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::{NumberField, TextField, TextWords};
 use serde_json::{Value, json};
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
 use super::fields::{PrefPages, RECENT_FONTS, RESET_WARNING_DIALOGS_ROW, choice_label};
-use super::{PhotocraftApp, prefs};
-use craft::ui::patterns::preferences::{CustomSettings, PreferencesWords, SettingsDraft};
-use photocraft_engine::prefs::{BrushTipOutlineWeight, RawSharpen, RawSharpenAmount};
+use super::{PhotowaraqApp, prefs};
+use waraq::ui::patterns::preferences::{CustomSettings, PreferencesWords, SettingsDraft};
+use photowaraq_engine::prefs::{BrushTipOutlineWeight, RawSharpen, RawSharpenAmount};
 
 pub(super) mod artboard_guides;
 
@@ -55,7 +55,7 @@ const RAW_SHARPEN_AMOUNT: &str = "rawDefaults.sharpenAmount";
 const GRIDLINE_EVERY: &str = "guidesGridAndSlices.gridlineEvery";
 const GRID_UNIT: &str = "guidesGridAndSlices.gridUnit";
 const GRID_SUBDIVISIONS: &str = "guidesGridAndSlices.subdivisions";
-/// The page agents' settings live on, drawn whole by [`craft::automation::ui::agents::AgentsPage`].
+/// The page agents' settings live on, drawn whole by [`waraq::automation::ui::agents::AgentsPage`].
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) const AGENTS_PAGE: &str = "integrations";
 /// The scratch disk entry that names the system's temporary folder rather than a path.
@@ -75,8 +75,8 @@ pub(super) struct PrefsCustom {
     installed_ram: Option<u64>,
     /// The agent link's state, for the Agents page.
     #[cfg(not(target_arch = "wasm32"))]
-    agent_status: craft::automation::agents::AgentLinkStatus,
-    /// The suite's `AI-MCP` flag: the Agents page points to the ArtCraft Launcher's switch.
+    agent_status: waraq::automation::agents::AgentLinkStatus,
+    /// The suite's `AI-MCP` flag: the Agents page points to the Waraq Hub's switch.
     #[cfg(not(target_arch = "wasm32"))]
     mcp_flag: bool,
 }
@@ -88,7 +88,7 @@ impl PrefsCustom {
 
     /// The rows for the next pass. `picker_open` is the dialog host's answer: whether a Color Picker opened from the
     /// window is open.
-    pub(super) fn new(app: &PhotocraftApp, picker_open: bool) -> Self {
+    pub(super) fn new(app: &PhotowaraqApp, picker_open: bool) -> Self {
         let mut gpu_info = app.perf.gpu_info.lines();
         gpu_info.extend(gpu_memory_lines(app));
         PrefsCustom {
@@ -147,12 +147,12 @@ impl CustomSettings<PrefPages> for PrefsCustom {
         }
         #[cfg(not(target_arch = "wasm32"))]
         if page == AGENTS_PAGE {
-            use craft::ui::runtime::env::{WordsOverride, with_env};
+            use waraq::ui::runtime::env::{WordsOverride, with_env};
             with_env(
                 ui,
                 |o| o.words = Some(WordsOverride::Overlay(waraq_agent_words())),
                 |ui| {
-                    craft::automation::ui::agents::AgentsPage::new(AGENTS_PAGE, draft, &self.agent_status).mcp_flag(self.mcp_flag).show(ui);
+                    waraq::automation::ui::agents::AgentsPage::new(AGENTS_PAGE, draft, &self.agent_status).mcp_flag(self.mcp_flag).show(ui);
                 },
             );
         }
@@ -165,16 +165,16 @@ impl CustomSettings<PrefPages> for PrefsCustom {
 }
 
 /// The framework's Agents page names the upstream launcher; these rows stand in for those two lines. Each id and
-/// English text must match craft-automation's `AgentsWords` exactly, or the row is ignored.
+/// English text must match waraq-automation's `AgentsWords` exactly, or the row is ignored.
 #[cfg(not(target_arch = "wasm32"))]
-fn waraq_agent_words() -> craft_i18n::WordRows {
-    use craft_i18n::{Word, WordRows};
+fn waraq_agent_words() -> waraq_i18n::WordRows {
+    use waraq_i18n::{Word, WordRows};
     WordRows::new()
         .row(
-            Word::keyed("agents.intro", "AI apps such as Claude can open, edit and save documents in this window while ArtCraft Launcher › Settings › AI agents › Let AI agents use Craft apps is on. Only programs on this computer can connect."),
+            Word::keyed("agents.intro", "AI apps such as Claude can open, edit and save documents in this window while Waraq Hub › Settings › AI agents › Let AI agents use Waraq apps is on. Only programs on this computer can connect."),
             tl!("AI apps such as Claude can open, edit and save documents in this window while agent access is on. Only programs on this computer can connect."),
         )
-        .row(Word::keyed("agents.off", "Off: turn on AI agents in ArtCraft Launcher › Settings › AI agents."), tl!("Off: agent access is not turned on."))
+        .row(Word::keyed("agents.off", "Off: turn on AI agents in Waraq Hub › Settings › AI agents."), tl!("Off: agent access is not turned on."))
 }
 
 pub(super) fn reset_warning_dialogs_id() -> egui::Id {
@@ -182,7 +182,7 @@ pub(super) fn reset_warning_dialogs_id() -> egui::Id {
 }
 
 /// The GPU memory budget lines of Performance › Graphics.
-fn gpu_memory_lines(app: &PhotocraftApp) -> Vec<String> {
+fn gpu_memory_lines(app: &PhotowaraqApp) -> Vec<String> {
     let mut v = Vec::new();
     if app.perf.gpu_budget_mb > 0 {
         let budget = crate::chrome_ui::fmt_bytes(app.perf.gpu_budget_mb.saturating_mul(1 << 20));
@@ -289,7 +289,7 @@ pub(super) struct RangeNotice {
 }
 
 pub(super) fn range_alert_id() -> egui::Id {
-    egui::Id::unique("photocraft.preferences.range-alert")
+    egui::Id::unique("photowaraq.preferences.range-alert")
 }
 
 fn recent_fonts_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
@@ -598,7 +598,7 @@ impl PrefsCustom {
         let mut change = shown.clone();
         let favorites: Vec<ThemeId> = draft.get::<Vec<String>>(FAVORITE_THEMES).unwrap_or_default().iter().filter_map(|s| ThemeId::parse(s).ok()).collect();
         // Unknown OS answer previews light, which is what Auto resolves to then.
-        let system_dark = system_appearance(ui.ctx()).appearance.mode == Some(craft::theme::Mode::Dark);
+        let system_dark = system_appearance(ui.ctx()).appearance.mode == Some(waraq::theme::Mode::Dark);
         let out = AppearancePage::new(&self.suite, Bind::bound(&mut change)).favorites(&favorites).text_size(false).system_dark(system_dark).show(ui);
         if change != shown {
             if change.mode != shown.mode {
@@ -683,7 +683,7 @@ fn scratch_disks_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
                     draft.set(&path_key, &typed);
                 }
             } else {
-                PathSetting::new(tl!("Path"), &path_key, draft, craft::host::PickRequest::folder("scratch")).show(ui);
+                PathSetting::new(tl!("Path"), &path_key, draft, waraq::host::PickRequest::folder("scratch")).show(ui);
             }
         });
     }
@@ -692,7 +692,7 @@ fn scratch_disks_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
         disks.push(json!({"enabled": true, "path": ""}));
         draft.set(SCRATCH_DISKS, &disks);
     }
-    let scratch = photocraft_raster::spill::stats();
+    let scratch = photowaraq_raster::spill::stats();
     if scratch.free_space_unmeasured {
         let dir = scratch.dir.as_deref().map(|p| p.display().to_string()).unwrap_or_else(|| tl!("Unknown").into());
         let warning = crate::i18n::fmt(
@@ -817,7 +817,7 @@ fn cursors_rows(ui: &mut egui::Ui, draft: &mut SettingsDraft, pending: &Mutex<Op
                 draft.set(CURSOR_LEASH, &checked);
             }
             let value: String = draft.get(CURSOR_LEASH_COLOR).unwrap_or_else(|| "#ff4aff".into());
-            let color = craft::theme::Srgba::from_hex(&value).unwrap_or_else(|| craft::theme::Srgba::from(craft::theme::Rgba([255, 74, 255, 255])));
+            let color = waraq::theme::Srgba::from_hex(&value).unwrap_or_else(|| waraq::theme::Srgba::from(waraq::theme::Rgba([255, 74, 255, 255])));
             Row::new().show(ui, |ui, _| {
                 Text::new(tl!("Brush Leash Color:")).show(ui);
                 let shown = Swatch::new(tl!("Brush Leash Color"), color)
@@ -845,7 +845,7 @@ fn cursors_rows(ui: &mut egui::Ui, draft: &mut SettingsDraft, pending: &Mutex<Op
         });
         GroupBox::new(tl!("Brush Preview"), None).fill(false).show(ui, |ui, _| {
             let value: String = draft.get(CURSOR_COLOR).unwrap_or_else(|| "#ff0000".into());
-            let color = craft::theme::Srgba::from_hex(&value).unwrap_or_else(|| craft::theme::Srgba::from(craft::theme::Rgba([255, 0, 0, 255])));
+            let color = waraq::theme::Srgba::from_hex(&value).unwrap_or_else(|| waraq::theme::Srgba::from(waraq::theme::Rgba([255, 0, 0, 255])));
             Row::new().show(ui, |ui, _| {
                 Text::new(tl!("Color:")).show(ui);
                 let shown = Swatch::new(tl!("Brush Preview Color"), color)

@@ -2,7 +2,7 @@
 
 mod inner_shadow_ranges_tests {
 
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
 
     use serde_json::json;
 
@@ -19,7 +19,7 @@ mod inner_shadow_ranges_tests {
         s.execute("select.deselect", json!({})).unwrap();
         s.execute("layer.layerStyle.innerShadow", json!({"distance": 500.0, "size": 0.0})).unwrap();
         let d = s.active().unwrap();
-        let px = photocraft_compose::render(&d.doc, d.doc.bounds()).into_px();
+        let px = photowaraq_compose::render(&d.doc, d.doc.bounds()).into_px();
         let level = |x: usize, y: usize| px[y * 400 + x].map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as i32);
         // Inside the layer: Multiply black at the factory 75 %, so the orange stays only at a quarter.
         for (x, y) in [(200, 150), (105, 80), (295, 220)] {
@@ -34,7 +34,7 @@ mod inner_shadow_ranges_tests {
 
 mod outer_glow_defaults_tests {
 
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
 
     use serde_json::json;
 
@@ -58,7 +58,7 @@ mod outer_glow_defaults_tests {
         let mut s = test_document();
         s.execute("layer.layerStyle.outerGlow", json!({})).unwrap();
         let d = s.active().unwrap();
-        let px = photocraft_compose::render(&d.doc, d.doc.bounds()).into_px();
+        let px = photowaraq_compose::render(&d.doc, d.doc.bounds()).into_px();
         let level = |x: usize, y: usize| (px[y * 400 + x][0] * 255.0).round() as i32;
         for (y, want) in [(74, 121), (73, 104), (72, 91), (71, 80), (70, 72), (69, 66), (68, 64)] {
             let got = level(200, y);
@@ -70,8 +70,8 @@ mod outer_glow_defaults_tests {
 }
 
 mod tests {
-    use photocraft_doc::Effect;
-    use photocraft_engine::{EngineError, Session};
+    use photowaraq_doc::Effect;
+    use photowaraq_engine::{EngineError, Session};
     use serde_json::Value;
 
     use serde_json::json;
@@ -110,7 +110,7 @@ mod tests {
             } else {
                 assert!(matches!(result, Err(EngineError::BadParams { .. })));
             }
-            photocraft_format::save_to_bytes(&s.active().unwrap().doc, &Default::default()).unwrap();
+            photowaraq_format::save_to_bytes(&s.active().unwrap().doc, &Default::default()).unwrap();
             let start = std::time::Instant::now();
             s.execute("document.pixel", json!({"x": 0, "y": 0})).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
             assert!(start.elapsed().as_secs() < 20, "{cmd} {p}: {:?}", start.elapsed());
@@ -207,7 +207,7 @@ mod tests {
 }
 
 mod satin_defaults_tests {
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
 
     use serde_json::json;
 
@@ -226,7 +226,7 @@ mod satin_defaults_tests {
     /// The flattened test document, as one row-major pixel buffer.
     fn flattened(s: &Session) -> Vec<[f32; 4]> {
         let d = s.active().unwrap();
-        photocraft_compose::render(&d.doc, d.doc.bounds()).into_px()
+        photowaraq_compose::render(&d.doc, d.doc.bounds()).into_px()
     }
 
     /// One 8-bit level of the flattened test document: `channel` 0 is R, 1 G and 2 B.

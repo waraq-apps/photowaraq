@@ -3,12 +3,12 @@
 /// Mirrors `adjust_params::MAX_FITTED_POINTS`.
 const MAX_FITTED_POINTS: usize = 16;
 
-use photocraft_color::ColorMode;
-use photocraft_doc::Adjustment;
-use photocraft_doc::adjust::{CURVE_MAP_LEN, CurvePoint, ToneSpace};
-use photocraft_engine::EngineError;
-use photocraft_engine::Session;
-use photocraft_engine::adjust_params::*;
+use photowaraq_color::ColorMode;
+use photowaraq_doc::Adjustment;
+use photowaraq_doc::adjust::{CURVE_MAP_LEN, CurvePoint, ToneSpace};
+use photowaraq_engine::EngineError;
+use photowaraq_engine::Session;
+use photowaraq_engine::adjust_params::*;
 use serde_json::Value;
 use serde_json::json;
 
@@ -61,7 +61,7 @@ fn curves_parts(a: &Adjustment) -> (&[CurvePoint], &[Vec<CurvePoint>; 3]) {
 }
 
 fn tone_output(adjustment: &Adjustment, sample: [f32; 3]) -> [f32; 3] {
-    let luts = photocraft_compose::adjust::tone_luts(adjustment);
+    let luts = photowaraq_compose::adjust::tone_luts(adjustment);
     std::array::from_fn(|channel| {
         let row = &luts[channel];
         let position = sample[channel].clamp(0.0, 1.0) * (row.len().saturating_sub(1)) as f32;
@@ -113,7 +113,7 @@ fn layer_eyedropper_samples_below_the_curves_layer() {
     assert!(px.iter().take(3).all(|v| *v > 0.99), "the sample becomes white: {px:?}");
     let curve = s.active().unwrap().doc.clone();
     s.execute("layer.setAdjustment", pick).unwrap();
-    let same = |a: &photocraft_doc::Document, b: &photocraft_doc::Document| a.layers.last().map(|l| &l.content) == b.layers.last().map(|l| &l.content);
+    let same = |a: &photowaraq_doc::Document, b: &photowaraq_doc::Document| a.layers.last().map(|l| &l.content) == b.layers.last().map(|l| &l.content);
     assert!(same(&curve, &s.active().unwrap().doc), "sampled below the layer, not through it");
     s.execute("edit.undo", json!({})).unwrap();
     s.execute("edit.undo", json!({})).unwrap();
@@ -146,7 +146,7 @@ fn eyedropper_on_a_smart_object_records_the_resolved_adjustment() {
 #[test]
 fn levels_eyedroppers_set_white_and_neutral_gray() {
     let pixel =
-        |s: &mut photocraft_engine::Session| -> Vec<f32> { serde_json::from_value(s.execute("document.pixel", json!({"x": 2, "y": 2})).unwrap()).unwrap() };
+        |s: &mut photowaraq_engine::Session| -> Vec<f32> { serde_json::from_value(s.execute("document.pixel", json!({"x": 2, "y": 2})).unwrap()).unwrap() };
     for depth in [8, 16] {
         let mut s = Session::new();
         s.execute("file.new", json!({"width": 8, "height": 8, "depth": depth})).unwrap();
@@ -180,7 +180,7 @@ fn levels_eyedroppers_set_white_and_neutral_gray() {
 }
 
 /// A colourful 16×16 document (`mode`, `depth`) for command tests.
-fn colourful(mode: &str, depth: u32) -> photocraft_engine::Session {
+fn colourful(mode: &str, depth: u32) -> photowaraq_engine::Session {
     let mut s = Session::new();
     s.execute("file.new", json!({"width": 16, "height": 16, "mode": mode, "depth": depth})).unwrap();
     for (i, c) in ["#c83c28", "#3c8c50", "#2850b4", "#d2b464"].iter().enumerate() {
@@ -191,7 +191,7 @@ fn colourful(mode: &str, depth: u32) -> photocraft_engine::Session {
     s
 }
 
-fn pixels(s: &photocraft_engine::Session) -> Vec<Vec<f32>> {
+fn pixels(s: &photowaraq_engine::Session) -> Vec<Vec<f32>> {
     let d = s.active().unwrap();
     let bg = d.doc.layers[0].surface().unwrap();
     [(2, 2), (10, 2), (2, 10), (10, 10)].iter().map(|&(x, y)| bg.pixel(x, y)).collect()
@@ -290,7 +290,7 @@ fn cmyk_and_lab_documents_use_their_channels() {
     s.execute("layer.newAdjustmentLayer.curves", json!({})).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     let l = s.active().unwrap().doc.layer(id).unwrap().clone();
-    assert!(matches!(l.content, photocraft_doc::LayerContent::Adjustment(Adjustment::Curves { space: ToneSpace::Cmyk, .. })));
+    assert!(matches!(l.content, photowaraq_doc::LayerContent::Adjustment(Adjustment::Curves { space: ToneSpace::Cmyk, .. })));
 }
 
 #[test]
@@ -299,8 +299,8 @@ fn set_adjustment_merges_and_resets() {
     s.execute("layer.newAdjustmentLayer.colorBalance", json!({"midtones": [30, 0, 0]})).unwrap();
     s.execute("layer.setAdjustment", json!({"highlights": [0, 0, -20]})).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
-    let adj = |s: &photocraft_engine::Session| match &s.active().unwrap().doc.layer(id).unwrap().content {
-        photocraft_doc::LayerContent::Adjustment(a) => a.clone(),
+    let adj = |s: &photowaraq_engine::Session| match &s.active().unwrap().doc.layer(id).unwrap().content {
+        photowaraq_doc::LayerContent::Adjustment(a) => a.clone(),
         _ => panic!(),
     };
     assert!(matches!(adj(&s), Adjustment::ColorBalance { midtones: [30.0, 0.0, 0.0], highlights: [0.0, 0.0, -20.0], .. }));

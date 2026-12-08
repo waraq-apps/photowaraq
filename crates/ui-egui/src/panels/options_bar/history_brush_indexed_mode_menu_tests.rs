@@ -1,7 +1,7 @@
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{BlendMode, ColorMode};
-use photocraft_engine::Session;
+use photowaraq_doc::{BlendMode, ColorMode};
+use photowaraq_engine::Session;
 use serde_json::json;
 
 use super::fill;
@@ -84,7 +84,7 @@ fn history_brush_refuses_disabled_modes_for_commands_and_live_strokes_without_an
             let st = s.active().unwrap();
             let (doc, steps) = (st.doc.clone(), st.history.past_len());
             let p = stroke(blend);
-            assert!(photocraft_engine::retouch_cmds::LiveRetouch::begin(&s, "paint.historyBrush", &p).is_err());
+            assert!(photowaraq_engine::retouch_cmds::LiveRetouch::begin(&s, "paint.historyBrush", &p).is_err());
             let error = s.execute("paint.historyBrush", p).unwrap_err();
             assert!(error.to_string().contains("unavailable"), "{error}");
             let st = s.active().unwrap();
@@ -93,7 +93,7 @@ fn history_brush_refuses_disabled_modes_for_commands_and_live_strokes_without_an
         }
         let mut eraser = stroke("multiply");
         eraser["eraseToHistory"] = json!(true);
-        assert!(photocraft_engine::retouch_cmds::LiveRetouch::begin(&s, "paint.historyBrush", &eraser).is_ok());
+        assert!(photowaraq_engine::retouch_cmds::LiveRetouch::begin(&s, "paint.historyBrush", &eraser).is_ok());
         s.execute("paint.historyBrush", eraser).unwrap();
         for blend in ["normal", "dissolve", "darken", "lighten"] {
             if mode == ColorMode::Indexed && matches!(blend, "darken" | "lighten") {

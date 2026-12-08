@@ -8,7 +8,7 @@
 //! `fill α × coverage × (1 − α)`.
 
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// The shrunk test document at `depth`, with "Top" active.
 fn document(depth: u32) -> Session {

@@ -4,12 +4,12 @@
 //! params leave those keys out (recorded before #14419, or set by a script) renders trilinear without dither. Its
 //! editor opens on what the filter renders with, so OK without an edit, which replaces the params, changes nothing.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
-use photocraft_doc::{Adjustment, LayerContent, LayerId, SmartObject};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
+use photowaraq_doc::{Adjustment, LayerContent, LayerId, SmartObject};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A 2x2x2 table that is the identity except white, pulled to mid gray: trilinear and tetrahedral interpolation weigh
 /// that corner differently for any colour whose channels differ.
@@ -17,8 +17,8 @@ const BENT_LUT: &str = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\
 
 /// A Smart Object filled with a colour whose channels all differ, carrying one Color Lookup Smart Filter whose params
 /// are replaced by `params` (with the bent table): the shape of a filter recorded without some keys.
-fn app_with_filter(params: Value) -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with_filter(params: Value) -> (Box<PhotowaraqApp>, LayerId) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8, "background": "#000000"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#bf8040"})).unwrap();
@@ -32,7 +32,7 @@ fn app_with_filter(params: Value) -> (Box<PhotocraftApp>, LayerId) {
     (app, layer)
 }
 
-fn smart(app: &PhotocraftApp, layer: LayerId) -> SmartObject {
+fn smart(app: &PhotowaraqApp, layer: LayerId) -> SmartObject {
     match &app.session.active().unwrap().doc.layer(layer).unwrap().content {
         LayerContent::Smart(sm) => sm.clone(),
         _ => panic!("not a smart object"),
@@ -40,14 +40,14 @@ fn smart(app: &PhotocraftApp, layer: LayerId) -> SmartObject {
 }
 
 /// The interpolation (tetrahedral or not) and dither the filter renders with, as the engine reads its params.
-fn rendered_with(app: &PhotocraftApp, layer: LayerId) -> (bool, bool) {
-    match photocraft_engine::adjust_cmds::lookup_from_params(&smart(app, layer).smart_filters[0].params, None).unwrap() {
+fn rendered_with(app: &PhotowaraqApp, layer: LayerId) -> (bool, bool) {
+    match photowaraq_engine::adjust_cmds::lookup_from_params(&smart(app, layer).smart_filters[0].params, None).unwrap() {
         Adjustment::ColorLookup { tetrahedral, dither, .. } => (tetrahedral, dither),
         other => panic!("not a colour lookup: {other:?}"),
     }
 }
 
-fn field(app: &PhotocraftApp, id: DialogId, key: &str) -> Value {
+fn field(app: &PhotowaraqApp, id: DialogId, key: &str) -> Value {
     let fields = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("open dialog").fields().clone();
     serde_json::to_value(fields).unwrap().get(key).cloned().unwrap_or(Value::Null)
 }
@@ -58,7 +58,7 @@ fn assert_ok_keeps_the_look(params: Value) {
     let (mut app, layer) = app_with_filter(params.clone());
     let ctx = app.ctx().clone();
     assert_eq!(rendered_with(&app, layer), (false, false), "{params}: the filter renders trilinear without dither");
-    let before = photocraft_compose::flatten(&app.session.active().unwrap().doc);
+    let before = photowaraq_compose::flatten(&app.session.active().unwrap().doc);
 
     let sm = smart(&app, layer);
     crate::smart_ui::open_editor(&mut app, &ctx, layer.0, &sm, 0);
@@ -72,7 +72,7 @@ fn assert_ok_keeps_the_look(params: Value) {
     assert!(app.framework.dialogs.get_by_id::<HostedParamDialog>(id).is_none(), "{params}: OK closes the editor");
 
     assert_eq!(rendered_with(&app, layer), (false, false), "{params}: OK without an edit keeps trilinear without dither");
-    assert!(before == photocraft_compose::flatten(&app.session.active().unwrap().doc), "{params}: OK without an edit keeps the pixels");
+    assert!(before == photowaraq_compose::flatten(&app.session.active().unwrap().doc), "{params}: OK without an edit keeps the pixels");
 }
 
 #[test]

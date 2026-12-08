@@ -5,10 +5,10 @@
 //! mixers (photoshop corpus cmyk8 and cmyk16 channel-mixer.psd) are read, rendered on their inks
 //! against the files' merged images, and saved back byte for byte.
 
-use craft_psd::PsdFile;
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, Size};
-use photocraft_io::*;
+use waraq_psd::PsdFile;
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Adjustment, Document, Layer, LayerContent, Size};
+use photowaraq_io::*;
 
 /// The identity RGB matrix a CMYK mixer carries unused.
 const RGB_IDENTITY: [[f32; 4]; 3] = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]];
@@ -40,7 +40,7 @@ fn exported(d: &Document) -> PsdFile {
 /// as another writer could have stored it.
 fn psd_with_mixr(block: &[u8]) -> Vec<u8> {
     let mut d = Document::with_background("mixer", Size::new(4, 4), ColorMode::Cmyk, SampleType::U8, Color::WHITE);
-    let adj = Adjustment::ChannelMixer { matrix: RGB_IDENTITY, monochrome: false, cmyk: Some(photocraft_doc::adjust::CMYK_MIXER_IDENTITY) };
+    let adj = Adjustment::ChannelMixer { matrix: RGB_IDENTITY, monochrome: false, cmyk: Some(photowaraq_doc::adjust::CMYK_MIXER_IDENTITY) };
     d.layers.push(Layer::new("Channel Mixer 1", LayerContent::Adjustment(adj)));
     let mut file = exported(&d);
     let b = file.layers_mut().iter_mut().flat_map(|l| l.blocks.iter_mut()).find(|b| b.key == *b"mixr").unwrap();
@@ -88,7 +88,7 @@ fn unedited_cmyk_mixer_blocks_are_saved_back_as_read() {
     }
 }
 
-/// An RGB monochrome mixer in a CMYK document (from a `.pcraft` or a mode change) would be
+/// An RGB monochrome mixer in a CMYK document (from a `.pwaraq` or a mode change) would be
 /// reshaped into a monochrome CMYK mixer, whose `mixr` layout no Photoshop sample confirms yet
 /// (#8047): it is not written, with a warning naming the layer; without Monochrome it is
 /// reshaped and written as before.
@@ -147,7 +147,7 @@ mod corpus {
                 };
                 1.0 - stored
             };
-            let flat = photocraft_compose::flatten_to_surface(doc, doc.pixel_format(), None);
+            let flat = photowaraq_compose::flatten_to_surface(doc, doc.pixel_format(), None);
             let mut worst = 0.0f32;
             for y in 0..ht {
                 for x in 0..w {

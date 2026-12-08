@@ -1,5 +1,5 @@
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Document, Fill, LayerContent, LayerId, Size};
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, Fill, LayerContent, LayerId, Size};
 use serde_json::{Value, json};
 
 use super::CREATE;

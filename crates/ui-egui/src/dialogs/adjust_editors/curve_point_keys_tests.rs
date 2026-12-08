@@ -1,6 +1,6 @@
 //! The Curves graph's point keys in PhotoWaraq (#14438): with a point selected, Ctrl+Tab and Ctrl+Shift+Tab step
 //! through the points instead of switching documents, and Delete on an end point deselects it. The stepping itself
-//! is the framework's (`CurveGraph::tab_steps`, craft-libs `curve_point_keys`); these check that the Curves dialog
+//! is the framework's (`CurveGraph::tab_steps`, waraq-libs `curve_point_keys`); these check that the Curves dialog
 //! and Properties turn it on and that the app's Next / Previous Document gives way to it only while a point is
 //! selected.
 
@@ -9,23 +9,23 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The whole app with two documents, the second one active; `curves_layer` gives it a Curves adjustment layer with
 /// points at 0, 64, 192 and 255, shown in Properties.
-fn app(curves_layer: bool) -> Harness<'static, Box<PhotocraftApp>> {
+fn app(curves_layer: bool) -> Harness<'static, Box<PhotowaraqApp>> {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut s = photocraft_engine::Session::new();
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut s = photowaraq_engine::Session::new();
         for _ in 0..2 {
             s.execute("file.new", json!({"width": 96, "height": 64})).unwrap();
         }
         if curves_layer {
             s.execute("layer.newAdjustmentLayer.curves", json!({"points": [[0, 0], [64, 64], [192, 192], [255, 255]]})).unwrap();
         }
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         // Room for the whole Curves editor in Properties without scrolling.
-        crate::panel_docking::apply(&mut app, vec![craft::behavior::dock::Action::resize_group("properties".to_owned(), Some(560.0))]).unwrap();
+        crate::panel_docking::apply(&mut app, vec![waraq::behavior::dock::Action::resize_group("properties".to_owned(), Some(560.0))]).unwrap();
         app
     });
     let ctx = h.ctx.clone();
@@ -40,7 +40,7 @@ fn ctrl() -> Modifiers {
     Modifiers { ctrl: true, command: !cfg!(target_os = "macos"), ..Modifiers::NONE }
 }
 
-fn key(h: &mut Harness<'_, Box<PhotocraftApp>>, key: Key, mods: Modifiers) {
+fn key(h: &mut Harness<'_, Box<PhotowaraqApp>>, key: Key, mods: Modifiers) {
     h.event(egui::Event::ModifiersChanged(mods));
     for pressed in [true, false] {
         h.event(egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: mods });
@@ -50,7 +50,7 @@ fn key(h: &mut Harness<'_, Box<PhotocraftApp>>, key: Key, mods: Modifiers) {
 }
 
 /// Clicks the graph's point `name` ("Point 2 of 4"), which selects it and focuses the graph.
-fn click_point(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str) {
+fn click_point(h: &mut Harness<'_, Box<PhotowaraqApp>>, name: &str) {
     let at = h.get_by_label(name).rect().center();
     h.hover_at(at);
     h.run_steps(1);
@@ -62,11 +62,11 @@ fn click_point(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str) {
 
 /// The selected point's input level, as the Input field shows it; `None` while no point is selected (the field is
 /// greyed then).
-fn input(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<String> {
+fn input(h: &Harness<'_, Box<PhotowaraqApp>>) -> Option<String> {
     h.query_by_label("Input").filter(|n| !n.accesskit_node().is_disabled()).and_then(|n| n.accesskit_node().value())
 }
 
-fn active(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<usize> {
+fn active(h: &Harness<'_, Box<PhotowaraqApp>>) -> Option<usize> {
     h.state().session.active_index()
 }
 

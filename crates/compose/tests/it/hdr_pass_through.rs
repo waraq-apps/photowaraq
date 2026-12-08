@@ -1,8 +1,8 @@
 //! Public CPU literal regression for HDR pass-through groups with no-op clipped layers.
-use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_compose::render;
-use photocraft_doc::{Document, Layer};
-use photocraft_geom::Size;
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat, SampleType};
+use photowaraq_compose::render;
+use photowaraq_doc::{Document, Layer};
+use photowaraq_geom::Size;
 
 /// Place literal HDR pixels in a group with an empty or zero-opacity clip to isolate reconstruction.
 fn fixture(rgb: [f32; 3], opacity: f32, isolated: bool, visible: bool, empty: bool) -> Document {

@@ -63,7 +63,7 @@ fn a_stack_shows_the_bottom_layer_everywhere() {
     let mr = doc.layer(r).unwrap().mask.as_ref().expect("FocusR gets a mask");
     assert!(mr.value(3 * W / 4, H / 2) > 0.5 && mr.value(W / 4, H / 2) < 0.5, "FocusR shows only its sharp half");
     // The sharp half of each layer shows, away from the seam.
-    let img = photocraft_compose::render(doc, doc.bounds());
+    let img = photowaraq_compose::render(doc, doc.bounds());
     let off = pixels().filter(|&(x, _)| !(W / 2 - 20..W / 2 + 20).contains(&x)).find(|&(x, y)| {
         let px = img.px[(y * W + x) as usize];
         (px[0] - detail(x, y)).abs() > 0.02 || px[3] < 0.98
@@ -126,7 +126,7 @@ fn every_two_layer_stack_shows_the_bottom_layer_everywhere() {
             let top = ids[1];
             s.edit("style", |doc, _| {
                 let l = doc.layer_mut(top).unwrap();
-                l.blend = photocraft_color::BlendMode::Multiply;
+                l.blend = photowaraq_color::BlendMode::Multiply;
                 l.opacity = 0.5;
                 Ok(())
             })
@@ -157,8 +157,8 @@ fn every_two_layer_stack_shows_the_bottom_layer_everywhere() {
         ("a top that Blend If hides", 8, |s, ids| {
             let top = ids[1];
             s.edit("blend if", |doc, _| {
-                let hide = photocraft_doc::BlendRange { black: [0, 0], white: [0, 0] };
-                doc.layer_mut(top).unwrap().blend_if.set(0, [hide, photocraft_doc::BlendRange::FULL]);
+                let hide = photowaraq_doc::BlendRange { black: [0, 0], white: [0, 0] };
+                doc.layer_mut(top).unwrap().blend_if.set(0, [hide, photowaraq_doc::BlendRange::FULL]);
                 Ok(())
             })
             .unwrap();
@@ -175,7 +175,7 @@ fn every_two_layer_stack_shows_the_bottom_layer_everywhere() {
             let bottom = ids[0];
             s.edit("knockout", |doc, _| {
                 let advanced = &mut doc.layer_mut(bottom).unwrap().advanced;
-                advanced.knockout = photocraft_doc::Knockout::Deep;
+                advanced.knockout = photowaraq_doc::Knockout::Deep;
                 advanced.transparency_shapes = false;
                 Ok(())
             })

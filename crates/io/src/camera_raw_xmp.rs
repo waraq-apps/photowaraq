@@ -20,10 +20,10 @@
 //! Filter has none). Without `HasCrop`, or with `HasCrop="False"`, the crop keys are stale and
 //! mean nothing. A straightened crop (`CropAngle` other than 0) isn't applied.
 
-use craft::imaging::raw::VignetteStyle;
-pub use craft_crs::{CROP_KEYS, CRS_NS, Crop, MAX_XMP_BYTES};
-use craft_crs::{CropState, Settings, Value, number, points, signed, toolkit};
-use photocraft_algo::camera_raw::{CameraRaw, validate_curve};
+use waraq::imaging::raw::VignetteStyle;
+pub use waraq_crs::{CROP_KEYS, CRS_NS, Crop, MAX_XMP_BYTES};
+use waraq_crs::{CropState, Settings, Value, number, points, signed, toolkit};
+use photowaraq_algo::camera_raw::{CameraRaw, validate_curve};
 
 type Field = fn(&mut CameraRaw) -> &mut f32;
 
@@ -263,12 +263,12 @@ pub fn load(params: &mut CameraRaw, bytes: &[u8]) -> Result<LoadReport, String> 
 }
 
 /// The XMP toolkit [`save`] names on `x:xmpmeta`.
-const TOOLKIT: &str = "PhotoCraft";
+const TOOLKIT: &str = "PhotoWaraq";
 
 /// Did [`save`] write this file? True when its `x:xmpmeta` names PhotoWaraq as the toolkit
 /// (`x:xmptk`). Lightroom, Bridge and Camera Raw put their own toolkit there when they write a
 /// file, so a sidecar another application touched since reads false. Never panics.
-pub fn is_photocraft_xmp(bytes: &[u8]) -> bool {
+pub fn is_photowaraq_xmp(bytes: &[u8]) -> bool {
     toolkit(bytes).as_deref() == Some(TOOLKIT)
 }
 
@@ -455,12 +455,12 @@ mod tests {
     }
 
     #[test]
-    fn is_photocraft_xmp_reads_the_toolkit_marker() {
+    fn is_photowaraq_xmp_reads_the_toolkit_marker() {
         let own = save(&cr! { contrast: 15.0});
-        assert!(is_photocraft_xmp(own.as_bytes()));
+        assert!(is_photowaraq_xmp(own.as_bytes()));
         let wrapped = format!("\u{feff}<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n{own}<?xpacket end=\"w\"?>");
-        assert!(is_photocraft_xmp(wrapped.as_bytes()), "an xpacket wrapper and a byte order mark");
-        assert!(!is_photocraft_xmp(FIXTURE), "Camera Raw's own toolkit");
+        assert!(is_photowaraq_xmp(wrapped.as_bytes()), "an xpacket wrapper and a byte order mark");
+        assert!(!is_photowaraq_xmp(FIXTURE), "Camera Raw's own toolkit");
         for other in [
             &b""[..],
             b"<x:xmpmeta",
@@ -470,7 +470,7 @@ mod tests {
             b"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"PhotoWaraq 2\"/>",
             b"\xff\xfe",
         ] {
-            assert!(!is_photocraft_xmp(other), "{}", String::from_utf8_lossy(other));
+            assert!(!is_photowaraq_xmp(other), "{}", String::from_utf8_lossy(other));
         }
     }
 
@@ -542,7 +542,7 @@ mod tests {
         assert_eq!(r.ignored, vec!["CropAngle".to_string()], "only the keys the file has");
     }
 
-    /// Corners map as `photocraft-raw`'s orientation maps pixels (`develop::source_xy`).
+    /// Corners map as `photowaraq-raw`'s orientation maps pixels (`develop::source_xy`).
     #[test]
     fn crops_follow_the_orientation() {
         let c = Crop { top: 0.1, left: 0.2, bottom: 0.6, right: 0.5 };
@@ -573,7 +573,7 @@ mod tests {
         let p = cr! { contrast: 20.0};
         let crop = Crop { top: 0.125, left: 0.25, bottom: 0.875, right: 0.5 };
         let text = save_with_crop(&p, Some(crop));
-        assert!(is_photocraft_xmp(text.as_bytes()));
+        assert!(is_photowaraq_xmp(text.as_bytes()));
         let mut back = CameraRaw::default();
         let r = load(&mut back, text.as_bytes()).unwrap();
         assert_eq!((back, r.crop), (p.clone(), Some(crop)));

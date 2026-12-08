@@ -3,8 +3,8 @@
 //! (0..148 black, 149..255 white; red and blue black; green and yellow white). The foreground colour
 //! itself stays unchanged, and other colour modes paint as today.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Document, Size};
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, Size};
 use serde_json::json;
 
 use crate::Session;

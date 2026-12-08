@@ -2,14 +2,14 @@
 //! enabled and opens nothing: no dialog, no message, no history state. With no document open the
 //! item is greyed.
 
-use craft::text::ui::spelling::CheckSpellingDialog;
+use waraq::text::ui::spelling::CheckSpellingDialog;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// An app with `doc` open (or none): a white 800 x 500 document with an empty layer on top.
-pub(super) fn app(doc: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn app(doc: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     if doc {
         app.run("file.new", json!({"width": 800, "height": 500, "background": "white"})).unwrap();
         app.run("layer.new.layer", json!({"name": "Empty"})).unwrap();
@@ -19,17 +19,17 @@ pub(super) fn app(doc: bool) -> Box<PhotocraftApp> {
 }
 
 /// Whether Edit > Check Spelling... is enabled in the menu.
-pub(super) fn enabled(app: &PhotocraftApp) -> bool {
+pub(super) fn enabled(app: &PhotowaraqApp) -> bool {
     crate::menus::is_enabled(app, "edit.checkSpelling")
 }
 
 /// Chooses Edit > Check Spelling... as the menu does.
-pub(super) fn choose(app: &mut PhotocraftApp) -> Result<serde_json::Value, String> {
+pub(super) fn choose(app: &mut PhotowaraqApp) -> Result<serde_json::Value, String> {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, "edit.checkSpelling", json!({}))
 }
 
-fn history(app: &PhotocraftApp) -> Vec<String> {
+fn history(app: &PhotowaraqApp) -> Vec<String> {
     app.session.active().unwrap().history.entries()
 }
 

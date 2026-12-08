@@ -4,22 +4,22 @@
 //! says it on release; a click says nothing, and the linked-layers alert keeps its text. A layer with a mask or effects
 //! and zooms other than 100 % were not measured and keep the message at the first move.
 
-use craft::behavior::Axis;
-use craft::behavior::geometry::SnapLine;
-use craft::ui::canvas::ToolHostResponse;
-use craft::ui::dialog::{HostedAlert, StackDialog};
+use waraq::behavior::Axis;
+use waraq::behavior::geometry::SnapLine;
+use waraq::ui::canvas::ToolHostResponse;
+use waraq::ui::dialog::{HostedAlert, StackDialog};
 use egui::Modifiers;
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 use crate::canvas::{ToolEvent, testing, tool_event, tool_event_response};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 /// The epic's test document: 1000 x 800, white Background, A red (100,100)-(300,260), C green (400,100)-(500,200)
 /// and B blue (600,400)-(750,520) on top and active; the Move tool without Auto-Select, Snap and Smart Guides on.
-fn test_document() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn test_document() -> (Box<PhotowaraqApp>, LayerId) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     for (name, rect, color) in [("A", [100, 100, 200, 160], "#ff0000"), ("C", [400, 100, 100, 100], "#00ff00"), ("B", [600, 400, 150, 120], "#0000ff")] {
@@ -42,14 +42,14 @@ fn test_document() -> (Box<PhotocraftApp>, LayerId) {
 }
 
 /// The active view's zoom, `1.0` being 100%, which the canvas keeps.
-fn set_zoom(app: &mut PhotocraftApp, zoom: f32) {
+fn set_zoom(app: &mut PhotowaraqApp, zoom: f32) {
     let i = app.session.active_index().unwrap();
     let view = &mut app.ui.views[i];
     view.zoom = zoom;
     view.clear_pending();
 }
 
-fn lock(app: &mut PhotocraftApp, id: LayerId, all: bool) {
+fn lock(app: &mut PhotowaraqApp, id: LayerId, all: bool) {
     app.session
         .edit("lock", |doc, _| {
             let locks = &mut doc.layer_mut(id).unwrap().locks;
@@ -59,22 +59,22 @@ fn lock(app: &mut PhotocraftApp, id: LayerId, all: bool) {
         .unwrap();
 }
 
-fn left(app: &PhotocraftApp, id: LayerId) -> i32 {
+fn left(app: &PhotowaraqApp, id: LayerId) -> i32 {
     app.session.active().unwrap().doc.layer(id).unwrap().surface().unwrap().content_bounds().x0
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The messages of the alerts open now.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &PhotowaraqApp) -> Vec<String> {
     let dialogs = &app.framework.dialogs;
     let alert = |id| dialogs.get_by_id::<HostedAlert>(id)?.json_fields()?.get("message")?.as_str().map(String::from);
     dialogs.stack().ids().filter_map(alert).collect()
 }
 
-fn close_alerts(app: &mut PhotocraftApp) {
+fn close_alerts(app: &mut PhotowaraqApp) {
     let ctx = app.ctx().clone();
     let ids: Vec<_> = app.framework.dialogs.stack().ids().collect();
     for id in ids {
@@ -84,7 +84,7 @@ fn close_alerts(app: &mut PhotocraftApp) {
 
 /// Presses at `from`, moves halfway and then by `dx` and returns the last move's response with the alerts open
 /// before the release; the release is left to the test.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], dx: f64) -> (ToolHostResponse, Vec<String>) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], dx: f64) -> (ToolHostResponse, Vec<String>) {
     let m = Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, m);
     tool_event(app, ToolEvent::Move { x: from[0] + dx / 2.0, y: from[1], pressure: 1.0 }, m);
@@ -97,7 +97,7 @@ fn vertical_at(lines: &[SnapLine], x: f64) -> bool {
 }
 
 /// What the canvas shows in a pass with no pointer event.
-fn idle_lines(app: &mut PhotocraftApp) -> Vec<SnapLine> {
+fn idle_lines(app: &mut PhotowaraqApp) -> Vec<SnapLine> {
     testing::frame(app);
     app.canvas_tools.last_response.take().unwrap_or_default().snapped
 }

@@ -7,8 +7,8 @@
 //! kind, each followed by a padding byte (14 bytes). Photoshop 27's TIFFs use the same 13-byte
 //! 1077 records.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{AlphaChannel, ColorIndicates};
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{AlphaChannel, ColorIndicates};
 
 pub(crate) const DISPLAY_INFO: u16 = 1077;
 pub(crate) const DISPLAY_INFO_OLD: u16 = 1007;
@@ -41,7 +41,7 @@ pub(crate) fn photoshop_spot_plane(plane: &mut [u8], sample: SampleType) {
 /// new document's channels 3, 4, 5, … in every colour mode (RGB, CMYK, Gray and Lab, in its PSDs
 /// and TIFFs alike), so these do too. `transparency`: the merged image's transparency channel
 /// comes first, with identifier 0 (Photoshop's transparent PSD lists `0, 3, 4, 5`).
-pub(crate) use craft_psd::tiff::layered::alpha_identifiers;
+pub(crate) use waraq_psd::tiff::layered::alpha_identifiers;
 
 /// Resource 1077 for `channels` (in file order): a version, then 13 bytes per channel (colour
 /// space, four components, opacity, kind). Every corpus file, Photoshop's included, uses 13;
@@ -60,7 +60,7 @@ pub(crate) fn display_info(channels: &[&AlphaChannel], transparency: bool) -> Ve
         };
         let rgb = color.to_rgb();
         out.extend_from_slice(
-            &craft_psd::channel_resources::DisplayInfo {
+            &waraq_psd::channel_resources::DisplayInfo {
                 space: SPACE_RGB,
                 components: [rgb[0], rgb[1], rgb[2], 0.0].map(|v| (v.clamp(0.0, 1.0) * 65535.0).round() as u16),
                 opacity: (opacity.clamp(0.0, 1.0) * 100.0).round() as u16,
@@ -76,13 +76,13 @@ pub(crate) fn display_info(channels: &[&AlphaChannel], transparency: bool) -> Ve
 /// merged transparency channel's), in the same records [`apply_display_info`] reads. A channel
 /// without a record is not a spot.
 pub(crate) fn spot_flags(data: &[u8], versioned: bool, skip: usize) -> Vec<bool> {
-    craft_psd::channel_resources::display_info(data, versioned).skip(skip).map(|rec| rec.kind == 2).collect()
+    waraq_psd::channel_resources::display_info(data, versioned).skip(skip).map(|rec| rec.kind == 2).collect()
 }
 
 /// The colour space of each extra channel's DisplayInfo record, after skipping `skip` records,
 /// in the same records [`apply_display_info`] reads.
 pub(crate) fn display_spaces(data: &[u8], versioned: bool, skip: usize) -> Vec<u16> {
-    craft_psd::channel_resources::display_info(data, versioned).skip(skip).map(|rec| rec.space).collect()
+    waraq_psd::channel_resources::display_info(data, versioned).skip(skip).map(|rec| rec.space).collect()
 }
 
 /// The spot colours of an Alternate Spot Colors resource (1067) by channel identifier, those in
@@ -90,7 +90,7 @@ pub(crate) fn display_spaces(data: &[u8], versioned: bool, skip: usize) -> Vec<u
 /// DisplayInfo colour in a space it does not document (psd-tools cmyk-alpha-spot.psd: 0x2331)
 /// and its ink here, in Lab.
 pub(crate) fn alternate_spot_colors(data: &[u8]) -> Vec<(u32, Color)> {
-    craft_psd::channel_resources::alternate_spot_colors(data).filter_map(|rec| decode_known_color(rec.space, rec.components).map(|c| (rec.id, c))).collect()
+    waraq_psd::channel_resources::alternate_spot_colors(data).filter_map(|rec| decode_known_color(rec.space, rec.components).map(|c| (rec.id, c))).collect()
 }
 
 /// Whether a DisplayInfo resource 1077 marks any channel as a spot (kind 2), in 13-byte records
@@ -105,7 +105,7 @@ pub(crate) fn display_info_marks_spot(data: &[u8]) -> bool {
 /// older 1007 with 14-byte records) to the imported channels in order, after skipping `skip`
 /// records (the merged transparency channel's).
 pub(crate) fn apply_display_info(data: &[u8], versioned: bool, skip: usize, channels: &mut [AlphaChannel]) {
-    for (c, rec) in channels.iter_mut().zip(craft_psd::channel_resources::display_info(data, versioned).skip(skip)) {
+    for (c, rec) in channels.iter_mut().zip(waraq_psd::channel_resources::display_info(data, versioned).skip(skip)) {
         let color = decode_color(rec.space, rec.components);
         let opacity = f32::from(rec.opacity.min(100)) / 100.0;
         match rec.kind {
@@ -131,7 +131,7 @@ pub(crate) fn decode_color(space: u16, c: [u16; 4]) -> Color {
 /// A PSD colour structure in one of the spaces Photoshop writes for plain colours (0 RGB,
 /// 1 HSB, 2 CMYK, 7 Lab, 8 Grayscale) as an RGB [`Color`], or `None` for any other space id.
 /// CMYK goes through the colour-managed conversion (the active document CMYK profile, see
-/// `photocraft_color::convert::with_cmyk_space`), Lab through the D50 Lab → sRGB conversion.
+/// `photowaraq_color::convert::with_cmyk_space`), Lab through the D50 Lab → sRGB conversion.
 pub(crate) fn decode_known_color(space: u16, c: [u16; 4]) -> Option<Color> {
     let n = |v: u16| f32::from(v) / 65535.0;
     Some(match space {
@@ -181,8 +181,8 @@ pub(crate) fn hsb_to_rgb(h: f32, s: f32, v: f32) -> [f32; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::PixelFormat;
-    use photocraft_raster::Surface;
+    use photowaraq_color::PixelFormat;
+    use photowaraq_raster::Surface;
 
     #[test]
     fn display_info_roundtrip() {

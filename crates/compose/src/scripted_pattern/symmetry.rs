@@ -15,7 +15,7 @@
 //! The lattice size is 1.5 times the motif's distance from the centre and at least the tile's diagonal, which spaces
 //! the 6-fold centres of the default P6M about as far apart as measured (57 px for a 40 x 30 tile at 75 %, 75 %).
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 use super::{Jitter, MAX_LAYERS};
 use crate::pattern::Tile;

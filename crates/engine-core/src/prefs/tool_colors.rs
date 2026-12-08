@@ -145,9 +145,9 @@ pub(super) fn decode(value: Value) -> Value {
 mod tests {
     use super::*;
     use crate::prefs::{SavedPrefs, ToolColors};
-    use craft::settings::document;
+    use waraq::settings::document;
 
-    fn document(colors: Value) -> craft::settings::DocumentMut {
+    fn document(colors: Value) -> waraq::settings::DocumentMut {
         let mut prefs = SavedPrefs::default();
         prefs.prefs.tool_colors = ToolColors(colors);
         let mut doc = document::new_document(1);

@@ -1,19 +1,19 @@
 //! Tagged-block helpers: the preserved block-list encoding, fills, text,
 //! smart objects, locks and label colors.
 
-use craft_psd::descriptor::{Descriptor, Id, UnicodeString, Value, VersionedDescriptor};
-use craft_psd::layer::BlendingRanges;
-use photocraft_color::{Color, ColorMode};
-use photocraft_doc::effects::GradientInterpolation;
-use photocraft_doc::{AdvancedBlending, BlendIf, BlendRange, Fill, GradientStyle, Knockout, LabelColor, Locks};
-use photocraft_geom::Affine;
+use waraq_psd::descriptor::{Descriptor, Id, UnicodeString, Value, VersionedDescriptor};
+use waraq_psd::layer::BlendingRanges;
+use photowaraq_color::{Color, ColorMode};
+use photowaraq_doc::effects::GradientInterpolation;
+use photowaraq_doc::{AdvancedBlending, BlendIf, BlendRange, Fill, GradientStyle, Knockout, LabelColor, Locks};
+use photowaraq_geom::Affine;
 
 /// `brst` (channel blending restrictions): a list of big-endian u32 channel indices left out of
 /// blending → a bit mask (bit `i` = channel `i`; indices above 31 are ignored).
-pub use craft_psd::tagged::channel_restrictions as parse_brst;
+pub use waraq_psd::tagged::channel_restrictions as parse_brst;
 
 /// Inverse of [`parse_brst`]; `None` when every channel blends (no block).
-pub use craft_psd::tagged::channel_restrictions_data as brst_data;
+pub use waraq_psd::tagged::channel_restrictions_data as brst_data;
 
 /// The Advanced Blending blocks, as (key, value for `a`, Photoshop's default value): `knko`
 /// (0 none, 1 shallow, 2 deep), `infx`, `clbl`, `tsly`, `lmgm`, `vmgm`. Each is stored as one
@@ -682,7 +682,7 @@ pub(crate) fn with_pattern_placement(mut d: Descriptor, angle: f32, link: bool, 
 /// `warpCylinder` its seven `warpValues`. Read-only: the raw block is what gets written back.
 /// `None` when absent or `warpNone` with no mesh. A `PlLd` record keeps its warp elsewhere: see
 /// [`parse_plld_warp`].
-pub fn parse_placed_warp(key: &[u8; 4], data: &[u8]) -> Option<photocraft_geom::warp::Warp> {
+pub fn parse_placed_warp(key: &[u8; 4], data: &[u8]) -> Option<photowaraq_geom::warp::Warp> {
     if key != b"SoLd" && key != b"SoLE" {
         return None;
     }
@@ -696,8 +696,8 @@ pub fn parse_placed_warp(key: &[u8; 4], data: &[u8]) -> Option<photocraft_geom::
 /// nothing), `None` when it can't be read (an unknown style, missing bounds, a mesh that is
 /// neither one 4 × 4 patch nor a consistent quilt grid, a cylinder that isn't a horizontal one
 /// without perspective, the only kind measured).
-pub(crate) fn warp_of(w: &Descriptor) -> Option<Option<photocraft_geom::warp::Warp>> {
-    use photocraft_geom::warp::{BezierMesh, Warp, WarpStyle};
+pub(crate) fn warp_of(w: &Descriptor) -> Option<Option<photowaraq_geom::warp::Warp>> {
+    use photowaraq_geom::warp::{BezierMesh, Warp, WarpStyle};
     let style = enum_of(w, "warpStyle").and_then(|v| WarpStyle::parse(&String::from_utf8_lossy(v)))?;
     if style == WarpStyle::None {
         return Some(None);
@@ -750,7 +750,7 @@ pub(crate) const QUILT_MAX_PATCHES: usize = 64;
 /// control points, three per patch side plus one, in row-major order; `quiltSliceX` and
 /// `quiltSliceY` are the patch boundaries in the mesh's own units, first and last at its edges,
 /// which become the knots on the unit square. `None` for anything inconsistent.
-fn quilt_mesh(w: &Descriptor, env: &Descriptor, points: Vec<[f64; 2]>) -> Option<photocraft_geom::warp::BezierMesh> {
+fn quilt_mesh(w: &Descriptor, env: &Descriptor, points: Vec<[f64; 2]>) -> Option<photowaraq_geom::warp::BezierMesh> {
     // Photoshop's split grid tops out far below this; it only bounds what a file can claim.
     const MAX_SIDE: usize = 3 * QUILT_MAX_PATCHES + 1;
     let count = |k: &str| -> Option<usize> {
@@ -763,7 +763,7 @@ fn quilt_mesh(w: &Descriptor, env: &Descriptor, points: Vec<[f64; 2]>) -> Option
     }
     let us = quilt_knots(env, "quiltSliceX", (cols - 1) / 3)?;
     let vs = quilt_knots(env, "quiltSliceY", (rows - 1) / 3)?;
-    Some(photocraft_geom::warp::BezierMesh { us, vs, points })
+    Some(photowaraq_geom::warp::BezierMesh { us, vs, points })
 }
 
 /// The knots of a quilt's patch boundaries `key` (`quiltSliceX` or `quiltSliceY` in its
@@ -805,7 +805,7 @@ pub(crate) fn quilt_knots(env: &Descriptor, key: &str, patches: usize) -> Option
 
 /// Text content and transform from a `TySh` block (best effort).
 pub fn parse_tysh(data: &[u8]) -> Option<(String, Affine)> {
-    craft_psd::text::envelope::parse_tysh_text_prefix(data).map(|(text, m)| (text, Affine { m }))
+    waraq_psd::text::envelope::parse_tysh_text_prefix(data).map(|(text, m)| (text, Affine { m }))
 }
 
 /// Parses a version-16 descriptor at the start of `data` (trailing bytes allowed).
@@ -818,8 +818,8 @@ pub(crate) fn parse_prefix_versioned(data: &[u8]) -> Option<Descriptor> {
 /// which may spill past the source, else the source rect `0..w × 0..h`. Mapping the source rect
 /// instead counts the overhang twice and stretches the placement. A degenerate or non-finite box
 /// falls back to the source rect.
-pub(crate) fn placed_frame(warp: Option<&photocraft_geom::warp::Warp>, w: f64, h: f64) -> [f64; 4] {
-    use photocraft_geom::warp::WarpStyle;
+pub(crate) fn placed_frame(warp: Option<&photowaraq_geom::warp::Warp>, w: f64, h: f64) -> [f64; 4] {
+    use photowaraq_geom::warp::WarpStyle;
     let rect = [0.0, 0.0, w, h];
     let Some(m) = warp.filter(|wp| matches!(wp.style, WarpStyle::Custom | WarpStyle::Cylinder)).and_then(|wp| wp.mesh.as_ref()).filter(|m| m.is_valid()) else {
         return rect;
@@ -833,9 +833,9 @@ pub(crate) fn placed_frame(warp: Option<&photocraft_geom::warp::Warp>, w: f64, h
 /// The source-space box a projective (Distort / Perspective) placement maps onto its corners: a
 /// cylinder's control-point box, as for an affine placement (#4112), else the source rect. A
 /// custom warp keeps the source rect here: there is no Photoshop reference for that combination.
-pub(crate) fn perspective_frame(warp: Option<&photocraft_geom::warp::Warp>, w: f64, h: f64) -> [f64; 4] {
+pub(crate) fn perspective_frame(warp: Option<&photowaraq_geom::warp::Warp>, w: f64, h: f64) -> [f64; 4] {
     match warp {
-        Some(wp) if wp.style == photocraft_geom::warp::WarpStyle::Cylinder => placed_frame(warp, w, h),
+        Some(wp) if wp.style == photowaraq_geom::warp::WarpStyle::Cylinder => placed_frame(warp, w, h),
         _ => [0.0, 0.0, w, h],
     }
 }
@@ -884,7 +884,7 @@ pub fn corners_affine(p: &[f64; 8], frame: [f64; 4]) -> Option<Affine> {
 /// being its size (a custom warp's box needs no size); position and rotation stay right, only
 /// Replace Contents and re-renders depend on the scale. Import and export (which keeps an unedited
 /// record verbatim) both place a `PlLd` layer with this.
-pub fn plld_transform(p: &[f64; 8], size: Option<(f64, f64)>, warp: Option<&photocraft_geom::warp::Warp>) -> (Affine, Option<[f64; 9]>) {
+pub fn plld_transform(p: &[f64; 8], size: Option<(f64, f64)>, warp: Option<&photowaraq_geom::warp::Warp>) -> (Affine, Option<[f64; 9]>) {
     let (w, h) = size.unwrap_or_else(|| ((p[2] - p[0]).hypot(p[3] - p[1]), (p[6] - p[0]).hypot(p[7] - p[1])));
     let perspective = corners_perspective_in([[p[0], p[1]], [p[2], p[3]], [p[4], p[5]], [p[6], p[7]]], perspective_frame(warp, w, h));
     let frame = if perspective.is_some() { perspective_frame(warp, w, h) } else { placed_frame(warp, w, h) };
@@ -923,7 +923,7 @@ pub enum PlldWarp {
     /// No warp: `warpNone`, a warp that moves nothing, or a record that ends at its corners.
     None,
     /// The warp, in source pixels like the `SoLd` one.
-    Warp(photocraft_geom::warp::Warp),
+    Warp(photowaraq_geom::warp::Warp),
     /// A warp is stored but can't be read (or the record itself can't be): re-rendering the
     /// layer from its source would drop it.
     Unreadable,
@@ -982,7 +982,7 @@ pub(crate) fn corners_perspective_in(q: [[f64; 2]; 4], frame: [f64; 4]) -> Optio
     if (0..2).all(|i| (q[0][i] + q[2][i] - q[1][i] - q[3][i]).abs() <= tol) || !ok {
         return None;
     }
-    photocraft_algo::transform::Homography::rect_to_quad(frame, q).map(|m| m.0)
+    photowaraq_algo::transform::Homography::rect_to_quad(frame, q).map(|m| m.0)
 }
 
 /// `masterFXSwitch` from an `lfx2` block (defaults to `true`).

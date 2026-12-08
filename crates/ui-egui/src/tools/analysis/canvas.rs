@@ -4,21 +4,21 @@
 //! tools over the document's markers and notes. A tool reports its work as events; [`drain`] turns them into engine
 //! commands after the host ran, once each, so a second pass in a frame (which gets no new pointer input) edits nothing.
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CancelReason, CountMark, Cursor, CursorBadge, CursorIcon, EditEvent, Input, Metrics, Mixed, PaintedCursor};
-use craft::color_ui::ui::{ColorSamplerMarks, ColorSamplerTool, ColorSamplers, SamplerEvent};
-use craft::draw::ui::{RulerLine, RulerTool};
-use craft::ui::canvas::{CanvasTool, NoTool, ToolAction, ToolClaims, ToolContext, ToolHostResponse, ToolKey, ToolPath, ToolPointer, canvas_space};
-use craft::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Props as _, Role, Show as _};
-use craft::ui::fonts::FontRef;
-use craft::ui::primitives::{DocRun, DocText, Draw, PaintShape, StrokeWidth};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CancelReason, CountMark, Cursor, CursorBadge, CursorIcon, EditEvent, Input, Metrics, Mixed, PaintedCursor};
+use waraq::color_ui::ui::{ColorSamplerMarks, ColorSamplerTool, ColorSamplers, SamplerEvent};
+use waraq::draw::ui::{RulerLine, RulerTool};
+use waraq::ui::canvas::{CanvasTool, NoTool, ToolAction, ToolClaims, ToolContext, ToolHostResponse, ToolKey, ToolPath, ToolPointer, canvas_space};
+use waraq::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Props as _, Role, Show as _};
+use waraq::ui::fonts::FontRef;
+use waraq::ui::primitives::{DocRun, DocText, Draw, PaintShape, StrokeWidth};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
 use egui::{Color32, CornerRadius, Pos2, Rect, Response, Vec2, vec2};
 use serde_json::json;
 
 use super::{create_note, show_note_options, status_on_err};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::canvas::tools::{FamilyTool, ToolScope};
 use crate::state::Tool;
@@ -57,14 +57,14 @@ struct ScaleRuler {
 }
 
 impl ScaleRuler {
-    fn restore_drag(&mut self, app: &mut PhotocraftApp) {
+    fn restore_drag(&mut self, app: &mut PhotowaraqApp) {
         if let Some((line, length)) = self.before.take() {
             self.line = line;
             super::dialogs::set_pixel_length(app, length);
         }
     }
 
-    fn set_line(&mut self, app: &mut PhotocraftApp, line: Option<RulerLine>) {
+    fn set_line(&mut self, app: &mut PhotowaraqApp, line: Option<RulerLine>) {
         self.line = line;
         if let Some(line) = line {
             let length = line.start.distance(line.end);
@@ -74,7 +74,7 @@ impl ScaleRuler {
         }
     }
 
-    fn drain(&mut self, app: &mut PhotocraftApp) {
+    fn drain(&mut self, app: &mut PhotowaraqApp) {
         if !super::dialogs::measuring(app) {
             if self.before.is_some() {
                 self.restore_drag(app);
@@ -106,17 +106,17 @@ impl ScaleRuler {
 }
 
 /// Whether this exact canvas may run the temporary scale ruler and paint its line.
-pub(crate) fn scale_ruler_on(app: &PhotocraftApp, host: CanvasHost) -> bool {
+pub(crate) fn scale_ruler_on(app: &PhotowaraqApp, host: CanvasHost) -> bool {
     app.session.active_index() == Some(host.idx) && host.is_primary(app) && super::dialogs::measuring(app)
 }
 
-pub(super) fn clear_scale_ruler(app: &mut PhotocraftApp) {
+pub(super) fn clear_scale_ruler(app: &mut PhotowaraqApp) {
     app.canvas_tools.analysis.scale = ScaleRuler::default();
 }
 
 /// The document's Color Sampler points as the framework's collection, with the document's size in pixels. The one
 /// place the document's list becomes `ColorSamplers`.
-pub(super) fn samplers_of(app: &PhotocraftApp) -> Option<(ColorSamplers, [u32; 2])> {
+pub(super) fn samplers_of(app: &PhotowaraqApp) -> Option<(ColorSamplers, [u32; 2])> {
     let st = app.session.active()?;
     let size = [st.doc.size.width, st.doc.size.height];
     let mut samplers = ColorSamplers::new();
@@ -126,7 +126,7 @@ pub(super) fn samplers_of(app: &PhotocraftApp) -> Option<(ColorSamplers, [u32; 2
     Some((samplers, size))
 }
 
-fn ruler_line(app: &PhotocraftApp) -> Option<RulerLine> {
+fn ruler_line(app: &PhotowaraqApp) -> Option<RulerLine> {
     let r = app.session.active()?.doc.measurement.ruler?;
     let line = RulerLine::new(Point::new(r.start[0], r.start[1]), Point::new(r.end[0], r.end[1]));
     Some(match r.protractor {
@@ -165,7 +165,7 @@ pub(crate) fn tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut AnalysisTools, h
 }
 
 /// Turns the events the tools reported into engine commands, in order.
-pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut AnalysisTools, _response: &ToolHostResponse) {
+pub(crate) fn drain(app: &mut PhotowaraqApp, state: &mut AnalysisTools, _response: &ToolHostResponse) {
     state.scale.drain(app);
     for event in state.ruler.take_events() {
         match event {
@@ -181,7 +181,7 @@ pub(crate) fn drain(app: &mut PhotocraftApp, state: &mut AnalysisTools, _respons
     for event in state.sampler.take_events() {
         let result = match event {
             SamplerEvent::Add { at, .. } => {
-                if app.session.active().is_some_and(|st| st.color_samplers.len() >= photocraft_engine::sampler_cmds::MAX_SAMPLERS) {
+                if app.session.active().is_some_and(|st| st.color_samplers.len() >= photowaraq_engine::sampler_cmds::MAX_SAMPLERS) {
                     open_max_samplers_alert(app);
                     continue;
                 }
@@ -245,25 +245,25 @@ pub const MAX_SAMPLERS_ALERT: &str = "Could not create a new sampler because the
 
 /// Open the alert dialog when the Color Sampler limit is reached (#11743); the Eyedropper's ⇧-click opens it too
 /// (#11748).
-pub(crate) fn open_max_samplers_alert(app: &mut PhotocraftApp) {
+pub(crate) fn open_max_samplers_alert(app: &mut PhotowaraqApp) {
     app.ui.status.clear();
     app.ui.status_error = false;
     let message = crate::i18n::fmt(
         tl!("Could not create a new sampler because the maximum number of samplers is {max}."),
-        &[("max", &photocraft_engine::sampler_cmds::MAX_SAMPLERS.to_string())],
+        &[("max", &photowaraq_engine::sampler_cmds::MAX_SAMPLERS.to_string())],
     );
     let _ = crate::dialogs::alerts::alert(app, message);
 }
 
 /// Open the closed Info panel when a Color Sampler point is placed (#11745).
-pub(crate) fn reveal_info_panel(app: &mut PhotocraftApp) {
+pub(crate) fn reveal_info_panel(app: &mut PhotowaraqApp) {
     if !crate::panel_docking::is_checked(app, "info") {
         let _ = crate::panel_docking::show_panel(app, "info", Some(true));
     }
 }
 
 /// Stores the Ruler line in the document: `None` clears it.
-fn set_ruler(app: &mut PhotocraftApp, line: Option<RulerLine>) {
+fn set_ruler(app: &mut PhotowaraqApp, line: Option<RulerLine>) {
     let params = match line {
         Some(l) => json!({"start": [l.start.x, l.start.y], "end": [l.end.x, l.end.y], "protractor": l.protractor.map(|p| [p.x, p.y])}),
         None => json!({"clear": true}),
@@ -290,7 +290,7 @@ fn pixel_centre(at: [f64; 2]) -> [f64; 2] {
 /// The ruler line, the sampler marks, the count markers and the note cards over the document, in the canvas body over
 /// `rect`. The marks show with every tool; the line with its handles only with the Ruler. View › Extras off hides the
 /// line (View › Show has no Ruler entry, #11987) and the sampler marks, whose points and Info readouts stay (#11741).
-pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect, host: CanvasHost) {
+pub(crate) fn body(app: &mut PhotowaraqApp, ui: &mut egui::Ui, rect: Rect, host: CanvasHost) {
     let scale = scale_ruler_on(app, host);
     let view = &app.ui.view;
     let (show_count, show_notes, extras) = (view.shows(view.show.count), view.shows(view.show.notes), view.extras);
@@ -328,7 +328,7 @@ pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect, host:
         tools.ruler.pass(line).show_line(ui, rect);
     } else if let Some(line) = line {
         // The line and its arm stay drawn under every tool (#11987); only the Ruler tool has handles on them.
-        craft::draw::ui::show_ruler(ui, rect, line);
+        waraq::draw::ui::show_ruler(ui, rect, line);
     }
     if let Some(samplers) = &samplers {
         let mut marks = ColorSamplerMarks::new(tl!("Color samplers"), samplers);
@@ -374,7 +374,7 @@ pub(crate) struct CountTool {
 
 /// The visible marker nearest `at` within `tol` document units: (group, index). The press and the cursor both ask, so
 /// the cursor never says "move" where a press adds a marker (#11773).
-pub(super) fn count_marker_at(app: &PhotocraftApp, at: [f64; 2], tol: f64) -> Option<(usize, usize)> {
+pub(super) fn count_marker_at(app: &PhotowaraqApp, at: [f64; 2], tol: f64) -> Option<(usize, usize)> {
     let d = &app.session.active()?.doc;
     let mut best: Option<(f64, usize, usize)> = None;
     for (gi, g) in d.measurement.count_groups.iter().enumerate().filter(|(_, g)| g.visible) {
@@ -586,7 +586,7 @@ fn overlay_style(cx: &StyleCx<'_>) -> OverlayStyle {
 }
 
 /// The count markers of the visible groups, numbered in each group, the numbers at the group's Label Size. Paint only.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 pub(crate) struct CountMarks {
     #[common]
@@ -655,7 +655,7 @@ struct NoteCard {
 }
 
 /// The note icons, the selected one outlined heavier. Paint only.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 pub(crate) struct NoteCards {
     #[common]

@@ -2,16 +2,16 @@
 //! roundness and tip): a brush write that leaves those alone replays it, and the paint members, which show the
 //! opacity, run.
 
-use craft::ui::runtime::measure::{MemoRun, last_pass_memo_runs};
+use waraq::ui::runtime::measure::{MemoRun, last_pass_memo_runs};
 use egui::{Event, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::chrome_settle_trials::{ShellSlot, slot_runs};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// How the memoized view whose props type is named `props` took part in the last pass. A view inside the options bar is
 /// not decided when the shell's options slot replays: it replays with it.
@@ -24,10 +24,10 @@ fn run_of(h: &H, props: &str) -> Option<MemoRun> {
 #[test]
 fn a_brush_write_that_leaves_the_shown_values_alone_replays_the_brush_preset_field() {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut session = photocraft_engine::Session::new();
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut session = photowaraq_engine::Session::new();
         session.execute("file.new", json!({"width": 400, "height": 300})).unwrap();
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
         app.ui.tool = Tool::Brush;
         app
     });

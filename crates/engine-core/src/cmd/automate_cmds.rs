@@ -14,7 +14,7 @@
 
 use crate::actions_cmds::{Action, ActionList, ActionsExt, ActionsFile};
 use crate::preset_store::PresetStoreExt;
-use photocraft_doc::{Layer, LayerContent};
+use photowaraq_doc::{Layer, LayerContent};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -304,7 +304,7 @@ pub fn document_opened(s: &mut Session) {
 /// The script runs first and may close or reorder tabs, so asset generation resolves the saved
 /// document's identity again: a script that closed a different tab must not skip its assets, and
 /// one that closed the saved document must not generate a replacement tab's (#11121).
-pub fn document_saved(s: &mut Session, doc: photocraft_doc::DocId) -> Option<Value> {
+pub fn document_saved(s: &mut Session, doc: photowaraq_doc::DocId) -> Option<Value> {
     fire_event(s, "saveDocument");
     let index = s.documents().iter().position(|st| st.doc.id == doc)?;
     crate::web_cmds::on_saved(s, index)
@@ -395,7 +395,7 @@ fn create_droplet(s: &mut Session, p: &Value) -> Result<Value> {
             Some(_) => return Err(bad(cmd, format!("\"{k}\" must be true or false"))),
         }
     }
-    let mut droplet = json!({"photocraftDroplet": 1, "name": name, "action": {"name": name, "steps": steps_json}, "options": options});
+    let mut droplet = json!({"photowaraqDroplet": 1, "name": name, "action": {"name": name, "steps": steps_json}, "options": options});
     if !called.is_empty() {
         droplet["calledActions"] = json!(called);
     }
@@ -421,8 +421,8 @@ fn write_shim(droplet: &str) -> Result<String> {
     let body = format!(
         r#"#!/bin/sh
 # PhotoWaraq droplet: runs the action on the files given (or dropped).
-if [ -n "${{PHOTOCRAFT_CLI:-}}" ]; then
-  cli="$PHOTOCRAFT_CLI"
+if [ -n "${{PHOTOWARAQ_CLI:-}}" ]; then
+  cli="$PHOTOWARAQ_CLI"
 elif [ -x /Applications/PhotoWaraq.app/Contents/MacOS/photowaraq-cli ]; then
   cli=/Applications/PhotoWaraq.app/Contents/MacOS/photowaraq-cli
 elif [ -x "$HOME/Applications/PhotoWaraq.app/Contents/MacOS/photowaraq-cli" ]; then
@@ -455,7 +455,7 @@ fn run_droplet(s: &mut Session, p: &Value) -> Result<Value> {
     crate::file_cmds::check_batch_depth(s, cmd)?;
     let path = p.get("droplet").or_else(|| p.get("path")).and_then(Value::as_str).ok_or_else(|| bad(cmd, "missing \"droplet\""))?;
     let v: Value = serde_json::from_slice(&read_file(path)?).map_err(|e| bad(cmd, format!("{path}: {e}")))?;
-    if v.get("photocraftDroplet").is_none() {
+    if v.get("photowaraqDroplet").is_none() {
         return Err(bad(cmd, format!("{path} is not a PhotoWaraq droplet")));
     }
     let steps = v.get("action").and_then(|a| a.get("steps")).cloned().ok_or_else(|| bad(cmd, "droplet has no action"))?;
@@ -640,7 +640,7 @@ fn folder_images(dir: &str, include_subfolders: bool, skip: &str, cmd: &str) -> 
 fn statistics(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.scripts.statistics";
     let mode = p.get("mode").or_else(|| p.get("stackMode")).and_then(Value::as_str).unwrap_or("median");
-    let sm = photocraft_doc::StackMode::ALL
+    let sm = photowaraq_doc::StackMode::ALL
         .into_iter()
         .find(|m| m.id().eq_ignore_ascii_case(mode))
         .ok_or_else(|| bad(cmd, format!("unknown stack mode `{mode}`")))?;
@@ -712,7 +712,7 @@ fn contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     let across = p.get("placeAcrossFirst").and_then(Value::as_bool).unwrap_or(true);
     let rotate = p.get("rotateForBestFit").and_then(Value::as_bool).unwrap_or(false);
     let caption = p.get("caption").and_then(Value::as_bool).unwrap_or(true);
-    let font = p.get("font").and_then(Value::as_str).unwrap_or(photocraft_text::fonts::DEFAULT_FAMILY).to_string();
+    let font = p.get("font").and_then(Value::as_str).unwrap_or(photowaraq_text::fonts::DEFAULT_FAMILY).to_string();
     let font_pt = f("fontSize", 12.0);
     let flatten = p.get("flatten").and_then(Value::as_bool).unwrap_or(false);
     let mode = p.get("mode").and_then(Value::as_str).unwrap_or("rgb").to_string();
@@ -739,7 +739,7 @@ fn contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
             let (c, r) = if across { (k % cols, k / cols) } else { (k / rows, k % rows) };
             let x0 = hs + f64::from(c) * (cell_w + hs);
             let y0 = vs + f64::from(r) * (cell_h + vs);
-            let thumb = (|| -> Result<photocraft_doc::Surface> {
+            let thumb = (|| -> Result<photowaraq_doc::Surface> {
                 let bytes = read_file(path)?;
                 let src = import(&file_name(path), &bytes)?;
                 let mut t = Session::new();
@@ -754,16 +754,16 @@ fn contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
                 let (tw, th) = ((w * k).round().max(1.0), (h * k).round().max(1.0));
                 t.execute("image.imageSize", json!({"width": tw, "height": th, "resample": "bicubic"}))?;
                 let d = &t.active().ok_or(EngineError::NoDocument)?.doc;
-                let buf = photocraft_compose::flatten(d);
+                let buf = photowaraq_compose::flatten(d);
                 let ox = (x0 + (cell_w - tw) / 2.0).round() as i32;
                 let oy = (y0 + (box_h - th) / 2.0).round() as i32;
                 let n = fmt.channels();
                 let mut data = vec![0.0f32; buf.px.len() * n];
                 for (px, out) in buf.px.iter().zip(data.chunks_exact_mut(n)) {
-                    photocraft_raster::from_rgba_into(&fmt, *px, out);
+                    photowaraq_raster::from_rgba_into(&fmt, *px, out);
                 }
-                let mut surf = photocraft_doc::Surface::new(fmt);
-                surf.write_region(photocraft_geom::Rect::new(ox, oy, ox + tw as i32, oy + th as i32), &data);
+                let mut surf = photowaraq_doc::Surface::new(fmt);
+                surf.write_region(photowaraq_geom::Rect::new(ox, oy, ox + tw as i32, oy + th as i32), &data);
                 Ok(surf)
             })();
             let surf = match thumb {

@@ -6,7 +6,7 @@
 //! can go below it (Layer › Arrange, Reverse, dragging in the Layers panel); Layer from Background
 //! (`layer.new.layerFromBackground`) turns it back into a normal layer that moves freely.
 
-use photocraft_doc::{BlendMode, Color, ColorMode, Document, Effect, Fill, Knockout, Layer, LayerContent, LayerId};
+use photowaraq_doc::{BlendMode, Color, ColorMode, Document, Effect, Fill, Knockout, Layer, LayerContent, LayerId};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -110,7 +110,7 @@ fn background_from_layer(s: &mut Session, p: &Value) -> Result<Value> {
         && !s.tools.quick_mask_on
         && s.active().is_some_and(|st| {
             st.doc.mode == ColorMode::Rgb
-                && st.doc.depth == photocraft_doc::SampleType::U8
+                && st.doc.depth == photowaraq_doc::SampleType::U8
                 && st.active_layer == Some(id)
                 && st
                     .doc
@@ -147,7 +147,7 @@ fn background_from_layer(s: &mut Session, p: &Value) -> Result<Value> {
         let rest = std::mem::replace(&mut doc.layers, vec![only].into());
         // In CMYK, keep the existing matte if the layer cannot blend directly on its inks.
         // A fill on the display compositor would separate the swatch and convert it back first.
-        let matte = if blend_background && (doc.mode != ColorMode::Cmyk || photocraft_compose::cmyk::supports(doc)) {
+        let matte = if blend_background && (doc.mode != ColorMode::Cmyk || photowaraq_compose::cmyk::supports(doc)) {
             // As in the existing CMYK matte, white is paper with no ink.
             let color = if doc.mode == ColorMode::Cmyk && background == [1.0; 3] {
                 Color { mode: ColorMode::Cmyk, c: [0.0; 4], alpha: 1.0 }
@@ -160,7 +160,7 @@ fn background_from_layer(s: &mut Session, p: &Value) -> Result<Value> {
         } else {
             Some(background)
         };
-        let pixels = photocraft_compose::flatten_to_surface(doc, fmt, matte);
+        let pixels = photowaraq_compose::flatten_to_surface(doc, fmt, matte);
         doc.layers = rest;
         let mut out = Layer::raster("Background", fmt);
         out.id = id;
@@ -229,7 +229,7 @@ mod tests {
             s.execute("layer.setProps", json!({"layer": bg.0, key: value})).unwrap();
             let l = doc(&s).layer(bg).unwrap();
             assert!(!doc(&s).is_background(bg) && l.name == "Layer 0", "{key}");
-            assert!(l.opacity < 1.0 || l.fill_opacity < 1.0 || l.blend == photocraft_color::BlendMode::Multiply, "{key}: applied");
+            assert!(l.opacity < 1.0 || l.fill_opacity < 1.0 || l.blend == photowaraq_color::BlendMode::Multiply, "{key}: applied");
         }
         // Values that leave its look alone keep it the Background.
         let (mut s, [bg, ..]) = with_background();

@@ -3,8 +3,8 @@
 //! pixel, Background or group layer in an RGB document keeps it enabled. Hidden layers of other kinds and Bitmap
 //! documents were not measured and keep it enabled too.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use super::ID;

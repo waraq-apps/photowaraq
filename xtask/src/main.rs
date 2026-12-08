@@ -33,7 +33,7 @@ usage: cargo xtask <command>
 
 commands:
   layers          enforce the crate dependency layering (docs/architecture.md §3)
-  egui-fork       fail unless Cargo.lock takes every egui package from the craft framework's egui fork
+  egui-fork       fail unless Cargo.lock takes every egui package from the waraq framework's egui fork
   panel-commands  fail on a shell click handler that changes the document or session directly instead of
                   dispatching a command id (allowlist: xtask/src/panel_commands.rs)
   test-binaries   fail on a single-file test binary (crates/*/tests/*.rs): integration tests are modules of tests/it/main.rs
@@ -57,22 +57,22 @@ commands:
                   $NEXTEST_PARTITION (`--gpu`: all of nextest's gpu test group, whatever the partition, each
                   test's output shown;
                   `--no-gpu`: every other test); `doctest` runs the doctests; `build` only builds what `tests`
-                  builds. $PHOTOCRAFT_CI_EXCLUDE (packages separated by spaces) leaves
+                  builds. $PHOTOWARAQ_CI_EXCLUDE (packages separated by spaces) leaves
                   packages out of the test build and the doctests
   corpus [--all | --pngsuite | --psd | --psd-tools | --pixls | --atn | --photoshop | --gimp] [--local] [--update-manifest]
                   show where test corpora live and their pins (xtask/src/corpus_pins.rs), or fetch
                   them into corpus/ (pinned commits, sha256-verified; --all = every corpus but pixls,
-                  --photoshop/--gimp --local copy from ../photocraft-corpus or $PHOTOCRAFT_CORPUS_REPO)
+                  --photoshop/--gimp --local copy from ../photowaraq-corpus or $PHOTOWARAQ_CORPUS_REPO)
   test-corpus [-p <crate>]... [--changed] [--pixls] [--local] [-- <test args>]
                   fetch every corpus, then cargo test --release --features corpus on the corpus
                   crates; --changed runs only if psd/io/codecs/compose/gpu/text/format/raw changed;
                   --pixls (or -p raw) also fetches corpus/pixls and runs the raw corpus tests;
-                  --local takes corpus/photoshop and corpus/gimp from the photocraft-corpus authoring clone
+                  --local takes corpus/photoshop and corpus/gimp from the photowaraq-corpus authoring clone
   stats [--exact] count tests and lines per crate (--exact: ask the test harness via `-- --list`)
   parity          Photoshop menu parity; rewrites docs/parity-checklist.md
   i18n-report     report UI translation coverage, the missing strings and the rows kept in English per
-                  registered language, from the craft-i18n checkout in CRAFT_I18N_DIR (the last `ci`
-                  step; it never fails, and says so when CRAFT_I18N_DIR is unset)
+                  registered language, from the waraq-i18n checkout in WARAQ_I18N_DIR (the last `ci`
+                  step; it never fails, and says so when WARAQ_I18N_DIR is unset)
   perf [--quick] [--update-baseline] [--threshold PCT] [--bench NAME]... [--skip-build] [--reuse]
                   run the release benches, merge them by scenario id into target/perf/results.json,
                   check perf/budgets.toml and perf/baseline.json (non-zero on a broken budget or regression)
@@ -82,7 +82,7 @@ commands:
                   print the workspace version, or set it (Cargo.toml + Cargo.lock)
   ico <out.ico> <in.png>...
                   pack square PNGs (<= 256 px) into a Windows .ico (see packaging/icons.sh)
-  psd-write-oracle <recipes.json> <corpus-dir> <photocraft-cli> <new-output-dir>
+  psd-write-oracle <recipes.json> <corpus-dir> <photowaraq-cli> <new-output-dir>
                   run PSD export recipes and write a JSON report and manifest
 ";
 
@@ -157,13 +157,13 @@ pub fn target_dir() -> Result<PathBuf, String> {
 }
 
 /// Two egui revisions in one build give two incompatible `Ui` types, so the workspace's egui
-/// `[patch]` must name the revision the craft framework is built with.
+/// `[patch]` must name the revision the waraq framework is built with.
 #[cfg(feature = "framework-checks")]
 fn cmd_egui_fork() -> Result<(), String> {
     let path = root().join("Cargo.lock");
     let lock = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    craft::egui_fork::check_lockfile(&lock)?;
-    println!("OK: every egui package comes from {} at {}.", craft::egui_fork::GIT, craft::egui_fork::REV);
+    waraq::egui_fork::check_lockfile(&lock)?;
+    println!("OK: every egui package comes from {} at {}.", waraq::egui_fork::GIT, waraq::egui_fork::REV);
     Ok(())
 }
 
@@ -241,7 +241,7 @@ fn wasm_set() -> Result<Vec<String>, String> {
 
 /// Optional features that official builds enable and the web app ships, also checked for wasm32:
 /// (package, feature).
-const WASM_FEATURES: &[(&str, &str)] = &[("photocraft-io", "heif")];
+const WASM_FEATURES: &[(&str, &str)] = &[("photowaraq-io", "heif")];
 
 /// One `cargo check` for the whole set: each crate is checked once, and `--keep-going` still
 /// reports every failing crate. Features unify across the set, so each crate is checked with the
@@ -333,9 +333,9 @@ struct CiOptions {
     /// carries says which part of the split binaries it runs.
     shard: Option<usize>,
     selection: Selection,
-    /// Workspace packages left out of the test build and the doctests ($PHOTOCRAFT_CI_EXCLUDE).
+    /// Workspace packages left out of the test build and the doctests ($PHOTOWARAQ_CI_EXCLUDE).
     exclude: Vec<String>,
-    /// Build the real-file corpus tests in ($PHOTOCRAFT_CORPUS_TESTS=1, the gate): see CORPUS_FEATURES.
+    /// Build the real-file corpus tests in ($PHOTOWARAQ_CORPUS_TESTS=1, the gate): see CORPUS_FEATURES.
     corpus: bool,
 }
 
@@ -401,10 +401,10 @@ fn step_i18n(_: &CiOptions) -> Result<(), String> {
 }
 
 /// Workspace packages that expose the optional decoder used by official builds.
-const HEIF_PACKAGES: [&str; 4] = ["photocraft", "photocraft-cli", "photocraft-io", "photocraft-web"];
+const HEIF_PACKAGES: [&str; 4] = ["photowaraq", "photowaraq-cli", "photowaraq-io", "photowaraq-web"];
 
 /// The archive's real-file tests require the corpus fetched by scripts/ci-test-shard.sh.
-const CORPUS_FEATURES: [(&str, &str); 2] = [("photocraft-io", "photocraft-io/corpus"), ("photocraft-engine", "photocraft-engine/corpus")];
+const CORPUS_FEATURES: [(&str, &str); 2] = [("photowaraq-io", "photowaraq-io/corpus"), ("photowaraq-engine", "photowaraq-engine/corpus")];
 
 fn gate_args(exclude: &[String], corpus: bool) -> Vec<String> {
     let selected = |package: &str| !exclude.iter().any(|excluded| excluded == package);
@@ -468,7 +468,7 @@ fn nextest_args(o: &CiOptions, panic_hunt: bool, gpu: Option<&str>, shard: Optio
     let mut filters = Vec::new();
     if panic_hunt {
         args.extend(["--run-ignored", "only"].map(String::from));
-        filters.push("binary_id(photocraft-engine::panic_hunt)".to_string());
+        filters.push("binary_id(photowaraq-engine::panic_hunt)".to_string());
     }
     if let Some(dir) = &o.from {
         let target = dir.join("target");
@@ -522,8 +522,8 @@ fn step_tests(o: &CiOptions, panic_hunt: bool) -> Result<(), String> {
     if o.partition.is_none() && o.selection == Selection::All && !nextest_available() {
         if panic_hunt {
             // `-- --ignored` across the workspace would run every ignored test, not only the hunt. The
-            // engine has no `heif` feature of its own; it reaches the decoder through photocraft-io.
-            c.args(["test", "-p", "photocraft-engine", "--locked", "--features", "photocraft-io/heif", "--test", "panic_hunt", "--", "--ignored"]);
+            // engine has no `heif` feature of its own; it reaches the decoder through photowaraq-io.
+            c.args(["test", "-p", "photowaraq-engine", "--locked", "--features", "photowaraq-io/heif", "--test", "panic_hunt", "--", "--ignored"]);
         } else {
             eprintln!("note: cargo-nextest is not installed, running cargo test (cargo install cargo-nextest --locked)");
             c.arg("test").args(test_build_args(&o.exclude, o.corpus));
@@ -719,14 +719,14 @@ fn cmd_doctest() -> Result<(), String> {
 
 fn cmd_parity() -> Result<(), String> {
     let mut c = cargo();
-    c.args(["run", "-q", "-p", "photocraft-ui-egui", "--example", "parity", "--", "--write", "docs/parity-checklist.md"]);
-    run(c, "cargo run -p photocraft-ui-egui --example parity")
+    c.args(["run", "-q", "-p", "photowaraq-ui-egui", "--example", "parity", "--", "--write", "docs/parity-checklist.md"]);
+    run(c, "cargo run -p photowaraq-ui-egui --example parity")
 }
 
 /// The packages the gate leaves out of a test build: the Windows legs skip the browser apps, and
 /// on pull requests the packages nothing changed reaches (.github/workflows/ci.yml).
 fn ci_exclude() -> Vec<String> {
-    std::env::var("PHOTOCRAFT_CI_EXCLUDE").unwrap_or_default().split_whitespace().map(String::from).collect()
+    std::env::var("PHOTOWARAQ_CI_EXCLUDE").unwrap_or_default().split_whitespace().map(String::from).collect()
 }
 
 /// The steps `cargo xtask ci <args>` runs, and how: no argument runs every step; a part (`lint`,
@@ -740,7 +740,7 @@ fn ci_from_args(args: &[&str], exclude: Vec<String>) -> Result<(CiPlan, CiOption
         shard: None,
         selection: Selection::All,
         exclude,
-        corpus: std::env::var_os("PHOTOCRAFT_CORPUS_TESTS").is_some_and(|v| v == "1"),
+        corpus: std::env::var_os("PHOTOWARAQ_CORPUS_TESTS").is_some_and(|v| v == "1"),
     };
     let mut gpu_shard = false;
     let mut what = None;
@@ -900,39 +900,39 @@ mod ci_tests {
             shard: None,
             partition: Some("hash:2/3".into()),
             selection: Selection::NoGpu,
-            exclude: vec!["photocraft-web".into()],
+            exclude: vec!["photowaraq-web".into()],
             corpus: false,
         };
-        let build = "--workspace --locked --features heif --exclude photocraft-web --lib --bins --tests";
+        let build = "--workspace --locked --features heif --exclude photowaraq-web --lib --bins --tests";
         let args = nextest_args(&options, false, Some("package(g)"), None).join(" ");
         assert_eq!(args, format!("nextest run --profile ci {build} --partition hash:2/3 -E not (package(g))"));
         let gpu = CiOptions { selection: Selection::Gpu, partition: None, ..options.clone() };
         let hunt = nextest_args(&gpu, true, Some("package(g)"), None).join(" ");
         assert!(hunt.contains("--run-ignored only") && hunt.contains("--no-tests warn") && hunt.contains("--success-output immediate"), "{hunt}");
-        assert!(hunt.ends_with("-E binary_id(photocraft-engine::panic_hunt) & (package(g))"), "{hunt}");
+        assert!(hunt.ends_with("-E binary_id(photowaraq-engine::panic_hunt) & (package(g))"), "{hunt}");
         // The whole run keeps nextest's default: a panic hunt that matches nothing fails.
         let here = CiOptions { partition: None, selection: Selection::All, ..options };
         assert!(!nextest_args(&here, true, None, None).join(" ").contains("--no-tests"));
         assert_eq!(test_build_args(&here.exclude, false).join(" "), build);
         assert_eq!(
             test_build_args(&here.exclude, true).join(" "),
-            "--workspace --locked --features heif,photocraft-io/corpus,photocraft-engine/corpus --exclude photocraft-web --lib --bins --tests"
+            "--workspace --locked --features heif,photowaraq-io/corpus,photowaraq-engine/corpus --exclude photowaraq-web --lib --bins --tests"
         );
         // A package the build leaves out cannot get a feature.
-        let args = test_build_args(&["photocraft-io".to_string()], true).join(" ");
-        assert!(args.contains("--features heif,photocraft-engine/corpus ") && !args.contains("photocraft-io/corpus"), "{args}");
+        let args = test_build_args(&["photowaraq-io".to_string()], true).join(" ");
+        assert!(args.contains("--features heif,photowaraq-engine/corpus ") && !args.contains("photowaraq-io/corpus"), "{args}");
     }
 
     #[test]
     fn reduced_test_builds_only_request_features_of_selected_packages() {
-        let mut excluded = ["photocraft", "photocraft-cli", "photocraft-io", "photocraft-web", "photocraft-engine"].map(String::from).to_vec();
+        let mut excluded = ["photowaraq", "photowaraq-cli", "photowaraq-io", "photowaraq-web", "photowaraq-engine"].map(String::from).to_vec();
         for args in [test_build_args(&excluded, true), gate_args(&excluded, false)] {
             assert!(!args.iter().any(|arg| arg == "--features"), "{args:?}");
             assert!(args.iter().any(|arg| arg == "--locked"), "{args:?}");
         }
         excluded.pop();
         let args = test_build_args(&excluded, true).join(" ");
-        assert!(args.contains("--features photocraft-engine/corpus "), "{args}");
+        assert!(args.contains("--features photowaraq-engine/corpus "), "{args}");
     }
 
     #[test]
@@ -941,7 +941,7 @@ mod ci_tests {
         assert_eq!((options.shard, options.partition.as_deref()), (Some(2), None));
         let args = nextest_args(&options, true, Some("package(g)"), Some("not (binary_id(=ui))")).join(" ");
         assert!(args.contains("--no-tests warn") && !args.contains("--partition"), "{args}");
-        assert!(args.ends_with("-E binary_id(photocraft-engine::panic_hunt) & not (package(g)) & (not (binary_id(=ui)))"), "{args}");
+        assert!(args.ends_with("-E binary_id(photowaraq-engine::panic_hunt) & not (package(g)) & (not (binary_id(=ui)))"), "{args}");
         // A shard may hold no runnable test; the build job's plan check guarantees the coverage.
         assert!(nextest_args(&options, false, None, None).join(" ").contains("--no-tests warn"));
         assert!(ci_from_args(&["tests", "--shard", "2"], Vec::new()).is_err(), "--shard without --from");
@@ -987,16 +987,16 @@ mod ci_tests {
         assert_eq!(gpu_filter(&config).unwrap(), "(package(a)) | (test(c))");
         assert!(gpu_filter(&toml::from_str("[profile.default]").unwrap()).is_err());
         // The workspace's own group exists and parses.
-        assert!(read_gpu_filter().unwrap().contains("package(photocraft-gpu)"));
+        assert!(read_gpu_filter().unwrap().contains("package(photowaraq-gpu)"));
     }
 
     #[test]
     fn shard_archive_args_use_fast_zstd_and_shard_filter() {
-        let o = ci_from_args(&[], vec!["photocraft-web".into()]).unwrap().1;
-        let shard = shards::Shard { binaries: ["photocraft-geom".into()].into_iter().collect(), seconds: 0.1, ..Default::default() };
+        let o = ci_from_args(&[], vec!["photowaraq-web".into()]).unwrap().1;
+        let shard = shards::Shard { binaries: ["photowaraq-geom".into()].into_iter().collect(), seconds: 0.1, ..Default::default() };
         let args: Vec<String> = shard_archive_args(&o, &shard, Path::new("/tmp/1/a.tar.zst")).into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
         assert!(args.windows(2).any(|w| w == ["--zstd-level", "1"]));
         assert!(args.windows(2).any(|w| w == ["--archive-file", "/tmp/1/a.tar.zst"]));
-        assert!(args.windows(2).any(|w| w == ["-E", "binary_id(=photocraft-geom)"]));
+        assert!(args.windows(2).any(|w| w == ["-E", "binary_id(=photowaraq-geom)"]));
     }
 }

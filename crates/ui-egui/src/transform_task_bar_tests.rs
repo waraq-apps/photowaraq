@@ -5,29 +5,29 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::BuildApp as _;
 use crate::canvas::testing;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::state::Tool;
-use craft::behavior::geometry::{BoxPart, CropBox};
-use craft::behavior::kurbo::{Point, Rect as DocRect};
+use waraq::behavior::geometry::{BoxPart, CropBox};
+use waraq::behavior::kurbo::{Point, Rect as DocRect};
 use std::cell::Cell;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 thread_local! {
     static SECTION_GAP: Cell<f32> = const { Cell::new(0.0) };
     static HANDLE_SIDE: Cell<f32> = const { Cell::new(0.0) };
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<PhotowaraqApp>> {
     harness_tool(Tool::Move)
 }
 
 /// The same document with a chosen tool selected (e.g. Hand, #2302).
-fn harness_tool(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness_tool(tool: Tool) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 100, "height": 60})).unwrap();
@@ -37,9 +37,9 @@ fn harness_tool(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     app.ui.extras.rulers = false;
     app.ui.tool = tool;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1000.0, 700.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut PhotowaraqApp| {
             egui::CentralPanel::default().show(ui, |ui| {
-                let env = craft::ui::runtime::env::Env::of(ui);
+                let env = waraq::ui::runtime::env::Env::of(ui);
                 SECTION_GAP.with(|x| x.set(env.tokens.space.gap.section));
                 HANDLE_SIDE.with(|x| x.set(env.tokens.size.handle.md));
                 crate::canvas::testing::document_area(app, ui);
@@ -57,7 +57,7 @@ fn harness_tool(tool: Tool) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn begin(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn begin(h: &mut Harness<'static, Box<PhotowaraqApp>>) {
     let ctx = h.ctx.clone();
     crate::menus::invoke(h.state_mut(), &ctx, "edit.freeTransform", json!({})).unwrap();
     h.run_steps(2);
@@ -70,13 +70,13 @@ fn set_crop_frame(h: &mut AppHarness) {
     h.state_mut().canvas_tools.crop.tool.crop_to(CropBox::new(DocRect::new(100.0, 100.0, 200.0, 160.0), 0.0));
 }
 
-fn view(app: &PhotocraftApp) -> craft::behavior::CanvasView {
+fn view(app: &PhotowaraqApp) -> waraq::behavior::CanvasView {
     testing::view(app).expect("the primary canvas has shown its view")
 }
 
 /// The shared BoxState geometry, with the largest standard handle/pivot reach.
 /// The real pointer gesture below must additionally rotate (not scale) the box.
-fn outside_box(app: &PhotocraftApp, at: egui::Pos2) -> BoxPart {
+fn outside_box(app: &PhotowaraqApp, at: egui::Pos2) -> BoxPart {
     let v = view(app);
     let reach = f64::from(HANDLE_SIDE.with(Cell::get)) * 1.5 / v.zoom;
     app.ui.transform.as_ref().unwrap().session.state().part_at(v.to_doc(at), reach)

@@ -1,12 +1,12 @@
 //! Tests that run paint commands, moved from the engine-core `vp_cmds` tests: 4 test(s).
 
-use photocraft_algo::vanishing::VpPlane;
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use photowaraq_algo::vanishing::VpPlane;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
-use photocraft_engine::vp_cmds::*;
+use photowaraq_engine::vp_cmds::*;
 
 #[test]
 fn planes_paste_and_clone() {

@@ -92,8 +92,8 @@ fn prefs_set(s: &mut Session, p: &Value) -> Result<Value> {
     // `edit.colorSettings` sets them. Process-wide: only a colour change moves them, so another
     // session's values survive this one's unrelated preferences.
     if color_changed {
-        photocraft_compose::psblend::set_text_gamma(s.color().settings.text_gamma());
-        photocraft_compose::multichannel::set_spot_dot_gain(s.color().settings.spot_dot_gain);
+        photowaraq_compose::psblend::set_text_gamma(s.color().settings.text_gamma());
+        photowaraq_compose::multichannel::set_spot_dot_gain(s.color().settings.spot_dot_gain);
     }
     s.apply_prefs();
     let view = super::saved::prefs_view(s);
@@ -151,8 +151,8 @@ fn prefs_reset(s: &mut Session, p: &Value) -> Result<Value> {
     }
     s.prefs.edit(|_| ());
     if path.is_none_or(|path| path == "colorSettings" || path.starts_with("colorSettings.")) {
-        photocraft_compose::psblend::set_text_gamma(s.color().settings.text_gamma());
-        photocraft_compose::multichannel::set_spot_dot_gain(s.color().settings.spot_dot_gain);
+        photowaraq_compose::psblend::set_text_gamma(s.color().settings.text_gamma());
+        photowaraq_compose::multichannel::set_spot_dot_gain(s.color().settings.spot_dot_gain);
     }
     s.apply_prefs();
     if path.is_some_and(|path| keyed(path).is_some()) {

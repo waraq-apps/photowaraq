@@ -1,7 +1,7 @@
 use super::*;
 use crate::canvas::document_display::active_view;
 use crate::control::{ControlRequest, Reply, handle};
-use photocraft_engine::warp_cmds::{Split, split_warp};
+use photowaraq_engine::warp_cmds::{Split, split_warp};
 
 const REMOVE: &str = "edit.transform.removeWarpSplit";
 
@@ -22,7 +22,7 @@ fn pick(h: &mut Harness, column: usize, row: usize) {
 }
 
 fn warp_harness() -> Harness {
-    let mut app = app_with_square(640, photocraft_geom::Rect::new(80, 80, 560, 560));
+    let mut app = app_with_square(640, photowaraq_geom::Rect::new(80, 80, 560, 560));
     let ctx = app.ctx().clone();
     begin_warp(&mut app, &ctx).unwrap();
     harness(app, egui::vec2(1400.0, 900.0))

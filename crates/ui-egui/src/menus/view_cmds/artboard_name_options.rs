@@ -3,7 +3,7 @@
 //! The Canvas Extension Color swatch shows only with Other... chosen.
 
 use super::{Param, ParamKind, Value, choice, json, named, opts};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
 use serde_json::Map;
 
 pub(super) const COMMAND: &str = "file.export.artboardsToFiles";

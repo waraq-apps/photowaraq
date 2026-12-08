@@ -1,7 +1,7 @@
 //! The build units a CI build used, for the cache entry the gate saves.
 //!
-//! In a gate leg that saves the dependency cache, craft-common-actions' rust-cache action names a
-//! file in `CRAFT_CACHE_UNITS`, and its cache-trim action deletes every unit of the target
+//! In a gate leg that saves the dependency cache, waraq-common-actions' rust-cache action names a
+//! file in `WARAQ_CACHE_UNITS`, and its cache-trim action deletes every unit of the target
 //! directory that the file does not name before the entry is saved. Cargo prints a JSON message for
 //! every unit a build compiled or found fresh; these builds append those messages to the file, so
 //! the saved entry holds this build and no older builds of updated dependencies.
@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 
 /// The record file, when this leg saves the cache.
 pub fn file() -> Option<PathBuf> {
-    std::env::var_os("CRAFT_CACHE_UNITS").filter(|v| !v.is_empty()).map(PathBuf::from)
+    std::env::var_os("WARAQ_CACHE_UNITS").filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
 /// Runs `cmd`, a cargo build already told to print Cargo's JSON messages on stdout
@@ -126,7 +126,7 @@ mod tests {
             eprintln!("cargo-nextest unavailable; skipping mixed-stream integration test");
             return;
         }
-        let dir = std::env::temp_dir().join(format!("photocraft-cache-units-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("photowaraq-cache-units-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("src")).unwrap();
         std::fs::write(dir.join("Cargo.toml"), "[package]\nname = \"cache-unit-fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n").unwrap();
         std::fs::write(dir.join("src/lib.rs"), "#[test] fn one() {}\n").unwrap();

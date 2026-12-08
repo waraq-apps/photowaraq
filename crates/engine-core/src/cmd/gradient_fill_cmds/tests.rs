@@ -39,7 +39,7 @@ fn create_makes_a_canvas_aligned_fill_layer_with_the_drag_as_handles() {
     assert_eq!(d.active_layer, Some(l.id));
     assert!(l.mask.is_none(), "no selection, no mask");
     assert_eq!(l.opacity, 0.5);
-    assert_eq!(l.blend, photocraft_color::BlendMode::Multiply);
+    assert_eq!(l.blend, photowaraq_color::BlendMode::Multiply);
     let Fill::Gradient { style, align, dither, .. } = active_fill(&s) else { panic!() };
     assert_eq!(style, GradientStyle::Radial);
     assert!(!align && dither);
@@ -64,9 +64,9 @@ fn create_masks_the_layer_with_the_selection() {
     assert_eq!(m.value(5, 5), 1.0);
     assert_eq!(m.value(30, 20), 0.0);
     // Still laid out on the canvas, not the mask's bounds.
-    assert_eq!(photocraft_compose::fill_frame(l, d.doc.bounds()), d.doc.bounds());
+    assert_eq!(photowaraq_compose::fill_frame(l, d.doc.bounds()), d.doc.bounds());
     // The composite outside the selection is the white background.
-    let flat = photocraft_compose::flatten(&d.doc);
+    let flat = photowaraq_compose::flatten(&d.doc);
     assert_eq!(flat.px[20 * 48 + 30], [1.0, 1.0, 1.0, 1.0]);
 }
 
@@ -344,14 +344,14 @@ fn set_active_fill(s: &mut Session, f: Fill) {
 /// A fill as PSD import leaves a Photoshop gradient with Smoothness 100: three stops (the first
 /// segment's midpoint at 30 %) kept, rendered as their bake.
 fn photoshop_fill() -> Fill {
-    use photocraft_doc::effects::GradientInterpolation;
+    use photowaraq_doc::effects::GradientInterpolation;
     let mut src = GradientInterpolation::new(
         "classic",
         100.0,
         vec![(0.0, Color::rgb(1.0, 0.0, 0.0)), (0.5, Color::rgb(0.0, 1.0, 0.0)), (1.0, Color::rgb(0.0, 0.0, 1.0))],
     );
     src.midpoints = vec![0.3, 0.5];
-    let mut f = Fill::gradient(photocraft_io::gradient_bake::bake_interpolation(&src), 90.0, 1.0, GradientStyle::Linear, false);
+    let mut f = Fill::gradient(photowaraq_io::gradient_bake::bake_interpolation(&src), 90.0, 1.0, GradientStyle::Linear, false);
     if let Fill::Gradient { interpolation, .. } = &mut f {
         *interpolation = Some(Box::new(src));
     }
@@ -383,7 +383,7 @@ fn gradient_fill_edits_photoshops_stops() {
     assert_eq!(src.stops[1].1.to_rgb(), [1.0, 1.0, 0.0]);
     assert!((src.midpoints[0] - 0.3).abs() < 1e-6);
     assert!(midpoints.is_empty() && stops.len() > 3);
-    assert_eq!(stops, photocraft_io::gradient_bake::bake_interpolation(&src));
+    assert_eq!(stops, photowaraq_io::gradient_bake::bake_interpolation(&src));
     // Adding a stop adds a segment, which starts halfway.
     s.execute(STOP, json!({"action": "add", "location": 0.75})).unwrap();
     let Fill::Gradient { interpolation: Some(src), .. } = active_fill(&s) else { panic!() };
@@ -421,14 +421,14 @@ fn a_preset_replaces_a_kept_photoshop_gradient() {
 /// half way at the midpoint.
 #[test]
 fn dropping_a_kept_gradient_keeps_its_opacity_midpoints() {
-    use photocraft_compose::gradient_fill::Ramp;
+    use photowaraq_compose::gradient_fill::Ramp;
     let mut s = session(8, "white");
     s.execute(CREATE, json!({"from": [0, 16], "to": [48, 16]})).unwrap();
     let mut f = photoshop_fill();
     if let Fill::Gradient { opacity_stops, interpolation: Some(src), .. } = &mut f {
         src.opacity_stops = vec![(0.0, 1.0), (1.0, 0.0)];
         src.opacity_midpoints = vec![0.2];
-        *opacity_stops = photocraft_io::gradient_bake::bake_interpolation_opacity(src).unwrap();
+        *opacity_stops = photowaraq_io::gradient_bake::bake_interpolation_opacity(src).unwrap();
     }
     set_active_fill(&mut s, f);
     s.execute(SET, json!({"method": "classic", "smoothness": 0})).unwrap();
@@ -450,7 +450,7 @@ fn adding_an_opacity_stop_keeps_the_other_segments_midpoints() {
     if let Fill::Gradient { opacity_stops, interpolation: Some(src), .. } = &mut f {
         src.opacity_stops = vec![(0.0, 1.0), (0.5, 0.2), (1.0, 1.0)];
         src.opacity_midpoints = vec![0.2, 0.8];
-        *opacity_stops = photocraft_io::gradient_bake::bake_interpolation_opacity(src).unwrap();
+        *opacity_stops = photowaraq_io::gradient_bake::bake_interpolation_opacity(src).unwrap();
     }
     set_active_fill(&mut s, f);
     s.execute(STOP, json!({"kind": "opacity", "action": "add", "location": 0.75, "opacity": 50})).unwrap();
@@ -470,14 +470,14 @@ fn an_edit_in_a_cmyk_document_keeps_the_record_matching() {
     // As a CMYK PSD import leaves it: the kept stops in CMYK, the render stops their bake.
     let mut f = photoshop_fill();
     if let Fill::Gradient { stops, interpolation: Some(src), .. } = &mut f {
-        src.stops.iter_mut().for_each(|(_, c)| *c = c.in_mode(photocraft_color::ColorMode::Cmyk));
-        *stops = photocraft_io::gradient_bake::bake_interpolation(src);
+        src.stops.iter_mut().for_each(|(_, c)| *c = c.in_mode(photowaraq_color::ColorMode::Cmyk));
+        *stops = photowaraq_io::gradient_bake::bake_interpolation(src);
     }
     set_active_fill(&mut s, f);
     s.execute(STOP, json!({"action": "color", "index": 1, "color": "#ffff00"})).unwrap();
     let Fill::Gradient { stops, opacity_stops, interpolation: Some(src), .. } = active_fill(&s) else { panic!() };
-    assert!(src.stops.iter().all(|(_, c)| c.mode == photocraft_color::ColorMode::Cmyk), "{:?}", src.stops);
-    assert!(photocraft_io::gradient_bake::interpolation_matches(&src, &stops, &opacity_stops), "a save would drop the record");
+    assert!(src.stops.iter().all(|(_, c)| c.mode == photowaraq_color::ColorMode::Cmyk), "{:?}", src.stops);
+    assert!(photowaraq_io::gradient_bake::interpolation_matches(&src, &stops, &opacity_stops), "a save would drop the record");
 }
 
 /// Shape Burst belongs to strokes: a fill that carries it (a PSD can) is reported as Linear, a

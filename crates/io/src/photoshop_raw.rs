@@ -7,7 +7,7 @@
 //! result was not measured (several channels, 16 or 32 bits) and sizes that don't match the file
 //! are refused with an error rather than guessed at.
 
-use photocraft_codecs::{ChannelLayout, Image};
+use photowaraq_codecs::{ChannelLayout, Image};
 
 use crate::{ImportResult, IoError};
 
@@ -111,7 +111,7 @@ pub fn guess_size(len: u64) -> Option<(u32, u32)> {
 /// Raw writer, so Save never writes the document back over the file it came from. As for every
 /// other open, a scratch-disk failure while the tiles are built is an error, not a document.
 pub fn import(name: &str, bytes: &[u8], layout: &RawLayout) -> Result<ImportResult, IoError> {
-    let scratch_generation = photocraft_raster::spill::read_error_generation();
+    let scratch_generation = photowaraq_raster::spill::read_error_generation();
     layout.check(bytes.len() as u64)?;
     // `check` proved the header fits and the rest is exactly the pixels.
     let pixels = &bytes[layout.header as usize..];
@@ -120,7 +120,7 @@ pub fn import(name: &str, bytes: &[u8], layout: &RawLayout) -> Result<ImportResu
     owned.extend_from_slice(pixels);
     let img = Image::from_u8(layout.width, layout.height, ChannelLayout::Gray, owned)?;
     let mut r = crate::flat::image_to_document(name, &img)?;
-    photocraft_raster::spill::check_since(scratch_generation).map_err(IoError::Unsupported)?;
+    photowaraq_raster::spill::check_since(scratch_generation).map_err(IoError::Unsupported)?;
     r.document.scratch_health().map_err(IoError::Unsupported)?;
     r.source_read_only = true;
     Ok(r)

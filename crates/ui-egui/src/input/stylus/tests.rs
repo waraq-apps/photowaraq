@@ -129,7 +129,7 @@ fn feed_wins_and_is_sanitized() {
 fn pen_samples_reach_the_brush_stroke() {
     use crate::canvas::{ToolEvent, tool_event};
     use serde_json::json;
-    let mut app = crate::PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = crate::PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.session.execute("file.new", json!({"width": 120, "height": 80})).unwrap();
     app.session.execute("layer.new.layer", json!({})).unwrap();
     app.ui.tool = crate::state::Tool::Brush;
@@ -188,7 +188,7 @@ fn use_pressure_off_ignores_pen_and_touch() {
 fn eraser_end_switches_tools_once_and_never_mid_drag() {
     use crate::canvas::{ToolEvent, tool_event};
     use crate::state::Tool;
-    let mut app = crate::PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = crate::PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.session.execute("file.new", serde_json::json!({"width": 60, "height": 60})).unwrap();
     app.ui.tool = Tool::Brush;
     let pen = |eraser| Some(PenSample { pressure: 0.5, eraser, ..Default::default() });
@@ -227,7 +227,7 @@ fn the_platform_pen_end_switches_to_the_eraser_and_back() {
     use crate::state::Tool;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU8, Ordering};
-    let mut app = crate::PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = crate::PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.session.execute("file.new", serde_json::json!({"width": 60, "height": 60})).unwrap();
     app.ui.tool = Tool::Brush;
     // 0 = no pen, 1 = tip, 2 = eraser end.
@@ -265,7 +265,7 @@ fn the_platform_pen_end_switches_to_the_eraser_and_back() {
 #[test]
 fn the_eraser_end_ends_the_artboard_placing_mode() {
     use crate::state::Tool;
-    let mut app = crate::PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = crate::PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.session.execute("file.new", serde_json::json!({"width": 60, "height": 60})).unwrap();
     app.ui.tool = Tool::Artboard;
     app.ui.artboard_tool.adding = true;
@@ -290,7 +290,7 @@ fn native_mouse_and_full_pressure_pen_keep_distinct_live_and_command_samples() {
     s.record_point();
     let points = [[10.0, 20.0, 1.0], [50.0, 20.0, 1.0], [90.0, 20.0, 1.0]];
     let wire = s.stroke_points(&points);
-    let parsed = photocraft_engine::brush_cmds::parse_points(&serde_json::json!({"points": wire}), "paint.stroke").unwrap();
+    let parsed = photowaraq_engine::brush_cmds::parse_points(&serde_json::json!({"points": wire}), "paint.stroke").unwrap();
     let live: Vec<_> = points.iter().enumerate().map(|(i, p)| s.stroke_point(i, p)).collect();
     assert_eq!(live, parsed, "preview and commit see the same pose, time and pressure provenance");
     assert_eq!(parsed.iter().map(|p| p.pressure_present).collect::<Vec<_>>(), vec![false, true, false]);

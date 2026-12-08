@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use photocraft_color::ColorMode;
+use photowaraq_color::ColorMode;
 
 use super::*;
 

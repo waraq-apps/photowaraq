@@ -42,7 +42,7 @@ fn the_small_test_documents_keep_the_production_block_geometry() {
     assert_eq!(BLOCK, 1024, "the production block side");
     assert_eq!(blocks(Rect::new(0, 0, SMALL_W as i32, SMALL_H as i32), SMALL_BLOCK).len(), 12, "the small document keeps a 4x3 grid of blocks");
     assert_eq!(blocks(Rect::new(0, 0, 4096, 3072), BLOCK).len(), 12, "like the 4096x3072 documents had at BLOCK");
-    assert_eq!(SMALL_BLOCK, photocraft_geom::TILE_SIZE, "the test block is a whole render tile");
+    assert_eq!(SMALL_BLOCK, photowaraq_geom::TILE_SIZE, "the test block is a whole render tile");
     assert!((SMALL_BLOCK as u32).is_power_of_two() && BLOCK % SMALL_BLOCK == 0, "and divides the production block, as BLOCK's own docs ask");
     assert!(SMALL_W as u64 * SMALL_H as u64 >= SMALL_DEFER_PX, "a full refresh of the small document still reaches the deferred branch");
     assert!((SMALL_BLOCK as u64) * (SMALL_BLOCK as u64) < SMALL_DEFER_PX, "and one block-sized corner edit is still drawn at once");
@@ -67,9 +67,9 @@ fn kept(doc: &Arc<Document>, bytes: usize) -> Kept {
 #[test]
 fn kept_composites_come_back_only_for_the_exact_state_and_stay_bounded() {
     use eframe::wgpu::TextureFormat::{Rgba8Unorm, Rgba16Float};
-    let mut a = Document::new("kept", photocraft_geom::Size::new(2000, 1500), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-    let mut layer = photocraft_doc::Layer::raster("one", a.pixel_format());
-    if let photocraft_doc::LayerContent::Raster(s) = &mut layer.content {
+    let mut a = Document::new("kept", photowaraq_geom::Size::new(2000, 1500), photowaraq_doc::ColorMode::Rgb, photowaraq_doc::SampleType::U8);
+    let mut layer = photowaraq_doc::Layer::raster("one", a.pixel_format());
+    if let photowaraq_doc::LayerContent::Raster(s) = &mut layer.content {
         s.fill_rect(Rect::new(0, 0, 300, 300), &[0.2, 0.4, 0.6, 1.0]);
     }
     a.layers.push(layer);
@@ -88,9 +88,9 @@ fn kept_composites_come_back_only_for_the_exact_state_and_stay_bounded() {
     // Any change to what the composite depends on misses.
     let hidden = changed(&|d| d.layers[0].visible = false);
     let faded = changed(&|d| d.layers[0].opacity = 0.5);
-    let multiplied = changed(&|d| d.layers[0].blend = photocraft_color::BlendMode::Multiply);
+    let multiplied = changed(&|d| d.layers[0].blend = photowaraq_color::BlendMode::Multiply);
     let painted = changed(&|d| {
-        if let photocraft_doc::LayerContent::Raster(s) = &mut d.layers[0].content {
+        if let photowaraq_doc::LayerContent::Raster(s) = &mut d.layers[0].content {
             s.fill_rect(Rect::new(10, 10, 11, 11), &[1.0, 0.0, 0.0, 1.0]);
         }
     });

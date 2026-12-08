@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_doc::LayerMask;
+use photowaraq_doc::LayerMask;
 
 fn fixture(depth: u32, target: &Value) -> Session {
     let mut session = crate::session();

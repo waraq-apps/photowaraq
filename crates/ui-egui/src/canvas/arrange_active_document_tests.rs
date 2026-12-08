@@ -12,10 +12,10 @@ use std::rc::Rc;
 
 use egui::{Pos2, Rect, Vec2, ViewportBuilder, ViewportCommand, ViewportId, ViewportIdMap, ViewportInfo, vec2};
 use egui_kittest::Harness;
-use photocraft_doc::DocId;
+use photowaraq_doc::DocId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The main window on the stand-in's desktop.
 const MAIN: Vec2 = vec2(1000.0, 760.0);
@@ -113,7 +113,7 @@ impl Host {
     }
 }
 
-type App = Box<PhotocraftApp>;
+type App = Box<PhotowaraqApp>;
 
 /// The whole app with `documents` documents tabbed in one strip, `active` of them active, its document windows run
 /// by the stand-in window system.
@@ -122,13 +122,13 @@ fn desktop(documents: usize, active: usize) -> (Harness<'static, App>, Rc<RefCel
     let shared = host.clone();
     egui::Context::set_immediate_viewport_renderer(move |ctx, viewport| Host::render(&shared, ctx, viewport));
     let mut h = Harness::builder().with_size(MAIN).with_step_dt(1.0 / 60.0).with_max_steps(128).build_eframe(|cc| {
-        use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
-        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+        use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
         let decision = Decision { frame, overridden: None, desktop };
-        PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), decision, None);
+        PhotowaraqApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), decision, None);
         cc.egui_ctx.set_embed_viewports(false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         for (i, (width, height)) in SIZES.iter().take(documents).enumerate() {
             app.run("file.new", json!({"width": width, "height": height, "name": format!("doc {i}")})).unwrap();

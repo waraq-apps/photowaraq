@@ -1,7 +1,7 @@
 //! Keep editable stops separate from the dense stops used by the compositors.
 
-use photocraft_doc::effects::GradientInterpolation;
-use photocraft_doc::{Color, Gradient};
+use photowaraq_doc::effects::GradientInterpolation;
+use photowaraq_doc::{Color, Gradient};
 use serde_json::Value;
 
 use super::{color_of, f_of, overlay_gradient};
@@ -47,7 +47,7 @@ pub(super) fn overlay(gradient: &mut Gradient, interpolation: &mut Option<Gradie
         overlay_gradient(gradient, &without_unchanged_ends(gradient, params));
         return;
     }
-    let requested = params.get("method").and_then(Value::as_str).filter(|name| photocraft_io::GradientMethod::from_name(name).is_some());
+    let requested = params.get("method").and_then(Value::as_str).filter(|name| photowaraq_io::GradientMethod::from_name(name).is_some());
     if interpolation.is_none() && requested.is_none() {
         overlay_gradient(gradient, &without_unchanged_ends(gradient, params));
         return;
@@ -91,10 +91,10 @@ pub(super) fn overlay(gradient: &mut Gradient, interpolation: &mut Option<Gradie
     }
     edit_endpoint(source.stops.first_mut(), params, "from");
     edit_endpoint(source.stops.last_mut(), params, "to");
-    if previous.as_ref() != Some(source) && photocraft_io::gradient_bake::interpolation_method(source).is_some() {
+    if previous.as_ref() != Some(source) && photowaraq_io::gradient_bake::interpolation_method(source).is_some() {
         // Missing midpoint entries mean 50 %, including for multi-stop source gradients.
-        gradient.stops = photocraft_io::gradient_bake::bake_interpolation(source);
-        if let Some(opacity) = photocraft_io::gradient_bake::bake_interpolation_opacity(source) {
+        gradient.stops = photowaraq_io::gradient_bake::bake_interpolation(source);
+        if let Some(opacity) = photowaraq_io::gradient_bake::bake_interpolation_opacity(source) {
             gradient.opacity_stops = opacity;
         }
     }
@@ -114,9 +114,9 @@ pub(super) fn overlay(gradient: &mut Gradient, interpolation: &mut Option<Gradie
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::BlendMode;
-    use photocraft_doc::{Effect, FxCommon};
-    use photocraft_io::{GradientMethod, bake_gradient};
+    use photowaraq_color::BlendMode;
+    use photowaraq_doc::{Effect, FxCommon};
+    use photowaraq_io::{GradientMethod, bake_gradient};
     use serde_json::json;
 
     #[test]
@@ -191,7 +191,7 @@ mod tests {
             let source = source.as_ref().unwrap();
             assert_eq!(source.method, method);
             assert_eq!(source.stops, original.stops);
-            let expected = photocraft_io::bake_gradient(original.stops.clone(), &[0.5, 0.5], 1.0, photocraft_io::GradientMethod::from_name(method).unwrap());
+            let expected = photowaraq_io::bake_gradient(original.stops.clone(), &[0.5, 0.5], 1.0, photowaraq_io::GradientMethod::from_name(method).unwrap());
             assert_eq!(gradient.stops, expected);
             assert_eq!(gradient.opacity_stops, original.opacity_stops);
             assert_eq!(gradient.align, original.align);
@@ -212,11 +212,11 @@ mod tests {
         let before = gradient.stops.clone();
         overlay(&mut gradient, &mut source, &json!({"from": "#00ff00", "angle": 45}));
         assert_ne!(gradient.stops, before);
-        let expected = photocraft_io::bake_gradient(
+        let expected = photowaraq_io::bake_gradient(
             vec![(0.0, Color::rgb(0.0, 1.0, 0.0)), (1.0, Color::rgb(0.0, 0.0, 1.0))],
             &[0.5],
             1.0,
-            photocraft_io::GradientMethod::Smooth,
+            photowaraq_io::GradientMethod::Smooth,
         );
         assert_eq!(gradient.stops, expected);
         overlay(&mut gradient, &mut source, &json!({"angle": 90, "reverse": true, "scale": 75}));
@@ -262,7 +262,7 @@ mod tests {
 
     #[test]
     fn endpoint_edits_keep_the_source_colour_model() {
-        for mode in [photocraft_doc::ColorMode::Grayscale, photocraft_doc::ColorMode::Cmyk, photocraft_doc::ColorMode::Lab] {
+        for mode in [photowaraq_doc::ColorMode::Grayscale, photowaraq_doc::ColorMode::Cmyk, photowaraq_doc::ColorMode::Lab] {
             let mut gradient = Gradient { stops: vec![(0.0, Color::BLACK.in_mode(mode)), (1.0, Color::WHITE.in_mode(mode))], ..Gradient::default() };
             let mut source = None;
             overlay(&mut gradient, &mut source, &json!({"method": "classic"}));
@@ -302,7 +302,7 @@ mod integration_stop_tests {
         );
         let stops = source.as_ref().unwrap().stops.clone();
         assert_eq!(stops.len(), 3);
-        assert_eq!(gradient.stops, photocraft_io::bake_gradient(stops, &[], 1.0, photocraft_io::GradientMethod::Smooth));
+        assert_eq!(gradient.stops, photowaraq_io::bake_gradient(stops, &[], 1.0, photowaraq_io::GradientMethod::Smooth));
         assert_eq!(gradient.opacity_stops, vec![(0.0, 0.2), (1.0, 0.8)]);
     }
 }
@@ -324,8 +324,8 @@ mod photoshop_source_tests {
         src.opacity_stops = vec![(0.0, 1.0), (1.0, 0.2)];
         src.opacity_midpoints = vec![0.4];
         let gradient = Gradient {
-            stops: photocraft_io::gradient_bake::bake_interpolation(&src),
-            opacity_stops: photocraft_io::gradient_bake::bake_interpolation_opacity(&src).unwrap(),
+            stops: photowaraq_io::gradient_bake::bake_interpolation(&src),
+            opacity_stops: photowaraq_io::gradient_bake::bake_interpolation_opacity(&src).unwrap(),
             ..Gradient::default()
         };
         (gradient, Some(src))
@@ -342,7 +342,7 @@ mod photoshop_source_tests {
         overlay(&mut gradient, &mut source, &json!({"stops": [[0, "#ff0000"], [0.5, "#ffff00"], [1, "#0000ff"]]}));
         let src = source.clone().unwrap();
         assert_eq!(src.midpoints, vec![0.3, 0.5]);
-        assert_eq!(gradient.stops, photocraft_io::gradient_bake::bake_interpolation(&src));
+        assert_eq!(gradient.stops, photowaraq_io::gradient_bake::bake_interpolation(&src));
         // A different number of stops starts every segment halfway.
         overlay(&mut gradient, &mut source, &json!({"stops": [[0, "#ff0000"], [1, "#0000ff"]]}));
         assert!(source.as_ref().unwrap().midpoints.is_empty());
@@ -351,7 +351,7 @@ mod photoshop_source_tests {
         let src = source.unwrap();
         assert_eq!(src.opacity_stops, vec![(0.0, 1.0), (0.5, 0.5), (1.0, 0.0)]);
         assert!(src.opacity_midpoints.is_empty());
-        assert_eq!(Some(gradient.opacity_stops), photocraft_io::gradient_bake::bake_interpolation_opacity(&src));
+        assert_eq!(Some(gradient.opacity_stops), photowaraq_io::gradient_bake::bake_interpolation_opacity(&src));
     }
 
     /// An explicit empty `opacityStops` makes the overlay opaque: Photoshop's opacity stops go

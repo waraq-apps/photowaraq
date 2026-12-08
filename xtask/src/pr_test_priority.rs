@@ -10,7 +10,7 @@ use crate::shards::{Binary, PriorityTest, Shard};
 
 const MAX_FILES: usize = 32;
 const MAX_TESTS: usize = 24;
-const UPSTREAM: &str = "https://github.com/storytold/photocraft.git";
+const UPSTREAM: &str = "https://github.com/storytold/photowaraq.git";
 
 fn git(root: &Path, args: &[&str]) -> Result<String, &'static str> {
     let out = Command::new("git").current_dir(root).args(args).stderr(Stdio::null()).output().map_err(|_| "could not run Git")?;
@@ -207,7 +207,7 @@ pub fn write_config(from: &Path, shard: &Shard) -> Option<String> {
         return None;
     }
     eprintln!("PR test priority: {} exact test(s) eligible for priority 25", shard.prioritized.len());
-    Some(format!("photocraft-pr-tests:{}", path.display()))
+    Some(format!("photowaraq-pr-tests:{}", path.display()))
 }
 
 #[cfg(test)]

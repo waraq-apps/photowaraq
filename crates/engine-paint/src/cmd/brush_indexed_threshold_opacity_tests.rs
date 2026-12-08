@@ -20,7 +20,7 @@ fn indexed() -> Session {
             .unwrap()
             .surface_mut()
             .unwrap()
-            .fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            .fill_rect(photowaraq_geom::Rect::new(0, 0, 4, 4), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
         Ok(())
     })
     .unwrap();
@@ -306,7 +306,7 @@ fn locked_indexed_fill_keeps_partial_alpha() {
             .unwrap()
             .surface_mut()
             .unwrap()
-            .fill_rect(photocraft_geom::Rect::new(30, 30, 50, 50), &photocraft_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 0.25]));
+            .fill_rect(photowaraq_geom::Rect::new(30, 30, 50, 50), &photowaraq_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 0.25]));
         Ok(())
     })
     .unwrap();
@@ -332,13 +332,13 @@ fn locked_indexed_fill_never_paints_the_transparent_entry() {
     s.execute("layer.new.layer", json!({})).unwrap();
     let id = s.active().unwrap().active_layer.unwrap();
     s.edit("table and faint red square", |doc, _| {
-        doc.color_table = Some(photocraft_doc::ColorTable { colors: vec![[255, 255, 255], [255, 0, 0], [0, 0, 0]], transparent: Some(2) });
+        doc.color_table = Some(photowaraq_doc::ColorTable { colors: vec![[255, 255, 255], [255, 0, 0], [0, 0, 0]], transparent: Some(2) });
         let fmt = doc.pixel_format();
         doc.layer_mut(id)
             .unwrap()
             .surface_mut()
             .unwrap()
-            .fill_rect(photocraft_geom::Rect::new(30, 30, 50, 50), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 0.25]));
+            .fill_rect(photowaraq_geom::Rect::new(30, 30, 50, 50), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 0.25]));
         Ok(())
     })
     .unwrap();

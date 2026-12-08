@@ -4,8 +4,8 @@
 //! a system API is slow, blocked where scripts are locked down (Constrained Language Mode under
 //! AppLocker or App Control), looks like malware to endpoint protection, and on Windows opens a
 //! console window from the GUI app (#20944). Embedding C# for `Add-Type`/`DllImport` adds a compiler
-//! run on the user's machine. OS calls that need `unsafe` go through the craft-libs platform crates
-//! (craft-win32, craft-appkit, craft-wayland) behind a safe API instead.
+//! run on the user's machine. OS calls that need `unsafe` go through the waraq-libs platform crates
+//! (waraq-win32, waraq-appkit, waraq-wayland) behind a safe API instead.
 //!
 //! The check reads every `.rs` file under `apps/` and `crates/` except tests, examples and benches
 //! (`tests/`, `examples/`, `benches/`, `tests.rs`, `*_tests.rs` and inline `#[cfg(test)] mod … { }`
@@ -32,9 +32,9 @@ pub struct Allowed {
 }
 
 pub const ALLOWLIST: &[Allowed] = &[Allowed {
-    file: "apps/photocraft/src/monitor_profile.rs",
+    file: "apps/photowaraq/src/monitor_profile.rs",
     what: "osascript",
-    reason: "macOS display profiles through AppKit by AppleScriptObjC, until craft-appkit offers the call; endpoint protection flags it (#12980)",
+    reason: "macOS display profiles through AppKit by AppleScriptObjC, until waraq-appkit offers the call; endpoint protection flags it (#12980)",
 }];
 
 /// Whether `c` continues an identifier, so a host name next to it is part of a longer word.
@@ -300,7 +300,7 @@ pub fn run(root: &Path) -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "script-hosts: call the OS API through a craft-libs platform crate (craft-win32, craft-appkit, craft-wayland) instead of a script host:\n  {}",
+        "script-hosts: call the OS API through a waraq-libs platform crate (waraq-win32, waraq-appkit, waraq-wayland) instead of a script host:\n  {}",
         found.join("\n  ")
     ))
 }
@@ -347,7 +347,7 @@ fn after() {}
         assert!(scan(source).is_empty(), "{:?}", scan(source));
         assert!(skipped(Path::new("crates/a/tests/it/x.rs")) && skipped(Path::new("crates/a/src/print_cmds_tests.rs")));
         assert!(skipped(Path::new("crates/engine/examples/abr_memory.rs")));
-        assert!(!skipped(Path::new("apps/photocraft/src/monitor_profile.rs")));
+        assert!(!skipped(Path::new("apps/photowaraq/src/monitor_profile.rs")));
     }
 
     #[test]

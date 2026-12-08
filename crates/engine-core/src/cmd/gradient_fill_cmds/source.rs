@@ -4,10 +4,10 @@
 //! a *view* of the fill holding those stops ([`source_view`]); an edited view is written back
 //! into the record and baked again ([`rebake`]).
 
-use photocraft_color::ColorMode;
-use photocraft_doc::Fill;
-use photocraft_doc::effects::GradientInterpolation;
-use photocraft_io::gradient_bake;
+use photowaraq_color::ColorMode;
+use photowaraq_doc::Fill;
+use photowaraq_doc::effects::GradientInterpolation;
+use photowaraq_io::gradient_bake;
 use serde_json::Value;
 
 use super::bad;
@@ -33,7 +33,7 @@ pub fn source_view(f: &Fill) -> Fill {
 }
 
 /// Colour stops, midpoints, opacity stops and (method, Smoothness) of a view.
-type BakeInputs<'a> = (&'a Vec<(f32, photocraft_color::Color)>, &'a Vec<f32>, &'a Vec<(f32, f32)>, Option<(&'a str, f32)>);
+type BakeInputs<'a> = (&'a Vec<(f32, photowaraq_color::Color)>, &'a Vec<f32>, &'a Vec<(f32, f32)>, Option<(&'a str, f32)>);
 
 /// The parts of a view that baking depends on.
 fn bake_inputs(f: &Fill) -> Option<BakeInputs<'_>> {

@@ -2,7 +2,7 @@
 //! the reduced New Layer dialog in Grayscale and Lab documents (`layer_from_background_greyed_mode`); headless the
 //! command refuses it, naming the mode, and leaves the Background as it was. A valid mode converts at once.
 
-use photocraft_doc::BlendMode;
+use photowaraq_doc::BlendMode;
 use serde_json::json;
 
 use super::layer_from_background_greyed_mode as asks;

@@ -1,4 +1,4 @@
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 use crate::selection::{SelectionMode, combine, ellipse_surface, feather, feather_reach, mask_from_surface};
 

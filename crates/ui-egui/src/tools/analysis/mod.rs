@@ -7,14 +7,14 @@
 //! [`bars`], the two panels in [`log_panel`] and [`notes_panel`], the dialogs in [`dialogs`], and the note alerts in
 //! [`note_alerts`].
 
-use craft::behavior::Selection;
-use craft::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
-use photocraft_engine::analysis_cmds;
-use photocraft_engine::color_cmds::ColorExt;
+use waraq::behavior::Selection;
+use waraq::ui::dialog::{PromptAnswer, PromptChoice, StandardPrompt};
+use photowaraq_engine::analysis_cmds;
+use photowaraq_engine::color_cmds::ColorExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 pub(crate) mod bars;
@@ -71,7 +71,7 @@ pub(crate) const NOTES: &str = "notes";
 /// is hidden), as "5 (2)". The single-group case counts a hidden group too (not measured, so it
 /// keeps the old total). An out-of-range current index means the last group, as in the Group
 /// dropdown and `count.add`.
-pub(crate) fn count_readout(m: &photocraft_doc::analysis::Measurement) -> String {
+pub(crate) fn count_readout(m: &photowaraq_doc::analysis::Measurement) -> String {
     if m.count_groups.len() < 2 {
         return m.count_total().to_string();
     }
@@ -111,7 +111,7 @@ impl Default for AnalysisUi {
             note_selected: None,
             focus_note_text: false,
             note_author: String::new(),
-            note_color: photocraft_engine::notes_cmds::DEFAULT_NOTE_COLOR,
+            note_color: photowaraq_engine::notes_cmds::DEFAULT_NOTE_COLOR,
             use_measurement_scale: false,
             hide_color_samplers: false,
         }
@@ -128,7 +128,7 @@ pub fn handles(id: &str) -> bool {
 }
 
 /// Menu state for the Analysis front ends that act differently from their headless commands.
-pub(crate) fn enabled(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub(crate) fn enabled(app: &PhotowaraqApp, id: &str) -> Option<bool> {
     match id {
         // These menu items choose a tool; their engine counterparts read or edit a document.
         "image.analysis.rulerTool" | "image.analysis.countTool" => Some(true),
@@ -140,7 +140,7 @@ pub(crate) fn enabled(app: &PhotocraftApp, id: &str) -> Option<bool> {
 }
 
 /// The check mark of a menu item of this module.
-pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &PhotowaraqApp, id: &str) -> Option<bool> {
     match id {
         // Ticked as every panel's Window row is: while it is the front tab of its group (#19813).
         "window.panel.measurementLog" => Some(crate::panel_docking::window_menu_checked(app, MEASUREMENT_LOG)),
@@ -153,7 +153,7 @@ pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
         _ => {
             // View › Proof Setup simulations: checked while that proof is shown.
             // A check item with no document too: an item's kind never changes (native menus).
-            let kind = id.strip_prefix("view.proofSetup.").and_then(photocraft_engine::proof_sim::ProofKind::from_id)?;
+            let kind = id.strip_prefix("view.proofSetup.").and_then(photowaraq_engine::proof_sim::ProofKind::from_id)?;
             let Some(d) = app.session.active() else { return Some(false) };
             let pv = app.session.color().proof(d.doc.id);
             Some(pv.enabled && pv.setup.kind == kind)
@@ -167,7 +167,7 @@ fn no_params(p: &Value) -> bool {
 
 /// Menu front ends: panel toggles, tool selection, dialogs and pickers in front of the engine's
 /// analysis commands. `None` when `id` isn't ours (or the engine should run it directly).
-pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn menu(app: &mut PhotowaraqApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if let "window.panel.measurementLog" | "window.panel.notes" = id {
         let panel = if id.ends_with("measurementLog") { MEASUREMENT_LOG } else { NOTES };
         let show = params.get("show").and_then(Value::as_bool);
@@ -223,7 +223,7 @@ pub fn menu(app: &mut PhotocraftApp, id: &str, params: &Value) -> Option<Result<
         "file.import.notes" => match app.active_doc_id() {
             Ok(doc) => app.pick_file_bytes(move |app, name, bytes| {
                 app.refocus(doc)?;
-                let r = photocraft_engine::notes_cmds::import_notes_from(&mut app.session, &name, &bytes).map_err(|e| e.to_string());
+                let r = photowaraq_engine::notes_cmds::import_notes_from(&mut app.session, &name, &bytes).map_err(|e| e.to_string());
                 if let Ok(v) = &r {
                     // The imported notes show on the canvas; the Notes panel keeps its state (#13918).
                     app.ui.view.show.notes = true;
@@ -247,7 +247,7 @@ pub(crate) struct NoDataPoints;
 
 /// The reference's warning when Record Measurements has no data point to record for the source named in `error`:
 /// OK, or Set Data Points… to open Select Data Points with the current set. Nothing was recorded.
-fn no_data_points_alert(app: &mut PhotocraftApp, error: &str) {
+fn no_data_points_alert(app: &mut PhotowaraqApp, error: &str) {
     let source = error.strip_prefix(analysis_cmds::NO_DATA_POINTS).and_then(|rest| rest.split_once('.')).map_or("", |(name, _)| name);
     let name = match source {
         "Ruler Tool" => tl!("Ruler Tool"),
@@ -258,7 +258,7 @@ fn no_data_points_alert(app: &mut PhotocraftApp, error: &str) {
     let prompt = StandardPrompt::custom(message)
         .title(tl!("PhotoWaraq"))
         .paragraph(tl!("Data points must be set before measurements can be recorded."))
-        .icon(craft::behavior::IconId::new("warning"))
+        .icon(waraq::behavior::IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK"))
         .button(PromptChoice::Alternate, tl!("Set Data Points…"))
         .escape(PromptChoice::Proceed)
@@ -267,7 +267,7 @@ fn no_data_points_alert(app: &mut PhotocraftApp, error: &str) {
 }
 
 /// The `PROMPTS` entry of that alert: Set Data Points… opens Select Data Points, whose OK only stores the set.
-pub(crate) fn no_data_points_answer(app: &mut PhotocraftApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
+pub(crate) fn no_data_points_answer(app: &mut PhotowaraqApp, _ctx: &egui::Context, answer: &mut PromptAnswer) -> bool {
     if answer.take_tag::<NoDataPoints>().is_none() {
         return false;
     }
@@ -280,7 +280,7 @@ pub(crate) fn no_data_points_answer(app: &mut PhotocraftApp, _ctx: &egui::Contex
 }
 
 /// Export the Measurement Log (or the given rows) as CSV through the save picker.
-pub(crate) fn export_log(app: &mut PhotocraftApp, rows: Option<Vec<u64>>) -> Result<Value, String> {
+pub(crate) fn export_log(app: &mut PhotowaraqApp, rows: Option<Vec<u64>>) -> Result<Value, String> {
     let p = rows.map_or(json!({}), |r| json!({"rows": r}));
     let csv = app.run("measurementLog.export", p)?;
     let text = csv["csv"].as_str().unwrap_or_default().to_string();
@@ -294,7 +294,7 @@ pub(crate) fn export_log(app: &mut PhotocraftApp, rows: Option<Vec<u64>>) -> Res
 /// Create a note at the rounded document position using the Note tool's options.
 /// After `notes.add` succeeds, select the note and open the Notes panel. Enable Show Notes
 /// while leaving the master Extras switch alone.
-pub(crate) fn create_note(app: &mut PhotocraftApp, x: f64, y: f64) -> Result<Value, String> {
+pub(crate) fn create_note(app: &mut PhotowaraqApp, x: f64, y: f64) -> Result<Value, String> {
     let a = &app.ui.analysis;
     let params = json!({"x": x.round(), "y": y.round(), "author": a.note_author, "color": a.note_color});
     let result = app.run("notes.add", params)?;
@@ -307,7 +307,7 @@ pub(crate) fn create_note(app: &mut PhotocraftApp, x: f64, y: f64) -> Result<Val
 
 /// Selecting note `i` shows its author and colour in the Note tool's options bar, as Photoshop
 /// does (#7940); a new note then takes them unless they are changed.
-pub(crate) fn show_note_options(app: &mut PhotocraftApp, i: usize) {
+pub(crate) fn show_note_options(app: &mut PhotowaraqApp, i: usize) {
     let Some(note) = app.session.active().and_then(|d| d.doc.notes.get(i)) else { return };
     let (author, color) = (note.author.clone(), note.color.to_rgb());
     app.ui.analysis.note_author = author;
@@ -316,7 +316,7 @@ pub(crate) fn show_note_options(app: &mut PhotocraftApp, i: usize) {
 
 /// The Color Sampler point under document point `at` on the active document, by the hit test a click uses (the
 /// tool's reach), so the right-click menu acts on the sampler a click would grab.
-pub(crate) fn sampler_at(app: &PhotocraftApp, at: [f64; 2]) -> Option<usize> {
+pub(crate) fn sampler_at(app: &PhotowaraqApp, at: [f64; 2]) -> Option<usize> {
     if !at.iter().all(|v| v.is_finite()) {
         return None;
     }
@@ -325,7 +325,7 @@ pub(crate) fn sampler_at(app: &PhotocraftApp, at: [f64; 2]) -> Option<usize> {
 }
 
 /// Show a command error in the status bar without treating the sample-limit message as a fault.
-pub(super) fn status_on_err(app: &mut PhotocraftApp, r: Result<Value, String>) {
+pub(super) fn status_on_err(app: &mut PhotowaraqApp, r: Result<Value, String>) {
     if let Err(e) = r {
         app.ui.status = e;
         app.ui.status_error = false;

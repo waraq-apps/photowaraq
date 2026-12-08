@@ -3,17 +3,17 @@
 //! document's revision (`crate::scratch_reads`). Each test simulates one such transition and checks that the key a
 //! cache is held by moves with it, and stays put without it.
 
-use craft::imaging::trace::MaskSource;
-use craft::layers::ui::thumbs::{LayerThumb, ThumbContents};
-use craft::ui::primitives::textures::{ThumbRequest, ThumbSource};
+use waraq::imaging::trace::MaskSource;
+use waraq::layers::ui::thumbs::{LayerThumb, ThumbContents};
+use waraq::ui::primitives::textures::{ThumbRequest, ThumbSource};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::channels_panel::Row;
 use crate::scratch_reads::tests::simulate_read_error_transition;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app.run("paint.stroke", json!({"points": [[4, 4], [40, 30]], "size": 8, "color": "#2060c0"})).unwrap();
@@ -84,7 +84,7 @@ fn cached_bounds_are_scanned_again_after_a_scratch_read_error_transition() {
     assert!(!bounds.is_empty());
     // The box a scan during the read error would have cached.
     let fingerprint = crate::app::thumbs::bounds_revision(&selection);
-    app.bounds_cache.insert(key, (fingerprint, photocraft_geom::Rect::EMPTY));
+    app.bounds_cache.insert(key, (fingerprint, photowaraq_geom::Rect::EMPTY));
     assert!(app.known_bounds(key, &selection).is_empty(), "without a transition the cached box is believed");
     simulate_read_error_transition();
     assert_eq!(app.known_bounds(key, &selection), bounds, "after it, the bounds are scanned again");
@@ -106,7 +106,7 @@ fn the_navigator_picture_draws_again_after_a_scratch_read_error_transition() {
     let ctx = app.ctx().clone();
     let doc = app.session.active().unwrap().doc.id;
     crate::canvas::navigator_texture(&mut app, &ctx, 0).unwrap();
-    let held = |app: &PhotocraftApp| app.navigator_textures.get(&doc).map(|(_, key, _, texture)| (*key, texture.id())).unwrap();
+    let held = |app: &PhotowaraqApp| app.navigator_textures.get(&doc).map(|(_, key, _, texture)| (*key, texture.id())).unwrap();
     let before = held(&app);
     crate::canvas::navigator_texture(&mut app, &ctx, 0).unwrap();
     assert_eq!(held(&app), before, "nothing changed: the same picture");

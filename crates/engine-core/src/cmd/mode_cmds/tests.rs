@@ -1,6 +1,6 @@
 use super::*;
 use crate::color_cmds::ColorExt;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 fn session(w: u32, h: u32, depth: u64, mode: &str) -> Session {
     let mut s = crate::session();
@@ -17,7 +17,7 @@ fn paint(s: &mut Session, f: impl Fn(i32, i32) -> [f32; 4]) {
         let mut data = Vec::new();
         for y in b.y0..b.y1 {
             for x in b.x0..b.x1 {
-                data.extend(photocraft_raster::from_rgba(&fmt, f(x, y)));
+                data.extend(photowaraq_raster::from_rgba(&fmt, f(x, y)));
             }
         }
         surf.write_region(b, &data);
@@ -115,12 +115,12 @@ fn rotate_arbitrary_keeps_the_pixels_of_type_in_a_missing_font() {
             s.execute("file.new", json!({"width": 100, "height": 60, "depth": depth})).unwrap();
             let cache = s
                 .edit("type", |doc, _| {
-                    let mut t = photocraft_doc::TextLayer { text: "Hello!".into(), font_family: font.into(), size_pt: 26.0, ..Default::default() };
+                    let mut t = photowaraq_doc::TextLayer { text: "Hello!".into(), font_family: font.into(), size_pt: 26.0, ..Default::default() };
                     t.transform = Affine::translate(10.0, 40.0);
                     // Deliberately not what PhotoWaraq would draw, so a re-render shows.
                     let fmt = doc.pixel_format();
                     let mut cache = Surface::new(fmt);
-                    cache.fill_rect(Rect::new(10, 20, 90, 40), &photocraft_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
+                    cache.fill_rect(Rect::new(10, 20, 90, 40), &photowaraq_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
                     t.cache = Some(cache.clone());
                     let ty = Layer::new("Hello!", LayerContent::Text(t));
                     doc.insert_above(None, Layer::group("Group", vec![ty]));
@@ -136,7 +136,7 @@ fn rotate_arbitrary_keeps_the_pixels_of_type_in_a_missing_font() {
             let (nx, ny) = ((100.0 * cs + 60.0 * sn) / 2.0, (100.0 * sn + 60.0 * cs) / 2.0);
             let a = [cs, sn, -sn, cs, nx - (cs * 50.0 - sn * 30.0), ny - (sn * 50.0 + cs * 30.0)];
             let h = Homography([a[0], a[2], a[4], a[1], a[3], a[5], 0.0, 0.0, 1.0]);
-            let turned = photocraft_algo::transform::warp_surface(&cache, cache.content_bounds(), &h, Interp::Bilinear).unwrap();
+            let turned = photowaraq_algo::transform::warp_surface(&cache, cache.content_bounds(), &h, Interp::Bilinear).unwrap();
             assert_eq!(t.cache.as_ref() == Some(&turned), kept, "font {font:?}, depth {depth}");
         }
     }
@@ -146,12 +146,12 @@ fn rotate_arbitrary_keeps_the_pixels_of_type_in_a_missing_font() {
 fn flattened_mode_pixels_match_the_allocating_conversion_at_every_channel_count() {
     let px = [[0.0, 0.25, 0.75, 0.0], [0.9, 0.3, 0.2, 0.2], [0.1, 0.7, 0.4, 0.7], [1.0; 4]];
     for mode in [ColorMode::Indexed, ColorMode::Bitmap, ColorMode::Duotone] {
-        let mut document = Document::with_background("mode", Size::new(2, 2), ColorMode::Rgb, SampleType::F32, photocraft_doc::Color::WHITE);
+        let mut document = Document::with_background("mode", Size::new(2, 2), ColorMode::Rgb, SampleType::F32, photowaraq_doc::Color::WHITE);
         let mut active = None;
         single_layer(&mut document, &mut active, mode, &px, "result", false);
         let fmt = document.pixel_format();
         let mut expected = Surface::new(fmt);
-        let converted: Vec<f32> = px.iter().flat_map(|q| photocraft_raster::from_rgba(&fmt, *q)).collect();
+        let converted: Vec<f32> = px.iter().flat_map(|q| photowaraq_raster::from_rgba(&fmt, *q)).collect();
         expected.write_region(document.bounds(), &converted);
         let actual = document.layers[0].surface().unwrap();
         assert_eq!(actual.to_interleaved(document.bounds()), expected.to_interleaved(document.bounds()), "{mode:?}");
@@ -218,7 +218,7 @@ fn indexed_exact_preserves_profile_and_samples_through_default_rgb() {
             assert_eq!(doc(&s).icc_profile, source_profile);
             s.execute("edit.undo", json!({})).unwrap();
             s.execute("image.mode.rgb", json!({"profile": "srgb"})).unwrap();
-            assert_eq!(doc(&s).icc_profile, Some(craft_cms::Builtin::Srgb.profile().to_bytes()), "an explicit target still converts");
+            assert_eq!(doc(&s).icc_profile, Some(waraq_cms::Builtin::Srgb.profile().to_bytes()), "an explicit target still converts");
             if profile != "none" {
                 assert_ne!(doc(&s).layers[0].surface().unwrap().rgba(0, 0), indexed_pixel);
             }
@@ -268,7 +268,7 @@ fn indexed_matte_blends_edges_without_replacing_clear_pixels() {
 
 #[test]
 fn indexed_matte_converts_working_rgb_to_document_profile_at_every_depth() {
-    use craft_cms::Transform;
+    use waraq_cms::Transform;
 
     for depth in [8, 16, 32] {
         for (matte, color) in [("foreground", [0.0, 1.0, 0.0]), ("background", [1.0, 0.0, 0.0])] {
@@ -614,10 +614,10 @@ fn first_white(d: &Document, y: i32, m: i32, k: i32) -> Option<i32> {
 }
 
 fn add_pattern(s: &mut Session, name: &str, w: u32, h: u32, levels: &[u8]) {
-    let mut surf = photocraft_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false));
+    let mut surf = photowaraq_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false));
     let data: Vec<f32> = levels.iter().map(|v| f32::from(*v) / 255.0).collect();
     surf.write_region(Rect::new(0, 0, w as i32, h as i32), &data);
-    let pat = photocraft_doc::pattern::Pattern::new(name, surf, w, h);
+    let pat = photowaraq_doc::pattern::Pattern::new(name, surf, w, h);
     s.edit("pattern", |doc, _| {
         doc.patterns.push(pat);
         Ok(())
@@ -646,12 +646,12 @@ fn bitmap_custom_pattern_ranks_across_row_bands() {
 fn bitmap_custom_pattern_accepts_compact_pattern_past_full_rgba_limit() {
     let mut s = session(1, 1, 8, "grayscale");
     let (w, h) = (4097u32, 4096u32);
-    let mut surface = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut surface = photowaraq_raster::Surface::new(PixelFormat::RGBA8);
     surface.write_pixel(0, 0, &[0., 0., 0., 1.]);
     surface.write_pixel(w as i32 - 1, h as i32 - 1, &[0., 0., 0., 1.]);
-    let pattern = photocraft_doc::Pattern { id: "compact".into(), name: "Compact".into(), width: w, height: h, source_mode: None, source_table: None, surface };
+    let pattern = photowaraq_doc::Pattern { id: "compact".into(), name: "Compact".into(), width: w, height: h, source_mode: None, source_table: None, surface };
     assert!(pattern.is_paintable());
-    assert!(pattern.pixel_count() * 16 > photocraft_doc::pattern::MAX_WORKING_BYTES);
+    assert!(pattern.pixel_count() * 16 > photowaraq_doc::pattern::MAX_WORKING_BYTES);
     s.edit("pattern", |doc, _| {
         doc.patterns.push(pattern);
         Ok(())
@@ -670,14 +670,14 @@ fn bitmap_custom_pattern_accepts_compact_pattern_past_full_rgba_limit() {
 #[test]
 fn bitmap_custom_pattern_rejects_excessive_ranking_workspace_before_reading_pixels() {
     let mut s = session(1, 1, 8, "grayscale");
-    let pattern = photocraft_doc::Pattern {
+    let pattern = photowaraq_doc::Pattern {
         id: "large-rank".into(),
         name: "Large rank".into(),
         width: 6000,
         height: 5000,
         source_mode: None,
         source_table: None,
-        surface: photocraft_raster::Surface::new(PixelFormat::RGBA8),
+        surface: photowaraq_raster::Surface::new(PixelFormat::RGBA8),
     };
     assert!(pattern.is_paintable());
     s.edit("pattern", |doc, _| {
@@ -842,8 +842,8 @@ fn bitmap_budgets_a_conversion_at_the_document_resolution_too() {
 
 /// The Bitmap conversion of `d` the pre-#8477 way, from one full-canvas composite over white.
 fn bitmap_oracle(d: &Document, method: Option<BitmapMethod>, custom: Option<(&[f32], usize, usize)>) -> Vec<f32> {
-    let px = photocraft_compose::flatten(d).over_background([1.0; 3]).into_px();
-    let mut gray: Vec<f32> = px.iter().map(|q| photocraft_color::convert::rgb_to_gray([q[0], q[1], q[2]])).collect();
+    let px = photowaraq_compose::flatten(d).over_background([1.0; 3]).into_px();
+    let mut gray: Vec<f32> = px.iter().map(|q| photowaraq_color::convert::rgb_to_gray([q[0], q[1], q[2]])).collect();
     let w = d.size.width as usize;
     match (method, custom) {
         (_, Some((map, mw, mh))) => quantize::to_bitmap_custom(&mut gray, w, map, mw, mh),
@@ -910,7 +910,7 @@ fn bitmap_in_bands_matches_one_full_canvas_conversion() {
             _ => bitmap_oracle(&before, m, None),
         };
         // Grayscale stores 0/1 the way `from_rgba` turns the old RGBA output into gray.
-        let want: Vec<f32> = want.iter().map(|g| photocraft_raster::from_rgba(&storage_format(ColorMode::Bitmap), [*g, *g, *g, 1.0])[0]).collect();
+        let want: Vec<f32> = want.iter().map(|g| photowaraq_raster::from_rgba(&storage_format(ColorMode::Bitmap), [*g, *g, *g, 1.0])[0]).collect();
         if method == "threshold" {
             assert!(want.contains(&0.0) && want.contains(&1.0), "the gradient crosses the threshold");
         }
@@ -950,7 +950,7 @@ fn duotone_inks_and_display() {
     assert_eq!(inks[1].curve.last().unwrap().output, 0.8);
     // Display: warm midtones (red > blue) where the gray image is neutral.
     let shown = display_document(d).unwrap();
-    let px = photocraft_compose::render(&shown, Rect::from_xywh(8, 4, 1, 1)).px[0];
+    let px = photowaraq_compose::render(&shown, Rect::from_xywh(8, 4, 1, 1)).px[0];
     assert!(px[0] > px[2] + 0.05, "{px:?}");
     assert!(display_document(&Document::new("x", Size::new(1, 1), ColorMode::Grayscale, SampleType::U8)).is_none());
     // Tritone defaults and leaving the mode.
@@ -965,7 +965,7 @@ fn duotone_inks_and_display() {
 #[test]
 fn duotone_curve_points_must_be_finite() {
     let mut s = session(4, 4, 8, "gray");
-    // 1e39 overflows f32 to inf, which the .pcraft writer refuses to save.
+    // 1e39 overflows f32 to inf, which the .pwaraq writer refuses to save.
     for curve in [json!([[0, 0], [100, 1e39]]), json!([[0, 0], [1e39, 50]]), json!([[-1e39, 0], [100, 100]])] {
         let r = s.execute("image.mode.duotone", json!({"type": "monotone", "inks": [{"curve": curve}]}));
         assert!(r.is_err(), "{curve} accepted");
@@ -973,15 +973,15 @@ fn duotone_curve_points_must_be_finite() {
     }
     s.execute("image.mode.duotone", json!({"type": "monotone", "inks": [{"curve": [[0, 0], [50, 70], [100, 100]]}]})).unwrap();
     assert_eq!(doc(&s).mode, ColorMode::Duotone);
-    photocraft_format::save_to_bytes(doc(&s), &Default::default()).unwrap();
+    photowaraq_format::save_to_bytes(doc(&s), &Default::default()).unwrap();
 }
 
 #[test]
-fn modes_round_trip_through_pcraft() {
+fn modes_round_trip_through_pwaraq() {
     let mut s = session(12, 12, 8, "rgb");
     s.execute("image.mode.indexedColor", json!({"colors": 6})).unwrap();
-    let bytes = photocraft_format::save_to_bytes(doc(&s), &Default::default()).unwrap();
-    let back = photocraft_format::load_from_bytes(&bytes).unwrap();
+    let bytes = photowaraq_format::save_to_bytes(doc(&s), &Default::default()).unwrap();
+    let back = photowaraq_format::load_from_bytes(&bytes).unwrap();
     assert_eq!(back.color_table, doc(&s).color_table);
     assert_eq!(back.mode, ColorMode::Indexed);
 }
@@ -990,7 +990,7 @@ fn modes_round_trip_through_pcraft() {
 /// the displayed ink colours, through the destination profile. Grayscale drops the inks.
 #[test]
 fn duotone_to_colour_modes_keeps_the_ink_colours() {
-    use craft_cms::{Builtin, Transform};
+    use waraq_cms::{Builtin, Transform};
     let configs = [
         json!({"type": "duotone"}),
         json!({"type": "monotone", "inks": [{"name": "Orange", "color": "#ff8000", "curve": [[0, 0], [100, 100]]}]}),
@@ -1008,7 +1008,7 @@ fn duotone_to_colour_modes_keeps_the_ink_colours() {
                 s.execute("image.mode.duotone", cfg.clone()).unwrap();
                 let before = s.active().unwrap().doc.clone();
                 let gray: Vec<f32> = (0..16).map(|x| before.layers[0].surface().unwrap().pixel(x, 1)[0]).collect();
-                let shown = photocraft_compose::render(&display_document(&before).unwrap(), Rect::from_xywh(0, 1, 16, 1)).into_px();
+                let shown = photowaraq_compose::render(&display_document(&before).unwrap(), Rect::from_xywh(0, 1, 16, 1)).into_px();
                 s.execute(&format!("image.mode.{mode}"), json!({})).unwrap();
                 let d = doc(&s);
                 assert!(d.duotone.is_none(), "{ctx}");
@@ -1034,7 +1034,7 @@ fn duotone_to_colour_modes_keeps_the_ink_colours() {
                     };
                     // The display's gradient map samples the inks at 33 stops; dark CMYK
                     // separations magnify that a little, more so with the trilinear Lab tables
-                    // of craft-libs#4055.
+                    // of waraq-libs#4055.
                     let tol = if target == ColorMode::Cmyk { 0.035 } else { 0.02 };
                     for (g, w) in got.iter().zip(&want) {
                         assert!((g - w).abs() < tol, "{ctx} x={x}: got {got:?}, want {want:?}");
@@ -1058,7 +1058,7 @@ fn duotone_to_rgb_inks_fill_layer_colours() {
     s.execute("layer.newFillLayer.solidColor", json!({"color": "#808080"})).unwrap();
     s.execute("image.mode.rgb", json!({})).unwrap();
     let d = doc(&s);
-    let Some(LayerContent::Fill(photocraft_doc::Fill::Solid(c))) = d.layers.last().map(|l| &l.content) else { panic!("no fill layer") };
+    let Some(LayerContent::Fill(photowaraq_doc::Fill::Solid(c))) = d.layers.last().map(|l| &l.content) else { panic!("no fill layer") };
     assert_eq!(c.mode, ColorMode::Rgb);
     // Gray 0.5 is half-density orange: (1, 0.75, 0.5).
     for (g, w) in c.c[..3].iter().zip([1.0, 0.75, 0.5]) {
@@ -1104,7 +1104,7 @@ fn shrinking_the_color_table_drops_a_transparent_index_past_its_end() {
             assert_eq!(a.rgba(x, y), b.rgba(x, y), "({x},{y})");
         }
     }
-    let png = photocraft_io::export(d, "png", &Default::default()).expect("palette PNG export");
+    let png = photowaraq_io::export(d, "png", &Default::default()).expect("palette PNG export");
     assert!(png.warnings.iter().any(|w| w.contains("palette PNG")), "{:?}", png.warnings);
     // Undo restores the transparent entry.
     s.execute("edit.undo", json!({})).unwrap();

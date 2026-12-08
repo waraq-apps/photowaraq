@@ -3,7 +3,7 @@
 //! The kinds it offers, which of them a document's colour mode and bit depth grey out, and the
 //! starting values a new layer gets, as measured in the reference application.
 
-use photocraft_doc::{Adjustment, ColorMode, Layer, LayerContent, LayerMask, SampleType};
+use photowaraq_doc::{Adjustment, ColorMode, Layer, LayerContent, LayerMask, SampleType};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -200,7 +200,7 @@ fn point_param(p: &Value) -> Result<Option<(f32, f32)>> {
 /// The document rectangle of `"rect"`, the "Choose an object" drag (#17620): `[x, y, w, h]` in
 /// document pixels, a negative width or height (a drag up or left) normalised as Object Selection's
 /// `select.object` does. `None` without the key, so a click or a stroke is unaffected.
-fn rect_param(p: &Value) -> Result<Option<photocraft_geom::Rect>> {
+fn rect_param(p: &Value) -> Result<Option<photowaraq_geom::Rect>> {
     match p.get("rect") {
         None | Some(Value::Null) => Ok(None),
         Some(v) => {
@@ -211,7 +211,7 @@ fn rect_param(p: &Value) -> Result<Option<photocraft_geom::Rect>> {
             let (x0, x1) = (x.min(x + w), x.max(x + w));
             let (y0, y1) = (y.min(y + h), y.max(y + h));
             let side = |n: f64| n.clamp(i32::MIN as f64, i32::MAX as f64) as i32;
-            Ok(Some(photocraft_geom::Rect::new(side(x0.floor()), side(y0.floor()), side(x1.ceil()), side(y1.ceil()))))
+            Ok(Some(photowaraq_geom::Rect::new(side(x0.floor()), side(y0.floor()), side(x1.ceil()), side(y1.ceil()))))
         }
     }
 }
@@ -227,13 +227,13 @@ pub const NO_OBJECT_ALERT: &str = "Couldn't find an object to select. There migh
 /// Flow do not scale it (#17619). Returns the area it covered.
 fn paint_object_mask(
     mask: &mut LayerMask,
-    region: &photocraft_algo::selection::Region,
+    region: &photowaraq_algo::selection::Region,
     subtract: bool,
-    canvas: photocraft_geom::Rect,
-) -> photocraft_geom::Rect {
+    canvas: photowaraq_geom::Rect,
+) -> photowaraq_geom::Rect {
     let area = region.bbox.intersect(&canvas);
     if area.is_empty() {
-        return photocraft_geom::Rect::EMPTY;
+        return photowaraq_geom::Rect::EMPTY;
     }
     let (w, n) = (area.width() as usize, mask.surface.channels().max(1));
     let value = if subtract { 0.0 } else { 1.0 };
@@ -256,7 +256,7 @@ fn paint_object_mask(
 #[derive(Clone, Copy)]
 enum Pick {
     Point(f32, f32),
-    Rect(photocraft_geom::Rect),
+    Rect(photowaraq_geom::Rect),
 }
 
 /// `paint.adjustmentBrush` with `"point"` or `"rect"`: the object Object Selection's non-AI finder
@@ -279,14 +279,14 @@ fn run_on_object(s: &mut Session, kind: &str, subtract: bool, pick: Pick) -> Res
     let found = s.active().and_then(|st| {
         let layer = st.active_layer;
         match pick {
-            Pick::Point(x, y) => photocraft_engine_core::smartselect_cmds::find_object(&st.doc, layer, true, x, y),
-            Pick::Rect(r) => photocraft_engine_core::smartselect_cmds::find_object_in_rect(&st.doc, layer, true, r),
+            Pick::Point(x, y) => photowaraq_engine_core::smartselect_cmds::find_object(&st.doc, layer, true, x, y),
+            Pick::Rect(r) => photowaraq_engine_core::smartselect_cmds::find_object_in_rect(&st.doc, layer, true, r),
         }
     });
     let label = if found.is_some() && !into_active { NEW_LAYER_LABEL } else { STROKE_LABEL };
     let (id, damage) = s.edit(label, |doc, active| {
         let Some(region) = found.as_ref() else {
-            return Ok((None, photocraft_geom::Rect::EMPTY));
+            return Ok((None, photowaraq_geom::Rect::EMPTY));
         };
         let covered = region.bbox.intersect(&doc.bounds());
         if into_active {
@@ -370,7 +370,7 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
     brush.color = fg;
     brush.color_cmyk = None;
     brush.erase = false;
-    brush.mode = photocraft_color::BlendMode::Normal;
+    brush.mode = photowaraq_color::BlendMode::Normal;
     brush.behind = false;
     let zoom = q.get("zoom").and_then(Value::as_f64).filter(|z| z.is_finite() && *z > 0.0).unwrap_or(1.0) as f32;
 
@@ -389,13 +389,13 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
             // The selection becomes the mask and goes away; the stroke adds to it unclipped.
             let (mut mask, revealed) = match selection_mask(doc)? {
                 Some(mask) => {
-                    let revealed = doc.selection.take().map_or(photocraft_geom::Rect::EMPTY, |sel| sel.content_bounds());
+                    let revealed = doc.selection.take().map_or(photowaraq_geom::Rect::EMPTY, |sel| sel.content_bounds());
                     (mask, revealed)
                 }
-                None => (mask_at_depth(LayerMask::hide_all(), doc.depth)?, photocraft_geom::Rect::EMPTY),
+                None => (mask_at_depth(LayerMask::hide_all(), doc.depth)?, photowaraq_geom::Rect::EMPTY),
             };
             let clip = doc.bounds().union(&mask.surface.tile_bounds());
-            let painted = photocraft_paint::render_stroke_clipped(&mut mask.surface, &brush, &pts, None, false, zoom, Some(clip));
+            let painted = photowaraq_paint::render_stroke_clipped(&mut mask.surface, &brush, &pts, None, false, zoom, Some(clip));
             l.mask = Some(mask);
             let id = crate::layer_place::insert_new(doc, *active, l, crate::layer_place::Place::Auto);
             *active = Some(id);

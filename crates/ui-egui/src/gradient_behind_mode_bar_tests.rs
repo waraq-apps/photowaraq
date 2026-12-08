@@ -2,10 +2,10 @@
 //! no Clear; Behind is greyed on the Background, and a Classic drag in Behind paints only the
 //! layer's transparency.
 
-use photocraft_doc::BlendMode;
+use photowaraq_doc::BlendMode;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::ToolEvent;
 use crate::options_bar_mode_wheel_tests::{harness, mode_dropdown, wheel};
 use crate::state::Tool;
@@ -40,7 +40,7 @@ fn behind_is_greyed_on_the_background() {
 
 #[test]
 fn a_classic_drag_in_behind_keeps_the_layers_pixels() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120, "background": "transparent"})).unwrap();
     app.run("select.rect", json!({"x": 0, "y": 0, "width": 100, "height": 120})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();

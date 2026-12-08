@@ -1,8 +1,8 @@
 //! Shape Blur's row-wise convolution. Each sample sees the same f64 additions,
 //! in the same span order as the scalar implementation, but contiguous slices
 //! let the compiler vectorize without architecture-specific code or unsafe.
-use photocraft_geom::Rect;
-use photocraft_raster::Interrupt;
+use photowaraq_geom::Rect;
+use photowaraq_raster::Interrupt;
 
 use crate::{
     BlurShape, Ctx,

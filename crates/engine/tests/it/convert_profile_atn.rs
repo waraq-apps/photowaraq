@@ -1,22 +1,22 @@
 //! Recorded-shaped Convert to Profile flags survive ATN load, save and native playback.
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use std::sync::Arc;
 
-use craft_cms::Builtin;
-use craft_psd::{
+use waraq_cms::Builtin;
+use waraq_psd::{
     atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem},
     descriptor::{Descriptor, Id, UnicodeString, Value as D},
 };
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
-use photocraft_engine::{
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
+use photowaraq_engine::{
     Session,
     actions_cmds::{Action, ActionList, ActionStep, ActionsFile},
     atn_cmds,
 };
-use photocraft_geom::{Affine, Size};
-use photocraft_raster::Surface;
+use photowaraq_geom::{Affine, Size};
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 const FLAGS: [(&str, &str); 3] = [("Dthr", "dither"), ("Fltt", "flatten"), ("rasterizePlaced", "rasterizePlaced")];
@@ -49,13 +49,13 @@ fn recorded(d: Descriptor) -> Vec<u8> {
 }
 
 fn load(s: &mut Session, bytes: &[u8]) -> Value {
-    s.execute("actions.load", json!({"data": photocraft_engine::paint::tile::b64_encode(bytes)})).unwrap()
+    s.execute("actions.load", json!({"data": photowaraq_engine::paint::tile::b64_encode(bytes)})).unwrap()
 }
 
 fn save(s: &mut Session) -> Vec<u8> {
     let saved = s.execute("actions.save", json!({"set": "Profile"})).unwrap();
     assert_eq!(saved["skipped"], json!([]));
-    photocraft_engine::paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()
+    photowaraq_engine::paint::tile::b64_decode(saved["data"].as_str().unwrap()).unwrap()
 }
 
 /// Preserve absolute intent and keep unrepresentable intent settings as complete steps.
@@ -118,7 +118,7 @@ fn intent_fixture() -> Session {
 }
 
 fn rendered(s: &Session) -> Vec<[f32; 4]> {
-    photocraft_compose::flatten(&s.active().unwrap().doc).into_px()
+    photowaraq_compose::flatten(&s.active().unwrap().doc).into_px()
 }
 
 /// Assert saved typed fields and independent pixel/model effects, not just paired adapters.
@@ -264,8 +264,8 @@ fn reference_recorded_convert_to_profile_maps() {
     let d = Descriptor::new("null")
         .with(
             "null",
-            D::Reference(vec![craft_psd::descriptor::ReferenceItem::Enumerated {
-                class: craft_psd::descriptor::Class { name: UnicodeString::new_nul(""), class_id: Id::new("Dcmn") },
+            D::Reference(vec![waraq_psd::descriptor::ReferenceItem::Enumerated {
+                class: waraq_psd::descriptor::Class { name: UnicodeString::new_nul(""), class_id: Id::new("Dcmn") },
                 type_id: Id::new("Ordn"),
                 value: Id::new("Trgt"),
             }]),

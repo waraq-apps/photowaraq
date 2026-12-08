@@ -1,51 +1,51 @@
 use super::*;
-use craft::imaging::ui::adjust::TonePicker;
-use craft::ui::dialog::DialogId;
+use waraq::imaging::ui::adjust::TonePicker;
+use waraq::ui::dialog::DialogId;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::adjust_editors::values;
 
-fn app_with_image() -> Box<PhotocraftApp> {
-    let mut s = photocraft_engine::Session::new();
+fn app_with_image() -> Box<PhotowaraqApp> {
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     s.execute("select.rect", json!({"x": 0, "y": 0, "width": 32, "height": 48})).unwrap();
     s.execute("edit.fill", json!({"color": "#b04020"})).unwrap();
     s.execute("select.deselect", json!({})).unwrap();
-    PhotocraftApp::new(s, crate::Services::default())
+    PhotowaraqApp::new(s, crate::Services::default())
 }
 
-fn app_in_mode(mode: &str) -> Box<PhotocraftApp> {
-    let mut session = photocraft_engine::Session::new();
+fn app_in_mode(mode: &str) -> Box<PhotowaraqApp> {
+    let mut session = photowaraq_engine::Session::new();
     session.execute("file.new", json!({"width": 32, "height": 24, "mode": mode})).unwrap();
-    PhotocraftApp::new(session, crate::Services::default())
+    PhotowaraqApp::new(session, crate::Services::default())
 }
 
 /// The hosted dialog `id` names.
-fn hosted(app: &mut PhotocraftApp, id: DialogId) -> &mut HostedAdjustDialog {
+fn hosted(app: &mut PhotowaraqApp, id: DialogId) -> &mut HostedAdjustDialog {
     app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id).expect("the hosted adjustment dialog is open")
 }
 
 /// The top dialog of the stack.
-fn top(app: &PhotocraftApp) -> DialogId {
+fn top(app: &PhotowaraqApp) -> DialogId {
     app.framework.dialogs.stack().top().expect("a dialog is open")
 }
 
 /// The adjustment kind (`levels`, `curves`, ..) of the open dialog `id`.
-fn kind_of(app: &PhotocraftApp, id: DialogId) -> String {
+fn kind_of(app: &PhotowaraqApp, id: DialogId) -> String {
     open_value(app).filter(|open| open.id == id).expect("the adjustment dialog is open").kind.clone()
 }
 
 /// The engine parameters of the dialog's value: the keys the tests and recorded actions use.
-fn params(app: &mut PhotocraftApp, id: DialogId) -> Value {
+fn params(app: &mut PhotowaraqApp, id: DialogId) -> Value {
     let dialog = hosted(app, id);
     dialog.value().params(dialog.edited())
 }
 
 /// Changes the dialog's value through its engine parameters, as automation edits it.
-fn edit_params(app: &mut PhotocraftApp, id: DialogId, edit: impl FnOnce(&mut Map<String, Value>)) {
+fn edit_params(app: &mut PhotowaraqApp, id: DialogId, edit: impl FnOnce(&mut Map<String, Value>)) {
     let kind = kind_of(app, id);
     let mut current = params(app, id);
     edit(current.as_object_mut().expect("object parameters"));
@@ -56,7 +56,7 @@ fn edit_params(app: &mut PhotocraftApp, id: DialogId, edit: impl FnOnce(&mut Map
 
 /// Points the dialog `id` at `address` (`target`, `layer`, `document`), replacing the address it was opened with,
 /// as a retarget through [`apply_params`] does.
-fn retarget(app: &mut PhotocraftApp, id: DialogId, address: &Value) {
+fn retarget(app: &mut PhotowaraqApp, id: DialogId, address: &Value) {
     let open = app.adjust_open.as_mut().filter(|open| open.id == id).expect("the dialog is the open adjustment");
     let dialog = app.framework.dialogs.get_mut_by_id::<HostedAdjustDialog>(id).expect("the hosted adjustment dialog is open");
     for held in [&mut dialog.value_mut().cx.base, &mut open.recorded] {
@@ -69,36 +69,36 @@ fn retarget(app: &mut PhotocraftApp, id: DialogId, address: &Value) {
 }
 
 /// Writes the keys of `extra` over the dialog's parameters.
-fn set_params(app: &mut PhotocraftApp, id: DialogId, extra: &Value) {
+fn set_params(app: &mut PhotowaraqApp, id: DialogId, extra: &Value) {
     edit_params(app, id, |current| current.extend(extra.as_object().expect("object parameters").clone()));
 }
 
-fn field(app: &mut PhotocraftApp, id: DialogId, key: &str) -> Value {
+fn field(app: &mut PhotowaraqApp, id: DialogId, key: &str) -> Value {
     params(app, id).get(key).cloned().unwrap_or(Value::Null)
 }
 
-fn set_field(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set_field(app: &mut PhotowaraqApp, id: DialogId, key: &str, value: Value) {
     edit_params(app, id, |current| {
         current.insert(key.into(), value);
     });
 }
 
 /// Arms `picker` on the dialog `id`.
-fn arm(app: &mut PhotocraftApp, id: DialogId, picker: TonePicker) {
+fn arm(app: &mut PhotowaraqApp, id: DialogId, picker: TonePicker) {
     hosted(app, id).set_picker(Some(picker));
 }
 
-fn picker_armed(app: &PhotocraftApp) -> bool {
+fn picker_armed(app: &PhotowaraqApp) -> bool {
     crate::dialogs::canvas_input::armed(app).is_some()
 }
 
 /// A canvas press at document point `(x, y)` with the armed tone picker.
-fn sample_at(app: &mut PhotocraftApp, x: f64, y: f64) -> bool {
+fn sample_at(app: &mut PhotowaraqApp, x: f64, y: f64) -> bool {
     crate::dialogs::canvas_input::pick_tone(app, [x, y])
 }
 
 /// The points of the top dialog's curve `key`.
-fn channel_points(app: &mut PhotocraftApp, key: &str) -> Vec<[f64; 2]> {
+fn channel_points(app: &mut PhotowaraqApp, key: &str) -> Vec<[f64; 2]> {
     let id = top(app);
     field(app, id, key)
         .as_array()
@@ -115,24 +115,24 @@ fn channel_points(app: &mut PhotocraftApp, key: &str) -> Vec<[f64; 2]> {
 }
 
 /// OK on the dialog `id` through the host.
-fn ok(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
+fn ok(app: &mut PhotowaraqApp, ctx: &egui::Context, id: DialogId) -> Result<(), String> {
     crate::dialogs::confirm(app, ctx, id).map(|_| ())
 }
 
 /// Cancel on the dialog `id` through the host.
-fn cancel(app: &mut PhotocraftApp, ctx: &egui::Context, id: DialogId) {
+fn cancel(app: &mut PhotowaraqApp, ctx: &egui::Context, id: DialogId) {
     crate::dialogs::cancel(app, ctx, id).expect("the dialog cancels");
 }
 
-fn dialog_harness(app: Box<PhotocraftApp>, size: egui::Vec2) -> Harness<'static, Box<PhotocraftApp>> {
+fn dialog_harness(app: Box<PhotowaraqApp>, size: egui::Vec2) -> Harness<'static, Box<PhotowaraqApp>> {
     // Real frame times: a double-click's two clicks must land within the double-click time.
     let h =
         Harness::builder().with_context(app.ctx().clone()).with_size(size).with_step_dt(1.0 / 60.0).build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 
-fn input(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: egui::Modifiers, events: &[egui::Event]) {
+fn input(h: &mut Harness<'static, Box<PhotowaraqApp>>, mods: egui::Modifiers, events: &[egui::Event]) {
     h.event(egui::Event::ModifiersChanged(mods));
     h.run_steps(1);
     for e in events {
@@ -144,7 +144,7 @@ fn input(h: &mut Harness<'static, Box<PhotocraftApp>>, mods: egui::Modifiers, ev
 }
 
 /// Holds Alt, which turns Cancel into Reset, and presses the Reset button.
-fn press_reset(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn press_reset(h: &mut Harness<'static, Box<PhotowaraqApp>>) {
     h.run_steps(2);
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
     h.run_steps(2);
@@ -154,7 +154,7 @@ fn press_reset(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 }
 
 /// Opens `kind` in a harness over `app`.
-fn open_in_harness(app: Box<PhotocraftApp>, command: &str) -> (Harness<'static, Box<PhotocraftApp>>, DialogId) {
+fn open_in_harness(app: Box<PhotowaraqApp>, command: &str) -> (Harness<'static, Box<PhotowaraqApp>>, DialogId) {
     let mut h = dialog_harness(app, egui::vec2(1200.0, 900.0));
     let id = open(h.state_mut(), command).unwrap();
     h.run_steps(3);
@@ -274,9 +274,9 @@ fn levels_white_point_eyedropper_sets_the_channel_input_whites() {
 
 #[test]
 fn curves_picker_rejects_transparent_samples() {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 32, "height": 24, "background": "transparent"})).unwrap();
-    let mut app = PhotocraftApp::new(s, crate::Services::default());
+    let mut app = PhotowaraqApp::new(s, crate::Services::default());
     let id = open(&mut app, "image.adjustments.curves").unwrap();
     arm(&mut app, id, TonePicker::White);
     let before = params(&mut app, id);
@@ -288,10 +288,10 @@ fn curves_picker_rejects_transparent_samples() {
 #[test]
 fn curves_picker_modes_and_depths_are_explicit() {
     for depth in [8, 16, 32] {
-        let mut s = photocraft_engine::Session::new();
+        let mut s = photowaraq_engine::Session::new();
         s.execute("file.new", json!({"width": 16, "height": 16, "depth": depth})).unwrap();
         s.execute("edit.fill", json!({"color": [0.3142, 0.4821, 0.7137]})).unwrap();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = PhotowaraqApp::new(s, crate::Services::default());
         let sampled = crate::canvas::composite_color(&mut app, 4.0, 4.0).unwrap();
         let id = open(&mut app, "image.adjustments.curves").unwrap();
         arm(&mut app, id, TonePicker::Gray);
@@ -311,21 +311,21 @@ fn curves_picker_modes_and_depths_are_explicit() {
 }
 
 /// A canvas pointer event at document point `(x, y)` with `mods` held, through the tool host as a mouse takes it.
-fn pointer(app: &mut PhotocraftApp, event: crate::canvas::ToolEvent, mods: egui::Modifiers) {
+fn pointer(app: &mut PhotowaraqApp, event: crate::canvas::ToolEvent, mods: egui::Modifiers) {
     crate::canvas::testing::shown(app);
     crate::canvas::tool_event(app, event, mods);
 }
 
 /// A click at document point `(x, y)` with `mods` held.
-fn click(app: &mut PhotocraftApp, x: f64, y: f64, mods: egui::Modifiers) {
+fn click(app: &mut PhotowaraqApp, x: f64, y: f64, mods: egui::Modifiers) {
     pointer(app, crate::canvas::ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     pointer(app, crate::canvas::ToolEvent::Up { x, y }, mods);
 }
 
 /// The Curves curve `pts` (0-255 levels) as a 256-entry 0-255 map.
 fn curve_levels(pts: &[[f64; 2]]) -> Vec<f32> {
-    let cp: Vec<_> = pts.iter().map(|q| photocraft_doc::adjust::CurvePoint { input: q[0] as f32 / 255.0, output: q[1] as f32 / 255.0 }).collect();
-    let lut = photocraft_compose::adjust::curve_lut(&cp);
+    let cp: Vec<_> = pts.iter().map(|q| photowaraq_doc::adjust::CurvePoint { input: q[0] as f32 / 255.0, output: q[1] as f32 / 255.0 }).collect();
+    let lut = photowaraq_compose::adjust::curve_lut(&cp);
     (0..256).map(|k| lut[(k as f32 / 255.0 * (lut.len() - 1) as f32).round() as usize] * 255.0).collect()
 }
 
@@ -408,7 +408,7 @@ fn command_click_adds_nothing_in_lab_or_on_a_targeted_mask() {
     assert_eq!(params(&mut masked, id), before);
 
     // A targeted filter mask is a gray plane too.
-    let mut filtered = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut filtered = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     filtered.run("file.new", json!({"width": 32, "height": 32})).unwrap();
     filtered.run("layer.new.layer", json!({})).unwrap();
     filtered.run("edit.fill", json!({"contents": "color", "color": "#ff0000"})).unwrap();
@@ -469,7 +469,7 @@ fn ui_pointer_drives_an_armed_curves_picker() {
     let id = open(&mut app, "image.adjustments.curves").unwrap();
     arm(&mut app, id, TonePicker::Black);
     let before = channel_points(&mut app, "red");
-    let pointer = |app: &mut PhotocraftApp, kind: &str, x: f64, y: f64| {
+    let pointer = |app: &mut PhotowaraqApp, kind: &str, x: f64, y: f64| {
         crate::canvas::testing::control(app, "ui.pointer", json!({"events": [{"kind": kind, "x": x, "y": y}]}));
     };
     crate::canvas::testing::clear_of_dialogs(&mut app, [8.0, 8.0]);
@@ -597,7 +597,7 @@ fn a_legacy_action_dialog_uses_the_plain_ramp_with_colored_tool_swatches() {
     let ctx = app.ctx().clone();
     let command = "image.adjustments.gradientMap";
     app.run("tools.setColors", json!({"foreground": "#ff0000", "background": "#0000ff"})).unwrap();
-    let legacy = photocraft_engine::actions_cmds::playback_params(&app.session, command, &json!({})).unwrap();
+    let legacy = photowaraq_engine::actions_cmds::playback_params(&app.session, command, &json!({})).unwrap();
     let id = open_with_params_checked(&mut app, command, &legacy).unwrap();
     let p = params(&mut app, id);
     assert_eq!(p["source"], Value::Null);
@@ -658,7 +658,7 @@ fn photo_filter_keeps_only_preserve_luminosity_from_its_last_ok() {
     ok(&mut app, &ctx, id).unwrap();
     let again = open(&mut app, levels).unwrap();
     let defaults =
-        photocraft_engine::adjust_params::to_params(&photocraft_engine::adjust_params::default_for("levels", photocraft_doc::ColorMode::Rgb).unwrap());
+        photowaraq_engine::adjust_params::to_params(&photowaraq_engine::adjust_params::default_for("levels", photowaraq_doc::ColorMode::Rgb).unwrap());
     assert_eq!(field(&mut app, again, "inBlack"), defaults["inBlack"], "Levels opens neutral without ⌥");
 }
 
@@ -686,7 +686,7 @@ fn recorded_photo_filter_settings_complete_to_their_preset_colour() {
 /// Retargeting an armed picker uses the current address without losing its adjustment baseline.
 #[test]
 fn rabbit_picker_uses_current_address_after_retargeting() {
-    use photocraft_engine::channel_cmds::ChannelTarget;
+    use photowaraq_engine::channel_cmds::ChannelTarget;
     for kind in ["levels", "curves"] {
         for case in 0..4 {
             let mut app = app_with_image();
@@ -725,17 +725,17 @@ fn rabbit_picker_uses_current_address_after_retargeting() {
             let before = app.session.active().unwrap().doc.clone();
             let layer = if case < 2 { receiver } else { current };
             let sample = before.layer(layer).unwrap().mask.as_ref().unwrap().surface.sample_channel(8, 8, 0);
-            let expected = photocraft_engine::adjust_params::adjustment_eyedropper(
+            let expected = photowaraq_engine::adjust_params::adjustment_eyedropper(
                 kind,
                 &cached,
-                photocraft_engine::adjust_params::CurvesEyedropper::White,
+                photowaraq_engine::adjust_params::CurvesEyedropper::White,
                 [sample; 3],
-                photocraft_doc::ColorMode::Grayscale,
+                photowaraq_doc::ColorMode::Grayscale,
             )
             .unwrap();
             assert!(sample_at(&mut app, 8.0, 8.0));
             let shown = params(&mut app, id);
-            let actual = photocraft_engine::adjust_params::from_params(kind, &shown, None, photocraft_doc::ColorMode::Grayscale).unwrap();
+            let actual = photowaraq_engine::adjust_params::from_params(kind, &shown, None, photowaraq_doc::ColorMode::Grayscale).unwrap();
             assert_eq!(actual, expected, "{kind} address case {case}");
             assert!(std::sync::Arc::ptr_eq(&before, &app.session.active().unwrap().doc));
         }
@@ -745,10 +745,10 @@ fn rabbit_picker_uses_current_address_after_retargeting() {
 /// Levels' own implicit mask and Quick Mask targets reach the live canvas preview and commit.
 #[test]
 fn rabbit_levels_live_mask_preview_matches_commit() {
-    use photocraft_engine::channel_cmds::ChannelTarget;
+    use photowaraq_engine::channel_cmds::ChannelTarget;
     // A fixed sample of the mode, depth and Quick Mask combinations: each runs a preview and an OK.
     for (mode, depth, quick) in [("rgb", 8, false), ("lab", 16, true), ("cmyk", 8, true)] {
-        let mut session = photocraft_engine::Session::new();
+        let mut session = photowaraq_engine::Session::new();
         session.execute("file.new", json!({"width":32,"height":24,"mode":mode,"depth":depth})).unwrap();
         if quick {
             session.execute("select.editInQuickMaskMode", json!({})).unwrap();
@@ -758,7 +758,7 @@ fn rabbit_levels_live_mask_preview_matches_commit() {
         }
         let target = if quick { "quickMask" } else { "mask" };
         session.execute("edit.fill", json!({"target":target,"contents":"color","color":"#404040"})).unwrap();
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = PhotowaraqApp::new(session, Default::default());
         app.background_jobs = false;
         let ctx = app.ctx().clone();
         let id = open(&mut app, "image.adjustments.levels").unwrap();
@@ -770,7 +770,7 @@ fn rabbit_levels_live_mask_preview_matches_commit() {
         assert!(std::sync::Arc::ptr_eq(&before, &app.session.active().unwrap().doc));
         ok(&mut app, &ctx, id).unwrap();
         let after = &app.session.active().unwrap().doc;
-        let plane = |doc: &photocraft_doc::Document| {
+        let plane = |doc: &photowaraq_doc::Document| {
             if quick { doc.quick_mask.as_ref().unwrap().surface.clone() } else { doc.layers[0].mask.as_ref().unwrap().surface.clone() }
         };
         assert_eq!(plane(&preview), plane(after), "{mode} {depth} {target}: live preview matches commit");
@@ -783,15 +783,15 @@ fn rabbit_levels_live_mask_preview_matches_commit() {
 const SELECTIVE: &str = "image.adjustments.selectiveColor";
 
 /// A red left half and a blue right half, so each colour range has pixels to change.
-fn selective_app() -> Box<PhotocraftApp> {
-    let mut s = photocraft_engine::Session::new();
+fn selective_app() -> Box<PhotowaraqApp> {
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     s.execute("select.rect", json!({"x": 0, "y": 0, "width": 32, "height": 48})).unwrap();
     s.execute("edit.fill", json!({"color": "#c03020"})).unwrap();
     s.execute("select.rect", json!({"x": 32, "y": 0, "width": 32, "height": 48})).unwrap();
     s.execute("edit.fill", json!({"color": "#2030c0"})).unwrap();
     s.execute("select.deselect", json!({})).unwrap();
-    PhotocraftApp::new(s, crate::Services::default())
+    PhotowaraqApp::new(s, crate::Services::default())
 }
 
 /// Recorded parameters the editor cannot read never reach the engine: the dialog refuses to open or OK refuses.

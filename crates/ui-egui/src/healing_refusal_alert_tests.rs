@@ -5,13 +5,13 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 use crate::tools::brush_refusal::brush_refusal_alert_tests::{active, alerts, app, refused, steps, stroke};
 
 /// An Alt-click: the clone source.
-fn set_source(app: &mut PhotocraftApp, x: f64, y: f64) {
+fn set_source(app: &mut PhotowaraqApp, x: f64, y: f64) {
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, Modifiers::ALT);
     tool_event(app, ToolEvent::Up { x, y }, Modifiers::ALT);
 }
@@ -81,7 +81,7 @@ fn a_hidden_group_keeps_the_status_bar_error() {
     app.run("layer.setProps", json!({"layer": group, "visible": false})).unwrap();
     stroke(&mut app);
     assert!(alerts(&app).is_empty(), "{:?}", alerts(&app));
-    assert_eq!(app.ui.status, photocraft_engine::hidden_target::HIDDEN);
+    assert_eq!(app.ui.status, photowaraq_engine::hidden_target::HIDDEN);
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn the_clone_stamp_has_its_own_wording() {
 /// the refusals run, so the Alt-click that sets the source must get past it.
 mod canvas {
     use egui::Modifiers;
-    use photocraft_engine::presets::PresetsExt;
+    use photowaraq_engine::presets::PresetsExt;
     use serde_json::json;
 
     use crate::alt_click_tests::{click, harness, two_colours};

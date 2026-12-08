@@ -14,20 +14,20 @@
 //! tool host's; this overlay draws only the distances, their dotted extension lines and the outlines of
 //! what they measure (the hovered layer or the canvas, or the ⌥-drag's original and copy, #16860).
 
-use craft::behavior::Axis;
-use craft::behavior::kurbo::{Point, Rect};
-use craft::draw::ui::measure::box_distances;
-use craft::ui::canvas::{CanvasSpace, tool_pass};
-use craft::ui::canvas_controls::{Measure, SmartGuides};
-use craft::ui::contract::Show as _;
-use craft::ui::primitives::{RectSide, Rule};
-use craft::ui::runtime::env::Env;
-use craft::ui::style::{RuleLook, RuleWidth, rgba_color};
+use waraq::behavior::Axis;
+use waraq::behavior::kurbo::{Point, Rect};
+use waraq::draw::ui::measure::box_distances;
+use waraq::ui::canvas::{CanvasSpace, tool_pass};
+use waraq::ui::canvas_controls::{Measure, SmartGuides};
+use waraq::ui::contract::Show as _;
+use waraq::ui::primitives::{RectSide, Rule};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::{RuleLook, RuleWidth, rgba_color};
 use egui::emath::GuiRounding as _;
-use photocraft_doc::{DocId, LayerId};
-use photocraft_engine::snap::union;
+use photowaraq_doc::{DocId, LayerId};
+use photowaraq_engine::snap::union;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_display::CanvasHost;
 use crate::state::Tool;
 
@@ -47,7 +47,7 @@ pub(crate) struct Cache {
 /// The selected layers' box and the box to measure it to with the pointer at `at` (document px):
 /// the layer a click there would Auto-Select, or the canvas where that is no other layer.
 /// `None` when that layer is part of the selection.
-fn boxes(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<([f64; 4], [f64; 4])> {
+fn boxes(app: &mut PhotowaraqApp, at: [f64; 2]) -> Option<([f64; 4], [f64; 4])> {
     if !at[0].is_finite() || !at[1].is_finite() {
         return None;
     }
@@ -62,7 +62,7 @@ fn boxes(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<([f64; 4], [f64; 4])> 
     let d = &st.doc;
     let a = union(selected.iter().filter(|id| !d.is_background(**id)).filter_map(|id| crate::snap_ui::tree_rect(d, *id)));
     let canvas = [0.0, 0.0, d.size.width as f64, d.size.height as f64];
-    let hovered = photocraft_engine::pick_cmds::move_auto_select_target(d, at[0], at[1], group).filter(|id| !d.is_background(*id));
+    let hovered = photowaraq_engine::pick_cmds::move_auto_select_target(d, at[0], at[1], group).filter(|id| !d.is_background(*id));
     // The selection itself (or a layer in a selected group) isn't another layer: nothing to measure.
     let on_selection = hovered.is_some_and(|id| selected.iter().any(|s| *s == id || d.path_of(id).zip(d.path_of(*s)).is_some_and(|(p, q)| p.starts_with(&q))));
     let target = hovered.and_then(|id| crate::snap_ui::tree_rect(d, id));
@@ -77,7 +77,7 @@ fn rect([x0, y0, x1, y1]: [f64; 4]) -> Rect {
 }
 
 /// Whether the measurement `current` gave last runs to the canvas: ⌘ over empty canvas, not an ⌥-drag.
-fn to_canvas(app: &PhotocraftApp) -> bool {
+fn to_canvas(app: &PhotowaraqApp) -> bool {
     duplicate_drag(app).is_none() && app.move_distance.as_ref().is_some_and(|cache| cache.to_canvas)
 }
 
@@ -94,7 +94,7 @@ fn canvas_edge_heads(measure: Measure, canvas: Rect) -> Measure {
 /// What to measure now: the ⌥-drag's original and copy while it duplicates, else, with ⌘ held
 /// (`command`) and no button down (`pressed`), the selection and what's under the pointer `at`.
 /// `None` when Smart Guides are off or another tool is current.
-pub(crate) fn current(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<(Rect, Rect)> {
+pub(crate) fn current(app: &mut PhotowaraqApp, at: Option<[f64; 2]>, command: bool, pressed: bool) -> Option<(Rect, Rect)> {
     if app.ui.tool != Tool::Move || !app.ui.view.shows(app.ui.view.show.smart_guides) || app.ui.transform.is_some() {
         return None;
     }
@@ -110,7 +110,7 @@ pub(crate) fn current(app: &mut PhotocraftApp, at: Option<[f64; 2]>, command: bo
 }
 
 /// An ⌥-drag that has duplicated the layers: the original's box and the copy's where it is now.
-fn duplicate_drag(app: &PhotocraftApp) -> Option<(Rect, Rect)> {
+fn duplicate_drag(app: &PhotowaraqApp) -> Option<(Rect, Rect)> {
     if !crate::move_mods::duplicated(app) {
         return None;
     }
@@ -119,7 +119,7 @@ fn duplicate_drag(app: &PhotocraftApp) -> Option<(Rect, Rect)> {
 }
 
 /// Bounds of the single selected layer at actual size, independent of the hover measurement's target.
-fn selected_outline_bounds(app: &PhotocraftApp, space: CanvasSpace, canvas: egui::Id, hover: egui::Pos2) -> Option<egui::Rect> {
+fn selected_outline_bounds(app: &PhotowaraqApp, space: CanvasSpace, canvas: egui::Id, hover: egui::Pos2) -> Option<egui::Rect> {
     if app.ui.tool != Tool::Move
         || !app.ui.view.shows(app.ui.view.show.smart_guides)
         || app.ui.transform.is_some()
@@ -178,8 +178,8 @@ fn outline_shapes(bounds: egui::Rect, ppp: f32, color: egui::Color32) -> impl It
 
 /// Shows the measurements over the canvas `rect`, in the Smart Guides colour. `pointer` is the
 /// screen hover position.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, canvas: egui::Rect, pointer: Option<egui::Pos2>) {
-    let modifiers = craft::ui::runtime::pointer::mods(ui.ctx());
+pub(crate) fn show(app: &mut PhotowaraqApp, ui: &mut egui::Ui, canvas: egui::Rect, pointer: Option<egui::Pos2>) {
+    let modifiers = waraq::ui::runtime::pointer::mods(ui.ctx());
     // Alt reserves hover for duplication. An active duplicate drag still supplies its own distances.
     let measure_hover = modifiers.cmd && !modifiers.alt;
     let pressed = crate::canvas::tools::in_gesture(app);
@@ -243,8 +243,8 @@ mod tests {
 
     /// The `snap_ui` test document: a target box at (300..350, 200..260) and the selected mover
     /// at (40..90, 40..80) on a 400×300 canvas.
-    fn app_with_boxes() -> Box<PhotocraftApp> {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app_with_boxes() -> Box<PhotowaraqApp> {
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("layer.new.layer", json!({"name": "target"})).unwrap();
         app.run("select.rect", json!({"x": 300, "y": 200, "width": 50, "height": 60})).unwrap();

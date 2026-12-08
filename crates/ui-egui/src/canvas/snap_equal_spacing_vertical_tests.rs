@@ -1,21 +1,21 @@
 //! #19830: equal gaps between layers stacked in a column are marked as in a row (#16854), turned: an arrow down each
 //! gap at the mean of the two neighbours' centre x, whatever their widths, labelled with its length. Each neighbouring
 //! pair must overlap in x; gaps must be equal to the pixel. The arrowheads and the pill left of the line are drawn by
-//! craft-libs' smart guides and tested there. Runs of four or more objects and zooms other than 100 % were not
+//! waraq-libs' smart guides and tested there. Runs of four or more objects and zooms other than 100 % were not
 //! measured: the three-object rule stays.
 
-use craft::behavior::kurbo::Point;
-use craft::ui::canvas_controls::Measure;
+use waraq::behavior::kurbo::Point;
+use waraq::ui::canvas_controls::Measure;
 use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 /// The issue's 1000 x 800 test document at 100 %: white Background and the pixel layers `layers` (name, x, y, width,
 /// height), the last on top and active; the Move tool without Auto-Select, Snap on.
-fn document(layers: &[(&str, [i32; 4])], smart_guides: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn document(layers: &[(&str, [i32; 4])], smart_guides: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.run("view.actualPixels", json!({})).unwrap();
     app.sync_views();
@@ -33,13 +33,13 @@ fn document(layers: &[(&str, [i32; 4])], smart_guides: bool) -> Box<PhotocraftAp
 }
 
 /// A (100,50)-(300,150) and C (120,250)-(220,310) in a column, B (600,500)-(750,580) on top and active.
-fn column(smart_guides: bool) -> Box<PhotocraftApp> {
+fn column(smart_guides: bool) -> Box<PhotowaraqApp> {
     document(&[("A", [100, 50, 200, 100]), ("C", [120, 250, 100, 60]), ("B", [600, 500, 150, 80])], smart_guides)
 }
 
 /// Drags the active layer, whose top left corner is `from`, so that corner lands on `to`; the measures of the last
 /// move.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> Vec<Measure> {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2]) -> Vec<Measure> {
     let none = egui::Modifiers::NONE;
     let [x, y] = [from[0] + 10.0, from[1] + 10.0];
     let by = [to[0] - from[0], to[1] - from[1]];

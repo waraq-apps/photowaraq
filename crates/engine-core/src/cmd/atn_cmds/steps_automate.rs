@@ -77,7 +77,7 @@ pub(super) fn fit_image_from(d: &Descriptor) -> Mapped {
     let Some(fit) = recorded(d) else { return Mapped::Unsupported { harmless: false } };
     let mut p = json!({"width": fit.width, "height": fit.height, "dontEnlarge": fit.dont_enlarge});
     if *d != canonical(&fit) {
-        p[SOURCE] = photocraft_paint::tile::b64_encode(&d.to_bytes()).into();
+        p[SOURCE] = photowaraq_paint::tile::b64_encode(&d.to_bytes()).into();
     }
     step(FIT_IMAGE, p)
 }
@@ -103,7 +103,7 @@ fn native(p: &Value) -> Option<Fit> {
 
 /// The recorded descriptor carried in `SOURCE`, when it decodes to the measured form.
 fn source(p: &Value) -> Option<(Descriptor, Fit)> {
-    let d = Descriptor::from_bytes(&photocraft_paint::tile::b64_decode(jstr(p, SOURCE)?)?).ok()?;
+    let d = Descriptor::from_bytes(&photowaraq_paint::tile::b64_decode(jstr(p, SOURCE)?)?).ok()?;
     let fit = recorded(&d)?;
     Some((d, fit))
 }

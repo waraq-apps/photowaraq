@@ -5,25 +5,25 @@
 //! the mask's own layer or on a group or adjustment layer that already has a pixel mask is still
 //! refused.
 
-use craft::layers::ui::tree::LayerPart;
-use craft::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
+use waraq::layers::ui::tree::LayerPart;
+use waraq::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
 use egui::Modifiers;
 use egui_kittest::{Harness, kittest::Queryable};
-use photocraft_doc::LayerMask;
-use photocraft_engine::Session;
+use photowaraq_doc::LayerMask;
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::alerts;
 use crate::dialogs::replace_layer_mask_prompt::{PREF, ReplaceMask};
 use crate::layers_panel_nodes::{drag, layer_id, name_point, thumb};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 pub(super) fn harness(s: Session) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     let ctx = h.ctx.clone();
     let (r, _) = crate::control::ControlRequest::new("ui.set", json!({"dock": {"collapsed": ["color", "properties", "history", "navigator"]}}));

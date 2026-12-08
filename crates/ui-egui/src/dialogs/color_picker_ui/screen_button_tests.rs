@@ -1,7 +1,7 @@
 //! The Color Picker dialog has no screen eyedropper button, as in the reference application (#17017): whichever chip
 //! opens it, it samples by a click on the canvas only.
 
-use craft::color_ui::ui::StillCapture;
+use waraq::color_ui::ui::StillCapture;
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
 
@@ -10,13 +10,13 @@ use super::*;
 const SCREEN_BUTTON: &str = "Sample color from the screen";
 
 /// The whole app with a screen capture service, so the platform could sample the screen and the button would show.
-fn app_harness(setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut session = photocraft_engine::Session::new();
+fn app_harness(setup: impl FnOnce(&mut photowaraq_engine::Session) + 'static) -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut session = photowaraq_engine::Session::new();
     session.execute("file.new", json!({"width":160,"height":120})).unwrap();
     setup(&mut session);
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), session, Default::default());
         app.services.screen_capture = Some(std::sync::Arc::new(|| Box::new(StillCapture::color(Srgba::rgb(1.0, 136.0 / 255.0, 0.0)))));
         app
     });
@@ -25,7 +25,7 @@ fn app_harness(setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) ->
 }
 
 /// The picker is drawn in its full layout (Only Web Colors under the field) and has no screen eyedropper button.
-fn assert_no_screen_button(h: &Harness<'static, Box<PhotocraftApp>>, opener: &str) {
+fn assert_no_screen_button(h: &Harness<'static, Box<PhotowaraqApp>>, opener: &str) {
     assert!(h.query_by_label("Only Web Colors").is_some(), "{opener}: the full Color Picker is shown");
     assert!(h.query_by_label(SCREEN_BUTTON).is_none(), "{opener}: the Color Picker shows a screen eyedropper button");
 }
@@ -61,7 +61,7 @@ fn text_swatch_picker_has_no_screen_button_and_ok_applies() {
     h.get_by_label("OK").click();
     h.run_steps(4);
     let doc = &h.state().session.active().unwrap().doc;
-    let photocraft_doc::LayerContent::Text(text) = &doc.layer(photocraft_doc::LayerId(layer.get())).unwrap().content else { panic!("not text") };
+    let photowaraq_doc::LayerContent::Text(text) = &doc.layer(photowaraq_doc::LayerId(layer.get())).unwrap().content else { panic!("not text") };
     assert_eq!(text.color.to_rgba8(), [255, 136, 0, 255]);
 }
 

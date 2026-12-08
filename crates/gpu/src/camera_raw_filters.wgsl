@@ -1,6 +1,6 @@
 // Dehaze, Clarity, Texture and Detail for Camera Raw's GPU preview: develop's `box_mean`,
 // `guided`, `guided_fast`, `dehaze` and `detail` (constants from
-// `photocraft_algo::camera_raw::spatial`) as fragment passes. Appended to `camera_raw_tone.wgsl`, whose bindings and helpers it uses;
+// `photowaraq_algo::camera_raw::spatial`) as fragment passes. Appended to `camera_raw_tone.wgsl`, whose bindings and helpers it uses;
 // `camera_raw_tone.rs` orders the passes and `camera_raw.wgsl` applies their results.
 
 fn luma(c: vec3<f32>) -> f32 {

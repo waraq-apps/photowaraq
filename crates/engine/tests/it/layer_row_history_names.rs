@@ -1,7 +1,7 @@
 //! The reference application's History names for a layer row's rename, colour and hide (#17364),
 //! on a pixel layer and on a group.
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::{Value, json};
 
 fn session() -> Session {

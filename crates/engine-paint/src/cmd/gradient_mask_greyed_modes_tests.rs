@@ -1,4 +1,4 @@
-use photocraft_color::BlendMode;
+use photowaraq_color::BlendMode;
 use serde_json::{Value, json};
 
 use crate::{Session, channel_cmds};

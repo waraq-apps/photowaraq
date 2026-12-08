@@ -2,9 +2,9 @@
 //! as measured in the reference application. Three clicks at 50 % leave alpha 127, 63, 31, where percent / 100 left
 //! 128, 64, 32. The values below are the measured ones, with Anti-alias off.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 use super::{magic_erase, opacity_strength};
 use crate::selection::Region;

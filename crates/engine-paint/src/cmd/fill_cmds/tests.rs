@@ -29,7 +29,7 @@ fn partial_cmyk_fill_blends_native_inks_and_alpha() {
                 s.edit("seed", |doc, _| {
                     let surf = doc.layers[0].surface_mut().unwrap();
                     surf.write_pixel(1, 1, &[initial[0], initial[1], initial[2], initial[3], alpha]);
-                    let mut selection = Surface::new(photocraft_color::PixelFormat::GRAY8);
+                    let mut selection = Surface::new(photowaraq_color::PixelFormat::GRAY8);
                     selection.write_pixel(1, 1, &[0.5]);
                     doc.selection = Some(selection);
                     Ok(())
@@ -62,7 +62,7 @@ fn partial_cmyk_fill_blends_native_inks_and_alpha() {
 fn history_fill_reads_only_the_selection_inside_the_canvas() {
     let mut s = session();
     s.edit("selection", |doc, _| {
-        let mut selection = Surface::new(photocraft_color::PixelFormat::GRAY8);
+        let mut selection = Surface::new(photowaraq_color::PixelFormat::GRAY8);
         selection.write_pixel(-2_000_000_000, -2_000_000_000, &[1.0]);
         selection.write_pixel(4, 4, &[1.0]);
         doc.selection = Some(selection);
@@ -215,7 +215,7 @@ fn history_fill_refuses_a_locked_destination_when_source_is_unlocked() {
     assert!(close(px(&s, 8, 8), [1.0, 0.0, 0.0, 1.0]), "{:?}", px(&s, 8, 8));
 }
 
-/// `cargo test -p photocraft-engine --release --lib fill_cmds::tests::timing_24mp -- --ignored --nocapture`
+/// `cargo test -p photowaraq-engine --release --lib fill_cmds::tests::timing_24mp -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn timing_24mp() {
@@ -269,15 +269,15 @@ fn bad_params_are_errors() {
 }
 
 /// A session whose canvas is `size` and whose selection is the given (sparse) rectangles, as
-/// a loaded `.pcraft` can declare (#963): the canvas size is not capped on load and the
+/// a loaded `.pwaraq` can declare (#963): the canvas size is not capped on load and the
 /// selection tiles can lie far apart. Nothing here allocates more than a few tiles.
 fn huge_selection(size: (u32, u32), rects: &[Rect]) -> Session {
     let mut s = session();
     s.execute(CMD, json!({"contents": "color", "color": "#336699"})).unwrap();
     let st = s.active_mut().unwrap();
     let doc = std::sync::Arc::make_mut(st.doc_mut());
-    doc.size = photocraft_geom::Size::new(size.0, size.1);
-    let mut sel = Surface::new(photocraft_color::PixelFormat::GRAY8);
+    doc.size = photowaraq_geom::Size::new(size.0, size.1);
+    let mut sel = Surface::new(photowaraq_color::PixelFormat::GRAY8);
     for r in rects {
         sel.fill_rect(*r, &[1.0]);
     }
@@ -351,7 +351,7 @@ fn unselected_tiles_stay_shared() {
         let before = surf(&s);
         s.execute(cmd, params).unwrap();
         let after = surf(&s);
-        let corners = [photocraft_geom::Rect::new(0, 0, 256, 256), photocraft_geom::Rect::new(768, 768, 1024, 1024)];
+        let corners = [photowaraq_geom::Rect::new(0, 0, 256, 256), photowaraq_geom::Rect::new(768, 768, 1024, 1024)];
         let mut kept = 0;
         for (c, t) in before.tiles() {
             if corners.iter().all(|r| c.rect().intersect(r).is_empty()) {
@@ -368,7 +368,7 @@ fn unselected_tiles_stay_shared() {
 }
 
 /// A surface of `fmt` whose every sample over `r` differs from its neighbours' (deterministic).
-fn noise(fmt: photocraft_color::PixelFormat, r: Rect, seed: u32) -> Surface {
+fn noise(fmt: photowaraq_color::PixelFormat, r: Rect, seed: u32) -> Surface {
     let n = fmt.channels();
     let mut px = Vec::with_capacity(r.width() as usize * r.height() as usize * n);
     for y in r.y0..r.y1 {

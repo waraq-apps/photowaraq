@@ -1,18 +1,18 @@
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 use std::sync::Arc;
 
-use craft::host::{PickKind, Picked, ScriptedFiles};
+use waraq::host::{PickKind, Picked, ScriptedFiles};
 use serde_json::json;
 
 use super::ActionSelection;
 use super::files;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A small valid Photoshop set, generated without external action files.
 pub(super) fn action_set_bytes(set: &str, action: &str) -> Vec<u8> {
-    use craft_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
-    use craft_psd::descriptor::UnicodeString;
-    craft_psd::atn::write(&AtnFile {
+    use waraq_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
+    use waraq_psd::descriptor::UnicodeString;
+    waraq_psd::atn::write(&AtnFile {
         name: UnicodeString::new_nul(set),
         actions: vec![AtnAction {
             name: UnicodeString::new_nul(action),
@@ -25,11 +25,11 @@ pub(super) fn action_set_bytes(set: &str, action: &str) -> Vec<u8> {
 }
 
 /// Delivers the answer of the pick the last call asked for.
-fn settle(app: &mut PhotocraftApp) {
+fn settle(app: &mut PhotowaraqApp) {
     app.poll_file_dialog();
 }
 
-fn names(app: &PhotocraftApp) -> Vec<&str> {
+fn names(app: &PhotowaraqApp) -> Vec<&str> {
     app.session.actions().list.actions().iter().map(|a| a.name.as_str()).collect()
 }
 
@@ -39,7 +39,7 @@ fn suggested(files: &ScriptedFiles) -> Vec<String> {
 }
 
 /// An app with no actions and one empty set New Set made, whose Save dialog the fake cancels.
-pub(super) fn empty_set_app(set: &str) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+pub(super) fn empty_set_app(set: &str) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::answering([Picked::Cancelled]));
     let mut app = super::runner_tests::disk_app(files.clone());
     app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
@@ -57,7 +57,7 @@ fn save_suggestions(set: &str) -> Vec<String> {
 }
 
 /// Load `files` (name, bytes) in one Load Actions… selection; the app and the status bar text.
-fn bulk_load_status(files: Vec<(String, Vec<u8>)>) -> (Box<PhotocraftApp>, String) {
+fn bulk_load_status(files: Vec<(String, Vec<u8>)>) -> (Box<PhotowaraqApp>, String) {
     let fake = Arc::new(ScriptedFiles::answering([Picked::Contents(files)]));
     let mut app = super::runner_tests::disk_app(fake);
     files::load_dialog(&mut app).unwrap();
@@ -88,9 +88,9 @@ fn bulk_load_keeps_selection_order_and_earlier_warnings_and_errors() {
     let first = dir.path().join("z-first.atn");
     let broken = dir.path().join("broken.atn");
     let last = dir.path().join("a-last.atn");
-    let mut unsupported = craft_psd::atn::parse(&action_set_bytes("Same set", "Old")).unwrap();
-    unsupported.actions[0].items[0].event = craft_psd::atn::AtnEvent::Code(*b"Xxxx");
-    std::fs::write(&first, craft_psd::atn::write(&unsupported).unwrap()).unwrap();
+    let mut unsupported = waraq_psd::atn::parse(&action_set_bytes("Same set", "Old")).unwrap();
+    unsupported.actions[0].items[0].event = waraq_psd::atn::AtnEvent::Code(*b"Xxxx");
+    std::fs::write(&first, waraq_psd::atn::write(&unsupported).unwrap()).unwrap();
     std::fs::write(&broken, b"not an action file").unwrap();
     std::fs::write(&last, action_set_bytes("Same set", "Replacement")).unwrap();
     let paths = [first, broken, last].to_vec();
@@ -113,9 +113,9 @@ fn bulk_load_keeps_selection_order_and_earlier_warnings_and_errors() {
 /// Two files whose sets share a name: the later replaces the earlier, and the summary counts only
 /// what the panel holds afterwards and says which set was replaced.
 fn bulk_load_summary_counts_a_replaced_set_once() {
-    let mut a = craft_psd::atn::parse(&action_set_bytes("Set 1", "A")).unwrap();
-    a.actions[0].items[0].event = craft_psd::atn::AtnEvent::Code(*b"Xxxx");
-    let chosen = vec![("a.atn".into(), craft_psd::atn::write(&a).unwrap()), ("b.atn".into(), action_set_bytes("Set 1", "B"))];
+    let mut a = waraq_psd::atn::parse(&action_set_bytes("Set 1", "A")).unwrap();
+    a.actions[0].items[0].event = waraq_psd::atn::AtnEvent::Code(*b"Xxxx");
+    let chosen = vec![("a.atn".into(), waraq_psd::atn::write(&a).unwrap()), ("b.atn".into(), action_set_bytes("Set 1", "B"))];
     let (app, status) = bulk_load_status(chosen);
     assert_eq!(names(&app), ["B"]);
     assert!(!app.ui.status_error, "{status}");
@@ -236,9 +236,9 @@ fn save_actions_suggests_a_file_name_of_at_most_255_bytes() {
 /// An unsupported step in a set that stays loaded is counted in the multi-file summary, unlike
 /// one in a set a later file replaced (CodeRabbit on #10776).
 fn bulk_load_summary_counts_unsupported_steps_of_surviving_sets() {
-    let mut a = craft_psd::atn::parse(&action_set_bytes("Set A", "A")).unwrap();
-    a.actions[0].items[0].event = craft_psd::atn::AtnEvent::Code(*b"Xxxx");
-    let chosen = vec![("a.atn".into(), craft_psd::atn::write(&a).unwrap()), ("b.atn".into(), action_set_bytes("Set B", "B"))];
+    let mut a = waraq_psd::atn::parse(&action_set_bytes("Set A", "A")).unwrap();
+    a.actions[0].items[0].event = waraq_psd::atn::AtnEvent::Code(*b"Xxxx");
+    let chosen = vec![("a.atn".into(), waraq_psd::atn::write(&a).unwrap()), ("b.atn".into(), action_set_bytes("Set B", "B"))];
     let (app, status) = bulk_load_status(chosen);
     assert!(status.contains("1 step has no PhotoWaraq equivalent yet"), "{status}");
     assert!(!app.ui.status_error, "{status}");

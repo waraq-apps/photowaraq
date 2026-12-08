@@ -12,7 +12,7 @@
 //! same in every mode and not what the table measures.
 
 use super::*;
-use photocraft_doc::{ColorMode, SampleType};
+use photowaraq_doc::{ColorMode, SampleType};
 
 const W: i32 = 500;
 const H: i32 = 8;

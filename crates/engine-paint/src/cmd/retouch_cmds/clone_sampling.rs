@@ -4,8 +4,8 @@ use crate::presets::PresetsExt;
 use std::sync::Arc;
 
 use crate::presets::clone_source::uses_slot;
-use craft_cms::{Transform, TransformOptions};
-use photocraft_color::ColorMode;
+use waraq_cms::{Transform, TransformOptions};
+use photowaraq_color::ColorMode;
 
 use super::sampling::{SampleLayers, composite_region, sample, sample_layers};
 use super::{Document, EngineError, LayerId, PixelFormat, Rect, Region, Result, SampleType, Session, Surface, Value, bad, periodic, targets_pixels};
@@ -170,7 +170,7 @@ fn convert_region(mut region: Region, from: PixelFormat, to: PixelFormat, transf
                 dst[colors] = if from.alpha { src.get(colors).copied().unwrap_or(1.0) } else { 1.0 };
             }
         } else {
-            dst.copy_from_slice(&photocraft_raster::convert_pixel(&from, &to, src));
+            dst.copy_from_slice(&photowaraq_raster::convert_pixel(&from, &to, src));
         }
     }
     Ok(out)
@@ -251,5 +251,5 @@ fn color_transform(s: &Session, doc: &Document, which: SampleLayers, cmd: &str) 
         return Ok(None);
     }
     let opts = TransformOptions { intent: s.color().settings.intent(), bpc: s.color().settings.bpc, ..Default::default() };
-    craft_cms::transform::cached(&source, &destination, opts).map(Some).map_err(|e| bad(cmd, format!("cannot convert clone source colors: {e}")))
+    waraq_cms::transform::cached(&source, &destination, opts).map(Some).map_err(|e| bad(cmd, format!("cannot convert clone source colors: {e}")))
 }

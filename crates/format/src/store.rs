@@ -13,9 +13,9 @@ use std::sync::{Arc, Weak};
 #[cfg(all(test, windows))]
 use std::time::SystemTime;
 
-use photocraft_color::{PixelFormat, SampleType};
-use photocraft_doc::Document;
-use photocraft_raster::{Rgba8Image, Tile};
+use photowaraq_color::{PixelFormat, SampleType};
+use photowaraq_doc::Document;
+use photowaraq_raster::{Rgba8Image, Tile};
 
 use crate::convert::{self, Fetch, Loader, Sink, swap_to_le};
 use crate::manifest::{ContentM, FORMAT_VERSION, Hash, LayerM, Manifest};
@@ -23,14 +23,14 @@ use crate::manifest::{ContentM, FORMAT_VERSION, Hash, LayerM, Manifest};
 use crate::zip::ZipReader;
 use crate::{FormatError, LoadOptions, Result, SaveOptions};
 #[cfg(test)]
-use craft_pcraft_format::is_valid_hash;
+use waraq_pwaraq_format::is_valid_hash;
 
 #[cfg(all(test, windows))]
-use craft_pcraft_format::SAVE_LOCK;
+use waraq_pwaraq_format::SAVE_LOCK;
 #[cfg(test)]
-use craft_pcraft_format::{BLOBS_DIR, COMPOSITE_DIR, TILES_DIR};
-pub(crate) use craft_pcraft_format::{COMPOSITE, MANIFEST, THUMB};
-use craft_pcraft_format::{blob_path, tile_path};
+use waraq_pwaraq_format::{BLOBS_DIR, COMPOSITE_DIR, TILES_DIR};
+pub(crate) use waraq_pwaraq_format::{COMPOSITE, MANIFEST, THUMB};
+use waraq_pwaraq_format::{blob_path, tile_path};
 /// The flattened document at its canvas size, a PNG in `composite/`, named by the manifest's
 /// `full_composite` member.
 pub(crate) const FULL_COMPOSITE: &str = "composite/full.png";
@@ -43,7 +43,7 @@ const ZIP_LIMIT: (u64, usize) = (u32::MAX as u64, u16::MAX as usize);
 #[cfg(all(test, windows))]
 const SAVE_LOCK_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// Delegates object frame encoding to craft-libs.
+/// Delegates object frame encoding to waraq-libs.
 struct ObjectEncoder;
 
 impl ObjectEncoder {
@@ -52,13 +52,13 @@ impl ObjectEncoder {
     }
 
     fn object(&mut self, object: &Object) -> Vec<u8> {
-        craft_pcraft_bundle::encode_frame(&object.content())
+        waraq_pwaraq_bundle::encode_frame(&object.content())
     }
 }
 
 /// Decompresses an object through the shared bundle implementation.
 fn decompress_bounded(data: &[u8], max: usize, exact: Option<usize>, what: &str) -> Result<Vec<u8>> {
-    craft_pcraft_bundle::decode_frame(data, max, exact, what).map_err(bundle_error)
+    waraq_pwaraq_bundle::decode_frame(data, max, exact, what).map_err(bundle_error)
 }
 
 fn decompress(data: &[u8], expected: usize, what: &str) -> Result<Vec<u8>> {
@@ -66,7 +66,7 @@ fn decompress(data: &[u8], expected: usize, what: &str) -> Result<Vec<u8>> {
 }
 
 fn hash_bytes(b: &[u8]) -> Hash {
-    craft_pcraft_bundle::hash_content(b)
+    waraq_pwaraq_bundle::hash_content(b)
 }
 
 fn png(img: &Rgba8Image) -> Result<Vec<u8>> {
@@ -78,10 +78,10 @@ fn png_tagged(img: &Rgba8Image, icc: Option<&[u8]>) -> Result<Vec<u8>> {
     let mut pixels = Vec::new();
     pixels.try_reserve_exact(img.pixels.len()).map_err(|_| FormatError::LimitExceeded("not enough memory for PNG pixels".into()))?;
     pixels.extend_from_slice(&img.pixels);
-    let image = photocraft_codecs::Image::from_u8(img.width, img.height, photocraft_codecs::ChannelLayout::Rgba, pixels)
+    let image = photowaraq_codecs::Image::from_u8(img.width, img.height, photowaraq_codecs::ChannelLayout::Rgba, pixels)
         .map_err(|e| FormatError::Unsupported(format!("preview: {e}")))?
         .with_icc(icc.map(<[u8]>::to_vec));
-    photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).map_err(|e| FormatError::Unsupported(format!("preview: {e}")))
+    photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).map_err(|e| FormatError::Unsupported(format!("preview: {e}")))
 }
 
 fn previews(opts: &SaveOptions) -> Result<Vec<(&'static str, Vec<u8>)>> {
@@ -131,12 +131,12 @@ pub trait ByteSource {
 }
 
 pub(crate) struct ZipSource<'a> {
-    zip: std::sync::Mutex<craft_pcraft_bundle::ZipBundle<'a>>,
+    zip: std::sync::Mutex<waraq_pwaraq_bundle::ZipBundle<'a>>,
 }
 
 impl<'a> ZipSource<'a> {
     pub fn new(bytes: &'a [u8]) -> Result<Self> {
-        let zip = craft_pcraft_bundle::ZipBundle::open(bytes, craft_pcraft_bundle::Limits::default()).map_err(bundle_error)?;
+        let zip = waraq_pwaraq_bundle::ZipBundle::open(bytes, waraq_pwaraq_bundle::Limits::default()).map_err(bundle_error)?;
         Ok(ZipSource { zip: std::sync::Mutex::new(zip) })
     }
 }
@@ -152,10 +152,10 @@ impl ByteSource for ZipSource<'_> {
     }
 }
 
-fn bundle_error(error: craft_pcraft_bundle::Error) -> FormatError {
+fn bundle_error(error: waraq_pwaraq_bundle::Error) -> FormatError {
     match error {
-        craft_pcraft_bundle::Error::LimitExceeded { entry, limit } => FormatError::LimitExceeded(format!("`{entry}` exceeds {limit} bytes")),
-        craft_pcraft_bundle::Error::Zip(error) => crate::zip::map_read_error(error),
+        waraq_pwaraq_bundle::Error::LimitExceeded { entry, limit } => FormatError::LimitExceeded(format!("`{entry}` exceeds {limit} bytes")),
+        waraq_pwaraq_bundle::Error::Zip(error) => crate::zip::map_read_error(error),
         other => FormatError::corrupt(other.to_string()),
     }
 }
@@ -166,7 +166,7 @@ mod bundle_error_tests {
 
     #[test]
     fn shared_save_io_errors_keep_the_native_io_type_and_message() {
-        let error = save_error(craft_pcraft_bundle::Error::Io("manifest publication failed".into()));
+        let error = save_error(waraq_pwaraq_bundle::Error::Io("manifest publication failed".into()));
         let FormatError::Io(error) = error else { panic!("I/O failure must remain typed") };
         assert_eq!(error.kind(), std::io::ErrorKind::Other);
         assert_eq!(error.to_string(), "manifest publication failed");
@@ -174,31 +174,31 @@ mod bundle_error_tests {
 
     #[test]
     fn direct_and_nested_zip_limits_remain_limits() {
-        let error = bundle_error(craft_pcraft_bundle::Error::LimitExceeded { entry: "manifest.json".into(), limit: 16 });
+        let error = bundle_error(waraq_pwaraq_bundle::Error::LimitExceeded { entry: "manifest.json".into(), limit: 16 });
         assert!(matches!(error, FormatError::LimitExceeded(message) if message == "`manifest.json` exceeds 16 bytes"));
         for error in [
-            craft_zip::Error::TooManyEntries { declared: 3, limit: 2 },
-            craft_zip::Error::TooManyEndRecords(2),
-            craft_zip::Error::EntryTooLarge { name: "manifest.json".into(), limit: 16 },
-            craft_zip::Error::BudgetSpent { name: "manifest.json".into(), limit: 16 },
+            waraq_zip::Error::TooManyEntries { declared: 3, limit: 2 },
+            waraq_zip::Error::TooManyEndRecords(2),
+            waraq_zip::Error::EntryTooLarge { name: "manifest.json".into(), limit: 16 },
+            waraq_zip::Error::BudgetSpent { name: "manifest.json".into(), limit: 16 },
         ] {
             let message = format!("zip: {error}");
-            assert!(matches!(bundle_error(craft_pcraft_bundle::Error::Zip(error)), FormatError::LimitExceeded(found) if found == message));
+            assert!(matches!(bundle_error(waraq_pwaraq_bundle::Error::Zip(error)), FormatError::LimitExceeded(found) if found == message));
         }
     }
 
     #[test]
     fn malformed_paths_archives_and_hashes_remain_corrupt() {
         for error in [
-            craft_pcraft_bundle::Error::Io("invalid compressed frame".into()),
-            craft_pcraft_bundle::Error::InvalidPath("../manifest.json".into()),
-            craft_pcraft_bundle::Error::InvalidBundle("missing manifest".into()),
-            craft_pcraft_bundle::Error::HashMismatch("tiles/object.zst".into()),
-            craft_pcraft_bundle::Error::Zip(craft_zip::Error::NotZip("truncated".into())),
-            craft_pcraft_bundle::Error::Zip(craft_zip::Error::Entry { name: "manifest.json".into(), msg: "checksum".into() }),
+            waraq_pwaraq_bundle::Error::Io("invalid compressed frame".into()),
+            waraq_pwaraq_bundle::Error::InvalidPath("../manifest.json".into()),
+            waraq_pwaraq_bundle::Error::InvalidBundle("missing manifest".into()),
+            waraq_pwaraq_bundle::Error::HashMismatch("tiles/object.zst".into()),
+            waraq_pwaraq_bundle::Error::Zip(waraq_zip::Error::NotZip("truncated".into())),
+            waraq_pwaraq_bundle::Error::Zip(waraq_zip::Error::Entry { name: "manifest.json".into(), msg: "checksum".into() }),
         ] {
             let message = match &error {
-                craft_pcraft_bundle::Error::Zip(e) => format!("zip: {e}"),
+                waraq_pwaraq_bundle::Error::Zip(e) => format!("zip: {e}"),
                 _ => error.to_string(),
             };
             assert!(matches!(bundle_error(error), FormatError::Corrupt(found) if found == message));
@@ -207,27 +207,27 @@ mod bundle_error_tests {
 }
 
 /// Save failures are I/O errors; read-time decompression errors remain corrupt data.
-fn save_error(error: craft_pcraft_bundle::Error) -> FormatError {
+fn save_error(error: waraq_pwaraq_bundle::Error) -> FormatError {
     match error {
-        craft_pcraft_bundle::Error::Io(message) => FormatError::Io(std::io::Error::other(message)),
+        waraq_pwaraq_bundle::Error::Io(message) => FormatError::Io(std::io::Error::other(message)),
         other => bundle_error(other),
     }
 }
 
 pub(crate) struct DirSource {
-    bundle: craft_pcraft_bundle::DirectoryBundle,
+    bundle: waraq_pwaraq_bundle::DirectoryBundle,
 }
 
 impl DirSource {
     pub fn new(root: &Path, opts: &LoadOptions) -> Result<Self> {
-        let limits = craft_pcraft_bundle::Limits {
+        let limits = waraq_pwaraq_bundle::Limits {
             max_total_bytes: opts.max_total_bytes,
             max_manifest_bytes: opts.max_manifest_bytes as u64,
             max_object_bytes: opts.max_blob_bytes as u64,
             max_decoded_object_bytes: opts.max_blob_bytes as u64,
             ..Default::default()
         };
-        Ok(Self { bundle: craft_pcraft_bundle::DirectoryBundle::open(root, limits).map_err(bundle_error)? })
+        Ok(Self { bundle: waraq_pwaraq_bundle::DirectoryBundle::open(root, limits).map_err(bundle_error)? })
     }
 }
 
@@ -254,14 +254,14 @@ pub fn read_entry(file: &mut impl std::io::Read, len: u64, max: usize, path: &st
 // Loading
 // ---------------------------------------------------------------------------
 
-/// The limits a manifest is checked against: craft-pcraft-format's item limit, the JSON nesting
-/// of [`convert::MAX_GROUP_DEPTH`] nested groups ([`craft_pcraft_format::manifest_depth`]) and at
+/// The limits a manifest is checked against: waraq-pwaraq-format's item limit, the JSON nesting
+/// of [`convert::MAX_GROUP_DEPTH`] nested groups ([`waraq_pwaraq_format::manifest_depth`]) and at
 /// most `max_manifest_bytes` bytes. The saver checks the same nesting and items, so every bundle
 /// it writes loads again.
-fn manifest_limits(max_manifest_bytes: usize) -> craft_pcraft_format::Limits {
-    let mut limits = craft_pcraft_format::Limits::default();
+fn manifest_limits(max_manifest_bytes: usize) -> waraq_pwaraq_format::Limits {
+    let mut limits = waraq_pwaraq_format::Limits::default();
     limits.max_manifest_bytes = max_manifest_bytes;
-    limits.max_depth = craft_pcraft_format::manifest_depth(convert::MAX_GROUP_DEPTH);
+    limits.max_depth = waraq_pwaraq_format::manifest_depth(convert::MAX_GROUP_DEPTH);
     limits
 }
 
@@ -286,7 +286,7 @@ fn manifest_json(manifest: &Manifest, full_composite: bool) -> Result<Vec<u8>> {
         serde_json::to_vec_pretty(manifest)?
     };
     // The nesting and the items only: a save checks no manifest size.
-    craft_pcraft_format::check_manifest(&json, &manifest_limits(usize::MAX))?;
+    waraq_pwaraq_format::check_manifest(&json, &manifest_limits(usize::MAX))?;
     Ok(json)
 }
 
@@ -294,7 +294,7 @@ fn manifest_json(manifest: &Manifest, full_composite: bool) -> Result<Vec<u8>> {
 /// `null`. A member that names any entry other than [`FULL_COMPOSITE`] is refused.
 pub(crate) fn read_full_composite_entry(src: &dyn ByteSource, opts: &LoadOptions) -> Result<Option<&'static str>> {
     let raw = src.get(MANIFEST, opts.max_manifest_bytes)?;
-    let manifest = craft_pcraft_format::parse_manifest(&raw, &manifest_limits(opts.max_manifest_bytes))?;
+    let manifest = waraq_pwaraq_format::parse_manifest(&raw, &manifest_limits(opts.max_manifest_bytes))?;
     match manifest.get(FULL_COMPOSITE_MEMBER) {
         None | Some(serde_json::Value::Null) => Ok(None),
         Some(serde_json::Value::String(entry)) if entry == FULL_COMPOSITE => Ok(Some(FULL_COMPOSITE)),
@@ -308,7 +308,7 @@ pub(crate) fn read_manifest(src: &dyn ByteSource, opts: &LoadOptions) -> Result<
     // nesting and the items in one pass, then parses without that limit.
     let limits = manifest_limits(opts.max_manifest_bytes);
     let mut layers = Vec::new();
-    let mut m: Manifest = craft_pcraft_format::read_manifest_with(&raw, &limits, crate::migrate::STEPS, FORMAT_VERSION, |mut document| {
+    let mut m: Manifest = waraq_pwaraq_format::read_manifest_with(&raw, &limits, crate::migrate::STEPS, FORMAT_VERSION, |mut document| {
         layers = take_array(&mut document, "/layers");
         Ok::<_, FormatError>(serde_json::from_value(document)?)
     })?;
@@ -418,7 +418,7 @@ impl Fetch for LoadFetch<'_> {
 }
 
 /// Refuses a declared canvas outside `opts`' budget before anything is decoded for it (#2935).
-fn admit_canvas(size: photocraft_geom::Size, opts: &LoadOptions) -> Result<()> {
+fn admit_canvas(size: photowaraq_geom::Size, opts: &LoadOptions) -> Result<()> {
     let (w, h) = (size.width, size.height);
     if w == 0 || h == 0 {
         return Err(FormatError::corrupt(format!("canvas size {w}x{h} is empty")));
@@ -530,7 +530,7 @@ impl Sink for Collect<'_> {
 /// A tile's bytes in little-endian order: the tile itself (kept in memory while this lives), or
 /// a byte-swapped copy on big-endian machines.
 enum LeBytes<'a> {
-    Native(photocraft_raster::TileBytes<'a>),
+    Native(photowaraq_raster::TileBytes<'a>),
     Swapped(Vec<u8>),
     Borrowed(&'a [u8]),
 }
@@ -556,11 +556,11 @@ fn tile_le(t: &Tile, sample: SampleType) -> LeBytes<'_> {
     }
 }
 
-/// Default for [`PcraftWriter::set_reverify_budget`]: compressed bytes of already-verified
+/// Default for [`PwaraqWriter::set_reverify_budget`]: compressed bytes of already-verified
 /// objects re-read per directory save.
 pub const DEFAULT_REVERIFY_BUDGET: u64 = 16 * 1024 * 1024;
 
-/// Incremental `.pcraft` writer. Keep one per open document: it remembers
+/// Incremental `.pwaraq` writer. Keep one per open document: it remembers
 /// tile hashes (by `Arc` identity), compressed objects, and objects it has
 /// verified in the current directory, so repeated saves stay cheap.
 ///
@@ -573,13 +573,13 @@ pub const DEFAULT_REVERIFY_BUDGET: u64 = 16 * 1024 * 1024;
 /// the cached objects, oldest-checked first, up to [`DEFAULT_REVERIFY_BUDGET`] bytes (see
 /// [`Self::set_reverify_budget`]). Over enough saves every object is read again, and a damaged
 /// one is rewritten.
-pub struct PcraftWriter {
+pub struct PwaraqWriter {
     hash_cache: TileHashCache,
     blob_hash_cache: BlobHashCache,
     /// Compressed objects by bundle path (ZIP mode).
     compressed: HashMap<String, Arc<Vec<u8>>>,
     compressed_budget: usize,
-    directory: craft_pcraft_bundle::DirectoryBundleWriter,
+    directory: waraq_pwaraq_bundle::DirectoryBundleWriter,
     #[cfg(all(test, windows))]
     verified_directory: Option<DirectoryVerificationCache>,
     #[cfg(all(test, windows))]
@@ -589,14 +589,14 @@ pub struct PcraftWriter {
     lock_wait: std::time::Duration,
 }
 
-impl Default for PcraftWriter {
+impl Default for PwaraqWriter {
     fn default() -> Self {
         Self {
             hash_cache: HashMap::new(),
             blob_hash_cache: HashMap::new(),
             compressed: HashMap::new(),
             compressed_budget: usize::MAX,
-            directory: craft_pcraft_bundle::DirectoryBundleWriter::default(),
+            directory: waraq_pwaraq_bundle::DirectoryBundleWriter::default(),
             #[cfg(all(test, windows))]
             verified_directory: None,
             #[cfg(all(test, windows))]
@@ -679,7 +679,7 @@ struct Prepared {
 /// Other documents' scratch failures do not block this save.
 fn scratch_ok(doc: &Document, generation: u64) -> Result<()> {
     doc.scratch_health().map_err(FormatError::corrupt)?;
-    photocraft_raster::spill::check_since(generation).map_err(FormatError::corrupt)
+    photowaraq_raster::spill::check_since(generation).map_err(FormatError::corrupt)
 }
 
 impl Prepared {
@@ -975,8 +975,8 @@ impl BundleGc {
             COMPOSITE => (&self.composite, "preview.png"),
             FULL_COMPOSITE => (&self.composite, "full.png"),
             _ => match relative.split_once('/') {
-                Some((TILES_DIR, name)) if name.strip_suffix(craft_pcraft_format::OBJECT_SUFFIX).is_some_and(is_valid_hash) => (&self.tiles, name),
-                Some((BLOBS_DIR, name)) if name.strip_suffix(craft_pcraft_format::OBJECT_SUFFIX).is_some_and(is_valid_hash) => (&self.blobs, name),
+                Some((TILES_DIR, name)) if name.strip_suffix(waraq_pwaraq_format::OBJECT_SUFFIX).is_some_and(is_valid_hash) => (&self.tiles, name),
+                Some((BLOBS_DIR, name)) if name.strip_suffix(waraq_pwaraq_format::OBJECT_SUFFIX).is_some_and(is_valid_hash) => (&self.blobs, name),
                 _ => return Err(FormatError::Unsupported(format!("invalid bundle cleanup target: {relative}"))),
             },
         };
@@ -1072,7 +1072,7 @@ fn par_compress<'a>(objects: &[(&'a String, &'a Object)]) -> Result<Vec<Compress
     })
 }
 
-impl PcraftWriter {
+impl PwaraqWriter {
     pub fn new() -> Self {
         Self::default()
     }
@@ -1109,9 +1109,9 @@ impl PcraftWriter {
     /// while pruning expired hash-cache entries. Preview encoding is scheduled separately by the save path.
     fn prepare(&mut self, doc: &Document, opts: &SaveOptions) -> Result<Prepared> {
         doc.scratch_health().map_err(FormatError::corrupt)?;
-        let generation = photocraft_raster::spill::read_error_generation();
+        let generation = photowaraq_raster::spill::read_error_generation();
         let prepared = self.prepare_inner(doc, opts);
-        if let Err(error) = photocraft_raster::spill::check_since(generation) {
+        if let Err(error) = photowaraq_raster::spill::check_since(generation) {
             // Failed reads may have hashed display placeholders. Never reuse those hashes
             // when the original backing becomes readable and the same writer retries.
             self.hash_cache.clear();
@@ -1128,8 +1128,8 @@ impl PcraftWriter {
         let document = convert::doc_m(doc, &mut c)?;
         // Reuse the existing shared build-version override; stable without it is byte-identical.
         // This is writer provenance only, never a format-version bump or a migration trigger.
-        let writer_version = option_env!("PHOTOCRAFT_OVERRIDE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
-        let mut model = Manifest::new(format!("photocraft-format {writer_version}"), document);
+        let writer_version = option_env!("PHOTOWARAQ_OVERRIDE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
+        let mut model = Manifest::new(format!("photowaraq-format {writer_version}"), document);
         model.thumbnail = opts.thumbnail.as_ref().map(|_| THUMB.to_owned());
         model.composite = opts.composite.as_ref().map(|_| COMPOSITE.to_owned());
         let full_composite = opts.full_composite.is_some();
@@ -1155,7 +1155,7 @@ impl PcraftWriter {
     /// [`Self::save_zip`] with `limit` (bytes, entries) in place of [`ZIP_LIMIT`]: an archive that
     /// the full-size composite would take past either is saved without that composite.
     fn save_zip_within(&mut self, doc: &Document, opts: &SaveOptions, limit: (u64, usize)) -> Result<(Vec<u8>, SaveStats)> {
-        let generation = photocraft_raster::spill::read_error_generation();
+        let generation = photowaraq_raster::spill::read_error_generation();
         // Another thread encodes the previews while the document is collected and its new
         // objects are compressed on all cores (zstd dominates a full save).
         let (previews, prepared) = beside(
@@ -1209,7 +1209,7 @@ impl PcraftWriter {
             stats.manifest_bytes = manifest.len();
         }
         // The shared bundle crate owns the ZIP wire format and validates every stored object.
-        let mut z = craft_pcraft_bundle::ZipBundleWriter::default();
+        let mut z = waraq_pwaraq_bundle::ZipBundleWriter::default();
         z.set_manifest(manifest).map_err(bundle_error)?;
         for (name, data) in &previews {
             z.set_preview(name, data.clone()).map_err(bundle_error)?;
@@ -1233,11 +1233,11 @@ impl PcraftWriter {
     /// atomically and removes unreferenced objects. The whole save holds the bundle's
     /// `save.lock`, so saves of one bundle from other writers or processes wait their turn.
     pub fn save_dir(&mut self, doc: &Document, dir: &Path, opts: &SaveOptions) -> Result<SaveStats> {
-        let generation = photocraft_raster::spill::read_error_generation();
+        let generation = photowaraq_raster::spill::read_error_generation();
         let mut prepared = self.prepare(doc, opts)?;
         let previews = previews(opts)?;
         prepared.match_previews(&previews)?;
-        let mut writer = craft_pcraft_bundle::ZipBundleWriter::default();
+        let mut writer = waraq_pwaraq_bundle::ZipBundleWriter::default();
         writer.set_manifest(prepared.manifest.clone()).map_err(bundle_error)?;
         for (name, bytes) in previews {
             writer.set_preview(name, bytes).map_err(bundle_error)?;
@@ -1256,7 +1256,7 @@ impl PcraftWriter {
             }
         }
         scratch_ok(doc, generation)?;
-        // craft-pcraft-bundle refuses a symlinked manifest only when it publishes it, after the
+        // waraq-pwaraq-bundle refuses a symlinked manifest only when it publishes it, after the
         // objects are written. Refusing it first leaves the folder as it was.
         plain_file_or_missing(&dir.join(MANIFEST))?;
         let directory_stats = self.directory.save_directory(dir, writer).map_err(save_error)?;
@@ -1281,7 +1281,7 @@ impl PcraftWriter {
     /// The same save path with an injectable publication barrier, for failure/GC ordering tests.
     #[cfg(all(test, windows))]
     fn save_dir_with(&mut self, doc: &Document, dir: &Path, opts: &SaveOptions, fs: &dyn crate::atomic::AtomicFs) -> Result<SaveStats> {
-        let scratch_generation = photocraft_raster::spill::read_error_generation();
+        let scratch_generation = photowaraq_raster::spill::read_error_generation();
         let canonical_dir = bundle_root(dir)?;
         let dir = canonical_dir.as_path();
         // Held until the end of the save: listing, writing, publishing and cleanup (#4957).
@@ -1447,12 +1447,12 @@ impl PcraftWriter {
 #[test]
 fn tile_hash_cache_keeps_sample_byte_order_in_its_identity() {
     let mut cache = HashMap::new();
-    let mut surface = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut surface = photowaraq_raster::Surface::new(PixelFormat::RGBA8);
     surface.write_pixel(0, 0, &[0.1, 0.2, 0.3, 1.0]);
-    let tile = surface.tile(photocraft_geom::TileCoord::new(0, 0)).unwrap();
+    let tile = surface.tile(photowaraq_geom::TileCoord::new(0, 0)).unwrap();
     let mut collect = Collect { hash_cache: Some(&mut cache), ..Default::default() };
     for sample in [SampleType::U8, SampleType::U16] {
-        let format = if sample == SampleType::U8 { PixelFormat::RGBA8 } else { PixelFormat::new(photocraft_color::ColorMode::Grayscale, sample, true) };
+        let format = if sample == SampleType::U8 { PixelFormat::RGBA8 } else { PixelFormat::new(photowaraq_color::ColorMode::Grayscale, sample, true) };
         assert_eq!(collect.tile(format, tile), hash_bytes(&tile_le(tile, sample)));
     }
     drop(collect);
@@ -1481,16 +1481,16 @@ fn blob_hash_cache_tracks_arc_identity_without_retaining_payloads() {
 #[cfg(test)]
 #[test]
 fn compressed_cache_budget_limits_retained_capacity_without_changing_bytes() {
-    use photocraft_doc::{Layer, LayerContent};
-    use photocraft_geom::Size;
-    use photocraft_raster::Surface;
+    use photowaraq_doc::{Layer, LayerContent};
+    use photowaraq_geom::Size;
+    use photowaraq_raster::Surface;
 
-    let mut doc = Document::new("cache", Size::new(257, 1), photocraft_color::ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("cache", Size::new(257, 1), photowaraq_color::ColorMode::Rgb, SampleType::U8);
     let mut surface = Surface::new(doc.pixel_format());
     surface.write_pixel(0, 0, &[0.2, 0.4, 0.6, 1.0]);
     surface.write_pixel(256, 0, &[0.6, 0.4, 0.2, 1.0]);
     doc.layers.push(Layer::new("pixels", LayerContent::Raster(surface)));
-    let mut writer = PcraftWriter::new();
+    let mut writer = PwaraqWriter::new();
     let (expected, _) = writer.save_zip(&doc, &SaveOptions::default()).unwrap();
     let key = writer.compressed.keys().next().unwrap().clone();
     let key_allocation = writer.compressed.get_key_value(&key).unwrap().0.as_ptr();
@@ -1517,11 +1517,11 @@ fn compressed_cache_budget_limits_retained_capacity_without_changing_bytes() {
 #[cfg(test)]
 #[test]
 fn previews_follow_the_manifest_with_the_bytes_of_a_serial_encode() {
-    use photocraft_doc::{Layer, LayerContent};
-    use photocraft_geom::Size;
-    use photocraft_raster::Surface;
+    use photowaraq_doc::{Layer, LayerContent};
+    use photowaraq_geom::Size;
+    use photowaraq_raster::Surface;
 
-    let mut doc = Document::new("previews", Size::new(600, 3), photocraft_color::ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("previews", Size::new(600, 3), photowaraq_color::ColorMode::Rgb, SampleType::U8);
     let mut surface = Surface::new(doc.pixel_format());
     for x in 0..600 {
         surface.write_pixel(x, 1, &[x as f32 / 600.0, 0.5, 0.25, 1.0]);
@@ -1541,7 +1541,7 @@ fn previews_follow_the_manifest_with_the_bytes_of_a_serial_encode() {
             full_composite: f.then(|| full.clone()),
             ..Default::default()
         };
-        let (bytes, _) = PcraftWriter::new().save_zip(&doc, &opts).unwrap();
+        let (bytes, _) = PwaraqWriter::new().save_zip(&doc, &opts).unwrap();
         let zip = ZipReader::new(&bytes).unwrap();
         let names: Vec<&str> = zip.entries.iter().map(|e| e.name.as_str()).collect();
         let mut want = vec![MANIFEST];
@@ -1556,34 +1556,34 @@ fn previews_follow_the_manifest_with_the_bytes_of_a_serial_encode() {
         assert_eq!(crate::read_full_composite(&bytes).unwrap(), opts.full_composite.as_ref().map(|i| png(i).unwrap()));
     }
     let bad = SaveOptions { thumbnail: Some(Rgba8Image { width: 4, height: 3, pixels: vec![0; 5] }), composite: Some(composite.clone()), ..Default::default() };
-    assert!(matches!(PcraftWriter::new().save_zip(&doc, &bad), Err(FormatError::Unsupported(m)) if m.starts_with("preview")));
+    assert!(matches!(PwaraqWriter::new().save_zip(&doc, &bad), Err(FormatError::Unsupported(m)) if m.starts_with("preview")));
     let bad = SaveOptions { thumbnail: Some(thumb.clone()), composite: Some(Rgba8Image { width: 9, height: 5, pixels: vec![0; 5] }), ..Default::default() };
-    assert!(matches!(PcraftWriter::new().save_zip(&doc, &bad), Err(FormatError::Unsupported(m)) if m.starts_with("preview")));
+    assert!(matches!(PwaraqWriter::new().save_zip(&doc, &bad), Err(FormatError::Unsupported(m)) if m.starts_with("preview")));
     // A full-size composite that cannot be encoded is left out, and the save goes on without it.
     let bad =
         SaveOptions { thumbnail: Some(thumb.clone()), full_composite: Some(Rgba8Image { width: 600, height: 3, pixels: vec![0; 5] }), ..Default::default() };
-    let (bytes, stats) = PcraftWriter::new().save_zip(&doc, &bad).unwrap();
+    let (bytes, stats) = PwaraqWriter::new().save_zip(&doc, &bad).unwrap();
     let zip = ZipReader::new(&bytes).unwrap();
     assert!(zip.read_by_name(FULL_COMPOSITE, usize::MAX).is_err());
     assert_eq!(zip.read_by_name(THUMB, usize::MAX).unwrap(), png(&thumb).unwrap());
     assert_eq!(crate::read_full_composite(&bytes).unwrap(), None);
     assert_eq!(stats.manifest_bytes, zip.read_by_name(MANIFEST, usize::MAX).unwrap().len());
-    let dir = std::env::temp_dir().join(format!("pcraft-bad-full-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pwaraq-bad-full-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    PcraftWriter::new().save_dir(&doc, &dir, &bad).unwrap();
+    PwaraqWriter::new().save_dir(&doc, &dir, &bad).unwrap();
     assert!(!dir.join(FULL_COMPOSITE).exists());
     assert!(!std::fs::read_to_string(dir.join(MANIFEST)).unwrap().contains("full_composite"));
     std::fs::remove_dir_all(&dir).unwrap();
 
-    let dir = std::env::temp_dir().join(format!("pcraft-previews-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pwaraq-previews-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let opts = SaveOptions { thumbnail: Some(thumb.clone()), composite: Some(composite.clone()), full_composite: Some(full.clone()), ..Default::default() };
-    PcraftWriter::new().save_dir(&doc, &dir, &opts).unwrap();
+    PwaraqWriter::new().save_dir(&doc, &dir, &opts).unwrap();
     assert_eq!(std::fs::read(dir.join(THUMB)).unwrap(), png(&thumb).unwrap());
     assert_eq!(std::fs::read(dir.join(COMPOSITE)).unwrap(), png(&composite).unwrap());
     assert_eq!(std::fs::read(dir.join(FULL_COMPOSITE)).unwrap(), png(&full).unwrap());
     // A later save without it removes the file once the new manifest is in place.
-    PcraftWriter::new().save_dir(&doc, &dir, &SaveOptions { full_composite: None, ..opts }).unwrap();
+    PwaraqWriter::new().save_dir(&doc, &dir, &SaveOptions { full_composite: None, ..opts }).unwrap();
     assert!(!dir.join(FULL_COMPOSITE).exists());
     assert!(dir.join(COMPOSITE).exists());
     std::fs::remove_dir_all(&dir).unwrap();
@@ -1593,14 +1593,14 @@ fn previews_follow_the_manifest_with_the_bytes_of_a_serial_encode() {
 #[cfg(test)]
 #[test]
 fn parallel_previews_preserve_conversion_blobs_and_propagate_report_limits() {
-    use photocraft_doc::import_conversion::{ImportConversion, MAX_CONVERSION_ATTACHMENTS};
-    let mut doc = Document::new("Report with previews", photocraft_geom::Size::new(3, 2), photocraft_color::ColorMode::Rgb, SampleType::U16);
+    use photowaraq_doc::import_conversion::{ImportConversion, MAX_CONVERSION_ATTACHMENTS};
+    let mut doc = Document::new("Report with previews", photowaraq_geom::Size::new(3, 2), photowaraq_color::ColorMode::Rgb, SampleType::U16);
     let record = Arc::new(b"future inert report".to_vec());
     let attachment = Arc::new(vec![7, 19, 31]);
     let report = Arc::new(ImportConversion::Opaque { schema_version: 2, record: record.clone(), attachments: vec![attachment.clone()] });
     doc.metadata.import_conversion = Some(report.clone());
     let opts = SaveOptions { thumbnail: Some(Rgba8Image::new(2, 1)), composite: Some(Rgba8Image::new(3, 2)), ..Default::default() };
-    let mut writer = PcraftWriter::new();
+    let mut writer = PwaraqWriter::new();
     let (bytes, stats) = writer.save_zip(&doc, &opts).unwrap();
     assert_eq!(stats.blobs_total, 2, "the inert record and attachment remain content-addressed blobs");
     let archive = ZipReader::new(&bytes).unwrap();
@@ -1620,11 +1620,11 @@ fn parallel_previews_preserve_conversion_blobs_and_propagate_report_limits() {
 #[cfg(test)]
 #[test]
 fn zip_save_leaves_the_full_composite_out_past_the_zip_limit() {
-    use photocraft_doc::{Layer, LayerContent};
-    use photocraft_geom::Size;
-    use photocraft_raster::Surface;
+    use photowaraq_doc::{Layer, LayerContent};
+    use photowaraq_geom::Size;
+    use photowaraq_raster::Surface;
 
-    let mut doc = Document::new("limit", Size::new(300, 200), photocraft_color::ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("limit", Size::new(300, 200), photowaraq_color::ColorMode::Rgb, SampleType::U8);
     let mut surface = Surface::new(doc.pixel_format());
     surface.write_pixel(7, 9, &[0.2, 0.4, 0.6, 1.0]);
     doc.layers.push(Layer::new("pixels", LayerContent::Raster(surface)));
@@ -1636,15 +1636,15 @@ fn zip_save_leaves_the_full_composite_out_past_the_zip_limit() {
         full_composite: Some(full.clone()),
         ..Default::default()
     };
-    let (whole, _) = PcraftWriter::new().save_zip(&doc, &opts).unwrap();
+    let (whole, _) = PwaraqWriter::new().save_zip(&doc, &opts).unwrap();
     // The whole archive, central directory included, and how many entries it holds: what the
     // limit compares.
     let bytes = whole.len() as u64;
     let count = ZipReader::new(&whole).unwrap().entries.len();
-    let (fits, _) = PcraftWriter::new().save_zip_within(&doc, &opts, (bytes, count)).unwrap();
+    let (fits, _) = PwaraqWriter::new().save_zip_within(&doc, &opts, (bytes, count)).unwrap();
     assert_eq!(fits, whole, "an archive at the limit keeps the composite");
     for limit in [(bytes - 1, count), (bytes, count - 1)] {
-        let (saved, stats) = PcraftWriter::new().save_zip_within(&doc, &opts, limit).unwrap();
+        let (saved, stats) = PwaraqWriter::new().save_zip_within(&doc, &opts, limit).unwrap();
         let zip = ZipReader::new(&saved).unwrap();
         let names: Vec<&str> = zip.entries.iter().map(|e| e.name.as_str()).collect();
         assert!(!names.contains(&FULL_COMPOSITE), "{limit:?}: {names:?}");
@@ -1663,8 +1663,8 @@ fn gc_pinned_directory_handles_resist_subdirectory_swap() {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
-    let root = std::env::temp_dir().join(format!("pcraft-gc-swap-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-    let bundle = root.join("project.pcraft");
+    let root = std::env::temp_dir().join(format!("pwaraq-gc-swap-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    let bundle = root.join("project.pwaraq");
     let outside = root.join("outside");
     for sub in ["tiles", "blobs", "composite"] {
         std::fs::create_dir_all(bundle.join(sub)).unwrap();

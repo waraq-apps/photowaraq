@@ -4,7 +4,7 @@
 //! blue foreground, Color mode, Continuous, Contiguous, tolerance 30 %, an 80 px hard tip clicked at
 //! 100,120.
 
-use photocraft_color::PixelFormat;
+use photowaraq_color::PixelFormat;
 
 use super::*;
 use crate::{BrushSettings, Pattern, StrokePoint, Texture};
@@ -12,8 +12,8 @@ use crate::{BrushSettings, Pattern, StrokePoint, Texture};
 fn target() -> Surface {
     let fmt = PixelFormat::RGBA8;
     let mut s = Surface::new(fmt);
-    s.fill_rect(Rect::new(0, 0, 200, 300), &photocraft_raster::from_rgba(&fmt, [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]));
-    s.fill_rect(Rect::new(0, 140, 200, 160), &photocraft_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 1.0]));
+    s.fill_rect(Rect::new(0, 0, 200, 300), &photowaraq_raster::from_rgba(&fmt, [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]));
+    s.fill_rect(Rect::new(0, 140, 200, 160), &photowaraq_raster::from_rgba(&fmt, [1.0, 1.0, 1.0, 1.0]));
     s
 }
 
@@ -81,7 +81,7 @@ fn blend_at(k: f32) -> [i32; 3] {
     let b = blend_rgb(BlendMode::Color, [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0], [0.0, 0.0, 1.0]);
     let g = [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0];
     let c = [g[0] + (b[0] - g[0]) * k, g[1] + (b[1] - g[1]) * k, g[2] + (b[2] - g[2]) * k];
-    s.fill_rect(Rect::new(0, 0, 1, 1), &photocraft_raster::from_rgba(&PixelFormat::RGBA8, [c[0], c[1], c[2], 1.0]));
+    s.fill_rect(Rect::new(0, 0, 1, 1), &photowaraq_raster::from_rgba(&PixelFormat::RGBA8, [c[0], c[1], c[2], 1.0]));
     px(&s, 0, 0)
 }
 
@@ -96,7 +96,7 @@ const RED: [i32; 3] = [220, 30, 30];
 fn full() -> [i32; 3] {
     let mut s = target();
     let b = blend_rgb(BlendMode::Color, [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0], [0.0, 0.0, 1.0]);
-    s.fill_rect(Rect::new(0, 0, 1, 1), &photocraft_raster::from_rgba(&PixelFormat::RGBA8, [b[0], b[1], b[2], 1.0]));
+    s.fill_rect(Rect::new(0, 0, 1, 1), &photowaraq_raster::from_rgba(&PixelFormat::RGBA8, [b[0], b[1], b[2], 1.0]));
     px(&s, 0, 0)
 }
 

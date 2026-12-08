@@ -1,7 +1,7 @@
 //! Digit style: the digits a style's 0–9 are drawn with (Western, or an Indic script's). The
 //! layer's text keeps the digits as typed; only the shaped paragraph text changes.
 
-use photocraft_doc::text::Digits;
+use photowaraq_doc::text::Digits;
 
 /// The Indic blocks U+0900–U+0D7F are 128 code points each, with their digits at +0x66.
 const INDIC_FIRST: u32 = 0x0900;

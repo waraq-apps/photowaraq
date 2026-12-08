@@ -1,6 +1,6 @@
-//! Font database: bundled fonts (always available, also on the web), the optional craft-fonts
-//! fonts of every script ([`crate::craft_fonts`], when built with `CRAFT_FONTS_DIR`), optional
-//! installed fonts read from the craft font Catalog ([`catalog`]), user-registered font data, and
+//! Font database: bundled fonts (always available, also on the web), the optional waraq-fonts
+//! fonts of every script ([`crate::waraq_fonts`], when built with `WARAQ_FONTS_DIR`), optional
+//! installed fonts read from the waraq font Catalog ([`catalog`]), user-registered font data, and
 //! PostScript-name lookup for PSD import.
 
 use std::collections::HashMap;
@@ -9,8 +9,8 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock};
 
-use craft_font_catalog::{Catalog, FontEnv, Limits, Os, Source};
-use craft_font_manager::axes::{FontAxis, NamedInstance, read_axes, read_named_instances};
+use waraq_font_catalog::{Catalog, FontEnv, Limits, Os, Source};
+use waraq_font_manager::axes::{FontAxis, NamedInstance, read_axes, read_named_instances};
 use parley::FontContext;
 use parley::fontique::{Blob, Collection, CollectionOptions, FontInfoOverride, FontStyle, FontWeight, FontWidth, GenericFamily, SourceCache};
 use skrifa::raw::{FileRef, TableProvider, types::Tag};
@@ -78,7 +78,7 @@ pub const LAO_FAMILIES: &[&str] = &["Lao Sangam MN", "Lao MN", "Lao UI", "Noto S
 /// Myanmar/Burmese-capable families: macOS (Myanmar Sangam MN, Myanmar MN), Windows (Myanmar Text)
 /// and Linux (Noto).
 pub const MYANMAR_FAMILIES: &[&str] = &["Myanmar Sangam MN", "Myanmar MN", "Myanmar Text", "Noto Sans Myanmar"];
-/// Georgian-capable families: craft-fonts and Linux (Noto), Windows (Sylfaen), macOS (".SF Georgian",
+/// Georgian-capable families: waraq-fonts and Linux (Noto), Windows (Sylfaen), macOS (".SF Georgian",
 /// a hidden system face). Georgian in a font without Mkhedruli glyphs falls back to these.
 pub const GEORGIAN_FAMILIES: &[&str] = &["Noto Sans Georgian", "Noto Serif Georgian", "Sylfaen", ".SF Georgian"];
 /// Indic-script families for document text. Windows has `Nirmala UI` for all nine scripts (from
@@ -117,7 +117,7 @@ pub const INDIC_FAMILIES: &[&[&str]] = &[
 /// Windows (Segoe UI Symbol), macOS (Apple Symbols) and Linux (Noto, under the name fontconfig
 /// gives, "Noto Sans Symbols 2", and the "Noto Sans Symbols2" some packages use). They come after
 /// every other candidate, the emoji fonts included, so they only draw what those lack and an emoji
-/// keeps its colour face (#8689, as storytold/figcraft#1163).
+/// keeps its colour face (#8689, as storytold/figwaraq#1163).
 pub const SYMBOL_FAMILIES: &[&str] = &["Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols2", "Noto Sans Math"];
 /// Broad-coverage and emoji fonts, tried after the CJK script fonts so shared Han characters get
 /// the locale's forms instead of Arial Unicode's.
@@ -141,10 +141,10 @@ pub fn fallback_candidates(order: &[crate::cjk::CjkScript; 4]) -> Vec<&'static s
         }
     }
     for s in order {
-        // craft-fonts' Japanese fonts (if built in) go ahead of the installed Japanese fonts, in
+        // waraq-fonts' Japanese fonts (if built in) go ahead of the installed Japanese fonts, in
         // the Japanese slot of the locale order, so shared Han keeps the locale's forms.
         if *s == crate::cjk::CjkScript::Japanese {
-            v.extend(crate::craft_fonts::japanese_families());
+            v.extend(crate::waraq_fonts::japanese_families());
         }
         v.extend_from_slice(crate::cjk::families(*s));
     }
@@ -234,7 +234,7 @@ pub struct InstalledUpdate {
     /// (canonical path, path) of each new file.
     files: Vec<(std::path::PathBuf, std::path::PathBuf)>,
     /// New faces without a file (a suitcase font).
-    unfiled: Vec<craft_font_catalog::FaceInfo>,
+    unfiled: Vec<waraq_font_catalog::FaceInfo>,
     /// The families text lays out differently with once the update is applied: those of the new
     /// faces (legacy names too, as PSD files give them) and those removed.
     pub families: Vec<String>,
@@ -268,17 +268,17 @@ impl FontDb {
         for (_, bytes) in BUNDLED {
             db.register_static_font(bytes.as_slice());
         }
-        // The optional craft-fonts (empty unless built with CRAFT_FONTS_DIR; always empty on
+        // The optional waraq-fonts (empty unless built with WARAQ_FONTS_DIR; always empty on
         // wasm32), every script, before any system font.
-        db.register_craft_fonts(crate::craft_fonts::CRAFT_FONTS);
+        db.register_waraq_fonts(crate::waraq_fonts::WARAQ_FONTS);
         db.refresh_generics();
         db
     }
 
-    /// Registers craft-fonts manifest entries of every script. A single-face file registers under
+    /// Registers waraq-fonts manifest entries of every script. A single-face file registers under
     /// its manifest family, whatever family its `name` table gives. Each face of a collection
     /// (TTC/OTC) keeps the family its `name` table gives.
-    fn register_craft_fonts(&mut self, fonts: &[crate::CraftFont]) {
+    fn register_waraq_fonts(&mut self, fonts: &[crate::WaraqFont]) {
         for f in fonts {
             let family = (face_count(f.bytes) == 1).then_some(f.family);
             self.register_blob(Blob::new(Arc::new(f.bytes)), family);
@@ -334,7 +334,7 @@ impl FontDb {
 
     /// Registers `faces` (faces without a file) from the bytes `catalog` loads, each blob once.
     #[cfg(not(target_arch = "wasm32"))]
-    fn register_unfiled<'a>(&mut self, catalog: &Catalog, faces: impl Iterator<Item = &'a craft_font_catalog::FaceInfo>) {
+    fn register_unfiled<'a>(&mut self, catalog: &Catalog, faces: impl Iterator<Item = &'a waraq_font_catalog::FaceInfo>) {
         let mut loaded = Vec::new();
         let mut seen = HashSet::new();
         for face in faces {
@@ -493,13 +493,13 @@ impl FontDb {
     /// [`shared_generation`], since its fonts replace whatever caches saw before.
     pub(crate) fn mark_shared(&mut self) {
         self.shared = true;
-        // The bundled and craft fonts were registered before the database was shared, so they
+        // The bundled and waraq fonts were registered before the database was shared, so they
         // reach the Catalog here, once.
         let limits = Limits::default();
         for (_, bytes) in BUNDLED {
             let _ = catalog().add_bytes(bytes.to_vec(), Source::Bundled, &limits);
         }
-        for f in crate::craft_fonts::CRAFT_FONTS {
+        for f in crate::waraq_fonts::WARAQ_FONTS {
             let _ = catalog().add_bytes(f.bytes.to_vec(), Source::Bundled, &limits);
         }
         SHARED_GENERATION.fetch_add(1, Ordering::Relaxed);
@@ -682,7 +682,7 @@ impl FontDb {
     /// ("Bahnschrift-LightCondensed"): that face is selected and the instance's axis values are
     /// added to the style's variations, keeping any axis the style sets itself (#8797). Faces are
     /// tried in this order: exact PostScript name, named instance, then style, weight and italic.
-    pub(crate) fn select_named_face(&mut self, style: &mut photocraft_doc::text::CharStyle) {
+    pub(crate) fn select_named_face(&mut self, style: &mut photowaraq_doc::text::CharStyle) {
         let family = style.font_family.clone();
         let faces = self.faces(&family);
         let index = style.postscript_name.as_ref().and_then(|ps| faces.iter().position(|f| f.postscript_name.as_ref() == Some(ps)));
@@ -695,7 +695,7 @@ impl FontDb {
         if let Some((_, axes)) = &instance {
             for (axis, value) in axes {
                 if !style.variations.iter().any(|v| &v.axis == axis) {
-                    style.variations.push(photocraft_doc::text::FontVariation { axis: axis.clone(), value: *value });
+                    style.variations.push(photowaraq_doc::text::FontVariation { axis: axis.clone(), value: *value });
                 }
             }
         }
@@ -1053,7 +1053,7 @@ pub fn installed_catalog() -> &'static Arc<Catalog> {
 /// changed; the app then finds the update with [`FontDb::installed_update`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn start_catalog(wake: impl Fn() + Send + Sync + 'static) {
-    use craft_font_catalog::app::{self, AppFonts};
+    use waraq_font_catalog::app::{self, AppFonts};
     app::start(AppFonts { on_change: Some(Arc::new(move |_: &Catalog| wake())), ..AppFonts::default() });
 }
 
@@ -1061,7 +1061,7 @@ pub fn start_catalog(wake: impl Fn() + Send + Sync + 'static) {
 /// a worker thread, without blocking.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn catalog_activated() {
-    craft_font_catalog::app::on_activated();
+    waraq_font_catalog::app::on_activated();
 }
 
 /// Fonts reserved for the system UI (PingFangUI.ttc among them). Core Text offers them, but
@@ -1076,7 +1076,7 @@ fn is_private_font_path(path: &std::path::Path) -> bool {
 
 /// Whether `face` comes from the machine's own fonts (not a served, embedded or bundled one).
 #[cfg(not(target_arch = "wasm32"))]
-fn is_installed_face(face: &craft_font_catalog::FaceInfo) -> bool {
+fn is_installed_face(face: &waraq_font_catalog::FaceInfo) -> bool {
     matches!(face.source, Source::System | Source::Store | Source::App)
 }
 
@@ -1091,7 +1091,7 @@ pub fn installed_font_files() -> Vec<std::path::PathBuf> {
 /// The files of `faces` whose canonical path isn't in `seen` yet (each added to it), in order,
 /// without the macOS private UI fonts.
 #[cfg(not(target_arch = "wasm32"))]
-fn new_font_files<'a>(faces: impl Iterator<Item = &'a craft_font_catalog::FaceInfo>, seen: &mut HashSet<std::path::PathBuf>) -> Vec<std::path::PathBuf> {
+fn new_font_files<'a>(faces: impl Iterator<Item = &'a waraq_font_catalog::FaceInfo>, seen: &mut HashSet<std::path::PathBuf>) -> Vec<std::path::PathBuf> {
     let mut files = Vec::new();
     for face in faces {
         let Some(path) = &face.path else { continue };
@@ -1134,9 +1134,9 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_family_installed_into_the_store_reaches_the_database() {
-        use craft_font_catalog::{FontEnv, Os};
+        use waraq_font_catalog::{FontEnv, Os};
         let family = "Zetbrains Test";
-        let dir = std::env::temp_dir().join(format!("photocraft-store-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("photowaraq-store-test-{}", std::process::id()));
         let store = dir.join("store");
         std::fs::create_dir_all(&store).unwrap();
         let catalog = super::Catalog::new(FontEnv { os: Os::None, font_store: Some(store.clone()), ..FontEnv::default() }).with_font_service(false);

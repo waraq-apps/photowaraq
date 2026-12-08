@@ -1,19 +1,19 @@
 //! The frame's stroke cells: the check box, colour well, width and alignment shared by the options bar and the
 //! Properties section, the frame task bar's swatch, width and alignment, and the stroke's JSON for the engine.
 
-use crate::PhotocraftApp;
-use craft::behavior::EditEvents;
-use craft::color_ui::ui::{ColorPopover, PaintChip, PickedColor};
-use craft::theme::Srgba;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::Field;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::NumberField;
+use crate::PhotowaraqApp;
+use waraq::behavior::EditEvents;
+use waraq::color_ui::ui::{ColorPopover, PaintChip, PickedColor};
+use waraq::theme::Srgba;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::Field;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::NumberField;
 use egui::Ui;
-use photocraft_doc::{Color, Fill, ShapeStroke, StrokeAlign};
-use photocraft_engine::presets::PresetsExt as _;
+use photowaraq_doc::{Color, Fill, ShapeStroke, StrokeAlign};
+use photowaraq_engine::presets::PresetsExt as _;
 use serde_json::{Value, json};
 
 /// A pass in which a stroke cell changed the value.
@@ -110,7 +110,7 @@ pub(super) struct BarEdit {
 /// with an alert) and the alignment, for the selected frame's `stroke`. Without a stroke the width and alignment
 /// show the options bar's defaults, greyed; `locked` greys the width, as in the reference. `key` prefixes each
 /// gesture's history key. Returns the stroke the pass landed on.
-pub(super) fn bar_cells(app: &mut PhotocraftApp, ui: &mut Ui, stroke: Option<&ShapeStroke>, locked: bool, key: &str) -> Option<BarEdit> {
+pub(super) fn bar_cells(app: &mut PhotowaraqApp, ui: &mut Ui, stroke: Option<&ShapeStroke>, locked: bool, key: &str) -> Option<BarEdit> {
     let style = stroke.cloned().unwrap_or_else(super::default_stroke_style);
     let mut edit = None;
     let bg = app.session.tools.background;

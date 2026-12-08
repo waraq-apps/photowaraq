@@ -1,16 +1,16 @@
 //! Tests that run paint commands, moved from the engine-core `layer_copy_cmds` tests: 16 test(s).
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
 
-use photocraft_doc::{Document, LayerContent, LayerId, Pattern};
+use photowaraq_doc::{Document, LayerContent, LayerId, Pattern};
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
-use photocraft_raster::Surface;
+use photowaraq_raster::Surface;
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 /// Document 0 (`w`×`h`, `depth`) with a red 10×10 square at (4, 6) on layer "paint" above the
 /// Background, and document 1 (60×50, 8-bit RGB). Document 0 is active.
@@ -60,7 +60,7 @@ fn selection_only_copy_preserves_source_and_soft_coverage_across_documents() {
 fn selection_only_copy_rejects_a_floating_layer_mask() {
     let (mut s, paint) = two_docs(40, 30, 8);
     s.edit("mask", |doc, _| {
-        doc.layer_mut(paint).unwrap().mask = Some(photocraft_doc::LayerMask::reveal_all());
+        doc.layer_mut(paint).unwrap().mask = Some(photowaraq_doc::LayerMask::reveal_all());
         Ok(())
     })
     .unwrap();
@@ -82,7 +82,7 @@ fn selection_only_copy_rejects_missing_selection_and_wrong_parameter_type() {
 }
 
 fn bounds(s: &Session, i: usize, id: LayerId) -> Rect {
-    photocraft_engine::layer_multi_cmds::layer_bounds(doc(s, i).layer(id).unwrap()).unwrap()
+    photowaraq_engine::layer_multi_cmds::layer_bounds(doc(s, i).layer(id).unwrap()).unwrap()
 }
 
 #[test]
@@ -336,7 +336,7 @@ fn a_named_duplicate_takes_the_name_in_one_step() {
 
 #[test]
 fn a_copied_group_cannot_nest_the_destination_past_the_group_depth_limit() {
-    use photocraft_doc::{Layer, MAX_GROUP_DEPTH};
+    use photowaraq_doc::{Layer, MAX_GROUP_DEPTH};
     let (mut s, paint) = two_docs(40, 30, 8);
     // A group in the source, and a destination whose active layer sits at the deepest legal level.
     s.execute("layer.groupLayers", json!({"layers": [paint.0]})).unwrap();

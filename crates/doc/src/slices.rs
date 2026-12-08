@@ -6,13 +6,13 @@
 //! rectangles that fill the rest of the canvas, recomputed whenever they are needed, exactly like
 //! Photoshop regenerates them after every slice edit.
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde::{Deserialize, Serialize};
 
 use crate::{Document, LayerId};
 
 /// Where a slice comes from (PSD `ESliceOrigin`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum SliceOrigin {
     /// Fills the canvas around user and layer slices; regenerated, never edited.
@@ -50,7 +50,7 @@ impl SliceOrigin {
 }
 
 /// Slice Options › Slice Type.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum SliceKind {
     /// Exported as an image file.
@@ -96,7 +96,7 @@ impl SliceKind {
 }
 
 /// One slice and its Slice Options.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Slice {
     /// Stable id (PSD `sliceID`), unique within the document.
@@ -126,7 +126,7 @@ pub struct Slice {
 }
 
 /// The document's slices (PSD resource 1050).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Slices {
     /// Group name (PSD: the base name, usually the document name).
@@ -154,7 +154,7 @@ impl Slices {
 
 /// A slice as shown and exported: user/layer slices plus generated auto slices, numbered the way
 /// Photoshop numbers them (top-to-bottom, left-to-right, from 1).
-#[derive(Clone, Debug, PartialEq, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, waraq_ui_macros::PlainData)]
 pub struct ResolvedSlice {
     /// 1-based display number.
     pub number: usize,
@@ -194,7 +194,7 @@ pub fn auto_slices(canvas: Rect, taken: &[Rect]) -> Vec<Rect> {
 /// once per band. Consecutive cells with the same owner make a horizontal run, and runs with the
 /// same owner and columns merge down. Resolving each rect against the rects above it separately
 /// rebuilt that grid once per rect and re-marked shared overlaps every time, which was quartic in
-/// the slice count for nested rectangles and let a crafted document stall canvas drawing.
+/// the slice count for nested rectangles and let a made document stall canvas drawing.
 fn partition(canvas: Rect, rects: &[Rect], want_owned: bool) -> (Vec<Vec<Rect>>, Vec<Rect>) {
     let mut owned_runs: Vec<Vec<Rect>> = vec![Vec::new(); rects.len()];
     let mut free_runs: Vec<Rect> = Vec::new();

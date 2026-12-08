@@ -4,7 +4,7 @@
 //!
 //! * The composite is in `composite_profile` (the document profile for RGB, its gray curve as
 //!   RGB for gray documents, sRGB for CMYK — read through the document's CMYK profile, see
-//!   `photocraft_color::convert::CmykSpace` — and Lab). An untagged document has no profile of
+//!   `photowaraq_color::convert::CmykSpace` — and Lab). An untagged document has no profile of
 //!   its own, and an untagged RGB or gray one is taken in Color Settings' working space (#14224).
 //! * Linear composites (EXR/HDR, linear profiles) are stored in the 8-bit canvas texture
 //!   sRGB-encoded ([`CanvasDisplay::encode_srgb`]) so shadows keep their precision; the display
@@ -23,11 +23,11 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use craft_cms::{Builtin, ColorSpace, Curve, Intent, Profile, Transform};
-use photocraft_color::ColorMode;
-use photocraft_compose::Buffer;
-use photocraft_doc::Document;
-use photocraft_raster::Rgba8Image;
+use waraq_cms::{Builtin, ColorSpace, Curve, Intent, Profile, Transform};
+use photowaraq_color::ColorMode;
+use photowaraq_compose::Buffer;
+use photowaraq_doc::Document;
+use photowaraq_raster::Rgba8Image;
 
 use crate::color_cmds::{ColorState, mode_space, profile_from_bytes, resolve_profile};
 use crate::{EngineError, Result};
@@ -83,7 +83,7 @@ impl CanvasDisplay {
         par_pixels(&mut px, &buf.px, |out, src| {
             for (o, p) in out.iter_mut().zip(src) {
                 // Capped at the largest half float; NaN is dropped by the texel conversion.
-                let enc = |v: f32| photocraft_color::convert::linear_to_srgb(v.clamp(0.0, 65504.0));
+                let enc = |v: f32| photowaraq_color::convert::linear_to_srgb(v.clamp(0.0, 65504.0));
                 *o = [enc(p[0]), enc(p[1]), enc(p[2]), p[3]];
             }
         });
@@ -94,7 +94,7 @@ impl CanvasDisplay {
 /// Linear → sRGB-encoded 8-bit codes, indexed by the linear value in 1/65535 steps.
 fn encode_table() -> &'static [u8] {
     static T: OnceLock<Vec<u8>> = OnceLock::new();
-    T.get_or_init(|| (0..=65535u32).map(|i| (photocraft_color::convert::linear_to_srgb(i as f32 / 65535.0) * 255.0 + 0.5) as u8).collect())
+    T.get_or_init(|| (0..=65535u32).map(|i| (photowaraq_color::convert::linear_to_srgb(i as f32 / 65535.0) * 255.0 + 0.5) as u8).collect())
 }
 
 fn encode_rgba8(buf: &Buffer) -> Rgba8Image {
@@ -143,7 +143,7 @@ fn is_linear_rgb(p: &Profile) -> bool {
 
 /// The same primaries with the sRGB curve (what an sRGB-encoded texture of a linear composite is in).
 fn srgb_curve_twin(p: &Profile) -> Profile {
-    let c = craft_cms::curve::srgb_trc();
+    let c = waraq_cms::curve::srgb_trc();
     let mut q = p.clone();
     q.trc = Some([c.clone(), c.clone(), c]);
     q.description = format!("{} (sRGB-encoded)", p.description);
@@ -367,7 +367,7 @@ impl ColorState {
                 (None, None, _) => Err("this platform doesn't report display profiles".into()),
             }
         } else {
-            resolve_profile(spec, None, Some(photocraft_color::ColorMode::Rgb)).map_err(|e| e.to_string())
+            resolve_profile(spec, None, Some(photowaraq_color::ColorMode::Rgb)).map_err(|e| e.to_string())
         };
         let usable = found.and_then(|p| {
             if p.color_space != ColorSpace::Rgb {

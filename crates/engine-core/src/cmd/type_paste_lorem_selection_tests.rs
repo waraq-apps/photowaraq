@@ -35,7 +35,7 @@ fn paste_lorem_replaces_a_new_layers_placeholder_in_its_creation_step() {
     assert_eq!(session.execute("type.info", json!({"layer": layer})).unwrap()["text"], LOREM_IPSUM);
 
     let state = session.active().unwrap();
-    let id = photocraft_doc::LayerId(layer);
+    let id = photowaraq_doc::LayerId(layer);
     assert_eq!(state.doc.layer(id).unwrap().name, crate::type_cmds::layer_name(LOREM_IPSUM));
     assert_eq!(state.history.past_len(), before + 1);
     assert_eq!(state.history.undo_label(), Some("New Type Layer"));

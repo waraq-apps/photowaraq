@@ -3,14 +3,14 @@
 
 use super::*;
 use crate::{Services, menus};
-use craft::host::ScriptedFiles;
+use waraq::host::ScriptedFiles;
 use std::sync::Arc;
 
 /// An app with an untitled document, over a file service that keeps its dialogs open.
-fn app() -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app() -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let services = Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 4, "height": 4})).unwrap();
     (app, files)
 }
@@ -21,7 +21,7 @@ fn last_request(files: &ScriptedFiles) -> PickRequest {
 }
 
 /// Cancels the newest dialog, so the next picker can open (one dialog at a time).
-fn cancel(app: &mut PhotocraftApp, files: &ScriptedFiles) {
+fn cancel(app: &mut PhotowaraqApp, files: &ScriptedFiles) {
     files.answer(Picked::Cancelled).expect("a dialog is open");
     app.poll_file_dialog();
 }

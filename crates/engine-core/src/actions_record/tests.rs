@@ -1,4 +1,4 @@
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::{Value, json};
 
 use crate::jobs::Started;
@@ -141,7 +141,7 @@ fn named_nonactive_layer_is_the_one_converted_to_smart() {
     assert!(s.active().unwrap().doc.layer(LayerId(replay_target)).is_none(), "replay removes the named source");
     assert!(s.active().unwrap().doc.layer(LayerId(top)).is_some(), "replay keeps the selected top layer");
     assert!(
-        s.active().unwrap().doc.walk().iter().any(|(_, _, layer)| matches!(layer.content, photocraft_doc::LayerContent::Smart(_))),
+        s.active().unwrap().doc.walk().iter().any(|(_, _, layer)| matches!(layer.content, photowaraq_doc::LayerContent::Smart(_))),
         "replay creates a smart object"
     );
 }
@@ -201,14 +201,14 @@ fn action_replay_preserves_styles_between_separate_typing_edits() {
     s.execute("type.edit", json!({"layer": id, "replace": {"start": 4, "end": 5, "text": "Z"}, "coalesce": "typing"})).unwrap();
     s.execute("actions.stop", json!({})).unwrap();
     let original = s.active().unwrap().doc.layer(LayerId(id)).unwrap();
-    let photocraft_doc::LayerContent::Text(original) = &original.content else { panic!("type layer") };
+    let photowaraq_doc::LayerContent::Text(original) = &original.content else { panic!("type layer") };
     let original = original.clone();
     assert_eq!(original.text, "A M Z");
     s.add_document(replay, None);
     let played = s.execute("actions.play", json!({"action": "Two typed edits"})).unwrap();
     assert!(played.get("failed").is_none(), "{played}");
     let copy = s.active().unwrap().doc.layer(LayerId(id)).unwrap();
-    let photocraft_doc::LayerContent::Text(copy) = &copy.content else { panic!("type layer") };
+    let photowaraq_doc::LayerContent::Text(copy) = &copy.content else { panic!("type layer") };
     assert_eq!(copy.text, original.text);
     assert_eq!(copy.char_runs(), original.char_runs(), "the unchanged middle run keeps its style");
 }
@@ -247,7 +247,7 @@ fn keystrokes_in_another_document_do_not_fold_into_the_previous_document() {
     let first = s.execute("type.create", json!({"x": 2, "y": 20, "text": "A", "size": 12})).unwrap()["layer"].as_u64().unwrap();
     let mut copy = s.active().unwrap().doc.as_ref().clone();
     if let Some(layer) = copy.layer_mut(LayerId(first))
-        && let photocraft_doc::LayerContent::Text(text) = &mut layer.content
+        && let photowaraq_doc::LayerContent::Text(text) = &mut layer.content
     {
         text.text = "B".into();
     }
@@ -280,6 +280,6 @@ fn recorded_edit_targets_a_named_nonactive_type_layer_on_another_document() {
     let played = s.execute("actions.play", json!({"action": "Edit caption"})).unwrap();
     assert!(played.get("failed").is_none(), "{played}");
     let layer = s.active().unwrap().doc.layer(LayerId(second)).unwrap();
-    let photocraft_doc::LayerContent::Text(text) = &layer.content else { panic!("expected type layer") };
+    let photowaraq_doc::LayerContent::Text(text) = &layer.content else { panic!("expected type layer") };
     assert_eq!(text.text, "New");
 }

@@ -1,16 +1,16 @@
 //! The canvas tool host's cursor and existing paint-press behavior on generated layers.
 
-use craft::behavior::{Cursor, CursorIcon};
+use waraq::behavior::{Cursor, CursorIcon};
 use egui::{Event, Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::{alerts, rasterize_prompt::Rasterize};
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 const BLOCKED: Option<Cursor> = Some(Cursor::System(CursorIcon::NotAllowed));
 const MASK_PAINT: [Tool; 10] =
     [Tool::Brush, Tool::Pencil, Tool::Eraser, Tool::PaintBucket, Tool::CloneStamp, Tool::Blur, Tool::Dodge, Tool::Smudge, Tool::SpotHealing, Tool::MixerBrush];

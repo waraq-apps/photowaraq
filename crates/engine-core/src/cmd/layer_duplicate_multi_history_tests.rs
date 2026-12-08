@@ -2,7 +2,7 @@
 //! (#14611), in place and into another document.
 
 use crate::Session;
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 /// A 32 x 32 document with the Background and three empty pixel layers "A", "B" and "C".

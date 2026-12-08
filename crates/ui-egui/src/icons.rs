@@ -5,18 +5,18 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use craft::behavior::IconId;
-use craft::ui::contract::CommandSet;
-use craft::ui::primitives::register_app_icons;
+use waraq::behavior::IconId;
+use waraq::ui::contract::CommandSet;
+use waraq::ui::primitives::register_app_icons;
 
-use crate::icon_data::PHOTOCRAFT_ICONS;
+use crate::icon_data::PHOTOWARAQ_ICONS;
 use crate::panels::tool_commands::{ToolCommand, command_of};
 use crate::state::Tool;
 
 /// Registers the app's own icon set with the framework. The registry is process-wide and ignores a set
 /// registered twice, so a second window or a test may call it again.
 pub fn register() {
-    register_app_icons(&PHOTOCRAFT_ICONS);
+    register_app_icons(&PHOTOWARAQ_ICONS);
 }
 
 /// Panel footer buttons share one glyph per action and one size, so the Layers footer and the
@@ -39,7 +39,7 @@ pub fn tool_icon(t: Tool) -> IconId {
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::primitives::has_icon;
+    use waraq::ui::primitives::has_icon;
 
     use super::*;
     use crate::icon_data::ICONS;
@@ -47,7 +47,7 @@ mod tests {
     /// A missing glyph paints nothing and only logs, so a call site left on a renamed (hyphenated)
     /// name is caught here: every name PhotoWaraq asks for resolves once the app set is registered.
     #[test]
-    fn every_name_photocraft_asks_for_resolves() {
+    fn every_name_photowaraq_asks_for_resolves() {
         register();
         register();
         for t in Tool::ALL {

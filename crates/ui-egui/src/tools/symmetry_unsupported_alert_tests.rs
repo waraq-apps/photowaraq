@@ -3,12 +3,12 @@
 //! again". Later strokes paint without symmetry and without the alert; a ticked box keeps it away for good. No alert
 //! without a symmetry, nor for the Brush, the Pencil or the Eraser.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 use crate::symmetry_ui::{UNSUPPORTED_TOOL_ALERT, UNSUPPORTED_TOOL_PREF};
@@ -18,8 +18,8 @@ const LEFT: &[[f64; 2]] = &[[40.0, 50.0], [60.0, 50.0], [80.0, 50.0]];
 
 /// A 200 x 100 white document with an empty layer "Paint" above the Background, black foreground, `tool` and, when
 /// `symmetry`, a vertical painting symmetry about x 100.
-fn app(tool: Tool, symmetry: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool, symmetry: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#000000", "background": "#ffffff"})).unwrap();
@@ -31,7 +31,7 @@ fn app(tool: Tool, symmetry: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn drag_with(app: &mut PhotocraftApp, points: &[[f64; 2]], mods: Modifiers) {
+fn drag_with(app: &mut PhotowaraqApp, points: &[[f64; 2]], mods: Modifiers) {
     let [x, y] = points[0];
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     for &[x, y] in &points[1..] {
@@ -41,30 +41,30 @@ fn drag_with(app: &mut PhotocraftApp, points: &[[f64; 2]], mods: Modifiers) {
     tool_event(app, ToolEvent::Up { x, y }, mods);
 }
 
-fn stroke(app: &mut PhotocraftApp) {
+fn stroke(app: &mut PhotowaraqApp) {
     drag_with(app, LEFT, Modifiers::NONE);
 }
 
-fn alerts(app: &PhotocraftApp) -> Vec<DialogId> {
+fn alerts(app: &PhotowaraqApp) -> Vec<DialogId> {
     crate::dialogs::alerts::alerts(app)
 }
 
 /// The open "Don't show again" alerts: a Mixer stroke opens no other, and the harness test reads the text.
-fn symmetry_alerts(app: &PhotocraftApp) -> usize {
+fn symmetry_alerts(app: &PhotowaraqApp) -> usize {
     crate::dialogs::alerts::prompt_tagged::<crate::dialogs::alerts::AlertOnce>(app).into_iter().count()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut PhotowaraqApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
 /// The alpha of the Paint layer at `x`, `y` (0 where the layer has no pixels).
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &PhotowaraqApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3]
 }
@@ -172,7 +172,7 @@ fn the_alert_shows_ok_and_dont_show_again_and_a_ticked_box_persists_until_reset(
     reset.session.edit_prefs(|p| {
         p.dialogs.insert(UNSUPPORTED_TOOL_PREF.into(), json!({"skip": true}));
     });
-    reset.run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    reset.run(photowaraq_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     stroke(&mut reset);
     assert_eq!(symmetry_alerts(&reset), 1, "back after the reset");
 }
@@ -188,7 +188,7 @@ fn reset_all_warning_dialogs_brings_the_alert_back_in_the_same_session() {
     stroke(&mut app);
     assert!(alerts(&app).is_empty(), "a ticked box: no alert");
 
-    app.run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    app.run(photowaraq_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     stroke(&mut app);
     assert_eq!(symmetry_alerts(&app), 1, "back after the reset, without a restart");
     // The frame's restore step ticks the box once and drops the reset's mark; unticked, it is shown once more only.

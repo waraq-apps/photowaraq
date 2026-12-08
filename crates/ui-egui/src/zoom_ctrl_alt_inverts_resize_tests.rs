@@ -1,12 +1,12 @@
 //! #18196: Ctrl+Alt++ / Ctrl+Alt+- step zoom like Zoom In / Zoom Out but invert Resize Windows to
 //! Fit for that one zoom. The preference itself does not change.
 
-use craft::keymap::CommandRef;
-use craft::ui::canvas::ViewCommands;
+use waraq::keymap::CommandRef;
+use waraq::ui::canvas::ViewCommands;
 use egui::{Event, InputState, Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::document_windows::invert_resize_for_ctrl_alt_zoom;
 use crate::input::shortcut_dispatch::{command_rows, overrides};
 
@@ -43,7 +43,7 @@ fn only_ctrl_alt_with_the_zoom_keys_asks_to_invert() {
 
 #[test]
 fn ctrl_alt_zoom_bindings_reach_zoom_in_and_zoom_out() {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     let rows = command_rows(&app);
     let bound = overrides(&app, &rows);
     let zoom_in = bound.get(&CommandRef::from(ViewCommands::ZoomIn).key()).expect("Zoom In overrides");
@@ -59,8 +59,8 @@ fn ctrl_alt_zoom_bindings_reach_zoom_in_and_zoom_out() {
 /// window's wrap itself cannot be observed here; the key route and the preference can.
 fn press_zoom_in(preference: bool, modifiers: Modifiers) -> (bool, f32) {
     let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.session.prefs.edit(|p| p.general.zoom_resizes_windows = preference);
         app.run("file.new", json!({"width": 400, "height": 300, "name": "floating"})).unwrap();
         app.sync_views();
@@ -89,7 +89,7 @@ fn ctrl_alt_zoom_in_on_a_floating_window_zooms_and_leaves_the_preference() {
 /// A user who clears Zoom In or Zoom Out has no zoom key left: the Ctrl+Alt variant goes with it.
 #[test]
 fn clearing_zoom_in_or_out_removes_its_ctrl_alt_variant() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.session.prefs.edit(|p| {
         p.shortcuts.insert("view.zoomIn".into(), String::new());
         p.shortcuts.insert("view.zoomOut".into(), String::new());

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::fx_cache::{FX_TEST_LOCK, fx_builds, fx_entries, fx_evict, fx_layer_bytes};
-use photocraft_doc::{
+use photowaraq_doc::{
     BevelTechnique, BevelTexture, Effect, FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, Gradient, Satin, Shadow, StrokeFx, StrokePosition,
 };
 
@@ -13,19 +13,19 @@ fn held() -> std::sync::MutexGuard<'static, ()> {
 }
 
 fn common() -> FxCommon {
-    FxCommon::new(photocraft_color::BlendMode::Normal, 1.0)
+    FxCommon::new(photowaraq_color::BlendMode::Normal, 1.0)
 }
 
 fn shadow_fx(distance: f32, size: f32) -> Shadow {
     Shadow {
-        common: FxCommon::new(photocraft_color::BlendMode::Multiply, 0.8),
+        common: FxCommon::new(photowaraq_color::BlendMode::Multiply, 0.8),
         color: Color::BLACK,
         angle: 120.0,
         use_global_light: false,
         distance,
         spread: 0.2,
         size,
-        contour: photocraft_doc::Contour::Linear,
+        contour: photowaraq_doc::Contour::Linear,
         anti_alias: false,
         noise: 0.0,
         knocks_out: true,
@@ -39,7 +39,7 @@ fn glow_fx(technique: GlowTechnique, source: GlowSource) -> Glow {
         technique,
         spread: 0.1,
         size: 5.0,
-        contour: photocraft_doc::Contour::Linear,
+        contour: photowaraq_doc::Contour::Linear,
         anti_alias: false,
         range: 0.5,
         jitter: 0.0,
@@ -53,7 +53,7 @@ fn stroke_fx(size: f32, position: StrokePosition) -> Effect {
 }
 
 fn bevel(technique: BevelTechnique, texture: Option<BevelTexture>) -> Effect {
-    let mut b = match bevel_fx(photocraft_doc::BevelStyle::InnerBevel, 1.0) {
+    let mut b = match bevel_fx(photowaraq_doc::BevelStyle::InnerBevel, 1.0) {
         Effect::BevelEmboss(b) => b,
         other => panic!("not a bevel: {other:?}"),
     };
@@ -66,11 +66,11 @@ fn texture(link: bool) -> BevelTexture {
     BevelTexture { name: "stripes".into(), id: "stripes".into(), scale: 1.0, depth: 1.0, invert: false, link, phase: (0.0, 0.0) }
 }
 
-fn stripes() -> photocraft_doc::pattern::Pattern {
-    let mut sf = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+fn stripes() -> photowaraq_doc::pattern::Pattern {
+    let mut sf = photowaraq_raster::Surface::new(PixelFormat::RGBA8);
     sf.fill_rect(Rect::new(0, 0, 5, 2), &[0.0, 0.0, 0.0, 1.0]);
     sf.fill_rect(Rect::new(0, 2, 5, 5), &[1.0, 1.0, 1.0, 1.0]);
-    let mut p = photocraft_doc::pattern::Pattern::new("stripes", sf, 5, 5);
+    let mut p = photowaraq_doc::pattern::Pattern::new("stripes", sf, 5, 5);
     p.id = "stripes".into();
     p
 }
@@ -78,11 +78,11 @@ fn stripes() -> photocraft_doc::pattern::Pattern {
 /// Blue and red stripes under the same id and name as [`stripes`]: colours whose greys differ
 /// between the ordinary Grayscale preparation (luma: 29 and 76 of 255) and the profile-aware one
 /// (69 and 129, #14975).
-fn colour_stripes() -> photocraft_doc::pattern::Pattern {
-    let mut sf = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+fn colour_stripes() -> photowaraq_doc::pattern::Pattern {
+    let mut sf = photowaraq_raster::Surface::new(PixelFormat::RGBA8);
     sf.fill_rect(Rect::new(0, 0, 5, 2), &[0.0, 0.0, 1.0, 1.0]);
     sf.fill_rect(Rect::new(0, 2, 5, 5), &[1.0, 0.0, 0.0, 1.0]);
-    let mut p = photocraft_doc::pattern::Pattern::new("stripes", sf, 5, 5);
+    let mut p = photowaraq_doc::pattern::Pattern::new("stripes", sf, 5, 5);
     p.id = "stripes".into();
     p
 }
@@ -99,9 +99,9 @@ fn moving_doc_in(mode: ColorMode, depth: SampleType, block: Rect, fx: Vec<Effect
     d.patterns.push(stripes());
     let f = d.pixel_format();
     let mut l = Layer::raster("fx", f);
-    l.surface_mut().unwrap().fill_rect(block, &photocraft_raster::from_rgba(&f, [0.9, 0.3, 0.2, 1.0]));
+    l.surface_mut().unwrap().fill_rect(block, &photowaraq_raster::from_rgba(&f, [0.9, 0.3, 0.2, 1.0]));
     let col = Rect::new(block.x0, block.y0, block.x0 + 1, block.y1);
-    l.surface_mut().unwrap().fill_rect(col, &photocraft_raster::from_rgba(&f, [0.9, 0.3, 0.2, 0.4]));
+    l.surface_mut().unwrap().fill_rect(col, &photowaraq_raster::from_rgba(&f, [0.9, 0.3, 0.2, 0.4]));
     l.effects.items = fx;
     d.layers.push(l);
     d
@@ -167,7 +167,7 @@ fn rebased_maps_equal_a_fresh_build_for_every_local_effect() {
                 angle: 19.0,
                 distance: 4.0,
                 size: 5.0,
-                contour: photocraft_doc::Contour::Linear,
+                contour: photowaraq_doc::Contour::Linear,
                 anti_alias: true,
                 invert: false,
             })],
@@ -177,7 +177,7 @@ fn rebased_maps_equal_a_fresh_build_for_every_local_effect() {
         ("stroke outside", vec![stroke_fx(3.0, StrokePosition::Outside)]),
         ("smooth bevel", vec![bevel(BevelTechnique::Smooth, None)]),
         ("smooth bevel, linked texture", vec![bevel(BevelTechnique::Smooth, Some(texture(true)))]),
-        ("stroke emboss", vec![stroke_fx(3.0, StrokePosition::Outside), bevel_fx(photocraft_doc::BevelStyle::StrokeEmboss, 1.0)]),
+        ("stroke emboss", vec![stroke_fx(3.0, StrokePosition::Outside), bevel_fx(photowaraq_doc::BevelStyle::StrokeEmboss, 1.0)]),
         ("colour overlay", vec![Effect::ColorOverlay { common: common(), color: Color::rgb(0.0, 1.0, 0.0) }]),
         ("gradient overlay", vec![Effect::GradientOverlay { common: common(), gradient: Gradient::default(), dither: false, interpolation: None }]),
         (
@@ -252,7 +252,7 @@ fn a_move_that_changes_the_shape_rebuilds_the_maps() {
     assert!(same, "clipped by the canvas");
     // An unlinked mask that stays put while the pixels move: same region, another shape.
     let mut d = moving_doc(SampleType::U8, Rect::new(30, 30, 70, 60), fx);
-    let mut m = photocraft_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false));
+    let mut m = photowaraq_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false));
     m.fill_rect(Rect::new(0, 0, 128, 128), &[1.0]);
     m.fill_rect(Rect::new(50, 0, 56, 128), &[0.0]);
     let i = d.layers.len() - 1;
@@ -308,9 +308,9 @@ fn a_redefined_texture_pattern_is_not_reused_after_a_move() {
     let before = fx_builds(id);
     // The pattern's pixels replaced under the same id and name (flat black, no stripes), and the
     // layer moved with its reference point: the move key, anchor and shape all still match.
-    let mut sf = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut sf = photowaraq_raster::Surface::new(PixelFormat::RGBA8);
     sf.fill_rect(Rect::new(0, 0, 5, 5), &[0.0, 0.0, 0.0, 1.0]);
-    let mut flat = photocraft_doc::pattern::Pattern::new("stripes", sf, 5, 5);
+    let mut flat = photowaraq_doc::pattern::Pattern::new("stripes", sf, 5, 5);
     flat.id = "stripes".into();
     d.patterns[0] = flat;
     moved(&mut d.layers[i], 10, 7);
@@ -326,7 +326,7 @@ fn a_redefined_texture_pattern_is_not_reused_after_a_move() {
 fn moved_texture_maps_follow_the_grayscale_pattern_space() {
     use crate::pattern::PatternSpace;
     let _g = held();
-    let ordinary = || Some(craft_cms::Builtin::GrayGamma22.profile().to_bytes());
+    let ordinary = || Some(waraq_cms::Builtin::GrayGamma22.profile().to_bytes());
     let gray_doc = |profile| {
         let mut d = moving_doc_in(ColorMode::Grayscale, SampleType::U8, Rect::new(30, 30, 70, 60), vec![bevel(BevelTechnique::Smooth, Some(texture(true)))]);
         d.patterns[0] = colour_stripes();

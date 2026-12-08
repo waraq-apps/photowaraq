@@ -1,7 +1,7 @@
 //! #17470: Color… in Fill's Contents opens "Color Picker (Fill Color)" on the remembered fill colour each time it is
 //! chosen, also when it is already the current entry; the dialog shows no swatch of the colour, and agents still set it.
 
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -14,18 +14,18 @@ use crate::dialogs::testing::{cancel, confirm};
 const GREEN: &str = "#33cc66";
 const BLUE: &str = "#3366ff";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A transparent 20×20 document with a red foreground, drawn through `dialogs::run` as the window shows its dialogs.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 20, "height": 20, "background": "transparent"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#ff0000"})).unwrap();
     let h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(900.0, 900.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 

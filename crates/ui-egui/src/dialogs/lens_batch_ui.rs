@@ -4,19 +4,19 @@
 //!
 //! The rows are the command's params, so OK, `ui.dialog.set` and `ui.dialog.confirm` work as for every form.
 
-use crate::PhotocraftApp;
-use craft::host::{PickRequest, Picked};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Outcome as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog, Param, ParamKind};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::requests::PathKind;
+use crate::PhotowaraqApp;
+use waraq::host::{PickRequest, Picked};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Outcome as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog, Param, ParamKind};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::requests::PathKind;
 use serde_json::Value;
 
-pub(crate) const COMMAND: &str = photocraft_engine::lens_cmds::LENS_BATCH;
+pub(crate) const COMMAND: &str = photowaraq_engine::lens_cmds::LENS_BATCH;
 
 const FORMATS: [(&str, &str); 4] = [("jpg", "JPG"), ("png", "PNG"), ("psd", "PSD"), ("tiff", "TIFF")];
 const EDGES: [(&str, &str); 4] = [("edgeExtension", "Edge Extension"), ("transparency", "Transparency"), ("black", "Black Color"), ("white", "White Color")];
@@ -82,7 +82,7 @@ fn profile_row() -> Param {
     .companions(["profileXml"])
     .on_set(|fields, key, value| {
         let value = match value {
-            Value::String(text) if text.len() <= photocraft_algo::lcp::MAX_BYTES => FieldValue::Text(text),
+            Value::String(text) if text.len() <= photowaraq_algo::lcp::MAX_BYTES => FieldValue::Text(text),
             Value::Null if key == "profileXml" => FieldValue::Json(Value::Null),
             _ => return Err("lens profile values must be bounded text".into()),
         };
@@ -107,7 +107,7 @@ pub(crate) fn opened(ctx: &egui::Context) {
     });
 }
 
-pub(crate) fn choose(app: &mut PhotocraftApp, id: DialogId) {
+pub(crate) fn choose(app: &mut PhotowaraqApp, id: DialogId) {
     let generation = app.ctx().data(|data| data.get_temp::<u64>(generation_id()));
     let request = PickRequest::open("lensProfile").title(tl!("Please select the lens profile (LCP) to apply.")).filter("*.LCP (*.lcp)", &["lcp"]);
     let result = app.ask_file(request, move |app, picked| {
@@ -118,7 +118,7 @@ pub(crate) fn choose(app: &mut PhotocraftApp, id: DialogId) {
             Picked::Paths(paths) => (paths.first().and_then(|path| path.to_str()).ok_or("no lens profile chosen")?.to_owned(), None),
             Picked::Contents(files) => {
                 let (name, bytes) = files.into_iter().next().ok_or("no lens profile chosen")?;
-                if bytes.len() > photocraft_algo::lcp::MAX_BYTES {
+                if bytes.len() > photowaraq_algo::lcp::MAX_BYTES {
                     return Err("lens profile is too large".into());
                 }
                 let xml = String::from_utf8(bytes).map_err(|_| "lens profile must be UTF-8")?;

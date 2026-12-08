@@ -1,13 +1,13 @@
 use egui::Modifiers;
-use photocraft_engine::retouch_cmds::{HISTORY_BRUSH_MISSING_CHANNEL, HISTORY_BRUSH_MISSING_LAYER};
+use photowaraq_engine::retouch_cmds::{HISTORY_BRUSH_MISSING_CHANNEL, HISTORY_BRUSH_MISSING_LAYER};
 use serde_json::{Value, json};
 
 use crate::canvas::{ToolEvent, tool_event};
 use crate::control::{ControlRequest, Reply, handle};
 use crate::tools::brush_refusal::brush_refusal_alert_tests::{alerts, app, steps};
-use crate::{PhotocraftApp, Tool};
+use crate::{PhotowaraqApp, Tool};
 
-fn assert_canvas_alert(app: &mut PhotocraftApp, expected: &str) {
+fn assert_canvas_alert(app: &mut PhotowaraqApp, expected: &str) {
     let before = steps(app);
     tool_event(app, ToolEvent::Down { x: 24.0, y: 32.0, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 24.0, y: 32.0 }, Modifiers::NONE);
@@ -34,7 +34,7 @@ fn history_brush_alert_names_the_missing_mask_source() {
         let mut app = app(Tool::HistoryBrush);
         app.run("history.setSource", json!({"state": state})).unwrap();
         app.run("layer.layerMask.revealAll", json!({})).unwrap();
-        app.session.active_mut().unwrap().channel_view.target = photocraft_engine::channel_cmds::ChannelTarget::LayerMask;
+        app.session.active_mut().unwrap().channel_view.target = photowaraq_engine::channel_cmds::ChannelTarget::LayerMask;
         assert_canvas_alert(&mut app, expected);
     }
 }

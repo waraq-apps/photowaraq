@@ -4,7 +4,7 @@
 
 use crate::Session;
 use crate::actions_cmds::{Action, ActionStep, ActionsExt};
-use photocraft_doc::LayerId;
+use photowaraq_doc::LayerId;
 use serde_json::json;
 
 /// A 32 x 32 document with the Background and the pixel layers "A" and "B", both selected.
@@ -80,7 +80,7 @@ fn frame_from_layers_still_adds_only_its_own_state() {
         let fmt = doc.pixel_format();
         for id in ids {
             let surface = doc.layer_mut(id).and_then(|l| l.surface_mut()).ok_or(crate::EngineError::NoLayer(id))?;
-            surface.fill_rect(photocraft_geom::Rect::new(4, 4, 20, 20), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            surface.fill_rect(photowaraq_geom::Rect::new(4, 4, 20, 20), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
         }
         Ok(())
     })

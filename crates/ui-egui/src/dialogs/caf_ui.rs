@@ -15,21 +15,21 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
-use craft::behavior::kurbo;
-use craft::imaging::ui::fill::{ContentAwareFillWorkspace, FillCommand, FillPreviewRequest, FillSession, FillSource, SamplingPlane, SamplingStroke};
-use craft::imaging::ui::select_mask::EditMode;
-use craft::imaging::ui::wide_angle::PreviewDone;
-use craft::ui::canvas::RasterSource;
-use craft::ui::dialog::DialogId;
-use craft::ui::dialog::HostedWorkspace;
-use craft::ui::runtime::memory::SaveKey;
-use craft::ui::runtime::pending::Job;
-use photocraft_algo::content_aware::{SamplingStroke as ProxyStroke, paint_strokes};
-use photocraft_doc::{DocId, Document, LayerId};
-use photocraft_geom::Rect;
-use photocraft_raster::Interrupt;
+use waraq::behavior::kurbo;
+use waraq::imaging::ui::fill::{ContentAwareFillWorkspace, FillCommand, FillPreviewRequest, FillSession, FillSource, SamplingPlane, SamplingStroke};
+use waraq::imaging::ui::select_mask::EditMode;
+use waraq::imaging::ui::wide_angle::PreviewDone;
+use waraq::ui::canvas::RasterSource;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::dialog::HostedWorkspace;
+use waraq::ui::runtime::memory::SaveKey;
+use waraq::ui::runtime::pending::Job;
+use photowaraq_algo::content_aware::{SamplingStroke as ProxyStroke, paint_strokes};
+use photowaraq_doc::{DocId, Document, LayerId};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Interrupt;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 use crate::dialogs::shared_picture::SharedPicture;
 
@@ -43,7 +43,7 @@ use preview::{Base, compute_preview, plan_params};
 /// Longest side of the document proxy shown in the view (px).
 const PROXY_SIDE: usize = 1600;
 /// The saved slot of the workspace's settings.
-const REMEMBERED: SaveKey = SaveKey::new("photocraft.edit.contentAwareFill.workspace");
+const REMEMBERED: SaveKey = SaveKey::new("photowaraq.edit.contentAwareFill.workspace");
 const CMD: &str = "edit.contentAwareFill";
 /// What a preview job that was superseded answers.
 const CANCELLED: &str = "cancelled";
@@ -51,7 +51,7 @@ const CANCELLED: &str = "cancelled";
 /// The hosted workspace as the dialog host stores it.
 pub(crate) type Hosted = HostedWorkspace<ContentAwareFillWorkspace>;
 
-pub(crate) fn owns_history_shortcuts(app: &PhotocraftApp) -> bool {
+pub(crate) fn owns_history_shortcuts(app: &PhotowaraqApp) -> bool {
     app.caf.as_ref().is_some_and(|workspace| app.top_dialog() == Some(workspace.id))
 }
 

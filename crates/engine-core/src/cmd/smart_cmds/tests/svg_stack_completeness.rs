@@ -2,12 +2,12 @@ use super::super::{source, stack_cache};
 use super::*;
 
 fn incomplete_svg() -> Vec<u8> {
-    let image = photocraft_codecs::Image::from_u8(1, 1, photocraft_codecs::ChannelLayout::Rgba, vec![0, 255, 0, 255]).unwrap();
-    let mut png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let image = photowaraq_codecs::Image::from_u8(1, 1, photowaraq_codecs::ChannelLayout::Rgba, vec![0, 255, 0, 255]).unwrap();
+    let mut png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     let idat = png.windows(4).position(|bytes| bytes == b"IDAT").unwrap();
     // Keep the complete IHDR and dimensions, but damage actual compressed pixels.
     *png.get_mut(idat + 4).unwrap() ^= 0xff;
-    assert_eq!(photocraft_codecs::probe_allocation_size(&png).unwrap(), (1, 1));
+    assert_eq!(photowaraq_codecs::probe_allocation_size(&png).unwrap(), (1, 1));
     let data = png.iter().map(|byte| format!("%{byte:02X}")).collect::<String>();
     format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"2\"><!--stack-completeness-review--><rect width=\"2\" height=\"2\" fill=\"red\"/><image width=\"2\" height=\"2\" href=\"data:image/png,{data}\"/></svg>").into_bytes()
 }
@@ -21,13 +21,13 @@ fn gzip(svg: &[u8]) -> Vec<u8> {
 
 #[test]
 fn svgz_fallback_rejects_preview_only_affinity_without_changing_smart_contents() {
-    let image = photocraft_codecs::Image::from_u8(2, 1, photocraft_codecs::ChannelLayout::Rgba, vec![17, 31, 57, 255, 0, 0, 0, 0]).unwrap();
-    let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let image = photowaraq_codecs::Image::from_u8(2, 1, photowaraq_codecs::ChannelLayout::Rgba, vec![17, 31, 57, 255, 0, 0, 0, 0]).unwrap();
+    let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     // Existing shared synthetic container API: a valid thumbnail without a
     // native object graph, so ordinary Open offers only its warned preview.
-    let source = craft_affinity::synth::container(&[], Some(&png));
+    let source = waraq_affinity::synth::container(&[], Some(&png));
     for name in ["preview.afphoto", "renamed.png", "without-extension"] {
-        let ordinary = photocraft_io::import(name, &source).unwrap();
+        let ordinary = photowaraq_io::import(name, &source).unwrap();
         assert!(ordinary.preview_only && ordinary.source_read_only);
         assert_eq!(ordinary.document.size, Size::new(2, 1));
         assert!(crate::file_cmds::import(name, &source).unwrap_err().to_string().contains("embedded preview"));
@@ -55,13 +55,13 @@ fn svgz_fallback_rejects_preview_only_affinity_without_changing_smart_contents()
 #[test]
 fn non_svg_smart_contents_preserve_typed_psd_budget_refusals() {
     let source = session(8);
-    let psd = photocraft_io::export(&source.active().unwrap().doc, "source.psd", &Default::default()).unwrap().bytes;
-    let snapshot = photocraft_io::memory::MemorySnapshot { available_ram: Some(4 << 30), swap_free: None, commit_headroom: None };
-    let hard = photocraft_io::memory::resolve_budget(snapshot, None).hard_limit;
-    photocraft_io::memory::with_mock_memory(snapshot, || {
-        photocraft_io::psd_budget::with_test_estimate_charge(hard + 1, || {
+    let psd = photowaraq_io::export(&source.active().unwrap().doc, "source.psd", &Default::default()).unwrap().bytes;
+    let snapshot = photowaraq_io::memory::MemorySnapshot { available_ram: Some(4 << 30), swap_free: None, commit_headroom: None };
+    let hard = photowaraq_io::memory::resolve_budget(snapshot, None).hard_limit;
+    photowaraq_io::memory::with_mock_memory(snapshot, || {
+        photowaraq_io::psd_budget::with_test_estimate_charge(hard + 1, || {
             // This is the real IO admission error, not a mock import result.
-            assert!(matches!(photocraft_io::import("source.psd", &psd), Err(photocraft_io::IoError::PsdImportBudget { .. })));
+            assert!(matches!(photowaraq_io::import("source.psd", &psd), Err(photowaraq_io::IoError::PsdImportBudget { .. })));
             match decode_source("source.psd", &psd).unwrap_err() {
                 EngineError::PsdHardBudget { name, required, limit, .. } => {
                     assert_eq!(name, "source.psd");
@@ -78,7 +78,7 @@ fn smart_svg(bytes: Vec<u8>) -> SmartObject {
     SmartObject::new(SmartSource::Embedded { file_name: "Stack completeness.svg".into(), bytes: Arc::new(bytes) }, Affine::IDENTITY, None)
 }
 
-fn old_stack_key(bytes: &[u8], fmt: PixelFormat, mode: photocraft_doc::StackMode) -> source::CacheKey {
+fn old_stack_key(bytes: &[u8], fmt: PixelFormat, mode: photowaraq_doc::StackMode) -> source::CacheKey {
     let mut key = source::cache_key(bytes, fmt);
     key.0 = *blake3::hash(&[&key.0[..], b"stack:", mode.id().as_bytes()].concat()).as_bytes();
     key
@@ -99,10 +99,10 @@ fn gzipped_svg_stack_retains_ordinary_import_for_misnamed_sources() {
     let doc = &session.active().unwrap().doc;
     for name in ["logo.gz", "without-extension"] {
         let mut smart = SmartObject::new(SmartSource::Embedded { file_name: name.into(), bytes: bytes.clone() }, Affine::IDENTITY, None);
-        let ordinary = photocraft_io::import(name, &bytes).unwrap();
+        let ordinary = photowaraq_io::import(name, &bytes).unwrap();
         assert!(ordinary.warnings.iter().any(|warning| warning.contains("embedded image was omitted")));
         assert!(decode_source(name, &bytes).is_err());
-        smart.stack_mode = Some(photocraft_doc::StackMode::Mean);
+        smart.stack_mode = Some(photowaraq_doc::StackMode::Mean);
         let rendered = render(doc, &smart).unwrap().unwrap();
         assert_eq!(rendered.rgba(1, 1), [1., 0., 0., 1.]);
         assert_eq!(source_box(doc, &smart), Some([0., 0., 2., 2.]));
@@ -125,7 +125,7 @@ fn reset_transform_keeps_existing_svgz_with_an_omitted_image() {
         .unwrap();
 
         assert!(decode_source(name, &bytes).is_err());
-        let ordinary = photocraft_io::import(name, &bytes).unwrap();
+        let ordinary = photowaraq_io::import(name, &bytes).unwrap();
         assert!(ordinary.warnings.iter().any(|warning| warning.contains("embedded image was omitted")));
         let existing = render(&s.active().unwrap().doc, &active_smart(&s)).unwrap().unwrap();
         assert_eq!(existing.rgba(1, 1), [1., 0., 0., 1.]);
@@ -142,8 +142,8 @@ fn reset_transform_keeps_existing_svgz_with_an_omitted_image() {
 
 #[test]
 fn svg_contents_replacement_rejects_an_embedded_image_lost_during_conversion() {
-    let image = photocraft_codecs::Image::from_u8(1, 1, photocraft_codecs::ChannelLayout::Rgba, vec![0, 255, 0, 255]).unwrap();
-    let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let image = photowaraq_codecs::Image::from_u8(1, 1, photowaraq_codecs::ChannelLayout::Rgba, vec![0, 255, 0, 255]).unwrap();
+    let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
     let data = png.iter().map(|byte| format!("%{byte:02X}")).collect::<String>();
     let svg = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="5000">
@@ -152,7 +152,7 @@ fn svg_contents_replacement_rejects_an_embedded_image_lost_during_conversion() {
         </svg>"#
     );
     for (name, bytes) in [("contents.svg", svg.as_bytes().to_vec()), ("contents.svgz", gzip(svg.as_bytes()))] {
-        let opened = photocraft_io::import(name, &bytes).unwrap();
+        let opened = photowaraq_io::import(name, &bytes).unwrap();
         assert!(opened.warnings.iter().any(|warning| warning.contains("too large to rasterise")), "{name}");
         assert_eq!(opened.document.layers.len(), 1, "{name}");
         assert_eq!(opened.document.layers[0].name, "surviving-shape", "{name}");
@@ -175,9 +175,9 @@ fn svgz_contents_replacement_rejects_omissions_without_changing_target() {
     for name in
         ["contents.svgz", "contents.gz", "contents.psd", "contents.afphoto", "contents.afdesign", "contents.afpub", "contents.AfPhOtO", "without-extension"]
     {
-        let opened = photocraft_io::import(name, &bytes).unwrap();
+        let opened = photowaraq_io::import(name, &bytes).unwrap();
         assert!(opened.warnings.iter().any(|warning| warning.contains("embedded image was omitted")), "{name}");
-        assert_eq!(photocraft_compose::flatten(&opened.document).get(1, 1), [1., 0., 0., 1.]);
+        assert_eq!(photowaraq_compose::flatten(&opened.document).get(1, 1), [1., 0., 0., 1.]);
         let mut s = session(8);
         paint(&mut s);
         let id = LayerId(convert(&mut s));
@@ -221,7 +221,7 @@ fn complete_svgz_replacement_keeps_encoded_bytes_and_existing_encoding_refusals(
         assert_eq!(retained.as_slice(), bytes);
         let decoded = decode_source(&name, &retained).unwrap();
         assert_eq!(decoded.size, Size::new(2, 2));
-        assert_eq!(photocraft_compose::flatten(&decoded).get(1, 1), [1., 0., 0., 1.]);
+        assert_eq!(photowaraq_compose::flatten(&decoded).get(1, 1), [1., 0., 0., 1.]);
     }
     for name in ["explicit.af", "explicit.AF", ".af"] {
         assert!(decode_source(name, &bytes).is_err(), "{name}: the explicit Affinity route must retain priority");
@@ -234,7 +234,7 @@ fn complete_svgz_replacement_keeps_encoded_bytes_and_existing_encoding_refusals(
             encoded.extend_from_slice(&if little { unit.to_le_bytes() } else { unit.to_be_bytes() });
         }
         let encoded = gzip(&encoded);
-        assert!(photocraft_io::import("unsupported.svgz", &encoded).is_err());
+        assert!(photowaraq_io::import("unsupported.svgz", &encoded).is_err());
         assert!(decode_source("unsupported.svgz", &encoded).is_err());
     }
 }
@@ -246,12 +246,12 @@ fn contents_commands_keep_the_existing_svgz_size_allowance() {
     xml.extend_from_slice(br#"--><rect width="2" height="2" fill="red"/></svg>"#);
     // Only the limit for the outer SVGZ document changes. Plain bounded SVG
     // and the embedded-resource checks keep their existing admission limits.
-    let plain = photocraft_io::svg::import_svg_bounded_images_strict("large.svg", &xml, 24_000_000).unwrap_err();
+    let plain = photowaraq_io::svg::import_svg_bounded_images_strict("large.svg", &xml, 24_000_000).unwrap_err();
     assert!(plain.to_string().contains("16 MiB"));
     let bytes = Arc::new(gzip(&xml));
     drop(xml);
     let name = "large.svgz";
-    let ordinary = photocraft_io::import(name, &bytes).unwrap();
+    let ordinary = photowaraq_io::import(name, &bytes).unwrap();
     assert!(ordinary.warnings.is_empty());
 
     let mut session = session(8);
@@ -269,20 +269,20 @@ fn contents_commands_keep_the_existing_svgz_size_allowance() {
     let png = dir.path().join("contents.png");
     let exported = session.execute("layer.smartObjects.exportContents", json!({"layer": id.0, "path": png})).unwrap();
     assert_eq!(exported["converted"], true);
-    let exported = photocraft_io::import("contents.png", &std::fs::read(&png).unwrap()).unwrap();
-    assert_eq!(photocraft_compose::flatten(&exported.document).get(1, 1), [1., 0., 0., 1.]);
+    let exported = photowaraq_io::import("contents.png", &std::fs::read(&png).unwrap()).unwrap();
+    assert_eq!(photowaraq_compose::flatten(&exported.document).get(1, 1), [1., 0., 0., 1.]);
     let (_, retained) = contents_of(&session.active().unwrap().doc, id).unwrap();
     assert!(Arc::ptr_eq(&bytes, &retained));
 
     session.execute("layer.smartObjects.editContents", json!({"layer": id.0})).unwrap();
     let edited = &session.active().unwrap().doc;
     assert_eq!(edited.size, ordinary.document.size);
-    assert_eq!(photocraft_compose::flatten(edited).get(1, 1), [1., 0., 0., 1.]);
+    assert_eq!(photowaraq_compose::flatten(edited).get(1, 1), [1., 0., 0., 1.]);
 
     session.set_active(0);
     session.execute("layer.smartObjects.convertToLayers", json!({"layer": id.0})).unwrap();
     assert!(!matches!(session.active().unwrap().doc.layer(id).map(|layer| &layer.content), Some(LayerContent::Smart(_))));
-    assert_eq!(photocraft_compose::flatten(&session.active().unwrap().doc).get(1, 1), [1., 0., 0., 1.]);
+    assert_eq!(photowaraq_compose::flatten(&session.active().unwrap().doc).get(1, 1), [1., 0., 0., 1.]);
 }
 
 #[test]
@@ -295,9 +295,9 @@ fn svg_stack_rejects_incomplete_pixels_repeatedly_but_ordinary_placement_keeps_w
     assert_eq!(ordinary.unwrap().rgba(1, 1), [1., 0., 0., 1.]);
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].contains("embedded image was omitted"));
-    smart.stack_mode = Some(photocraft_doc::StackMode::Mean);
+    smart.stack_mode = Some(photowaraq_doc::StackMode::Mean);
     for _ in 0..2 {
-        assert!(stack_image("Stack completeness.svg", &bytes, PixelFormat::RGBA32F, photocraft_doc::StackMode::Mean).is_err());
+        assert!(stack_image("Stack completeness.svg", &bytes, PixelFormat::RGBA32F, photowaraq_doc::StackMode::Mean).is_err());
         assert!(render(doc, &smart).is_err());
         assert!(render_with_warnings(doc, &smart).is_err());
         assert_eq!(source_box(doc, &smart), None);
@@ -312,12 +312,12 @@ fn svg_stack_does_not_reuse_incomplete_legacy_source_or_filter_stages() {
     let doc = &session.active().unwrap().doc;
     let bytes = incomplete_svg();
     let mut smart = smart_svg(bytes.clone());
-    smart.stack_mode = Some(photocraft_doc::StackMode::Mean);
+    smart.stack_mode = Some(photowaraq_doc::StackMode::Mean);
     let mut poisoned = Surface::new(PixelFormat::RGBA32F);
     poisoned.fill_rect(Rect::new(0, 0, 2, 2), &[0., 1., 0., 1.]);
-    let key = old_stack_key(&bytes, PixelFormat::RGBA32F, photocraft_doc::StackMode::Mean);
+    let key = old_stack_key(&bytes, PixelFormat::RGBA32F, photowaraq_doc::StackMode::Mean);
     source::cache_put(key, source::SourceImage { surface: Arc::new(poisoned), bounds: Rect::new(0, 0, 2, 2) });
-    assert!(stack_image("Stack completeness.svg", &bytes, PixelFormat::RGBA32F, photocraft_doc::StackMode::Mean).is_err());
+    assert!(stack_image("Stack completeness.svg", &bytes, PixelFormat::RGBA32F, photowaraq_doc::StackMode::Mean).is_err());
 
     let mut poisoned = Surface::new(doc.pixel_format());
     poisoned.fill_rect(Rect::new(0, 0, 2, 2), &[0., 1., 0., 1.]);
@@ -343,14 +343,14 @@ fn complete_svg_stack_keeps_mean_pixels_across_source_stage_and_warning_render_c
     let bytes = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><!--complete-stack-review--><rect width="2" height="2" fill="red"/><rect width="2" height="2" fill="blue"/></svg>"#;
     let session = session(32);
     let mut doc = (*session.active().unwrap().doc).clone();
-    doc.icc_profile = Some(craft_cms::Builtin::Srgb.profile().to_bytes());
+    doc.icc_profile = Some(waraq_cms::Builtin::Srgb.profile().to_bytes());
     let mut smart = smart_svg(bytes.to_vec());
-    smart.stack_mode = Some(photocraft_doc::StackMode::Mean);
+    smart.stack_mode = Some(photowaraq_doc::StackMode::Mean);
     // The red/blue Mean is 0.5 in the SVG's U8 encoding. Existing source
     // conversion rounds it to 128/255 before widening and decoding the sRGB
     // transfer for F32. The explicit sRGB destination keeps the rendered result
     // within ICC roundoff of that value (the matrix path is not bit-exact).
-    let expected = photocraft_color::convert::srgb_to_linear(128.0 / 255.0);
+    let expected = photowaraq_color::convert::srgb_to_linear(128.0 / 255.0);
     let check_mean = |pixel: [f32; 4]| {
         assert!((pixel[0] - expected).abs() < 3e-5, "red Mean: {pixel:?}");
         assert!(pixel[1].abs() < 1e-6, "green Mean: {pixel:?}");
@@ -358,7 +358,7 @@ fn complete_svg_stack_keeps_mean_pixels_across_source_stage_and_warning_render_c
         assert_eq!(pixel[3], 1.0);
     };
     for _ in 0..2 {
-        let source = stack_image("Complete.svg", bytes, PixelFormat::RGBA32F, photocraft_doc::StackMode::Mean).unwrap();
+        let source = stack_image("Complete.svg", bytes, PixelFormat::RGBA32F, photowaraq_doc::StackMode::Mean).unwrap();
         check_mean(source.surface.rgba(1, 1));
         let strict = render(&doc, &smart).unwrap().unwrap();
         check_mean(strict.rgba(1, 1));
@@ -413,13 +413,13 @@ fn speculative_svgz_failure_preserves_non_svg_dicom_admission() {
     assert!(bytes.starts_with(&[0x1f, 0x8b]));
     assert!(flate2::read::GzDecoder::new(bytes.as_slice()).read_to_end(&mut Vec::new()).is_err());
     for name in ["synthetic.dcm", "renamed.bin", "without-extension"] {
-        assert!(!photocraft_io::is_svg_input(name, &bytes));
-        assert!(photocraft_io::try_import_smart_object_svg(name, &bytes, 24_000_000).unwrap().is_none());
-        let ordinary = photocraft_io::import(name, &bytes).unwrap();
+        assert!(!photowaraq_io::is_svg_input(name, &bytes));
+        assert!(photowaraq_io::try_import_smart_object_svg(name, &bytes, 24_000_000).unwrap().is_none());
+        let ordinary = photowaraq_io::import(name, &bytes).unwrap();
         let decoded = decode_source(name, &bytes).unwrap();
         for doc in [&ordinary.document, &decoded] {
             assert_eq!(doc.size, Size::new(2, 1));
-            let pixels = photocraft_compose::flatten(doc);
+            let pixels = photowaraq_compose::flatten(doc);
             assert_eq!(pixels.get(0, 0), [1., 0., 0., 1.]);
             assert_eq!(pixels.get(1, 0), [0., 1., 0., 1.]);
         }
@@ -430,15 +430,15 @@ fn speculative_svgz_failure_preserves_non_svg_dicom_admission() {
     nontext[..128].fill(0);
     let preamble = gzip(&[0xff]);
     nontext[..preamble.len()].copy_from_slice(&preamble);
-    assert!(photocraft_io::try_import_smart_object_svg("nontext.dcm", &nontext, 24_000_000).unwrap().is_none());
+    assert!(photowaraq_io::try_import_smart_object_svg("nontext.dcm", &nontext, 24_000_000).unwrap().is_none());
     let decoded = decode_source("nontext.dcm", &nontext).unwrap();
-    assert_eq!(photocraft_compose::flatten(&decoded).get(0, 0), [1., 0., 0., 1.]);
-    assert_eq!(photocraft_compose::flatten(&decoded).get(1, 0), [0., 1., 0., 1.]);
+    assert_eq!(photowaraq_compose::flatten(&decoded).get(0, 0), [1., 0., 0., 1.]);
+    assert_eq!(photowaraq_compose::flatten(&decoded).get(1, 0), [0., 1., 0., 1.]);
     let valid = gzip(br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>"#);
     for damaged in [valid[..valid.len() - 8].to_vec(), vec![0x1f, 0x8b, 0]] {
         for name in ["broken.svgz", "broken.svg"] {
-            assert!(photocraft_io::is_svg_input(name, &damaged));
-            assert!(photocraft_io::try_import_smart_object_svg(name, &damaged, 24_000_000).is_err());
+            assert!(photowaraq_io::is_svg_input(name, &damaged));
+            assert!(photowaraq_io::try_import_smart_object_svg(name, &damaged, 24_000_000).is_err());
             assert!(decode_source(name, &damaged).is_err());
         }
     }
@@ -448,9 +448,9 @@ fn speculative_svgz_failure_preserves_non_svg_dicom_admission() {
 fn extension_recognized_plain_svg_rejects_omissions_but_keeps_png_admission() {
     let mut bytes = vec![b' '; 4096];
     bytes.extend_from_slice(&incomplete_svg());
-    assert!(!photocraft_io::svg::is_svg(&bytes), "outside the bounded content-sniff window");
-    assert!(photocraft_io::is_svg_input("contents.svg", &bytes));
-    let ordinary = photocraft_io::import("contents.svg", &bytes).unwrap();
+    assert!(!photowaraq_io::svg::is_svg(&bytes), "outside the bounded content-sniff window");
+    assert!(photowaraq_io::is_svg_input("contents.svg", &bytes));
+    let ordinary = photowaraq_io::import("contents.svg", &bytes).unwrap();
     assert!(ordinary.warnings.iter().any(|warning| warning.contains("embedded image was omitted")));
     assert!(decode_source("contents.svg", &bytes).unwrap_err().to_string().contains("incomplete smart object contents"));
     let mut s = session(8);
@@ -474,15 +474,15 @@ fn extension_recognized_plain_svg_rejects_omissions_but_keeps_png_admission() {
     complete.extend_from_slice(br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><rect width="2" height="1" fill="red"/></svg>"#);
     let decoded = decode_source("complete.svg", &complete).unwrap();
     assert_eq!(decoded.size, Size::new(2, 1));
-    assert_eq!(photocraft_compose::flatten(&decoded).get(1, 0), [1., 0., 0., 1.]);
+    assert_eq!(photowaraq_compose::flatten(&decoded).get(1, 0), [1., 0., 0., 1.]);
 
-    let image = photocraft_codecs::Image::from_u8(2, 1, photocraft_codecs::ChannelLayout::Rgb, vec![255, 0, 0, 0, 255, 0]).unwrap();
-    let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
-    assert!(!photocraft_io::is_svg_input("misnamed.svg", &png));
-    assert!(photocraft_io::try_import_smart_object_svg("misnamed.svg", &png, 24_000_000).unwrap().is_none());
+    let image = photowaraq_codecs::Image::from_u8(2, 1, photowaraq_codecs::ChannelLayout::Rgb, vec![255, 0, 0, 0, 255, 0]).unwrap();
+    let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
+    assert!(!photowaraq_io::is_svg_input("misnamed.svg", &png));
+    assert!(photowaraq_io::try_import_smart_object_svg("misnamed.svg", &png, 24_000_000).unwrap().is_none());
     let decoded = decode_source("misnamed.svg", &png).unwrap();
     assert_eq!(decoded.size, Size::new(2, 1));
-    let pixels = photocraft_compose::flatten(&decoded);
+    let pixels = photowaraq_compose::flatten(&decoded);
     assert_eq!(pixels.get(0, 0), [1., 0., 0., 1.]);
     assert_eq!(pixels.get(1, 0), [0., 1., 0., 1.]);
 }

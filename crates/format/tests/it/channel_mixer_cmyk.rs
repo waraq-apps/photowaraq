@@ -1,10 +1,10 @@
-//! A CMYK Channel Mixer's ink rows (`Adjustment::ChannelMixer::cmyk`, #8047) survive a `.pcraft`
+//! A CMYK Channel Mixer's ink rows (`Adjustment::ChannelMixer::cmyk`, #8047) survive a `.pwaraq`
 //! round trip; manifests written before the field existed load as a mixer without them
 //! (`cmyk: None`), as `#[serde(default)]` promises.
 
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, Size};
-use photocraft_format::*;
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::{Adjustment, Document, Layer, LayerContent, Size};
+use photowaraq_format::*;
 
 /// The first layer's adjustment, if the first layer is an adjustment layer.
 fn adjustment_of(d: &Document) -> Option<&Adjustment> {

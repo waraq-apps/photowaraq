@@ -82,7 +82,7 @@ pub(super) fn from(d: &Descriptor) -> Mapped {
         p["name"] = name.as_str().into();
     }
     if *d != canonical(&settings) {
-        p[SOURCE] = photocraft_paint::tile::b64_encode(&d.to_bytes()).into();
+        p[SOURCE] = photowaraq_paint::tile::b64_encode(&d.to_bytes()).into();
     }
     step(COMMAND, p)
 }
@@ -114,7 +114,7 @@ fn native(p: &Value) -> Option<Settings> {
 pub(super) fn to(p: &Value) -> Option<Descriptor> {
     let settings = native(p)?;
     let source = jstr(p, SOURCE)
-        .and_then(photocraft_paint::tile::b64_decode)
+        .and_then(photowaraq_paint::tile::b64_decode)
         .and_then(|bytes| Descriptor::from_bytes(&bytes).ok())
         .filter(|d| recorded(d).is_some_and(|r| r.layer == settings.layer && r.name.filter(|n| !n.trim().is_empty()) == settings.name));
     Some(source.unwrap_or_else(|| canonical(&settings)))

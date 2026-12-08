@@ -5,16 +5,16 @@
 //! through the same entry point the canvas pass itself uses (`ensure_filter_preview`), with
 //! previews computed inline (no worker thread) so each pass is deterministic.
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::display_doc;
-use craft::ui::dialog::{DialogId, StackDialog as _};
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::dialog::{DialogId, StackDialog as _};
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Value, json};
 
 /// A 4x3 document whose only layer is solid red, so the Red channel reads 1 and the Green channel 0:
 /// every blending of the two gives a value the test can name.
-fn red_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn red_app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 4, "height": 3})).expect("a document");
     app.run("edit.fill", json!({"color": "#ff0000"})).expect("fill the layer solid red");
@@ -23,7 +23,7 @@ fn red_app() -> Box<PhotocraftApp> {
 }
 
 /// Image › Calculations as its menu item runs it, then the first pass that loads the form's values.
-fn open_calculations(app: &mut PhotocraftApp) -> DialogId {
+fn open_calculations(app: &mut PhotowaraqApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, "image.calculations", json!({})).expect("the command opens its dialog");
     let want = reply["dialog"].as_str().expect("the reply names a dialog");
@@ -34,21 +34,21 @@ fn open_calculations(app: &mut PhotocraftApp) -> DialogId {
 }
 
 /// The open parameter dialog: the Calculations form.
-fn hosted(app: &PhotocraftApp) -> &HostedParamDialog {
+fn hosted(app: &PhotowaraqApp) -> &HostedParamDialog {
     let dialog = app.framework.dialogs.get::<HostedParamDialog>().expect("a parameter dialog is open");
     assert_eq!(dialog.key(), Some("image.calculations"), "the open form is the Calculations dialog");
     dialog
 }
 
 /// Sets a row of the open form, as a click on that row would.
-fn set_field(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set_field(app: &mut PhotowaraqApp, id: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).unwrap_or_else(|error| panic!("the Calculations form takes {key}: {error}"));
 }
 
 /// The document the canvas would show from the open dialog's preview, or None while it shows the
 /// plain document.
-fn previewed(app: &mut PhotocraftApp) -> Option<photocraft_doc::Document> {
+fn previewed(app: &mut PhotowaraqApp) -> Option<photowaraq_doc::Document> {
     let ctx = app.ctx().clone();
     crate::canvas::ensure_filter_preview(app, 0, &ctx)?;
     app.filter_preview.as_ref().and_then(|preview| preview.result.clone()).map(|doc| (*doc).clone())
@@ -56,8 +56,8 @@ fn previewed(app: &mut PhotocraftApp) -> Option<photocraft_doc::Document> {
 
 /// Every pixel of `doc` as a grey 8-bit value; a pixel with differing colour channels fails here,
 /// so "in grey" is checked for every pixel of the whole document.
-fn greys(doc: &photocraft_doc::Document) -> Vec<u32> {
-    photocraft_compose::flatten(doc)
+fn greys(doc: &photowaraq_doc::Document) -> Vec<u32> {
+    photowaraq_compose::flatten(doc)
         .px
         .iter()
         .map(|p| {

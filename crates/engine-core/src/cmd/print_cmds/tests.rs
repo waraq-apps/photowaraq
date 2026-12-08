@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_doc::{Knot, NamedPath, Path, Subpath};
+use photowaraq_doc::{Knot, NamedPath, Path, Subpath};
 
 /// Compares signed-offset layout with actual PDF image operators and whole-page mirroring
 /// across scale/fit/orientation cases, while checking the source document stays unchanged.
@@ -37,7 +37,7 @@ fn negative_print_positions_match_pdf_without_changing_the_document() {
         assert_eq!(after.revision, revision);
         assert_eq!(after.doc.size, before.size);
         assert_eq!(after.doc.resolution_dpi, before.resolution_dpi);
-        assert_eq!(photocraft_compose::thumbnail(&before, 32).pixels, photocraft_compose::thumbnail(&after.doc, 32).pixels);
+        assert_eq!(photowaraq_compose::thumbnail(&before, 32).pixels, photowaraq_compose::thumbnail(&after.doc, 32).pixels);
     }
 }
 
@@ -64,7 +64,7 @@ fn print_position_and_geometry_bounds_reject_malformed_inputs() {
 }
 
 fn tmp(name: &str) -> String {
-    let d = std::env::temp_dir().join(format!("photocraft-print-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("photowaraq-print-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     // Spelt the way command results spell paths, so an expectation built with `/` matches on
@@ -141,7 +141,7 @@ fn print_dry_run_renders_a_pdf_and_reports_the_platform_backend() {
     let scale = r["scale"].as_f64().unwrap();
     assert!(scale > 200.0, "fit to a landscape letter page: {scale}");
     assert!(s.execute("file.print", json!({"paper": "napkin", "dryRun": true})).is_err());
-    assert!(s.execute("file.print", json!({"colorHandling": "photocraftManages", "dryRun": true})).is_err(), "needs a printer profile");
+    assert!(s.execute("file.print", json!({"colorHandling": "photowaraqManages", "dryRun": true})).is_err(), "needs a printer profile");
 }
 
 /// The Japanese papers are in the table at their metric sizes, their customary names resolve (case,
@@ -219,13 +219,13 @@ fn japanese_paper_sizes_reach_the_pdf_page() {
 }
 
 #[test]
-fn photocraft_manages_colors_converts_to_the_printer_profile() {
+fn photowaraq_manages_colors_converts_to_the_printer_profile() {
     let mut s = session("rgb", 8);
     let out = format!("{}/managed.pdf", tmp("managed"));
     let r = s
         .execute(
             "file.print",
-            json!({"output": out, "dryRun": true, "colorHandling": "photocraftManages", "printerProfile": "coated-cmyk", "intent": "perceptual", "bpc": false}),
+            json!({"output": out, "dryRun": true, "colorHandling": "photowaraqManages", "printerProfile": "coated-cmyk", "intent": "perceptual", "bpc": false}),
         )
         .unwrap();
     assert_eq!(r["color"]["intent"], "perceptual");
@@ -326,9 +326,9 @@ fn native_rgb_route_preserves_pdf_only_color_and_page_content() {
     assert!(native_rgb_compatible(&page, "printerManages"));
     page.image.icc = Some(vec![1, 2, 3]);
     assert!(!native_rgb_compatible(&page, "printerManages"), "preserve embedded source ICC in the PDF route");
-    assert!(native_rgb_compatible(&page, "photocraftManages"));
+    assert!(native_rgb_compatible(&page, "photowaraqManages"));
     assert!(native_rgb_compatible(&page, "photoshopManages"));
-    assert!(!native_rgb_compatible(&page_of(4, vec![0; 8], false), "photocraftManages"));
+    assert!(!native_rgb_compatible(&page_of(4, vec![0; 8], false), "photowaraqManages"));
     assert!(native_rgb_compatible(&page_of(1, vec![0; 2], false), "noColorManagement"));
 }
 
@@ -336,8 +336,8 @@ fn native_rgb_route_preserves_pdf_only_color_and_page_content() {
 fn test_printers() -> PrinterSource {
     std::sync::Arc::new(|| {
         vec![
-            craft_print::Printer { name: "Studio".into(), default: false, two_sided: None, description: String::new() },
-            craft_print::Printer { name: "Office".into(), default: true, two_sided: Some(true), description: String::new() },
+            waraq_print::Printer { name: "Studio".into(), default: false, two_sided: None, description: String::new() },
+            waraq_print::Printer { name: "Office".into(), default: true, two_sided: Some(true), description: String::new() },
         ]
     })
 }
@@ -360,7 +360,7 @@ fn printer_commands_answer_without_a_document_and_reject_bad_settings() {
 #[test]
 fn stand_in_printers_reach_the_gdi_route_on_windows_only() {
     let source = test_printers();
-    assert_eq!(stand_in_rgb_printers(&source, false), Err(craft_print::rgb::PrintError::Unsupported));
+    assert_eq!(stand_in_rgb_printers(&source, false), Err(waraq_print::rgb::PrintError::Unsupported));
     let listed = stand_in_rgb_printers(&source, true).unwrap();
     assert_eq!(listed.iter().map(|p| (p.name.as_str(), p.default)).collect::<Vec<_>>(), [("Studio", false), ("Office", true)]);
 }
@@ -392,7 +392,7 @@ fn devmode(size: u16, extra: u16) -> Vec<u8> {
 fn turned_settings_set_the_orientation_and_keep_the_rest() {
     for (size, extra) in [(220u16, 0u16), (220, 48)] {
         let before = devmode(size, extra);
-        let dm = craft_print::rgb::DevMode::from_bytes(before.clone()).unwrap();
+        let dm = waraq_print::rgb::DevMode::from_bytes(before.clone()).unwrap();
         for (landscape, orient) in [(true, 2i16), (false, 1i16)] {
             let after = turned_settings(&dm, landscape).unwrap().as_bytes().to_vec();
             assert_eq!(after.len(), before.len());
@@ -433,14 +433,14 @@ fn printer_page_refuses_an_unknown_orientation() {
 /// A real driver turns: Windows' "Microsoft Print to PDF" on its default (portrait) settings, for a
 /// landscape A4 layout, gets settings turned to landscape and a wide page; a portrait layout keeps
 /// the driver's own settings. Needs that printer, so it runs by hand:
-/// `cargo test -p photocraft-engine --lib a_portrait_driver -- --ignored`.
+/// `cargo test -p photowaraq-engine --lib a_portrait_driver -- --ignored`.
 #[cfg(windows)]
 #[test]
 #[ignore]
 fn a_portrait_driver_turns_for_a_landscape_layout() {
     let printer = "Microsoft Print to PDF";
-    let defaults = craft_print::rgb::default_settings(printer).unwrap();
-    let a4 = craft_print::rgb::page(printer, Some(&defaults)).unwrap().paper;
+    let defaults = waraq_print::rgb::default_settings(printer).unwrap();
+    let a4 = waraq_print::rgb::page(printer, Some(&defaults)).unwrap().paper;
     let (settings, page) = settings_for_layout(printer, None, (a4.1, a4.0)).unwrap();
     assert!(settings.is_some(), "turned settings come back");
     assert!((page.paper.0 - a4.1).abs() <= 2.0 && (page.paper.1 - a4.0).abs() <= 2.0, "wide: {:?}", page.paper);
@@ -454,16 +454,16 @@ fn printer_profile_can_be_an_installed_icc_file() {
     let dir = tmp("icc");
     let icc = format!("{dir}/My Paper.icc");
     let output = format!("{dir}/managed.pdf");
-    std::fs::write(&icc, craft_cms::Builtin::CoatedCmyk.profile().to_bytes().as_slice()).unwrap();
+    std::fs::write(&icc, waraq_cms::Builtin::CoatedCmyk.profile().to_bytes().as_slice()).unwrap();
     let mut s = session("rgb", 16);
     let r = s
-        .execute("file.print", json!({"output": output, "dryRun": true, "colorHandling": "photocraftManages", "printerProfile": icc, "emulsionDown": true}))
+        .execute("file.print", json!({"output": output, "dryRun": true, "colorHandling": "photowaraqManages", "printerProfile": icc, "emulsionDown": true}))
         .unwrap();
     assert_eq!(r["color"]["printerProfile"], json!(icc));
     let (_, _, cs, data) = pdf_image(&std::fs::read(r["pdf"].as_str().unwrap()).unwrap());
     assert_eq!(cs, "[/ICCBased 7 0 R]");
     assert_eq!(data.len(), 300 * 150 * 4);
-    assert!(s.execute("file.print", json!({"dryRun": true, "colorHandling": "photocraftManages", "printerProfile": format!("{dir}/missing.icc")})).is_err());
+    assert!(s.execute("file.print", json!({"dryRun": true, "colorHandling": "photowaraqManages", "printerProfile": format!("{dir}/missing.icc")})).is_err());
     let _ = std::fs::remove_file(r["pdf"].as_str().unwrap());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -546,8 +546,8 @@ fn package_copies_links_and_relinks() {
     for p in [r["folder"].as_str().unwrap(), docp, r["links"][0].as_str().unwrap()] {
         assert!(!p.contains('\\'), "{p}");
     }
-    assert!(docp.ends_with("Print Me/Print Me.pcraft"));
-    let back = photocraft_io::import("Print Me.pcraft", &std::fs::read(docp).unwrap()).unwrap().document;
+    assert!(docp.ends_with("Print Me/Print Me.pwaraq"));
+    let back = photowaraq_io::import("Print Me.pwaraq", &std::fs::read(docp).unwrap()).unwrap().document;
     let linked: Vec<String> = back
         .walk()
         .iter()
@@ -644,7 +644,7 @@ fn paths_export_as_illustrator_postscript() {
     s.edit("paths", |d, _| {
         let tri = Subpath::polygon(&[(10.0, 10.0), (100.0, 10.0), (50.0, 90.0)]);
         let mut curve = Subpath::polyline(&[(0.0, 0.0), (300.0, 150.0)]);
-        curve.knots[0] = Knot::smooth(photocraft_geom::Point::new(0.0, 0.0), photocraft_geom::Point::new(0.0, 0.0), photocraft_geom::Point::new(50.0, 0.0));
+        curve.knots[0] = Knot::smooth(photowaraq_geom::Point::new(0.0, 0.0), photowaraq_geom::Point::new(0.0, 0.0), photowaraq_geom::Point::new(50.0, 0.0));
         d.paths.push(NamedPath { name: "Shapes".into(), path: Path::new(vec![tri, curve]), psd_raw: None, symmetry: None });
         Ok(())
     })
@@ -696,7 +696,7 @@ fn print_without_sending_requires_output_unless_dry_run_and_forgets_send_overrid
 #[cfg(unix)]
 #[test]
 fn spool_transport_streams_pdf_and_propagates_refusal() {
-    const CHILD: &str = "PHOTOCRAFT_TEST_PRINT_TRANSPORT";
+    const CHILD: &str = "PHOTOWARAQ_TEST_PRINT_TRANSPORT";
     if let Ok(dir) = std::env::var(CHILD) {
         let mut s = session("rgb", 8);
         let source = s.active().unwrap().doc.id;
@@ -750,7 +750,7 @@ fn spool_transport_streams_pdf_and_propagates_refusal() {
     let script = dir.path().join("lp");
     std::fs::write(
         &script,
-        b"#!/bin/sh\nif [ \"$2\" = Refuse ]; then echo 'queue refused' >&2; exit 1; fi\nprintf '%s\\n' \"$@\" > \"$PHOTOCRAFT_TEST_PRINT_TRANSPORT/args\"\n/bin/cat > \"$PHOTOCRAFT_TEST_PRINT_TRANSPORT/received.pdf\"\necho 'request id is Office-42 (0 file(s))'\n",
+        b"#!/bin/sh\nif [ \"$2\" = Refuse ]; then echo 'queue refused' >&2; exit 1; fi\nprintf '%s\\n' \"$@\" > \"$PHOTOWARAQ_TEST_PRINT_TRANSPORT/args\"\n/bin/cat > \"$PHOTOWARAQ_TEST_PRINT_TRANSPORT/received.pdf\"\necho 'request id is Office-42 (0 file(s))'\n",
     ).unwrap();
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
     // `lp` takes a job only when CUPS lists a printer (`lp_route`), so the fake CUPS lists its queues.
@@ -766,8 +766,8 @@ fn spool_transport_streams_pdf_and_propagates_refusal() {
         .env(CHILD, dir.path())
         .env("PATH", dir.path())
         // The child spools into the fake `lp` above, so a shell that blocks real printing
-        // (`PHOTOCRAFT_NO_PRINT`, see `disabled_printing_never_spools`) must not stop it.
-        .env_remove("PHOTOCRAFT_NO_PRINT")
+        // (`PHOTOWARAQ_NO_PRINT`, see `disabled_printing_never_spools`) must not stop it.
+        .env_remove("PHOTOWARAQ_NO_PRINT")
         .output()
         .unwrap();
     assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
@@ -834,7 +834,7 @@ fn printer_listings_enter_the_spooler_one_thread_at_a_time() {
                     most.fetch_max(now, Ordering::SeqCst);
                     std::thread::sleep(std::time::Duration::from_millis(5));
                     inside.fetch_sub(1, Ordering::SeqCst);
-                    vec![craft_print::Printer { name: "Office".into(), default: true, two_sided: None, description: String::new() }]
+                    vec![waraq_print::Printer { name: "Office".into(), default: true, two_sided: None, description: String::new() }]
                 }));
                 start.wait();
                 for _ in 0..3 {
@@ -895,7 +895,7 @@ fn listings_without_waiting_return_the_last_lists_while_the_spooler_is_busy() {
     let mut s = crate::session();
     *s.printer_source_mut() = Some(Arc::new(move || {
         counted.fetch_add(1, Ordering::SeqCst);
-        vec![craft_print::Printer { name: "Office".into(), default: true, two_sided: None, description: String::new() }]
+        vec![waraq_print::Printer { name: "Office".into(), default: true, two_sided: None, description: String::new() }]
     }));
     let (held_tx, held) = mpsc::channel();
     let (release, released_rx) = mpsc::channel::<()>();
@@ -945,7 +945,7 @@ fn uncached_listings_do_not_wait(cache_other: bool) {
     let mut s = crate::session();
     *s.printer_source_mut() = Some(Arc::new(move || {
         counted.fetch_add(1, Ordering::SeqCst);
-        vec![craft_print::Printer { name: "Proofing".into(), default: true, two_sided: None, description: String::new() }]
+        vec![waraq_print::Printer { name: "Proofing".into(), default: true, two_sided: None, description: String::new() }]
     }));
     let (held_tx, held) = mpsc::channel();
     let (release, released_rx) = mpsc::channel();
@@ -976,7 +976,7 @@ fn uncached_listings_do_not_wait(cache_other: bool) {
     assert!(!waited, "an uncached listing waited for the spooler");
     assert_eq!(asked.load(Ordering::SeqCst), 0);
     assert_eq!(listed, printers_answer(Vec::new()));
-    assert_eq!(listed_rgb, Err(craft_print::rgb::PrintError::Unsupported));
+    assert_eq!(listed_rgb, Err(waraq_print::rgb::PrintError::Unsupported));
     with_spooler(|| {
         let listed = printers_without_waiting(&mut s);
         let listed_rgb = rgb_printers_without_waiting(&s);
@@ -985,21 +985,21 @@ fn uncached_listings_do_not_wait(cache_other: bool) {
         if cfg!(windows) {
             assert_eq!(names, Ok(vec!["Proofing".to_string()]));
         } else {
-            assert_eq!(names, Err(craft_print::rgb::PrintError::Unsupported));
+            assert_eq!(names, Err(waraq_print::rgb::PrintError::Unsupported));
         }
     });
 }
 
 /// Spooling tests run in a child process: `disable_printing` is process-wide and a test above
-/// sets it, and CI sets `PHOTOCRAFT_NO_PRINT` for the whole shell. True in the child, which runs
+/// sets it, and CI sets `PHOTOWARAQ_NO_PRINT` for the whole shell. True in the child, which runs
 /// the test body; the parent starts the child and checks that it passed.
 fn in_child(test: &str, envs: &[(&str, &str)]) -> bool {
-    const CHILD: &str = "PHOTOCRAFT_TEST_PRINT_CHILD";
+    const CHILD: &str = "PHOTOWARAQ_TEST_PRINT_CHILD";
     if std::env::var_os(CHILD).is_some() {
         return true;
     }
     let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
-    cmd.args(["--exact", test, "--nocapture"]).env(CHILD, "1").env_remove("PHOTOCRAFT_NO_PRINT");
+    cmd.args(["--exact", test, "--nocapture"]).env(CHILD, "1").env_remove("PHOTOWARAQ_NO_PRINT");
     for (k, v) in envs {
         cmd.env(k, v);
     }
@@ -1109,14 +1109,14 @@ fn a_printer_listing_past_its_deadline_is_killed_and_reaped() {
 
 #[test]
 fn lp_takes_the_job_only_when_cups_lists_a_printer_and_picks_the_only_one() {
-    let p = |name: &str, default: bool| craft_print::Printer { name: name.into(), default, two_sided: None, description: String::new() };
-    let job = craft_print::Job::default();
+    let p = |name: &str, default: bool| waraq_print::Printer { name: name.into(), default, two_sided: None, description: String::new() };
+    let job = waraq_print::Job::default();
     // No printers: no lp route, so the portal still gets the job.
     assert!(lp_route(&job, &[]).is_none());
     assert_eq!(lp_route(&job, &[p("Office", false)]).and_then(|j| j.printer), Some("Office".into()));
     assert_eq!(lp_route(&job, &[p("Office", false), p("Lab", true)]).and_then(|j| j.printer), None, "lp picks the default itself");
     assert_eq!(lp_route(&job, &[p("Office", false), p("Lab", false)]).and_then(|j| j.printer), None);
-    let asked = craft_print::Job { printer: Some("Lab".into()), ..Default::default() };
+    let asked = waraq_print::Job { printer: Some("Lab".into()), ..Default::default() };
     assert_eq!(lp_route(&asked, &[p("Office", false)]).and_then(|j| j.printer), Some("Lab".into()));
     // A named printer goes to lp even when CUPS lists none: listing can be forbidden while
     // printing is not, and the portal can't honour a name.
@@ -1126,7 +1126,7 @@ fn lp_takes_the_job_only_when_cups_lists_a_printer_and_picks_the_only_one() {
 #[cfg(not(target_os = "windows"))]
 mod cups {
     use super::*;
-    use photocraft_ipp::{
+    use photowaraq_ipp::{
         Attribute, OP_CUPS_GET_CLASSES, OP_CUPS_GET_DEFAULT, OP_CUPS_GET_PRINTERS, OP_PRINT_JOB, Printer, Request, TAG_JOB_GROUP, TAG_NAME, TAG_PRINTER_GROUP,
     };
     use std::io::{BufRead, BufReader, Read, Write};
@@ -1194,7 +1194,7 @@ mod cups {
                 }
                 let mut body = vec![0u8; len];
                 reader.read_exact(&mut body).unwrap();
-                let (op, attrs, doc) = photocraft_ipp::parse_request(&body).unwrap();
+                let (op, attrs, doc) = photowaraq_ipp::parse_request(&body).unwrap();
                 let list = |names: &[&str]| {
                     if names.is_empty() {
                         return Request::new(0x0406, 1).end();
@@ -1300,7 +1300,7 @@ mod cups {
     /// Runs in a child process, since the path is process-wide.
     #[test]
     fn without_lp_the_job_goes_over_ipp_then_to_the_app_spooler() {
-        const CHILD: &str = "PHOTOCRAFT_TEST_PRINT_NO_LP";
+        const CHILD: &str = "PHOTOWARAQ_TEST_PRINT_NO_LP";
         if std::env::var_os(CHILD).is_some() {
             let mut s = session("rgb", 8);
             let r = s.execute("file.print", json!({"copies": 2})).unwrap();
@@ -1324,7 +1324,7 @@ mod cups {
             .env(CHILD, "1")
             .env("PATH", no_lp.path())
             .env("CUPS_SERVER", &server)
-            .env_remove("PHOTOCRAFT_NO_PRINT")
+            .env_remove("PHOTOWARAQ_NO_PRINT")
             .output()
             .unwrap();
         let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
@@ -1501,7 +1501,7 @@ fn package_of_a_document_named_after_a_windows_device_is_written() {
     let r = s.execute("file.package", json!({"dir": format!("{dir}/pkg")})).unwrap();
     assert_eq!(r["folder"].as_str().unwrap(), format!("{dir}/pkg/nul_"));
     let document = r["document"].as_str().unwrap();
-    assert!(document.ends_with("pkg/nul_/nul_.pcraft"), "{document}");
+    assert!(document.ends_with("pkg/nul_/nul_.pwaraq"), "{document}");
     assert!(std::path::Path::new(document).is_file());
 }
 

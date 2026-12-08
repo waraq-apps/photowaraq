@@ -1,16 +1,16 @@
 //! Opening files from disk: File › Open, Open Recent, drag-and-drop onto the window (except onto
 //! a document's canvas, which places the file as a layer), command-line paths at launch
 //! and the OS's "open these documents" requests (macOS Finder double-click, Open With, drops on the
-//! Dock icon) all go through [`PhotocraftApp::open_file`], so each one names the document after the
+//! Dock icon) all go through [`PhotowaraqApp::open_file`], so each one names the document after the
 //! file, remembers its path (File › Save writes back to it) and adds it to Open Recent. Failures
 //! are shown as modal alerts and in the status bar; import warnings as a notice.
 
-use crate::{PhotocraftApp, notices};
-use craft::ui::dialog::{Alert, DialogId, DialogResult, DialogStack, HostedAlert, StackDialog};
-use craft::ui::runtime::drag::OsFile;
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use photocraft_doc::DocId;
-use photocraft_engine::file_cmds::{is_template, untitled_name};
+use crate::{PhotowaraqApp, notices};
+use waraq::ui::dialog::{Alert, DialogId, DialogResult, DialogStack, HostedAlert, StackDialog};
+use waraq::ui::runtime::drag::OsFile;
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
+use photowaraq_doc::DocId;
+use photowaraq_engine::file_cmds::{is_template, untitled_name};
 
 /// A request from the operating system, delivered by the platform shell through
 /// [`Services::os_events`](crate::Services::os_events).
@@ -105,7 +105,7 @@ pub(crate) fn log_drag_over(ctx: &egui::Context, hovering: usize) {
 /// Place Embedded's dialog, waiting its turn in the document the command was given in.
 pub(crate) enum DropPlace {
     /// Destination captured when the file is dropped, before a later pointer move.
-    At { source: Box<DropPlace>, frame: Option<photocraft_doc::LayerId> },
+    At { source: Box<DropPlace>, frame: Option<photowaraq_doc::LayerId> },
     /// Dropped onto the window (desktop): read from its path, or from the bytes the OS gave.
     File(OsFile),
     /// Read by the shell itself (the browser reads dropped files asynchronously): its name and
@@ -164,7 +164,7 @@ pub fn place_inbox_takes(files: usize, bytes: usize, incoming: usize) -> bool {
 /// `warnings` from an import, plus one for each font family the active document's type uses that
 /// isn't installed (#4559): Photoshop warns about missing fonts as a file opens, and the CLI and
 /// automation already report them; the type would otherwise silently render in a fallback face.
-pub(crate) fn with_missing_fonts(app: &PhotocraftApp, warnings: Vec<String>) -> Vec<String> {
+pub(crate) fn with_missing_fonts(app: &PhotowaraqApp, warnings: Vec<String>) -> Vec<String> {
     match app.session.active() {
         Some(st) => with_missing_fonts_of(&st.doc, warnings),
         None => warnings,
@@ -173,8 +173,8 @@ pub(crate) fn with_missing_fonts(app: &PhotocraftApp, warnings: Vec<String>) -> 
 
 /// [`with_missing_fonts`] for `doc` itself: a file held back for its profile prompt
 /// (`open_prompt`) isn't the active document yet.
-pub(crate) fn with_missing_fonts_of(doc: &photocraft_doc::Document, mut warnings: Vec<String>) -> Vec<String> {
-    for w in photocraft_engine::type_extra_cmds::missing_font_warnings(doc) {
+pub(crate) fn with_missing_fonts_of(doc: &photowaraq_doc::Document, mut warnings: Vec<String>) -> Vec<String> {
+    for w in photowaraq_engine::type_extra_cmds::missing_font_warnings(doc) {
         if !warnings.contains(&w) {
             warnings.push(w);
         }
@@ -261,11 +261,11 @@ impl StackDialog for OpenFailureAlert {
 }
 
 /// Acknowledgements contain no command; drain every completed occurrence without reopening it.
-pub(crate) fn take_open_alerts(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take_open_alerts(app: &mut PhotowaraqApp, _ctx: &egui::Context) {
     while app.framework.dialogs.take_keyed::<OpenFailureAlert>().is_some() {}
 }
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// Open `bytes` read from the file at `path`: the document is named after the file, keeps
     /// `path` for File › Save unless it is a derivative preview, and `path` goes to the top of Open Recent. Returns the import
     /// warnings (also shown to the user).
@@ -346,13 +346,13 @@ impl PhotocraftApp {
                 self,
                 &display_name(path),
                 Some(path.to_string()),
-                photocraft_engine::jobs::OpenSource::Path(path.to_string()),
+                photowaraq_engine::jobs::OpenSource::Path(path.to_string()),
                 slot,
                 order,
             )?;
             return Ok(Vec::new());
         }
-        let bytes = photocraft_format::read_file(std::path::Path::new(path)).map_err(|e| format!("{path}: {e}"))?;
+        let bytes = photowaraq_format::read_file(std::path::Path::new(path)).map_err(|e| format!("{path}: {e}"))?;
         self.open_file_placed(path, &bytes, slot, order)
     }
 
@@ -549,7 +549,7 @@ impl PhotocraftApp {
     pub(crate) fn drop_to(&self, ctx: &egui::Context, at: Option<egui::Pos2>) -> DropTo {
         let uncovered = at.is_some_and(|p| {
             ctx.layer_id_at(p).is_none_or(|l| l.order == egui::Order::Background)
-                && (self.ui.document_windows.arrangement != Some(craft::behavior::dock::Arrangement::Tile)
+                && (self.ui.document_windows.arrangement != Some(waraq::behavior::dock::Arrangement::Tile)
                     || crate::canvas::arranged_cells(self, self.last_canvas_rect).is_none_or(|cells| cells.iter().any(|(_, rect)| rect.contains(p))))
         });
         match target_at(at, uncovered, self.drop_canvas_rect, self.session.active().is_some()) {
@@ -645,7 +645,7 @@ impl PhotocraftApp {
                     (name, placed)
                 }
                 DropPlace::Path(path) => {
-                    let placed = photocraft_format::read_file(std::path::Path::new(&path))
+                    let placed = photowaraq_format::read_file(std::path::Path::new(&path))
                         .map_err(|e| e.to_string())
                         .and_then(|bytes| self.place_bytes_with(&path, bytes, None, &params));
                     (display_name(&path), placed)
@@ -750,13 +750,13 @@ impl PhotocraftApp {
         self.place_bytes_with(name, bytes, linked, &params)
     }
 
-    /// [`PhotocraftApp::place_bytes`] with the command's `params` (a frame to fill): a job where
+    /// [`PhotowaraqApp::place_bytes`] with the command's `params` (a frame to fill): a job where
     /// places run in the background, else synchronously.
     fn place_bytes_with(&mut self, name: &str, bytes: Vec<u8>, linked: Option<String>, params: &serde_json::Value) -> Result<serde_json::Value, String> {
         let r = if crate::jobs_ui::place_in_background(self) {
             crate::jobs_ui::start_place_bytes(self, name, bytes, linked, params)
         } else {
-            photocraft_engine::file_cmds::place_bytes(&mut self.session, name, bytes, linked, params).map_err(|e| e.to_string())
+            photowaraq_engine::file_cmds::place_bytes(&mut self.session, name, bytes, linked, params).map_err(|e| e.to_string())
         };
         self.sync_views();
         r
@@ -786,13 +786,13 @@ impl PhotocraftApp {
 /// whole canvas is in view, and in the cases not measured in the reference application: a
 /// rotated view, or one that shows the canvas whole on one axis. `None` too when the place fills
 /// the active layer's frame, whose `center` is in the frame's own space.
-fn visible_canvas_centre(app: &PhotocraftApp) -> Option<[f64; 2]> {
+fn visible_canvas_centre(app: &PhotowaraqApp) -> Option<[f64; 2]> {
     let view = crate::canvas::document_display::active_view(app)?;
     if view.rotation.abs() > 1e-6 {
         return None;
     }
     let st = app.session.active()?;
-    if st.active_layer.is_some_and(|id| photocraft_engine::frame_cmds::frame_of(&st.doc, id).is_some()) {
+    if st.active_layer.is_some_and(|id| photowaraq_engine::frame_cmds::frame_of(&st.doc, id).is_some()) {
         return None;
     }
     let size = st.doc.size;

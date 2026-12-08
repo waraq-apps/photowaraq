@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use craft::behavior::{EditEvent, EditEvents, Mixed};
-use craft::imaging::ui::adjust::{AdjustContext, AdjustWords, BlackWhite, BlackWhiteEditor};
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
-use craft::ui::form::Field;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Env;
+use waraq::behavior::{EditEvent, EditEvents, Mixed};
+use waraq::imaging::ui::adjust::{AdjustContext, AdjustWords, BlackWhite, BlackWhiteEditor};
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
+use waraq::ui::form::Field;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Env;
 use egui::Ui;
 
 use super::{AdjustAsk, AdjustOut, AdjustValue};

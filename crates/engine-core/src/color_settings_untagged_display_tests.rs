@@ -10,8 +10,8 @@
 //! display (the issue leaves it unmeasured).
 
 use super::*;
-use photocraft_doc::Size;
-use photocraft_geom::Rect;
+use photowaraq_doc::Size;
+use photowaraq_geom::Rect;
 
 use crate::display_color::{DISPLAY_BPC, DISPLAY_INTENT};
 
@@ -57,7 +57,7 @@ fn untagged_cmyk(ink: [f32; 4]) -> Document {
 
 /// What the CPU canvas shows in the middle of column `i` of `d`, in 8-bit codes.
 fn shown(s: &Session, d: &Document, i: usize) -> [f32; 3] {
-    let buf = photocraft_compose::flatten(d);
+    let buf = photowaraq_compose::flatten(d);
     let img = s.color().canvas_display(d).unwrap().to_rgba8(&buf);
     let x = (i as u32 * 4 + 2).min(d.size.width - 1);
     let y = d.size.height / 2;
@@ -307,7 +307,7 @@ fn a_layer_copied_into_an_untagged_document_lands_in_its_space() {
     s.execute("edit.colorSettings", json!({"workingRgb": "prophoto-compat"})).unwrap();
     let block = s.active().unwrap().active_layer.unwrap();
     let r = s.execute("layer.copyToDocument", json!({"document": 0, "source": 1, "layers": [block.0]})).unwrap();
-    let id = photocraft_doc::LayerId(r["layers"][0].as_u64().unwrap());
+    let id = photowaraq_doc::LayerId(r["layers"][0].as_u64().unwrap());
     let a = &s.documents()[0].doc;
     assert!(a.icc_profile.is_none(), "the destination is still untagged");
     let px = a.layer(id).unwrap().surface().unwrap().pixel(1, 1);
@@ -331,7 +331,7 @@ fn the_gamut_count_is_judged_in_the_space_the_canvas_marks_in() {
     s.execute("view.proofSetup", json!({"profile": "coated-cmyk", "intent": "perceptual"})).unwrap();
     let doc = s.active().unwrap().doc.clone();
     let setup = s.color().proof(doc.id).setup.clone();
-    let buf = photocraft_compose::flatten(&doc);
+    let buf = photowaraq_compose::flatten(&doc);
     let count_with = |src: &Profile| {
         let check = GamutCheck::new(src, &setup.profile, 4.0).unwrap();
         let mut mask = vec![0u8; buf.px.len()];
@@ -350,7 +350,7 @@ fn the_gamut_count_is_judged_in_the_space_the_canvas_marks_in() {
     let with = s.active().unwrap().doc.clone();
     let selection = with.selection.clone().expect("the selection was set");
     let width = with.size.width as usize;
-    let marked = |surface: &photocraft_raster::Surface| -> Vec<usize> {
+    let marked = |surface: &photowaraq_raster::Surface| -> Vec<usize> {
         (0..with.size.width as usize / 4).map(|i| (surface.pixel(i as i32 * 4 + 2, 2)[0] > 0.5) as usize).collect()
     };
     let marks = marked(&selection);
@@ -426,7 +426,7 @@ fn replace_color_judges_its_lab_bounds_in_the_space_the_canvas_shows() {
     let columns = [[0.95f32, 0.05, 0.05], [0.8f32, 0.3, 0.3], [0.6f32, 0.1, 0.1], [0.3, 0.85, 0.3], [0.1, 0.4, 0.9], [0.45, 0.45, 0.95]];
     let column = 1usize;
     let lab_in = |profile: &Profile, v: [f32; 3]| -> [f32; 3] {
-        let t = craft_cms::cached(profile, Builtin::LabD50.profile(), craft_cms::TransformOptions::default()).unwrap();
+        let t = waraq_cms::cached(profile, Builtin::LabD50.profile(), waraq_cms::TransformOptions::default()).unwrap();
         let mut out = [0.0f32; 16];
         t.eval(&v, &mut out).unwrap();
         [out[0] * 100.0, out[1] * 255.0 - 128.0, out[2] * 255.0 - 128.0]

@@ -1,17 +1,17 @@
 //! The Path operations, Path alignment and Path arrangement buttons of the vector tools' bars.
 
-use craft::behavior::IconId;
-use craft::ui::buttons::{IconButton, PopupMark};
-use craft::ui::contract::{Bind, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::{Divider, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::menu::Menu;
-use craft::ui::pickers::Select;
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Label;
+use waraq::behavior::IconId;
+use waraq::ui::buttons::{IconButton, PopupMark};
+use waraq::ui::contract::{Bind, Entry, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::Menu;
+use waraq::ui::pickers::Select;
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::Label;
 
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 use super::pen::{PATH_OPS, merge_target, tool_in_shape_mode, tool_path_op};
 
 /// Path alignment's Align entries: label and icon.
@@ -64,7 +64,7 @@ const ALIGN_TO: [&str; 2] = ["Selection", "Canvas"];
 /// Selection, Photoshop's: the operation of the selected path components, or with none selected how the next
 /// path combines with the shape or path it is drawn into; and Merge Shape Components. Its icon
 /// shows the selected components' operation, else the tool's.
-pub(super) fn path_operations_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn path_operations_menu(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     // New Layer makes a shape layer: Path mode, Path Selection and Direct Selection have none.
     let shape = tool_in_shape_mode(app);
     let current = crate::path_components::selected_op(app)
@@ -100,7 +100,7 @@ pub(super) fn path_operations_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// The Path alignment button of the Shape tools. Every entry is greyed: the engine has no
 /// command that aligns or distributes the components of a path yet. The popover stays open while
 /// Align To is used.
-pub(super) fn path_alignment_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn path_alignment_menu(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let align_to: Vec<Entry<usize>> = ALIGN_TO.iter().enumerate().map(|(i, name)| Entry::new(i, label(tl!(name)))).collect();
     let choice = &mut app.ui.path_align_to;
     Row::new().show(ui, |ui, cx| {
@@ -112,7 +112,7 @@ pub(super) fn path_alignment_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             .expanded(*open)
             .show(ui)
             .response;
-        if craft::ui::contract::clicked(&button) {
+        if waraq::ui::contract::clicked(&button) {
             *open = !*open;
         }
         Popover::new(label(tl!("Path alignment")), Bind::bound(open)).opened_by(&button).show(ui, |ui, _| {
@@ -123,7 +123,7 @@ pub(super) fn path_alignment_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             ] {
                 Text::new(label(heading)).show(ui);
                 for (name, _glyph) in rows {
-                    craft::ui::buttons::Button::new(label(tl!(name))).enabled(false).show(ui);
+                    waraq::ui::buttons::Button::new(label(tl!(name))).enabled(false).show(ui);
                 }
                 Divider::horizontal().show(ui);
             }
@@ -136,7 +136,7 @@ pub(super) fn path_alignment_menu(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 
 /// The Path arrangement button of the Shape tools. Its entries are greyed: the engine
 /// has no command that reorders the components of a path yet.
-pub(super) fn path_arrangement_menu(_app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn path_arrangement_menu(_app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let entries: Vec<Entry<usize>> = PATH_ARRANGE_ENTRIES.iter().enumerate().map(|(i, name)| Entry::new(i, label(tl!(name))).enabled(false)).collect();
     let button =
         IconButton::new(IconId::new("layers")).label(label(tl!("Path arrangement"))).popup(PopupKind::Menu).popup_mark(PopupMark::Menu).show(ui).response;

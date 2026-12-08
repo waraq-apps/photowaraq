@@ -8,14 +8,14 @@
 //! buttons differ. The command's `interpolation` param stays for scripts and recorded actions: the
 //! dialog just has no row for it, so the command's own default applies.
 
-use craft::behavior::NumberCodec;
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, SideLabel, Sizing};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::text::NumberField;
+use waraq::behavior::NumberCodec;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, SideLabel, Sizing};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::text::NumberField;
 use serde_json::{Map, Value, json};
 
 pub const COMMAND: &str = "image.rotation.arbitrary";
@@ -32,7 +32,7 @@ const RANGE: (f64, f64) = (-359.99, 359.99);
 
 /// The Angle field's range, from the command's schema.
 pub fn angle_range() -> (f64, f64) {
-    photocraft_engine::commands::find(COMMAND)
+    photowaraq_engine::commands::find(COMMAND)
         .into_iter()
         .flat_map(|c| Param::parse_list(c.params))
         .find_map(|p| match p.kind {

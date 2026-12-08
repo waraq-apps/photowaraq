@@ -264,11 +264,11 @@ pub(super) fn bevel_maps(shape: &Map, b: &Bevel, light: &GlobalLight, tex: &Text
 
 /// The distance the two satin copies are offset by. Photoshop draws Distance 0 as 1 px (an
 /// edge band of 2/size, measured in Photoshop 27.11), not as two copies cancelling out.
-pub fn satin_distance(s: &photocraft_doc::effects::Satin) -> f32 {
+pub fn satin_distance(s: &photowaraq_doc::effects::Satin) -> f32 {
     s.distance.max(1.0)
 }
 
-pub(super) fn satin_map(shape: &Map, s: &photocraft_doc::effects::Satin) -> Map {
+pub(super) fn satin_map(shape: &Map, s: &photowaraq_doc::effects::Satin) -> Map {
     let (dx, dy) = offset(s.angle, satin_distance(s));
     // #14984: an Anti-aliased Satin takes both copies from the shape a third of a pixel towards
     // the top-left (`satin_aa_shift`): the pattern moves, its Distance does not. The final clip

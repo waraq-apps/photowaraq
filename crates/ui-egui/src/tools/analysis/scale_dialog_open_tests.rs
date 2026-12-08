@@ -1,17 +1,17 @@
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
 use crate::app::framework::BuildApp;
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 const COMMAND: &str = "image.analysis.setMeasurementScale";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn open(scale: Option<Value>) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     if let Some(scale) = scale {
         app.run(COMMAND, scale).unwrap();

@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 /// The issue's test document: 800 × 600 RGB/8 white; on a pixel layer a red (220,30,30) block at
 /// 100,100–300,250, 2 px black / 2 px white stripes at 350,100–450,200 (black at x 350–351,
@@ -142,9 +142,9 @@ fn a_far_zoomed_out_box_is_capped_and_clipped_not_a_panic() {
     // At 1 % a 101 by 101 box would be 10 200 px wide: capped, and clipped to the canvas.
     let v = read(&mut s, 0, 0, 101, Some(0.01));
     assert!(v.iter().all(|c| (0..=1).contains(c)), "one white pixel in a canvas-wide average: {v:?}");
-    let rect = photocraft_engine::cmd::sample_cmds::sample_rect_at(200.5, 200.5, 101, Some(0.01), photocraft_geom::Rect::new(0, 0, 100_000, 100_000)).unwrap();
+    let rect = photowaraq_engine::cmd::sample_cmds::sample_rect_at(200.5, 200.5, 101, Some(0.01), photowaraq_geom::Rect::new(0, 0, 100_000, 100_000)).unwrap();
     assert!(
-        rect.width() <= photocraft_engine::cmd::sample_cmds::MAX_ZOOM_BOX && rect.height() <= photocraft_engine::cmd::sample_cmds::MAX_ZOOM_BOX,
+        rect.width() <= photowaraq_engine::cmd::sample_cmds::MAX_ZOOM_BOX && rect.height() <= photowaraq_engine::cmd::sample_cmds::MAX_ZOOM_BOX,
         "{rect:?}"
     );
 }

@@ -16,12 +16,12 @@
 //! of its RGB composite, whose black differs from the file's. Such stacks are also rendered for
 //! display this way ([`render_cmyk`]); stacks of raster layers alone keep the RGB compositor there.
 
-use photocraft_color::blend::BlendMode;
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::adjust::ToneSpace;
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, LayerMask};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use photowaraq_color::blend::BlendMode;
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::adjust::ToneSpace;
+use photowaraq_doc::{Adjustment, Document, Layer, LayerContent, LayerMask};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 use crate::{Buffer, adjust};
 
@@ -309,10 +309,10 @@ pub(crate) fn render_cmyk_with<A: crate::BufferAlloc>(doc: &Document, rect: Rect
         let r = Rect::new(rect.x0, y0, rect.x1, y0.saturating_add((px.len() / w) as i32));
         let (mut acc, mut src, mut mv) = (Vec::new(), Vec::new(), Vec::new());
         stack.composite(r, &mut acc, &mut src, &mut mv);
-        photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+        photowaraq_color::convert::with_cmyk_space(cmyk.as_ref(), || {
             for (o, p) in px.iter_mut().zip(&acc) {
                 if p[INKS] > 0.0 {
-                    let [r, g, b] = photocraft_color::convert::cmyk_to_rgb([p[0], p[1], p[2], p[3]]);
+                    let [r, g, b] = photowaraq_color::convert::cmyk_to_rgb([p[0], p[1], p[2], p[3]]);
                     *o = [r, g, b, p[INKS]];
                 }
             }

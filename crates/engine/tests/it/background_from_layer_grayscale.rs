@@ -5,9 +5,9 @@
 //! colour gives, and a 50 % opacity grey 128 square over it about 149. Before the fix the
 //! toolbox colour went into the composite unconverted and the empty area read 117.
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 const GREEN: [f32; 4] = [0.0, 200.0 / 255.0, 0.0, 1.0];

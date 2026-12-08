@@ -4,7 +4,7 @@
 
 use super::{CMD, FOOTER_CTRL, FOOTER_ORIGIN};
 use crate::Session;
-use photocraft_doc::{Artboard, Layer, LayerContent, LayerId, Locks, PixelFormat, Rect};
+use photowaraq_doc::{Artboard, Layer, LayerContent, LayerId, Locks, PixelFormat, Rect};
 use serde_json::{Value, json};
 
 struct Ids {

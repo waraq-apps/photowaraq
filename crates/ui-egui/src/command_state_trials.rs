@@ -2,18 +2,18 @@
 //! what they read, so an idle frame builds none, an edit builds only the sources that read what it changed, and the
 //! held states always equal a fresh build of every source.
 
-use craft::behavior::geometry::CropBox;
-use craft::behavior::kurbo::Rect as DocRect;
-use craft::ui::runtime::commands::{CommandRef, CommandStates};
-use craft::ui::runtime::measure::last_frame_derived_builds;
+use waraq::behavior::geometry::CropBox;
+use waraq::behavior::kurbo::Rect as DocRect;
+use waraq::ui::runtime::commands::{CommandRef, CommandStates};
+use waraq::ui::runtime::measure::last_frame_derived_builds;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::app::framework::{sources, states_id};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The sources whose states follow the enable rules, which read the document, the session and the tool.
 pub(crate) const RULES: [&str; 5] = ["align", "selection", "history", "layers", "channels"];
@@ -27,12 +27,12 @@ fn harness() -> H {
 }
 
 /// The app with the session `open` makes, the Brush tool picked, settled.
-fn harness_of(open: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> H {
+fn harness_of(open: impl FnOnce(&mut photowaraq_engine::Session) + 'static) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut s = photocraft_engine::Session::new();
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut s = photowaraq_engine::Session::new();
         open(&mut s);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.ui.tool = Tool::Brush;
         app
     });
@@ -47,7 +47,7 @@ fn built(h: &H) -> Vec<&'static str> {
 }
 
 /// Runs one frame after `change` and checks which sources it built.
-fn builds_only(h: &mut H, what: &str, change: impl FnOnce(&mut PhotocraftApp), expected: &[&str]) {
+fn builds_only(h: &mut H, what: &str, change: impl FnOnce(&mut PhotowaraqApp), expected: &[&str]) {
     h.run_steps(2);
     change(h.state_mut());
     h.run_steps(1);
@@ -100,7 +100,7 @@ fn a_document_opening_builds_the_slice_and_artboard_states() {
     h.run_steps(1);
     let built = built(&h);
     assert!(built.contains(&"slice") && built.contains(&"artboard"), "a document opens: {built:?}");
-    let add_new = CommandRef::from(craft::draw::ui::artboard::ArtboardCommand::AddNew);
+    let add_new = CommandRef::from(waraq::draw::ui::artboard::ArtboardCommand::AddNew);
     let artboard = h.state().framework.held_states.states.get(&add_new).cloned();
     assert!(artboard.is_some_and(|state| state.is_enabled()), "Add New Artboard is on with a document");
 }
@@ -111,7 +111,7 @@ fn held_is_fresh(h: &mut H, step: &str) {
     h.run_steps(2);
     let app = h.state_mut();
     let fresh = egui::Context::default();
-    PhotocraftApp::setup_context(&fresh, Default::default());
+    PhotowaraqApp::setup_context(&fresh, Default::default());
     let own = std::mem::replace(&mut app.ctx, fresh);
     let built: Vec<_> = sources().map(|(name, states)| (name, states(app, name))).collect();
     app.ctx = own;
@@ -158,7 +158,7 @@ fn merge_channels_follows_a_change_to_a_background_document() {
     });
     let merge = |h: &mut H| {
         h.run_steps(2);
-        let merge = CommandRef::from(craft::imaging::ui::channels::ChannelsCommands::MergeChannels);
+        let merge = CommandRef::from(waraq::imaging::ui::channels::ChannelsCommands::MergeChannels);
         h.state().framework.held_states.states.get(&merge).is_some_and(|state| state.is_enabled())
     };
     assert!(merge(&mut h), "three grayscale documents of one size can merge");
@@ -167,7 +167,7 @@ fn merge_channels_follows_a_change_to_a_background_document() {
         let s = &mut h.state_mut().session;
         let Some(id) = s.documents().get(2).map(|st| st.doc.id) else { panic!("three documents are open") };
         let Some(st) = s.document_mut(id) else { panic!("the third document is open") };
-        std::sync::Arc::make_mut(st.doc_mut()).size = photocraft_geom::Size::new(side, side);
+        std::sync::Arc::make_mut(st.doc_mut()).size = photowaraq_geom::Size::new(side, side);
     };
     resize(&mut h, 32);
     assert!(!merge(&mut h), "a background document of another size leaves two to merge");

@@ -1,10 +1,10 @@
 //! File dialogs that never block the event loop (#673, #574).
 //!
-//! A command that needs a file asks with [`PhotocraftApp::ask_file`] (or one of its wrappers) and
+//! A command that needs a file asks with [`PhotowaraqApp::ask_file`] (or one of its wrappers) and
 //! hands over what to do with the answer. The request goes to the host's file service
-//! ([`craft::host::Files`]); [`PhotocraftApp::poll_file_dialog`], every frame, continues the action
+//! ([`waraq::host::Files`]); [`PhotowaraqApp::poll_file_dialog`], every frame, continues the action
 //! once the service has the user's answer. On native targets the service shows the platform
-//! pickers with the window as their parent when [`PhotocraftApp::pump_files`] runs at the end of
+//! pickers with the window as their parent when [`PhotowaraqApp::pump_files`] runs at the end of
 //! the frame, so the window keeps drawing and answering the compositor meanwhile. A dialog run to
 //! completion inside the frame froze the window (Linux compositors offered to kill it, #574) and,
 //! on macOS, ran AppKit's modal loop inside winit's event handler, which aborts the app when
@@ -15,13 +15,13 @@
 use std::path::{Path, PathBuf};
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::host::PickId;
-use craft::host::{PickKind, PickRequest, Picked};
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::DocId;
+use waraq::host::PickId;
+use waraq::host::{PickKind, PickRequest, Picked};
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::DocId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::file_open::{display_name, path_text};
 
 mod filters;
@@ -84,7 +84,7 @@ pub type FileDialogFn = Box<dyn FnMut(FileDialogRequest, Option<&eframe::Frame>,
 
 /// What to do with the answer. It runs with the user's files only: Cancel and an unavailable
 /// dialog end in `Err` before it.
-type Then = Box<dyn FnOnce(&mut PhotocraftApp, Picked) -> Result<Value, String>>;
+type Then = Box<dyn FnOnce(&mut PhotowaraqApp, Picked) -> Result<Value, String>>;
 
 /// The file dialog in progress.
 pub(crate) struct Pending {
@@ -101,7 +101,7 @@ pub(crate) struct Pending {
 pub(crate) const CANCELLED: &str = "cancelled";
 pub(crate) const UNEXPECTED: &str = "the file dialog gave an unexpected answer";
 
-/// The text of a chosen path. [`PhotocraftApp::ask_file`] has refused a path that is not valid
+/// The text of a chosen path. [`PhotowaraqApp::ask_file`] has refused a path that is not valid
 /// Unicode by the time an action sees it.
 fn path_string(path: &Path) -> String {
     path.to_string_lossy().into_owned()
@@ -118,7 +118,7 @@ fn path_strings(picked: &Picked) -> Vec<String> {
     }
 }
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// Whether a file dialog is open (or about to be shown).
     pub fn file_dialog_open(&self) -> bool {
         self.file_dialog.is_some()
@@ -520,12 +520,12 @@ impl PhotocraftApp {
     /// always add the suggested extension to a bare name (the format follows the extension).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn pump_files(&mut self, parent: &eframe::Frame) {
-        let policy = craft::dialogs::service::ExtensionPolicy {
+        let policy = waraq::dialogs::service::ExtensionPolicy {
             lowercase: self.session.prefs().file_handling.lowercase_extension,
             add_suggested: true,
             picked_type: true,
         };
-        // PLAN: `Services::file_panels: Option<craft::dialogs::FilePanels>` is dialogs-w59's field.
+        // PLAN: `Services::file_panels: Option<waraq::dialogs::FilePanels>` is dialogs-w59's field.
         let Some(panels) = self.services.file_panels.as_mut() else { return };
         panels.set_extension_policy(policy);
         panels.pump_with(&mut self.framework.dialogs, Some(parent));
@@ -624,11 +624,11 @@ fn read_picked(picked: Picked) -> Result<(String, Vec<u8>), String> {
 
 /// The file at `path` with its contents; one that can't be read fails with "<file name>: <why>".
 fn read_path(path: String) -> Result<(String, Vec<u8>), String> {
-    let bytes = photocraft_format::read_file(Path::new(&path)).map_err(|e| format!("{}: {e}", display_name(&path)))?;
+    let bytes = photowaraq_format::read_file(Path::new(&path)).map_err(|e| format!("{}: {e}", display_name(&path)))?;
     Ok((path, bytes))
 }
 
-/// One file chosen in the several-file picker ([`PhotocraftApp::pick_files_bytes`]).
+/// One file chosen in the several-file picker ([`PhotowaraqApp::pick_files_bytes`]).
 #[derive(Debug)]
 pub(crate) enum PickedFile {
     /// A file on disk (desktop), by its full path: read when its turn comes.
@@ -639,7 +639,7 @@ pub(crate) enum PickedFile {
 
 impl PickedFile {
     /// Its name (the full path on the desktop) and contents, reading a desktop file now; one that
-    /// can't be read fails with "<file name>: <why>", as in [`PhotocraftApp::pick_file_bytes`].
+    /// can't be read fails with "<file name>: <why>", as in [`PhotowaraqApp::pick_file_bytes`].
     pub(crate) fn read(self) -> Result<(String, Vec<u8>), String> {
         match self {
             Self::Path(path) => read_path(path),

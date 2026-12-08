@@ -1,20 +1,20 @@
 //! Vector data ⇄ PSD: synthetic round trips of paths, shape layers and vector masks, plus a
-//! corpus check (`corpus/psd`: its sample in `photocraft_testkit::corpus`, every file with
-//! `PHOTOCRAFT_FULL_SWEEP=1`; feature `corpus`) that compares our rasterization of every plain
+//! corpus check (`corpus/psd`: its sample in `photowaraq_testkit::corpus`, every file with
+//! `PHOTOWARAQ_FULL_SWEEP=1`; feature `corpus`) that compares our rasterization of every plain
 //! shape layer with the pixels Photoshop stored for it.
 
 #[cfg(feature = "corpus")]
 use std::sync::Arc;
 
 #[cfg(feature = "corpus")]
-use craft_psd::PsdFile;
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{
+use waraq_psd::PsdFile;
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{
     Document, Fill, Knot, Layer, LayerContent, LineCap, LineJoin, LiveShape, NamedPath, Path, PathOp, ShapeLayer, ShapeStroke, Size, StrokeAlign, Subpath,
     VectorMask,
 };
-use photocraft_geom::{Point, Rect};
-use photocraft_io::*;
+use photowaraq_geom::{Point, Rect};
+use photowaraq_io::*;
 
 fn roundtrip(d: &Document) -> Document {
     let r = export(d, "x.psd", &ExportOptions::default()).unwrap();
@@ -44,7 +44,7 @@ fn doc() -> Document {
 
 fn shape_layer(sh: ShapeLayer) -> Layer {
     let mut sh = sh;
-    sh.cache = Some(photocraft_vector::render_shape(&sh, photocraft_color::PixelFormat::RGBA8, Rect::new(0, 0, 256, 256)));
+    sh.cache = Some(photowaraq_vector::render_shape(&sh, photowaraq_color::PixelFormat::RGBA8, Rect::new(0, 0, 256, 256)));
     Layer::new("Shape", LayerContent::Shape(sh))
 }
 
@@ -56,7 +56,7 @@ fn saved_paths_work_path_and_clipping_roundtrip() {
     inv.inverted = true;
     d.paths.push(NamedPath { name: "Inverted".into(), path: inv, psd_raw: None, symmetry: None });
     d.work_path = Some(Path::new(vec![Subpath::polygon(&[(0.0, 0.0), (128.0, 0.0), (128.0, 128.0)])]));
-    d.clipping_path = Some(photocraft_doc::ClippingPath { name: "Outline".into(), flatness: 0.0 });
+    d.clipping_path = Some(photowaraq_doc::ClippingPath { name: "Outline".into(), flatness: 0.0 });
     let b = roundtrip(&d);
     assert_eq!(b.paths.len(), 2);
     assert_eq!(b.paths[0].name, "Outline");
@@ -81,11 +81,11 @@ fn saved_paths_work_path_and_clipping_roundtrip() {
 fn clipping_path_resource_2999_unchanged_flatness_only_and_new_export() {
     let mut d = doc();
     d.paths.push(NamedPath { name: "Outline".into(), path: path(), psd_raw: None, symmetry: None });
-    d.clipping_path = Some(photocraft_doc::ClippingPath { name: "Outline".into(), flatness: 2.5 });
+    d.clipping_path = Some(photowaraq_doc::ClippingPath { name: "Outline".into(), flatness: 2.5 });
 
     // New export: writes Pascal name + 16.16 fixed flatness.
     let fresh_bytes = export(&d, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let fresh_file = craft_psd::PsdFile::from_bytes(&fresh_bytes).unwrap();
+    let fresh_file = waraq_psd::PsdFile::from_bytes(&fresh_bytes).unwrap();
     let fresh_2999 = fresh_file.resources.iter().find(|r| r.id == 2999).expect("2999 resource");
     assert_eq!(fresh_2999.data, b"\x07Outline\x00\x02\x80\x00");
 
@@ -96,13 +96,13 @@ fn clipping_path_resource_2999_unchanged_flatness_only_and_new_export() {
     let mut imported = import("x.psd", &custom_file.to_bytes().unwrap()).unwrap().document;
     assert_eq!(imported.clipping_path.as_ref().unwrap().flatness, 1.0);
     let reexported = export(&imported, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let reexported_2999 = craft_psd::PsdFile::from_bytes(&reexported).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
+    let reexported_2999 = waraq_psd::PsdFile::from_bytes(&reexported).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
     assert_eq!(reexported_2999.data, custom_payload);
 
     // A flatness-only edit changes only the fixed-point field, not the Pascal name or suffix.
     imported.clipping_path.as_mut().unwrap().flatness = 5.0;
     let flatness_edit = export(&imported, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let flatness_2999 = craft_psd::PsdFile::from_bytes(&flatness_edit).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
+    let flatness_2999 = waraq_psd::PsdFile::from_bytes(&flatness_edit).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
     assert_eq!(flatness_2999.data, b"\x07Outline\x00\x05\x00\x00\x00\x00\x00\x01");
     let mut edited = import("x.psd", &flatness_edit).unwrap().document;
     assert_eq!(edited.clipping_path.as_ref().unwrap().flatness, 5.0);
@@ -110,7 +110,7 @@ fn clipping_path_resource_2999_unchanged_flatness_only_and_new_export() {
     // Printer default (zero) is also an explicit edit and retains the fill rule and tail.
     edited.clipping_path.as_mut().unwrap().flatness = 0.0;
     let reset = export(&edited, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let reset_2999 = craft_psd::PsdFile::from_bytes(&reset).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
+    let reset_2999 = waraq_psd::PsdFile::from_bytes(&reset).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
     assert_eq!(reset_2999.data, b"\x07Outline\x00\x00\x00\x00\x00\x00\x00\x01");
 
     // Legacy resources without a flatness field keep their bytes unless flatness is edited.
@@ -118,11 +118,11 @@ fn clipping_path_resource_2999_unchanged_flatness_only_and_new_export() {
     resource.data = b"\x07Outline".to_vec();
     let mut legacy = import("x.psd", &custom_file.to_bytes().unwrap()).unwrap().document;
     let legacy_unchanged = export(&legacy, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let legacy_2999 = craft_psd::PsdFile::from_bytes(&legacy_unchanged).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
+    let legacy_2999 = waraq_psd::PsdFile::from_bytes(&legacy_unchanged).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
     assert_eq!(legacy_2999.data, b"\x07Outline");
     legacy.clipping_path.as_mut().unwrap().flatness = 1.5;
     let legacy_edit = export(&legacy, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let legacy_2999 = craft_psd::PsdFile::from_bytes(&legacy_edit).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
+    let legacy_2999 = waraq_psd::PsdFile::from_bytes(&legacy_edit).unwrap().resources.into_iter().find(|r| r.id == 2999).unwrap();
     assert_eq!(legacy_2999.data, b"\x07Outline\x00\x01\x80\x00");
 }
 
@@ -131,31 +131,31 @@ fn clipping_path_resource_2999_duplicate_and_rename_parity() {
     let mut d = doc();
     d.paths.push(NamedPath { name: "Outline".into(), path: path(), psd_raw: None, symmetry: None });
     d.paths.push(NamedPath { name: "Other".into(), path: path(), psd_raw: None, symmetry: None });
-    d.clipping_path = Some(photocraft_doc::ClippingPath { name: "Outline".into(), flatness: 1.0 });
+    d.clipping_path = Some(photowaraq_doc::ClippingPath { name: "Outline".into(), flatness: 1.0 });
 
     let fresh_bytes = export(&d, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let mut file = craft_psd::PsdFile::from_bytes(&fresh_bytes).unwrap();
+    let mut file = waraq_psd::PsdFile::from_bytes(&fresh_bytes).unwrap();
     let last_payload = b"\x07Outline\x00\x03\x00\x00\x00\x00\x00\x01".to_vec();
-    file.resources.push(craft_psd::ImageResource::new(2999, last_payload.clone()));
+    file.resources.push(waraq_psd::ImageResource::new(2999, last_payload.clone()));
 
     let mut imported = import("x.psd", &file.to_bytes().unwrap()).unwrap().document;
     assert_eq!(imported.clipping_path.as_ref().unwrap().flatness, 3.0);
 
     // Unchanged relative to the last matching 2999 resource preserves its bytes.
     let unchanged = export(&imported, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let unchanged_2999: Vec<_> = craft_psd::PsdFile::from_bytes(&unchanged).unwrap().resources.into_iter().filter(|r| r.id == 2999).map(|r| r.data).collect();
+    let unchanged_2999: Vec<_> = waraq_psd::PsdFile::from_bytes(&unchanged).unwrap().resources.into_iter().filter(|r| r.id == 2999).map(|r| r.data).collect();
     assert_eq!(unchanged_2999.last().unwrap(), &last_payload);
 
     // Flatness edit updates the fixed-point field while preserving the trailing fill-rule bytes.
     imported.clipping_path.as_mut().unwrap().flatness = 4.0;
     let edited = export(&imported, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let edited_2999: Vec<_> = craft_psd::PsdFile::from_bytes(&edited).unwrap().resources.into_iter().filter(|r| r.id == 2999).map(|r| r.data).collect();
+    let edited_2999: Vec<_> = waraq_psd::PsdFile::from_bytes(&edited).unwrap().resources.into_iter().filter(|r| r.id == 2999).map(|r| r.data).collect();
     assert_eq!(edited_2999.last().unwrap(), b"\x07Outline\x00\x04\x00\x00\x00\x00\x00\x01");
 
     // Renaming the clipping path drops the old 2999 resources and emits a fresh one.
-    imported.clipping_path = Some(photocraft_doc::ClippingPath { name: "Other".into(), flatness: 2.0 });
+    imported.clipping_path = Some(photowaraq_doc::ClippingPath { name: "Other".into(), flatness: 2.0 });
     let renamed = export(&imported, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let renamed_2999: Vec<_> = craft_psd::PsdFile::from_bytes(&renamed).unwrap().resources.into_iter().filter(|r| r.id == 2999).map(|r| r.data).collect();
+    let renamed_2999: Vec<_> = waraq_psd::PsdFile::from_bytes(&renamed).unwrap().resources.into_iter().filter(|r| r.id == 2999).map(|r| r.data).collect();
     assert_eq!(renamed_2999, vec![b"\x05Other\x00\x02\x00\x00".to_vec()]);
 }
 
@@ -181,7 +181,7 @@ fn shape_layer_typed_roundtrip() {
     };
     d.layers.push(shape_layer(sh.clone()));
     let mut ell = ShapeLayer {
-        path: photocraft_vector::shapes::ellipse(64.0, 64.0, 128.0, 64.0),
+        path: photowaraq_vector::shapes::ellipse(64.0, 64.0, 128.0, 64.0),
         fill: None,
         stroke: Some(ShapeStroke::default()),
         live: Some(LiveShape::Ellipse { rect: [64.0, 64.0, 128.0, 64.0] }),
@@ -222,7 +222,7 @@ fn shape_layer_typed_roundtrip() {
 fn rectangle_appearance_alphas_survive_psd_and_redraw() {
     let mut d = doc();
     let sh = ShapeLayer {
-        path: photocraft_vector::shapes::rect(16.0, 16.0, 128.0, 96.0),
+        path: photowaraq_vector::shapes::rect(16.0, 16.0, 128.0, 96.0),
         fill: Some(Fill::Solid(Color::rgba(1.0, 0.0, 0.0, 0.5))),
         stroke: Some(ShapeStroke { width: 4.0, paint: Fill::Solid(Color::rgba(0.0, 0.0, 1.0, 0.4)), opacity: 0.5, ..ShapeStroke::default() }),
         live: Some(LiveShape::Rect { rect: [16.0, 16.0, 128.0, 96.0], radii: [0.0; 4] }),
@@ -238,7 +238,7 @@ fn rectangle_appearance_alphas_survive_psd_and_redraw() {
     assert!((stroke_c.alpha - 0.4).abs() < 1e-4, "stroke colour alpha {}", stroke_c.alpha);
     assert!((st.opacity - 0.5).abs() < 1e-4, "stroke opacity {}", st.opacity);
     let mut redrawn = s.clone();
-    redrawn.cache = Some(photocraft_vector::render_shape(&redrawn, photocraft_color::PixelFormat::RGBA8, Rect::new(0, 0, 256, 256)));
+    redrawn.cache = Some(photowaraq_vector::render_shape(&redrawn, photowaraq_color::PixelFormat::RGBA8, Rect::new(0, 0, 256, 256)));
     let Fill::Solid(fill2) = redrawn.fill.as_ref().unwrap() else { panic!("solid fill") };
     assert!((fill2.alpha - 0.5).abs() < 1e-4);
     let st2 = redrawn.stroke.as_ref().unwrap();
@@ -275,8 +275,8 @@ fn custom_stroke_styles_roundtrip_through_psd_vstk() {
                 let LayerContent::Shape(result) = &back.layers[1].content else { panic!("not a shape") };
                 assert_eq!(result.stroke.as_ref().unwrap(), &want);
                 let clip = d.bounds();
-                let before = photocraft_vector::CompiledShape::new(&sh, 0.01, clip).render_rgba(clip);
-                let after = photocraft_vector::CompiledShape::new(result, 0.01, clip).render_rgba(clip);
+                let before = photowaraq_vector::CompiledShape::new(&sh, 0.01, clip).render_rgba(clip);
+                let after = photowaraq_vector::CompiledShape::new(result, 0.01, clip).render_rgba(clip);
                 assert_eq!(before, after);
             }
         }
@@ -300,10 +300,10 @@ fn shape_density_and_feather_roundtrip_through_mask_parameters() {
                 feather: 6.0,
                 ..ShapeLayer::default()
             };
-            sh.cache = Some(photocraft_vector::render_shape(&sh, d.pixel_format(), d.bounds()));
+            sh.cache = Some(photowaraq_vector::render_shape(&sh, d.pixel_format(), d.bounds()));
             d.layers.push(Layer::new("Shape", LayerContent::Shape(sh)));
             let bytes = export(&d, "x.psd", &ExportOptions::default()).unwrap().bytes;
-            let file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
+            let file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
             let rec = file.layers().last().unwrap();
             let p = rec.layer_mask().and_then(|m| m.parameters).expect("mask parameters");
             assert_eq!((p.vector_density, p.vector_feather), (Some(128), Some(6.0)), "{depth:?}");
@@ -313,7 +313,7 @@ fn shape_density_and_feather_roundtrip_through_mask_parameters() {
             assert_eq!((back.density, back.feather), (128.0 / 255.0, 6.0), "{depth:?} {stroke:?}");
             assert_eq!(back.stroke, stroke);
             assert!(b.layers[1].mask.is_none() && b.layers[1].vector_mask.is_none());
-            let f = photocraft_compose::flatten(&b);
+            let f = photowaraq_compose::flatten(&b);
             assert!(f.get(128, 128)[0] < 0.01, "inside: black");
             assert!((f.get(4, 4)[0] - 127.0 / 255.0).abs() < 0.01, "{depth:?}: beyond the path at half density: {:?}", f.get(4, 4));
         }
@@ -322,7 +322,7 @@ fn shape_density_and_feather_roundtrip_through_mask_parameters() {
     let mut d = doc();
     d.layers.push(shape_layer(ShapeLayer { path: square, fill: Some(Fill::Solid(Color::BLACK)), ..ShapeLayer::default() }));
     let bytes = export(&d, "x.psd", &ExportOptions::default()).unwrap().bytes;
-    let file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
+    let file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
     assert!(file.layers().last().unwrap().layer_mask().and_then(|m| m.parameters).is_none());
     let LayerContent::Shape(back) = &import("x.psd", &bytes).unwrap().document.layers[1].content else { panic!("a shape") };
     assert_eq!((back.density, back.feather), (1.0, 0.0));
@@ -341,7 +341,7 @@ fn vector_mask_roundtrip_and_removal() {
     assert_eq!(b.layers[1].vector_mask.as_ref(), Some(&vm));
     assert!(b.layers[1].psd_blocks.iter().any(|(k, _)| k == b"vmsk"));
     // The composite honours it (left half black, right half white).
-    let f = photocraft_compose::flatten(&b);
+    let f = photowaraq_compose::flatten(&b);
     assert!(f.get(10, 10)[0] < 0.01 && f.get(200, 10)[0] > 0.99);
     // Removing the vector mask removes the block.
     let mut c = b.clone();
@@ -362,8 +362,8 @@ fn vector_mask_roundtrip_and_removal() {
 #[cfg(feature = "corpus")]
 #[test]
 fn corpus_shape_coverage_matches_photoshop() {
-    let root = photocraft_testkit::corpus::root().join("psd");
-    let files = photocraft_testkit::corpus::psd_files("psd");
+    let root = photowaraq_testkit::corpus::root().join("psd");
+    let files = photowaraq_testkit::corpus::psd_files("psd");
     let (mut n, mut good) = (0, 0);
     for p in &files {
         let name = p.strip_prefix(&root).unwrap_or(p).display().to_string();
@@ -377,11 +377,11 @@ fn corpus_shape_coverage_matches_photoshop() {
                 continue;
             }
             let r =
-                cache.content_bounds().union(&photocraft_vector::fill_rasterizer(&sh.path, 0.01).pixel_bounds().unwrap_or(Rect::EMPTY)).intersect(&d.bounds());
+                cache.content_bounds().union(&photowaraq_vector::fill_rasterizer(&sh.path, 0.01).pixel_bounds().unwrap_or(Rect::EMPTY)).intersect(&d.bounds());
             if r.is_empty() {
                 continue;
             }
-            let ours = photocraft_vector::path_coverage(&sh.path, r);
+            let ours = photowaraq_vector::path_coverage(&sh.path, r);
             let mut theirs = vec![[0.0f32; 4]; ours.len()];
             cache.read_rgba_into(r, &mut theirs);
             let (mut inter, mut uni, mut max) = (0.0f64, 0.0f64, 0.0f32);
@@ -411,7 +411,7 @@ type NamedBlock = (String, [u8; 4], Arc<Vec<u8>>);
 #[cfg(feature = "corpus")]
 #[test]
 fn corpus_vector_blocks_survive_roundtrip() {
-    let files = photocraft_testkit::corpus::psd_files("psd");
+    let files = photowaraq_testkit::corpus::psd_files("psd");
     let keys: [&[u8; 4]; 6] = [b"vmsk", b"vsms", b"vogk", b"vstk", b"vscg", b"SoCo"];
     let mut checked = 0;
     for p in &files {

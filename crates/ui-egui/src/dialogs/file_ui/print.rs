@@ -1,14 +1,14 @@
-use craft::behavior::EditEvent;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _};
-use craft::ui::dialog::{DialogId, DialogResult, StackDialog as _};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, NumberUnit, Param, ParamKind};
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::runtime::requests::PathKind;
-use craft_print::ui::{Destination, Duplex, HostedPrint, PrintAnswer, PrintFinish, PrintMarks, PrintSection, PrintSheet, Printer, Settings, State};
+use waraq::behavior::EditEvent;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Outcome as _, Props as _, Show as _};
+use waraq::ui::dialog::{DialogId, DialogResult, StackDialog as _};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, NumberUnit, Param, ParamKind};
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::runtime::requests::PathKind;
+use waraq_print::ui::{Destination, Duplex, HostedPrint, PrintAnswer, PrintFinish, PrintMarks, PrintSection, PrintSheet, Printer, Settings, State};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The command whose layout the preview and the drag use.
 const COMMAND: &str = "file.print";
@@ -38,8 +38,8 @@ fn default_first(mut named: Vec<(String, bool)>) -> Vec<Printer> {
 /// The canonical `PAPERS` name a remembered paper name stands for (`file.print` remembers the name
 /// as typed, aliases included); an unknown name stays as it is.
 fn paper_key(name: &str) -> String {
-    match photocraft_engine::print_cmds::paper_size(name) {
-        Some(size) => photocraft_engine::print_cmds::PAPERS.iter().find(|p| (p.1, p.2) == size).map_or_else(|| name.to_string(), |p| p.0.to_string()),
+    match photowaraq_engine::print_cmds::paper_size(name) {
+        Some(size) => photowaraq_engine::print_cmds::PAPERS.iter().find(|p| (p.1, p.2) == size).map_or_else(|| name.to_string(), |p| p.0.to_string()),
         None => name.to_string(),
     }
 }
@@ -95,8 +95,8 @@ fn write_settings(fields: &mut DialogFields, settings: &Settings) {
 /// Opens the Print dialog seeded from the last print (also from an earlier session), filling
 /// missing fields with defaults. The printer list is asked for by the dialog's first pass
 /// (`take`). Returns the dialog's id without submitting a print job.
-pub fn open_print(app: &mut PhotocraftApp) -> DialogId {
-    let last = photocraft_engine::print_cmds::last_print(&app.session);
+pub fn open_print(app: &mut PhotowaraqApp) -> DialogId {
+    let last = photowaraq_engine::print_cmds::last_print(&app.session);
     let mut fields = DialogFields::new();
     let mut state = State::default();
     let mut paper = Value::String("letter".into());
@@ -152,7 +152,7 @@ pub fn open_print(app: &mut PhotocraftApp) -> DialogId {
         let doc = &state.doc;
         if doc.icc_profile.is_some() {
             Label::from(crate::panels::chrome_ui::profile_name(doc))
-        } else if doc.mode == photocraft_doc::ColorMode::Lab {
+        } else if doc.mode == photowaraq_doc::ColorMode::Lab {
             Label::from(tl!("Lab Color"))
         } else {
             Label::from(tl!(crate::canvas::mode_label(doc)))
@@ -173,11 +173,11 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
     let choice = |options: &[(&str, &'static str)], default: &str| {
         ParamKind::choice(options.iter().map(|(k, l)| ((*k).to_string(), (*l).into())).collect(), Some(default.to_string()))
     };
-    let limit = photocraft_engine::print_cmds::MAX_POSITION_INCHES;
+    let limit = photowaraq_engine::print_cmds::MAX_POSITION_INCHES;
 
     // Photoshop's Printer Profile menu: the built-ins, then every installed printer (output class)
     // profile by its description.
-    let mut profiles: Vec<(String, craft::ui::runtime::env::Label)> = vec![
+    let mut profiles: Vec<(String, waraq::ui::runtime::env::Label)> = vec![
         ("coated-cmyk".into(), tl!("Coated CMYK").into()),
         ("srgb".into(), "sRGB IEC61966-2.1".into()),
         ("adobe-rgb-compat".into(), tl!("Adobe RGB (1998) compatible").into()),
@@ -185,9 +185,9 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
         ("gray-gamma-2.2".into(), tl!("Gray Gamma 2.2").into()),
     ];
     profiles.extend(
-        photocraft_engine::installed_profiles::installed()
+        photowaraq_engine::installed_profiles::installed()
             .into_iter()
-            .filter(|p| p.is_destination() && p.class == craft::cms::ProfileClass::Output)
+            .filter(|p| p.is_destination() && p.class == waraq::cms::ProfileClass::Output)
             .map(|p| (p.path.clone(), p.description.clone().into())),
     );
     // A remembered profile that is no longer installed still shows, by its file name.
@@ -198,8 +198,8 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
         profiles.push((current.to_string(), stem.into()));
     }
 
-    let mut papers: Vec<(String, craft::ui::runtime::env::Label)> =
-        photocraft_engine::print_cmds::PAPERS.iter().map(|p| (p.0.to_string(), print_paper_label(p.0).into())).collect();
+    let mut papers: Vec<(String, waraq::ui::runtime::env::Label)> =
+        photowaraq_engine::print_cmds::PAPERS.iter().map(|p| (p.0.to_string(), print_paper_label(p.0).into())).collect();
     papers.push(("custom".into(), tl!("Custom").into()));
 
     // The rows are shown in the section's Units menu; stored values keep their units (paper in points, position in
@@ -223,8 +223,8 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
         Param::number_in_units(key, label, 0.0, 0.1, 2, "units", lengths(1.0)).bounds(Some(-limit), Some(limit)).enabled_when("center", FieldValue::Bool(false))
     };
     let printer_manages = "printerManages";
-    let photocraft_manages = "photocraftManages";
-    let managed = |row: Param| row.visible_when_in("colorHandling", [printer_manages, photocraft_manages]);
+    let photowaraq_manages = "photowaraqManages";
+    let managed = |row: Param| row.visible_when_in("colorHandling", [printer_manages, photowaraq_manages]);
     let warning = |key, text: Label, handling| Param::read_only_text(key, text.clone(), text).full_width().visible_when("colorHandling", handling);
     let has_document = document_profile.is_some();
     let mark = |key: &str, label: &'static str| Param::new(key, label, ParamKind::bool(false));
@@ -241,7 +241,7 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
                 warning(
                     "disablePrinterColorManagement",
                     tl!("Remember to disable the printer's color management in the print settings dialog box.").into(),
-                    photocraft_manages,
+                    photowaraq_manages,
                 ),
                 managed(Param::read_only_text("documentProfile", tl!("Document Profile"), document_profile.unwrap_or_default()).shown(has_document)),
                 Param::new(
@@ -250,7 +250,7 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
                     choice(
                         &[
                             (printer_manages, tl!("Printer Manages Colors")),
-                            (photocraft_manages, tl!("PhotoWaraq Manages Colors")),
+                            (photowaraq_manages, tl!("PhotoWaraq Manages Colors")),
                             ("noColorManagement", tl!("No Color Management")),
                         ],
                         printer_manages,
@@ -258,7 +258,7 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
                 ),
                 managed(
                     Param::new("printerProfile", tl!("Printer Profile"), ParamKind::choice(profiles, Some("coated-cmyk".into())))
-                        .enabled_when("colorHandling", photocraft_manages),
+                        .enabled_when("colorHandling", photowaraq_manages),
                 ),
                 managed(
                     Param::new(
@@ -274,7 +274,7 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
                             "relative",
                         ),
                     )
-                    .enabled_when("colorHandling", photocraft_manages),
+                    .enabled_when("colorHandling", photowaraq_manages),
                 ),
                 // Printer-managed color always displays an unchecked box without touching the stored setting.
                 Param::custom("printerManagedBpc", Label::Empty, |ui, _, _| {
@@ -283,7 +283,7 @@ fn sections(fields: &DialogFields, document_profile: Option<Label>) -> Vec<Print
                 .full_width()
                 .disabled()
                 .visible_when("colorHandling", printer_manages),
-                Param::new("bpc", tl!("Black Point Compensation"), ParamKind::bool(true)).visible_when("colorHandling", photocraft_manages),
+                Param::new("bpc", tl!("Black Point Compensation"), ParamKind::bool(true)).visible_when("colorHandling", photowaraq_manages),
             ],
         ),
         PrintSection::new(
@@ -335,9 +335,9 @@ mod print_color_section_layout;
 
 /// The system's printers, as the engine lists them without waiting: the driver list where the
 /// driver API answers (Windows), else the spooler's.
-fn take_printer_lists(app: &mut PhotocraftApp) -> Vec<Printer> {
-    let system = photocraft_engine::print_cmds::printers_without_waiting(&mut app.session);
-    match photocraft_engine::print_cmds::rgb_printers_without_waiting(&app.session) {
+fn take_printer_lists(app: &mut PhotowaraqApp) -> Vec<Printer> {
+    let system = photowaraq_engine::print_cmds::printers_without_waiting(&mut app.session);
+    match photowaraq_engine::print_cmds::rgb_printers_without_waiting(&app.session) {
         Ok(list) => default_first(list.iter().map(|p| (p.name.clone(), p.default)).collect()),
         Err(_) => printer_list(system.get("printers")),
     }
@@ -350,8 +350,8 @@ fn take_printer_lists(app: &mut PhotocraftApp) -> Vec<Printer> {
 /// printer and its driver settings stay, and Print stays unavailable, until a fresh list arrives. A fresh list
 /// without the chosen printer replaces it (an empty list leaves no printer chosen), and the driver settings of the
 /// replaced printer are dropped. With no printer chosen (the system's default), the driver settings stay.
-fn refresh_printers(app: &mut PhotocraftApp, ctx: &egui::Context) {
-    let (list, listed) = match photocraft_engine::print_cmds::try_with_spooler(|| take_printer_lists(app)) {
+fn refresh_printers(app: &mut PhotowaraqApp, ctx: &egui::Context) {
+    let (list, listed) = match photowaraq_engine::print_cmds::try_with_spooler(|| take_printer_lists(app)) {
         Some(list) => (list, true),
         None => (take_printer_lists(app), false),
     };
@@ -404,7 +404,7 @@ fn print_paper_size(value: Option<&Value>) -> (f64, f64) {
     let default = (612.0, 792.0);
     match value {
         Some(Value::Array(a)) => (a.first().and_then(Value::as_f64).unwrap_or(default.0), a.get(1).and_then(Value::as_f64).unwrap_or(default.1)),
-        Some(Value::String(name)) => photocraft_engine::print_cmds::paper_size(name).unwrap_or(default),
+        Some(Value::String(name)) => photowaraq_engine::print_cmds::paper_size(name).unwrap_or(default),
         _ => default,
     }
 }
@@ -412,7 +412,7 @@ fn print_paper_size(value: Option<&Value>) -> (f64, f64) {
 /// Save as PDF › Browse…: where to write the PDF. The answer goes to the open print dialog's
 /// `output` row when the file dialog replies. Without it the only way to save a PDF was to type a
 /// full path (#5328).
-fn browse_pdf(app: &mut PhotocraftApp, suggested: &str) {
+fn browse_pdf(app: &mut PhotowaraqApp, suggested: &str) {
     let r = app.pick_save(suggested, move |app, path| {
         let dialog = app.framework.dialogs.get_mut::<HostedPrint>().ok_or("the dialog was closed")?;
         dialog.requests_mut().answer_path("output", std::path::PathBuf::from(path));
@@ -430,7 +430,7 @@ fn browse_pdf(app: &mut PhotocraftApp, suggested: &str) {
 /// is the layout the box was drawn from. Center is turned off and the offsets clamp to the
 /// engine's safety bound. A position equal to where the box already is, or a nonfinite one,
 /// changes nothing and returns false: a click without a drag leaves Center on.
-pub(super) fn drag_print_position(f: &mut DialogFields, position: egui::Pos2, layout: &photocraft_engine::print_cmds::PrintLayout) -> bool {
+pub(super) fn drag_print_position(f: &mut DialogFields, position: egui::Pos2, layout: &photowaraq_engine::print_cmds::PrintLayout) -> bool {
     let (px, py) = (f64::from(position.x), f64::from(position.y));
     if !px.is_finite() || !py.is_finite() {
         return false;
@@ -447,7 +447,7 @@ pub(super) fn drag_print_position(f: &mut DialogFields, position: egui::Pos2, la
     if !left.is_finite() || !top.is_finite() {
         return false;
     }
-    let limit = photocraft_engine::print_cmds::MAX_POSITION_INCHES;
+    let limit = photowaraq_engine::print_cmds::MAX_POSITION_INCHES;
     fields_set_position(f, left.clamp(-limit, limit), top.clamp(-limit, limit));
     true
 }
@@ -461,11 +461,11 @@ fn fields_set_position(f: &mut DialogFields, left: f64, top: f64) {
 /// The document's flattened picture at the preview size, mirrored for Emulsion Down (the sheet
 /// draws the picture unmirrored in the box). The texture lives in the context's memory under the
 /// document's id and revision, and the scratch read-error generation (`crate::scratch_reads`).
-fn picture(ctx: &egui::Context, doc: &photocraft_doc::Document, revision: u64, mirror: bool) -> egui::load::SizedTexture {
+fn picture(ctx: &egui::Context, doc: &photowaraq_doc::Document, revision: u64, mirror: bool) -> egui::load::SizedTexture {
     let key = egui::Id::unique(("print-thumb", doc.id.0, revision, mirror, crate::scratch_reads::generation()));
     let tex: Option<std::sync::Arc<egui::TextureHandle>> = ctx.data(|d| d.get_temp(key));
     let tex = tex.unwrap_or_else(|| {
-        let th = photocraft_compose::thumbnail(doc, 400);
+        let th = photowaraq_compose::thumbnail(doc, 400);
         let (w, h) = (th.width as usize, th.height as usize);
         let mut pixels = th.pixels.clone();
         if mirror {
@@ -487,8 +487,8 @@ fn picture(ctx: &egui::Context, doc: &photocraft_doc::Document, revision: u64, m
 
 /// The sheet the preview draws from the engine's shared layout, in paper points with the top-left
 /// origin; `None` when the fields describe no valid layout.
-fn build_sheet(ctx: &egui::Context, doc: &photocraft_doc::Document, revision: u64, fields: &DialogFields) -> Option<PrintSheet> {
-    let l = photocraft_engine::print_cmds::layout(doc, &print_params(fields), COMMAND).ok()?;
+fn build_sheet(ctx: &egui::Context, doc: &photowaraq_doc::Document, revision: u64, fields: &DialogFields) -> Option<PrintSheet> {
+    let l = photowaraq_engine::print_cmds::layout(doc, &print_params(fields), COMMAND).ok()?;
     let (pw, ph) = l.paper;
     let (x, y, w, h) = l.rect;
     let shown_x = if l.emulsion_down { pw - x - w } else { x };
@@ -511,7 +511,7 @@ fn build_sheet(ctx: &egui::Context, doc: &photocraft_doc::Document, revision: u6
 /// second pass in the same frame finds them empty and applies only what its own input raised.
 /// The sheet is rebuilt only when the fields' parameters or the document's revision differ from
 /// the last sheet's; the open dialog gets it every pass.
-pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(super) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     match app.framework.dialogs.take::<HostedPrint>() {
         Some(DialogResult::Ok(answer)) => return finish(app, answer),
         Some(DialogResult::Cancel) => return,
@@ -535,7 +535,7 @@ pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
             EditEvent::Commit { after, .. } => *after,
             _ => continue,
         };
-        if let Ok(l) = photocraft_engine::print_cmds::layout(&doc, &print_params(&fields), COMMAND) {
+        if let Ok(l) = photowaraq_engine::print_cmds::layout(&doc, &print_params(&fields), COMMAND) {
             moved |= drag_print_position(&mut fields, position, &l);
         }
     }
@@ -569,7 +569,7 @@ pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Files the dialog's answer: Print runs `file.print`, Done keeps the settings without printing.
 /// The panel's printer, copies, two-sided mode and grayscale go into the parameters.
-fn finish(app: &mut PhotocraftApp, answer: PrintAnswer) {
+fn finish(app: &mut PhotowaraqApp, answer: PrintAnswer) {
     let mut fields = answer.fields;
     write_settings(&mut fields, &answer.settings);
     match answer.finish {
@@ -579,7 +579,7 @@ fn finish(app: &mut PhotocraftApp, answer: PrintAnswer) {
                 app.ui.status_error = true;
             }
         }
-        PrintFinish::Done | _ => photocraft_engine::print_cmds::remember_print(&mut app.session, &print_params(&fields)),
+        PrintFinish::Done | _ => photowaraq_engine::print_cmds::remember_print(&mut app.session, &print_params(&fields)),
     }
 }
 
@@ -610,7 +610,7 @@ pub(super) fn print_params(f: &DialogFields) -> Value {
 
 /// The label's text with Labels on: the title of the document being printed (the active one), as its tab shows it at
 /// its view's zoom (#14142). `None` with Labels off or without a view; `file.print` then names the document itself.
-pub(super) fn label_title(app: &PhotocraftApp, f: &DialogFields) -> Option<String> {
+pub(super) fn label_title(app: &PhotowaraqApp, f: &DialogFields) -> Option<String> {
     let i = app.session.active_index().filter(|_| f.bool("labels") == Some(true))?;
     let view = app.ui.views.get(i)?;
     Some(crate::canvas::tabs::tab_title_at(app, i, view.zoom * 100.0))
@@ -618,7 +618,7 @@ pub(super) fn label_title(app: &PhotocraftApp, f: &DialogFields) -> Option<Strin
 
 /// Submits the dialog parameters to `file.print`, propagating command errors unchanged.
 /// Updates the status for completed results only; pending jobs report completion later.
-pub(super) fn print_confirm(app: &mut PhotocraftApp, f: &DialogFields) -> Result<Value, String> {
+pub(super) fn print_confirm(app: &mut PhotowaraqApp, f: &DialogFields) -> Result<Value, String> {
     let mut params = print_params(f);
     if let Some(title) = label_title(app, f) {
         params["labelText"] = json!(title);
@@ -630,7 +630,7 @@ pub(super) fn print_confirm(app: &mut PhotocraftApp, f: &DialogFields) -> Result
     Ok(r)
 }
 
-pub(crate) fn print_status(app: &mut PhotocraftApp, r: &Value) {
+pub(crate) fn print_status(app: &mut PhotowaraqApp, r: &Value) {
     app.ui.status = if let Some(printer) = r["spooler"]["printer"].as_str() {
         crate::i18n::fmt(tl!("Sent to {printer}"), &[("printer", printer)])
     } else if r["sent"] == json!(true) {
@@ -649,9 +649,9 @@ mod scratch_tests {
     /// so it does not keep the zeros it read during the error.
     #[test]
     fn the_preview_picture_draws_again_after_a_scratch_read_error_transition() {
-        use photocraft_doc::{ColorMode, Document, SampleType};
+        use photowaraq_doc::{ColorMode, Document, SampleType};
         let ctx = egui::Context::default();
-        let doc = Document::new("Print", photocraft_geom::Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
+        let doc = Document::new("Print", photowaraq_geom::Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
         let first = super::picture(&ctx, &doc, 3, false).id;
         assert_eq!(super::picture(&ctx, &doc, 3, false).id, first, "the same revision keeps its picture");
         crate::scratch_reads::tests::simulate_read_error_transition();

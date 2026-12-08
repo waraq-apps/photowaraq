@@ -6,15 +6,15 @@
 //! and their mipmapped grey zoomed out. Drives the real app offscreen on wgpu;
 //! skips when no GPU adapter exists (like `drag_preview_canvas.rs`).
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::control::{ControlRequest, handle};
-use craft::behavior::kurbo::Point;
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Document, Size};
-use photocraft_geom::Rect;
+use waraq::behavior::kurbo::Point;
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::{Document, Size};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
-type Harness = egui_kittest::Harness<'static, Box<PhotocraftApp>>;
+type Harness = egui_kittest::Harness<'static, Box<PhotowaraqApp>>;
 
 // Leave room for a visible patch of columns beside the dialogs at 50 % zoom.
 const W: i32 = 800;
@@ -24,8 +24,8 @@ const PREVIEW_AREA_MULTIPLIER: u64 = 13;
 fn harness() -> Option<Harness> {
     let built = std::panic::catch_unwind(|| {
         egui_kittest::Harness::builder().with_size(egui::vec2(1100.0, 760.0)).with_pixels_per_point(1.0).with_max_steps(64).wgpu().build_eframe(|cc| {
-            PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+            let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), Default::default());
             app.preview_test_area_multiplier = PREVIEW_AREA_MULTIPLIER;
             if let Some(rs) = cc.wgpu_render_state.as_ref() {
                 app.set_wgpu(rs.clone());
@@ -130,7 +130,7 @@ fn mean(r: &[i32]) -> f32 {
 /// them off it matches the committed view (the columns' mipmapped grey).
 #[test]
 fn adjustment_layer_drag_previews_at_full_resolution_when_low_res_is_off() -> Result<(), String> {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return Ok(()) };
     setup(&mut h, 1.0)?;
     if !on_gpu(&mut h) {
@@ -166,7 +166,7 @@ fn adjustment_layer_drag_previews_at_full_resolution_when_low_res_is_off() -> Re
 /// the reduced copy (only the black columns), and with them off it matches the committed view.
 #[test]
 fn filter_dialog_previews_at_full_resolution_when_low_res_is_off() -> Result<(), String> {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return Ok(()) };
     setup(&mut h, 0.5)?;
     if !on_gpu(&mut h) {
@@ -190,7 +190,7 @@ fn filter_dialog_previews_at_full_resolution_when_low_res_is_off() -> Result<(),
 
 #[test]
 fn adjustment_dialog_zoomed_out_skips_the_reduced_copy_when_low_res_is_off() -> Result<(), String> {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let Some(mut h) = harness() else { return Ok(()) };
     setup(&mut h, 0.5)?;
     if !on_gpu(&mut h) {
@@ -214,7 +214,7 @@ fn adjustment_dialog_zoomed_out_skips_the_reduced_copy_when_low_res_is_off() -> 
 /// Check the encoded texture directly, before canvas painting or adjustment previews.
 #[test]
 fn compositor_chunks_keep_their_columns() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = photowaraq_testkit::gpu_lock();
     let rs = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         egui_kittest::wgpu::create_render_state(egui_kittest::wgpu::default_wgpu_setup(), Default::default())
     }));
@@ -225,8 +225,8 @@ fn compositor_chunks_keep_their_columns() {
     eprintln!("canvas encode adapter {:?}", rs.adapter.get_info());
     let gpu = crate::gpu_canvas::GpuCanvas::new(&rs);
     // Keep three chunks across and two down, with a partial chunk on both axes.
-    let width = 2 * photocraft_gpu::CHUNK + 24;
-    let height = photocraft_gpu::CHUNK + 24;
+    let width = 2 * photowaraq_gpu::CHUNK + 24;
+    let height = photowaraq_gpu::CHUNK + 24;
     let doc = columns_document(width as i32, height as i32).expect("columns document");
     let refresh = gpu.refresh(doc.id.0, &doc, None, None);
     assert!(gpu.fault().is_none(), "GPU fault after canvas refresh: {:?}", gpu.fault());

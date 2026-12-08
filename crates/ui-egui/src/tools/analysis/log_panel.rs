@@ -1,17 +1,17 @@
 //! The Measurement Log panel body.
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, IconId, ItemSource, Selection};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{Bind, ColumnSpec, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::layout_components::Row as LayoutRow;
-use craft::ui::list::ListRow;
-use craft::ui::runtime::env::Label;
-use craft::ui::table::Table;
-use photocraft_engine::analysis_cmds;
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, IconId, ItemSource, Selection};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{Bind, ColumnSpec, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::layout_components::Row as LayoutRow;
+use waraq::ui::list::ListRow;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::table::Table;
+use photowaraq_engine::analysis_cmds;
 use serde_json::{Value, json};
 
 use super::export_log;
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// One log row as the table shows it: the row id and the text of each column.
 struct Row {
@@ -48,7 +48,7 @@ fn cell_text(value: Option<&Value>) -> String {
 }
 
 /// The panel body: the actions row over the table of recorded measurements.
-pub(crate) fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn body(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
     let log = &app.session.analysis.log;
     // The column keys are the static ones of `COLUMNS`, which the engine's own column list names.
     let columns: Vec<(&'static str, &'static str)> = analysis_cmds::log_columns(log)

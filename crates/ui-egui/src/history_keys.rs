@@ -2,7 +2,7 @@
 //! through `EditEvent`s: the events of one drag or typed value share a key, so the engine records
 //! them as one step.
 
-use craft::behavior::EditEvent;
+use waraq::behavior::EditEvent;
 
 /// The coalesce key for `event` under `prefix`: `prefix:<gesture id>` while a gesture runs
 /// (`Update`, `Commit`, `Cancel`), `None` for `Begin` (the first edit opens the step) and for
@@ -15,7 +15,7 @@ pub(crate) fn coalesce<T>(prefix: &str, event: &EditEvent<T>) -> Option<String> 
 }
 
 /// Resolve a typed Layers field's key just before dispatch, after any earlier panel actions ran.
-pub(crate) fn layer_field(session: &photocraft_engine::Session, pending: &str) -> Option<String> {
+pub(crate) fn layer_field(session: &photowaraq_engine::Session, pending: &str) -> Option<String> {
     let prefix = pending.strip_prefix("layer-field:")?;
     let state = session.active()?;
     let prefix = format!("layer-field:{prefix}{}:", session.active_layer_changes());

@@ -55,7 +55,7 @@ fn native_sampler_commands_keep_document_inks_with_an_unreadable_working_profile
         session.execute("file.new", json!({"width": 2, "height": 2, "mode": "cmyk", "depth": depth})).unwrap();
         session
             .edit("native inks", |doc, active| {
-                doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 2, 2), &[0.1, 0.2, 0.3, 0.4, 1.0]);
+                doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(0, 0, 2, 2), &[0.1, 0.2, 0.3, 0.4, 1.0]);
                 Ok(())
             })
             .unwrap();

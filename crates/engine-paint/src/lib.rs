@@ -1,20 +1,20 @@
 //! The PhotoWaraq engine's painting commands: brushes, the Mixer Brush, erasers, retouching tools,
 //! fills, gradients, red eye, color samplers, stamps and the Move tool's layer picking.
 //!
-//! Built on [`photocraft_engine_core`]; [`install`] installs core's commands and this crate's, and
-//! [`session`] makes a session after it. Apps use `photocraft-engine`, which installs every engine crate.
+//! Built on [`photowaraq_engine_core`]; [`install`] installs core's commands and this crate's, and
+//! [`session`] makes a session after it. Apps use `photowaraq-engine`, which installs every engine crate.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 // The core items this crate's code names as `crate::x`, so the code reads as it did inside core
-// (photocraft#15710).
-use photocraft_engine_core::{
+// (photowaraq#15710).
+use photowaraq_engine_core::{
     DocState, EngineError, Result, Session, active_layer_of, adjust_params, allocation, brush_defs, brush_preset_cmds, channel_cmds, color_channels,
     color_cmds, commands, content_sampling, extra_cmds, fix_selection, float_cmds, history_source_cmds, ink_background_refusal, jobs, layer_multi_cmds,
     layer_place, pattern_cmds, pixel_fill, pixels_mut, preset_store, presets, sample_cmds, selection_cmds, symmetry_cmds, transform_cmds,
 };
 #[cfg(test)]
-use photocraft_engine_core::{command_specs, hidden_target, param_schema, prefs};
+use photowaraq_engine_core::{command_specs, hidden_target, param_schema, prefs};
 
 pub mod cmd;
 pub mod history_source;

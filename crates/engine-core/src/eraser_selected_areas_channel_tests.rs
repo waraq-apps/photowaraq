@@ -1,4 +1,4 @@
-use photocraft_paint::{BrushSettings, StrokePoint, render_stroke};
+use photowaraq_paint::{BrushSettings, StrokePoint, render_stroke};
 use serde_json::json;
 
 use super::{target_of, target_surface};

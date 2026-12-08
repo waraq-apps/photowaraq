@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-text"
+name = "photowaraq-text"
 description = "Font database, text shaping/layout (parley) and text-layer rasterization"
 version.workspace = true
 edition.workspace = true
@@ -10,16 +10,16 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-craft-psd = { workspace = true }
-craft-plist = { workspace = true }
+photowaraq-geom = { workspace = true }
+photowaraq-color = { workspace = true }
+photowaraq-raster = { workspace = true }
+photowaraq-doc = { workspace = true }
+waraq-psd = { workspace = true }
+waraq-plist = { workspace = true }
 # No `system` feature: fontique's system backend links fontconfig on Linux. The installed fonts
-# come from the craft font Catalog; the bundled fonts are always registered (native + web).
-craft-font-catalog = { workspace = true }
-craft-font-manager = { workspace = true }
+# come from the waraq font Catalog; the bundled fonts are always registered (native + web).
+waraq-font-catalog = { workspace = true }
+waraq-font-manager = { workspace = true }
 parley = { version = "0.11", default-features = false, features = ["std"] }
 skrifa = "0.47"
 flate2 = { workspace = true }
@@ -34,7 +34,7 @@ base64 = "0.23"
 # The Catalog's system listing (CoreText, DirectWrite and fontconfig files) is native only too.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 parley = { version = "0.11", default-features = false, features = ["std", "complex-scripts"] }
-craft-font-catalog = { workspace = true, features = ["system"] }
+waraq-font-catalog = { workspace = true, features = ["system"] }
 rayon = { workspace = true }
 
 [build-dependencies]

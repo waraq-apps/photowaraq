@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
-use photocraft_raster::Tile;
+use photowaraq_geom::{Rect, TILE_SIZE, TileCoord};
+use photowaraq_raster::Tile;
 use rayon::prelude::*;
 
 use super::{
@@ -137,7 +137,7 @@ fn dither_tile(s: &Surface, out: &Surface, t: &Transform, bounds: Rect, c: TileC
         }
         t.eval_fast(&input[..ni], &mut output[..no]).map_err(super::cms_err)?;
         // Recenter the hash's 65536 bins strictly inside (0, 1).
-        let threshold = (f64::from(photocraft_color::dither_noise(x, y)) * 65536.0 + 0.5) / 65536.0;
+        let threshold = (f64::from(photowaraq_color::dither_noise(x, y)) * 65536.0 + 0.5) / 65536.0;
         for (d, value) in dp.iter_mut().zip(output).take(no) {
             *d = quantize(value, threshold);
         }

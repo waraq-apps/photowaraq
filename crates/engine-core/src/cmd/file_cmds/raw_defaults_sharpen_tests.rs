@@ -1,7 +1,7 @@
 //! RAW Defaults output sharpening (#17776).
 
-use photocraft_algo::camera_raw::CameraRaw;
-use photocraft_raw::testgen::{DngSpec, mosaic};
+use photowaraq_algo::camera_raw::CameraRaw;
+use photowaraq_raw::testgen::{DngSpec, mosaic};
 use serde_json::json;
 
 use crate::prefs::{RawColorSpace, RawSharpen, RawSharpenAmount, SavedPrefsExt};
@@ -71,7 +71,7 @@ fn quiet_raw_sharpening_levels_order_the_pixel_change_from_unsharpened() {
     };
     let pixels = |s: &Session| {
         let doc = &s.active().unwrap().doc;
-        photocraft_compose::render(doc, doc.bounds())
+        photowaraq_compose::render(doc, doc.bounds())
     };
     let off = open(RawSharpen::None, RawSharpenAmount::High);
     let unsharpened = pixels(&off);

@@ -3,26 +3,26 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use craft::behavior::geometry::SelectionOperation;
-use craft::behavior::kurbo::Rect;
-use craft::host::{AppInfo, Host};
-use craft::i18n::{Digits, I18n, Region};
-use craft::imaging::ui::select::SelectionShape;
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Role, Show as _, ShowContainer as _};
-use craft::ui::dialog::{HostedAlert, StackDialog};
-use craft::ui::testing::{Fixture, Target};
+use waraq::behavior::geometry::SelectionOperation;
+use waraq::behavior::kurbo::Rect;
+use waraq::host::{AppInfo, Host};
+use waraq::i18n::{Digits, I18n, Region};
+use waraq::imaging::ui::select::SelectionShape;
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Role, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{HostedAlert, StackDialog};
+use waraq::ui::testing::{Fixture, Target};
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
-type App = Rc<RefCell<Box<PhotocraftApp>>>;
+type App = Rc<RefCell<Box<PhotowaraqApp>>>;
 
 fn rig(locale: &str, tool: Tool) -> (Fixture, App) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":64,"height":48})).unwrap();
     app.ui.tool = tool;
     let app = Rc::new(RefCell::new(app));
@@ -30,7 +30,7 @@ fn rig(locale: &str, tool: Tool) -> (Fixture, App) {
     // Each fixture owns its format; changing a process-global app catalog would race other tests.
     let (i18n, _) = I18n::new(&[], &["en"]);
     i18n.set_region(&Region::from_tag(locale), Digits::Latin);
-    let host = Host::builder(AppInfo { id: "photocraft-feather-test", name: "PhotoWaraq", version: "0" }).i18n(Arc::new(i18n)).build();
+    let host = Host::builder(AppInfo { id: "photowaraq-feather-test", name: "PhotoWaraq", version: "0" }).i18n(Arc::new(i18n)).build();
     let mut f = Fixture::new(move |ui| {
         crate::i18n::with_language(crate::i18n::Lang::EN, || {
             let mut app = shown.borrow_mut();
@@ -159,7 +159,7 @@ fn the_selection_commit_uses_the_fractional_radius_from_the_field() {
         SelectionOperation::New,
     );
     let got = app.borrow().session.active().unwrap().doc.selection.clone();
-    let mut expected = photocraft_engine::Session::new();
+    let mut expected = photowaraq_engine::Session::new();
     expected.execute("file.new", json!({"width":64,"height":48})).unwrap();
     let params = json!({"x":8,"y":8,"width":20,"height":16,"mode":"replace","ellipse":false,"antiAlias":true,"feather":2.5});
     expected.execute("select.rect", params.clone()).unwrap();

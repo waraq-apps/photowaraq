@@ -7,11 +7,11 @@
 //! control channel reads and drives it). Anything that changes a document is an engine command;
 //! this module only opens its dialog or file picker first.
 
-use craft::ui::shell::ScreenMode;
+use waraq::ui::shell::ScreenMode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 mod actual_size;
 mod arrange;
@@ -27,7 +27,7 @@ pub use dispatch::{checked, handles, invoke, is_enabled, leave_full_screen_witho
 pub use options::{persist, pixel_aspect_ratio, restore};
 
 /// View › Show flags (Photoshop defaults).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, craft::ui::contract::MemoProps)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, waraq::ui::contract::MemoProps)]
 #[serde(default)]
 pub struct Show {
     pub layer_edges: bool,
@@ -66,7 +66,7 @@ impl Default for Show {
 }
 
 /// View › Snap To targets (snapping itself is the `view.snap` master switch).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, craft::ui::contract::MemoProps)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, waraq::ui::contract::MemoProps)]
 #[serde(default)]
 pub struct SnapTo {
     pub guides: bool,
@@ -83,12 +83,12 @@ impl Default for SnapTo {
 }
 
 /// View-, window- and type-preference state of the shell.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft::ui::contract::MemoProps)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq::ui::contract::MemoProps)]
 #[serde(default)]
 pub struct ViewOptions {
     /// View › Screen Mode (F cycles). Saved as "standard" | "fullScreenWithMenuBar" | "fullScreen".
     #[serde(with = "screen_mode_names")]
-    #[memo_props(hash = "craft-shell's screen mode: a fieldless enum")]
+    #[memo_props(hash = "waraq-shell's screen mode: a fieldless enum")]
     pub screen_mode: ScreenMode,
     /// View › Extras (⌘H): master switch for guides, grid, edges and other overlays.
     pub extras: bool,
@@ -168,8 +168,8 @@ impl ViewOptions {
 /// Whether the user hid the editor's chrome with Tab while in Standard Screen Mode (#16841): the shell keeps that
 /// state, hides its own bars by it, and hides the panel dock and its toolbar through `ShellCx`. The contextual task
 /// bars, which the canvas body draws, gate on it here.
-pub(crate) fn chrome_hiding(app: &crate::PhotocraftApp) -> bool {
-    craft::ui::shell::chrome_state(app.ctx(), egui::ViewportId::ROOT).chrome_hidden
+pub(crate) fn chrome_hiding(app: &crate::PhotowaraqApp) -> bool {
+    waraq::ui::shell::chrome_state(app.ctx(), egui::ViewportId::ROOT).chrome_hidden
 }
 
 /// The saved and command names of the screen modes, in [`ScreenMode`]'s cycle order.
@@ -177,7 +177,7 @@ const SCREEN_MODES: [&str; 3] = ["standard", "fullScreenWithMenuBar", "fullScree
 
 /// The one mapping between [`ScreenMode`] and its names (the saved form and the `view.screenMode.<name>` ids).
 mod screen_mode_names {
-    use craft::ui::shell::ScreenMode;
+    use waraq::ui::shell::ScreenMode;
     use serde::{Deserialize, Deserializer, Serializer};
 
     use super::SCREEN_MODES;

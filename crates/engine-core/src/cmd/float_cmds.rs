@@ -17,9 +17,9 @@
 
 use std::sync::Arc;
 
-use photocraft_color::{ColorMode, PixelFormat};
-use photocraft_doc::{Document, LayerContent, LayerId};
-use photocraft_raster::Surface;
+use photowaraq_color::{ColorMode, PixelFormat};
+use photowaraq_doc::{Document, LayerContent, LayerId};
+use photowaraq_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -28,12 +28,12 @@ use crate::{DocState, EngineError, Result, Session};
 /// A layer split by its selection: the layer with the selected pixels cut out, and the cut pixels
 /// (cropped to the selection). Splitting touches only the selection's area, and placing the piece
 /// ([`CutParts::moved`]) only the piece's: the cut-out layer's other tiles are shared.
-#[derive(Clone, Debug, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, waraq_ui_macros::PlainData)]
 pub struct CutParts {
     pub layer: LayerId,
     rest: Surface,
     piece: Surface,
-    piece_bounds: photocraft_geom::Rect,
+    piece_bounds: photowaraq_geom::Rect,
     /// The selection the moved pixels take, unmoved: the alpha the piece took, the selection
     /// limited to the layer's transparency (Photoshop shrinks the marching ants to the piece as the
     /// drag starts, #7538). `None` keeps the selection: a mask has no transparency, and an empty
@@ -146,10 +146,10 @@ impl CutParts {
 
 /// Extract the selected pixels of `base` over `b` into a `with_alpha` surface, tile by tile in
 /// parallel. Fully selected tiles on an alpha surface share `base`'s `Arc<Tile>` directly.
-fn cut_piece(base: &Surface, sel: &Surface, b: photocraft_geom::Rect, with_alpha: PixelFormat) -> Result<Surface> {
-    use photocraft_color::{SampleType, read_sample};
-    use photocraft_geom::{TILE_SIZE, TileCoord};
-    use photocraft_raster::Tile;
+fn cut_piece(base: &Surface, sel: &Surface, b: photowaraq_geom::Rect, with_alpha: PixelFormat) -> Result<Surface> {
+    use photowaraq_color::{SampleType, read_sample};
+    use photowaraq_geom::{TILE_SIZE, TileCoord};
+    use photowaraq_raster::Tile;
     use rayon::prelude::*;
 
     let mut piece = Surface::new(with_alpha);
@@ -240,7 +240,7 @@ fn cut_piece(base: &Surface, sel: &Surface, b: photocraft_geom::Rect, with_alpha
                     if px[a] <= 0.0 {
                         continue;
                     }
-                    photocraft_raster::encode_pixel(&with_alpha, &px[..n], dst_px);
+                    photowaraq_raster::encode_pixel(&with_alpha, &px[..n], dst_px);
                     let non_zero = match with_alpha.sample {
                         SampleType::U8 => dst_px.get(alpha_off) != Some(&0) || dst_px.iter().any(|&v| v != 0),
                         SampleType::U16 => dst_px.get(alpha_off..dst_bpp) != Some(&[0, 0]) || dst_px.iter().any(|&v| v != 0),
@@ -258,7 +258,7 @@ fn cut_piece(base: &Surface, sel: &Surface, b: photocraft_geom::Rect, with_alpha
 }
 
 /// A piece floating `offset` whole pixels from where it was cut, over document `revision`.
-#[derive(Clone, Debug, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, waraq_ui_macros::PlainData)]
 pub struct Floating {
     pub layer: LayerId,
     pub offset: (i32, i32),
@@ -287,7 +287,7 @@ pub fn selection_after_drop(st: &DocState) -> Option<std::borrow::Cow<'_, Surfac
         // Back where it was cut: a piece that moved away and back keeps its outline.
         return f.parts.outline().filter(|_| f.moved).or(st.doc.selection.as_ref()).map(Cow::Borrowed);
     }
-    f.parts.outline().or(st.doc.selection.as_ref()).map(|sel| Cow::Owned(photocraft_algo::resample::translate_surface(sel, dx, dy)))
+    f.parts.outline().or(st.doc.selection.as_ref()).map(|sel| Cow::Owned(photowaraq_algo::resample::translate_surface(sel, dx, dy)))
 }
 
 /// The document as shown while a piece floats `extra` further than its offset (a drag of it in
@@ -321,7 +321,7 @@ fn can_float(s: &Session) -> std::result::Result<(), String> {
 
 /// Do `l`'s locks (its own, or a locked group's: `effective_locks`) stop its selected pixels
 /// floating? The Background is position-locked, but its selected pixels move (Photoshop).
-pub fn locked_for_float(doc: &Document, l: &photocraft_doc::Layer) -> bool {
+pub fn locked_for_float(doc: &Document, l: &photowaraq_doc::Layer) -> bool {
     let locks = doc.effective_locks(l.id);
     locks.all || (locks.position && !doc.is_background(l.id))
 }
@@ -329,7 +329,7 @@ pub fn locked_for_float(doc: &Document, l: &photocraft_doc::Layer) -> bool {
 /// Do `l`'s locks stop a Move-tool drag of its selected pixels? Those of [`locked_for_float`], and Lock image pixels
 /// too: dragging selected pixels needs pixel access (#18131). `select.float` itself, and with it the arrow-key nudge
 /// of the selected pixels, keeps [`locked_for_float`]: that case is not measured.
-pub fn locked_for_pixel_drag(doc: &Document, l: &photocraft_doc::Layer) -> bool {
+pub fn locked_for_pixel_drag(doc: &Document, l: &photowaraq_doc::Layer) -> bool {
     locked_for_float(doc, l) || doc.effective_locks(l.id).pixels
 }
 
@@ -377,7 +377,7 @@ pub fn drop_floating(s: &mut Session) -> Result<Value> {
     s.edit(&name, |doc, _| {
         f.parts.place(doc, dx, dy)?;
         let sel = f.parts.outline().or(doc.selection.as_ref());
-        doc.selection = sel.map(|sel| photocraft_algo::resample::translate_surface(sel, dx, dy));
+        doc.selection = sel.map(|sel| photowaraq_algo::resample::translate_surface(sel, dx, dy));
         Ok(())
     })?;
     Ok(json!({"dropped": true, "offset": [dx, dy]}))

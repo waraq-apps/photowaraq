@@ -1,4 +1,4 @@
-//! The PhotoWaraq engine for apps: [`photocraft_engine_core`] and the engine crates built on it,
+//! The PhotoWaraq engine for apps: [`photowaraq_engine_core`] and the engine crates built on it,
 //! re-exported at the paths the engine has always had, with every engine command installed.
 //!
 //! Commands run through one registry per process, which a process installs before its first
@@ -12,15 +12,15 @@ use std::ops::{Deref, DerefMut};
 /// The session type the engine hands to callbacks (a job's `apply`, for example). [`Session`]
 /// dereferences to it, so `&mut Session` passes wherever `&mut CoreSession` is asked for.
 /// `CoreSession::new()` and `default()` install no commands: an app constructs [`Session`].
-pub use photocraft_engine_core::Session as CoreSession;
-pub use photocraft_engine_core::*;
+pub use photowaraq_engine_core::Session as CoreSession;
+pub use photowaraq_engine_core::*;
 // The painting commands' modules, at the paths they had inside the engine.
-pub use photocraft_engine_paint::{
+pub use photowaraq_engine_paint::{
     adjustment_brush_cmds, brush_cmds, brush_key_cmds, eraser_cmds, face_cmds, fill_cmds, fill_key_cmds, history_source, paint_cmds, pick_cmds, redeye_cmds,
     retouch_cmds, sampler_cmds, selection_brush_cmds, stamp_cmds,
 };
 // The vector-area commands' modules, likewise.
-pub use photocraft_engine_vector::{
+pub use photowaraq_engine_vector::{
     align_cmds, comps_cmds, layer_css_cmds, layer_xmp_cmds, notes_cmds, path_edit_cmds, rasterize_style_cmds, smart_svg_cmds, trap_cmds, type_area_cmds,
     type_caret_cmds, type_mask_cmds, type_styles_cmds,
 };
@@ -29,16 +29,16 @@ mod install;
 
 pub use install::install;
 
-/// The engine's commands (`photocraft_engine_core::cmd`), with [`command_specs`](commands::command_specs)
+/// The engine's commands (`photowaraq_engine_core::cmd`), with [`command_specs`](commands::command_specs)
 /// and [`find`](commands::find) installing every engine command first.
 pub mod commands {
     pub use crate::{command_specs, find};
-    pub use photocraft_engine_core::cmd::*;
-    pub use photocraft_engine_paint::cmd::{
+    pub use photowaraq_engine_core::cmd::*;
+    pub use photowaraq_engine_paint::cmd::{
         adjustment_brush_cmds, brush_cmds, brush_key_cmds, eraser_cmds, face_cmds, fill_cmds, fill_key_cmds, paint_cmds, pick_cmds, redeye_cmds, retouch_cmds,
         sampler_cmds, selection_brush_cmds, stamp_cmds,
     };
-    pub use photocraft_engine_vector::cmd::{
+    pub use photowaraq_engine_vector::cmd::{
         align_cmds, comps_cmds, layer_css_cmds, layer_xmp_cmds, notes_cmds, path_edit_cmds, rasterize_style_cmds, smart_svg_cmds, trap_cmds, type_area_cmds,
         type_caret_cmds, type_mask_cmds, type_styles_cmds,
     };

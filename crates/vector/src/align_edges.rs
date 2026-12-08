@@ -9,8 +9,8 @@
 //! several subpaths are not snapped one by one. The stored path is never changed: turning the flag
 //! off renders the original coverage again.
 
-use photocraft_doc::{Path, ShapeLayer, StrokeAlign};
-use photocraft_geom::Affine;
+use photowaraq_doc::{Path, ShapeLayer, StrokeAlign};
+use photowaraq_geom::Affine;
 
 use crate::{flatten_path, stroke_polygons, stroke_style};
 
@@ -114,7 +114,7 @@ pub fn aligned_shape(shape: &ShapeLayer, tol: f64) -> Option<ShapeLayer> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_doc::{Color, Fill, ShapeStroke};
+    use photowaraq_doc::{Color, Fill, ShapeStroke};
 
     fn rect_shape(x: f64, y: f64, w: f64, h: f64) -> ShapeLayer {
         ShapeLayer { path: crate::shapes::rect(x, y, w, h), fill: Some(Fill::Solid(Color::BLACK)), use_aligned_rendering: true, ..Default::default() }
@@ -178,7 +178,7 @@ mod tests {
         assert!((b.2 - b.0 - 0.3).abs() < 1e-9 && b.0 == 11.0, "{b:?}");
         // A zero-width path (a vertical line) with a 1 px stroke: painted 9.75..10.75 -> 10..11.
         let line = ShapeLayer {
-            path: Path::new(vec![photocraft_doc::Subpath::polyline(&[(10.25, 10.0), (10.25, 30.0)])]),
+            path: Path::new(vec![photowaraq_doc::Subpath::polyline(&[(10.25, 10.0), (10.25, 30.0)])]),
             fill: None,
             stroke: Some(ShapeStroke { width: 1.0, ..Default::default() }),
             use_aligned_rendering: true,

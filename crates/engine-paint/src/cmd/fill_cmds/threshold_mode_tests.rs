@@ -5,7 +5,7 @@
 
 use serde_json::{Value, json};
 
-use photocraft_color::SampleType;
+use photowaraq_color::SampleType;
 
 use super::*;
 

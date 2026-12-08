@@ -5,20 +5,20 @@
 //! the layers (#17661), so a press lands on a row by its place: the second row, Background during the session, is
 //! Middle's place in the cropped document's list.
 
-use craft::behavior::geometry::CropBox;
-use craft::behavior::kurbo::Rect;
+use waraq::behavior::geometry::CropBox;
+use waraq::behavior::kurbo::Rect;
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{click, layer_id, name_point, row};
 use crate::state::Tool;
-use crate::{PhotocraftApp, crop_ui};
+use crate::{PhotowaraqApp, crop_ui};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// 400 × 300 with Background, "Middle" and "Top" (active); the Layers panel showing.
 fn harness() -> H {
@@ -27,8 +27,8 @@ fn harness() -> H {
     s.execute("layer.new.layer", json!({"name": "Middle"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Top"})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     let ctx = h.ctx.clone();
     let (r, _) = crate::control::ControlRequest::new("ui.set", json!({"dock": {"collapsed": ["color", "properties", "history", "navigator"]}}));

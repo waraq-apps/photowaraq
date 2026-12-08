@@ -1,5 +1,5 @@
-use photocraft_doc::{BlendMode, Document, LayerId, Surface};
-use photocraft_engine::Session;
+use photowaraq_doc::{BlendMode, Document, LayerId, Surface};
+use photowaraq_engine::Session;
 use serde_json::json;
 
 const CONVERT: &str = "layer.new.backgroundFromLayer";
@@ -36,8 +36,8 @@ fn old_matte(s: &Session, target: LayerId) -> Surface {
     layer.visible = true;
     layer.clipped = false;
     isolated.layers = vec![layer].into();
-    let [r, g, b, _] = photocraft_engine::color_cmds::swatch_in_doc(s, s.tools.background);
-    photocraft_compose::flatten_to_surface(&isolated, isolated.pixel_format(), Some([r, g, b]))
+    let [r, g, b, _] = photowaraq_engine::color_cmds::swatch_in_doc(s, s.tools.background);
+    photowaraq_compose::flatten_to_surface(&isolated, isolated.pixel_format(), Some([r, g, b]))
 }
 
 #[test]
@@ -117,13 +117,13 @@ fn background_from_layer_blends_supported_cmyk_on_inks() {
         let (mut with_fill, _) = session("cmyk", 8, "Multiply");
         let lower = doc(&with_fill).layers[0].id;
         with_fill.execute("layer.select", json!({"layer": lower.0})).unwrap();
-        let space = photocraft_compose::cmyk_space(doc(&with_fill));
+        let space = photowaraq_compose::cmyk_space(doc(&with_fill));
         let inks =
-            if rgb == [1.0; 3] { [0.0; 4] } else { photocraft_color::convert::with_cmyk_space(space.as_ref(), || photocraft_color::convert::rgb_to_cmyk(rgb)) };
+            if rgb == [1.0; 3] { [0.0; 4] } else { photowaraq_color::convert::with_cmyk_space(space.as_ref(), || photowaraq_color::convert::rgb_to_cmyk(rgb)) };
         with_fill.execute("layer.newFillLayer.solidColor", json!({"color": color, "cmyk": inks})).unwrap();
         let control = doc(&with_fill);
-        assert!(photocraft_compose::cmyk::supports(control), "the comparison renders a real fill in the native ink path");
-        let expected = photocraft_compose::flatten_to_surface(control, control.pixel_format(), None);
+        assert!(photowaraq_compose::cmyk::supports(control), "the comparison renders a real fill in the native ink path");
+        let expected = photowaraq_compose::flatten_to_surface(control, control.pixel_format(), None);
         s.execute(CONVERT, json!({})).unwrap();
         assert_eq!(doc(&s).background().unwrap().surface(), Some(&expected), "{color}");
     }
@@ -132,7 +132,7 @@ fn background_from_layer_blends_supported_cmyk_on_inks() {
 #[test]
 fn background_from_layer_keeps_the_matte_for_nonseparable_cmyk() {
     let (mut s, target) = session("cmyk", 8, "Hue");
-    assert!(!photocraft_compose::cmyk::supports(doc(&s)), "the Hue blend needs the display compositor");
+    assert!(!photowaraq_compose::cmyk::supports(doc(&s)), "the Hue blend needs the display compositor");
     let expected = old_matte(&s, target);
     s.execute(CONVERT, json!({})).unwrap();
     assert_eq!(doc(&s).background().unwrap().surface(), Some(&expected));

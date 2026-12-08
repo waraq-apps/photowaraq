@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 fn ramp() -> Buffer {
     let rect = Rect::new(0, 0, 8, 8);
@@ -734,7 +734,7 @@ fn in_cmyk(adj: &Adjustment, c: [f32; 3]) -> [f32; 3] {
 
 #[test]
 fn cmyk_invert_posterize_and_threshold_work_on_the_inks() {
-    use photocraft_color::convert::{cmyk_to_rgb, rgb_to_cmyk};
+    use photowaraq_color::convert::{cmyk_to_rgb, rgb_to_cmyk};
     // Paper inverts to all four inks at 100%, not to RGB black (photoshop corpus cmyk8 invert.psd).
     assert!(near(in_cmyk(&Adjustment::Invert, [1.0; 3]), cmyk_to_rgb([1.0; 4]), 2e-3));
     let red = [0.9, 0.2, 0.1];
@@ -775,7 +775,7 @@ fn cmyk_threshold_compares_the_inks_plain_luma() {
 
 #[test]
 fn cmyk_brightness_contrast_curves_each_ink_from_paper() {
-    use photocraft_color::convert::{cmyk_to_rgb, rgb_to_cmyk};
+    use photowaraq_color::convert::{cmyk_to_rgb, rgb_to_cmyk};
     // The tone curve runs on each ink's stored value, 1 - ink (photoshop corpus cmyk8
     // brightness-contrast.psd and -legacy.psd): raising brightness takes ink away, and paper
     // and solid ink stay put.
@@ -857,7 +857,7 @@ fn lab_gradient_map_follows_l() {
 /// ink alone, and odd values never panic.
 #[test]
 fn cmyk_channel_mixer_mixes_the_inks() {
-    let identity = photocraft_doc::adjust::CMYK_MIXER_IDENTITY;
+    let identity = photowaraq_doc::adjust::CMYK_MIXER_IDENTITY;
     let ink = [0.2, 0.4, 0.6, 0.1];
     let mut same = ink;
     mix_inks(&identity, false, &mut same);
@@ -883,7 +883,7 @@ fn cmyk_channel_mixer_mixes_the_inks() {
     assert!(cmyk_channel_adjustment(&mixer) && cmyk_mixer(&mixer));
     let c = [0.3, 0.5, 0.7, 1.0];
     let round_trip = {
-        use photocraft_color::convert::{cmyk_to_rgb, rgb_to_cmyk};
+        use photowaraq_color::convert::{cmyk_to_rgb, rgb_to_cmyk};
         cmyk_to_rgb(rgb_to_cmyk([c[0], c[1], c[2]]))
     };
     for mode in [ColorMode::Cmyk, ColorMode::Rgb] {

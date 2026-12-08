@@ -178,7 +178,7 @@ enum SlicePick {
 /// only select slices it shows, so a script naming one that doesn't exist, an unknown mode, or
 /// Selected Slices with nothing selected is refused rather than exporting too few or too many
 /// files. A document without slices is one image whatever the mode, as in the dialog.
-fn slice_pick(p: &Value, cmd: &str, doc: &photocraft_doc::Document) -> Result<SlicePick> {
+fn slice_pick(p: &Value, cmd: &str, doc: &photowaraq_doc::Document) -> Result<SlicePick> {
     let mode = match p.get("slices") {
         None | Some(Value::Null) => "all",
         Some(Value::String(m)) if matches!(m.as_str(), "all" | "user" | "selected") => m.as_str(),
@@ -232,7 +232,7 @@ fn save_for_web_impl(s: &mut Session, p: &Value, write: &mut dyn FnMut(&str, &[u
     // A refused implicit profile read must also leave a directly called platform export's move floating.
     let working_profile = {
         let doc = &s.active().ok_or(EngineError::NoDocument)?.doc;
-        if st.embed_icc && !st.convert_to_srgb && doc.icc_profile.is_none() && doc.mode == photocraft_doc::ColorMode::Rgb {
+        if st.embed_icc && !st.convert_to_srgb && doc.icc_profile.is_none() && doc.mode == photowaraq_doc::ColorMode::Rgb {
             Some(crate::color_cmds::export_working_profile(s, doc.mode)?)
         } else {
             None
@@ -247,11 +247,11 @@ fn save_for_web_impl(s: &mut Session, p: &Value, write: &mut dyn FnMut(&str, &[u
         std::sync::Arc::make_mut(&mut doc).icc_profile = Some(profile.to_bytes());
     }
     let (wdoc, sx, sy) = web_document(&doc, p, &st)?;
-    let buf = photocraft_compose::flatten(&wdoc);
+    let buf = photowaraq_compose::flatten(&wdoc);
     let bw = wdoc.size.width as usize;
     // Copies that retain the working space are tagged above. Keep the default sRGB tag for
     // the remaining untagged web output (#9325).
-    let srgb = (st.embed_icc && wdoc.icc_profile.is_none()).then(|| craft_cms::Builtin::Srgb.profile().to_bytes().to_vec());
+    let srgb = (st.embed_icc && wdoc.icc_profile.is_none()).then(|| waraq_cms::Builtin::Srgb.profile().to_bytes().to_vec());
     let icc = wdoc.icc_profile.as_deref().map(|v| v.as_slice()).or(srgb.as_deref());
     let xmp = web_xmp(&doc, st.metadata);
     let exif = web_exif(&doc, st.metadata);
@@ -267,7 +267,7 @@ fn save_for_web_impl(s: &mut Session, p: &Value, write: &mut dyn FnMut(&str, &[u
     };
     let picked = |r: &ResolvedSlice| match &pick {
         SlicePick::Numbers(n) => n.contains(&(r.number as u64)),
-        SlicePick::User => r.origin != photocraft_doc::SliceOrigin::Auto,
+        SlicePick::User => r.origin != photowaraq_doc::SliceOrigin::Auto,
         SlicePick::All => true,
     };
     let chosen: Vec<&ResolvedSlice> = all.iter().filter(|r| picked(r)).collect();
@@ -315,11 +315,11 @@ fn save_for_web_impl(s: &mut Session, p: &Value, write: &mut dyn FnMut(&str, &[u
     let base = portable_generated_stem(single.map(stem).unwrap_or_else(|| slices::base_name(&doc)));
     let piece_for = |r: &ResolvedSlice| scale_rect(r.rect, sx, sy).intersect(&wdoc.bounds());
     let limit = match st.format {
-        WebFormat::Gif => photocraft_codecs::Format::Gif.max_dimensions(),
-        WebFormat::Jpeg => photocraft_codecs::Format::Jpeg.max_dimensions(),
-        WebFormat::Webp if st.lossless => photocraft_codecs::Format::WebP.max_dimensions(),
+        WebFormat::Gif => photowaraq_codecs::Format::Gif.max_dimensions(),
+        WebFormat::Jpeg => photowaraq_codecs::Format::Jpeg.max_dimensions(),
+        WebFormat::Webp if st.lossless => photowaraq_codecs::Format::WebP.max_dimensions(),
         WebFormat::Webp => {
-            let max = craft::webp::MAX_VP8_DIMENSION;
+            let max = waraq::webp::MAX_VP8_DIMENSION;
             Some((max, max))
         }
         _ => None,
@@ -412,7 +412,7 @@ fn save_for_web_impl(s: &mut Session, p: &Value, write: &mut dyn FnMut(&str, &[u
         let grid = cells.len() > 1;
         let spacer = grid.then(|| if images.is_empty() { "spacer.gif".to_string() } else { format!("{images}/spacer.gif") });
         if let Some(sp) = &spacer {
-            let gif = photocraft_codecs::web::encode_gif_indexed(1, 1, &[0], &[[0, 0, 0]], Some(0), false).map_err(other)?;
+            let gif = photowaraq_codecs::web::encode_gif_indexed(1, 1, &[0], &[[0, 0, 0]], Some(0), false).map_err(other)?;
             write(&web_derived_path(&dir, sp, native_paths)?, &gif)?;
         }
         let page = html_table(&base, wdoc.size.width, wdoc.size.height, &cells, spacer.as_deref());

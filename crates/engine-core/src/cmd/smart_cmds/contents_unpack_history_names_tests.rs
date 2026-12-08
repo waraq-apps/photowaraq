@@ -1,7 +1,7 @@
 //! #18466: saving a smart object's contents, Convert to Layers, Update Modified Content and Embed All Linked add
 //! History states with the names measured in the reference application. The menu labels keep their own wording.
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;
@@ -22,7 +22,7 @@ fn linked_smart_object(name: &str) -> (Session, std::path::PathBuf) {
     std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = smart_object();
-    s.execute("layer.smartObjects.convertToLinked", json!({"path": dir.join("linked.pcraft").to_str().unwrap()})).unwrap();
+    s.execute("layer.smartObjects.convertToLinked", json!({"path": dir.join("linked.pwaraq").to_str().unwrap()})).unwrap();
     (s, dir)
 }
 

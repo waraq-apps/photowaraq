@@ -180,7 +180,7 @@ fn a_strong_local_contrast_at_a_low_gamma_stays_finite() {
     hdr_toning(&mut px, 3, 1, &p);
     assert!(px.iter().all(|q| q.iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))), "{px:?}");
     let mut checked = input;
-    checked_hdr::process_with(&mut checked, 3, 1, &p, &photocraft_raster::Interrupt::NONE).unwrap();
+    checked_hdr::process_with(&mut checked, 3, 1, &p, &photowaraq_raster::Interrupt::NONE).unwrap();
     assert!(px.iter().flatten().zip(checked.iter().flatten()).all(|(a, b)| (a - b).abs() < 1e-6), "{px:?} vs {checked:?}");
 }
 

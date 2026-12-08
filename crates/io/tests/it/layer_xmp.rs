@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use craft_psd::PsdFile;
-use craft_psd::metadata::{layer_xmp, put_layer_xmp};
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{Document, Layer, Size};
-use photocraft_io::{ExportOptions, export, import};
+use waraq_psd::PsdFile;
+use waraq_psd::metadata::{layer_xmp, put_layer_xmp};
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_doc::{Document, Layer, Size};
+use photowaraq_io::{ExportOptions, export, import};
 
 const A: &str = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:app="http://example.com/app/1.0/"><app:arc>120</app:arc></rdf:Description></rdf:RDF></x:xmpmeta>"#;
 const G: &str = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:app="http://example.com/app/1.0/"><app:name>Café 🎨</app:name></rdf:Description></rdf:RDF></x:xmpmeta>"#;
@@ -45,7 +45,7 @@ fn layer_xmp_round_trips_through_every_layered_format_and_depth() {
     let tiff = ExportOptions { tiff_layers: true, ..Default::default() };
     for depth in SampleType::ALL {
         let doc = sample(depth);
-        for (path, opts) in [("x.psd", &ExportOptions::default()), ("x.psb", &psb), ("x.tif", &tiff), ("x.pcraft", &ExportOptions::default())] {
+        for (path, opts) in [("x.psd", &ExportOptions::default()), ("x.psb", &psb), ("x.tif", &tiff), ("x.pwaraq", &ExportOptions::default())] {
             let bytes = export(&doc, path, opts).unwrap().bytes;
             let back = import(path, &bytes).unwrap().document;
             assert_eq!(xmps(&back), xmps(&doc), "{path} {depth:?}");

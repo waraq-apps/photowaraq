@@ -8,53 +8,53 @@
 //! dialog's rows. A recorded or scripted step still opens on its own values
 //! (`panels/actions/runner.rs`, pinned by its own tests).
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::dialogs::filter_dialog::open;
 
 const COLOR_LOOKUP: &str = "image.adjustments.colorLookup";
 const GAUSSIAN_BLUR: &str = "filter.blur.gaussianBlur";
 
-fn new_app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn new_app() -> Box<PhotowaraqApp> {
+    PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default())
 }
 
 /// An 8x8 RGB document, so `image.adjustments.colorLookup` has something to adjust.
-fn app_with_doc() -> Box<PhotocraftApp> {
+fn app_with_doc() -> Box<PhotowaraqApp> {
     let mut app = new_app();
     app.run("file.new", json!({"width": 8, "height": 8, "background": "#000000"})).unwrap();
     app
 }
 
-fn fields_of(app: &PhotocraftApp, id: DialogId) -> DialogFields {
+fn fields_of(app: &PhotowaraqApp, id: DialogId) -> DialogFields {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("open dialog").fields().clone()
 }
 
-fn field_json(app: &PhotocraftApp, id: DialogId, key: &str) -> Value {
+fn field_json(app: &PhotowaraqApp, id: DialogId, key: &str) -> Value {
     serde_json::to_value(fields_of(app, id)).expect("fields serialize").get(key).cloned().unwrap_or(Value::Null)
 }
 
-fn set(app: &mut PhotocraftApp, id: DialogId, key: &str, value: Value) {
+fn set(app: &mut PhotowaraqApp, id: DialogId, key: &str, value: Value) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
-fn passes(app: &mut PhotocraftApp, n: usize) {
+fn passes(app: &mut PhotowaraqApp, n: usize) {
     let ctx = app.ctx().clone();
     for _ in 0..n {
         crate::testing::run_ui(&ctx, Default::default(), |ui| crate::dialogs::run(app, ui));
     }
 }
 
-fn is_open(app: &PhotocraftApp, id: DialogId) -> bool {
+fn is_open(app: &PhotowaraqApp, id: DialogId) -> bool {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(id).is_some()
 }
 
 /// OK, then the passes in which the family runs. True when the dialog closed.
-fn ok(app: &mut PhotocraftApp, id: DialogId) -> bool {
+fn ok(app: &mut PhotowaraqApp, id: DialogId) -> bool {
     let ctx = app.ctx().clone();
     let _ = crate::dialogs::confirm(app, &ctx, id);
     passes(app, 3);
@@ -63,7 +63,7 @@ fn ok(app: &mut PhotocraftApp, id: DialogId) -> bool {
 
 /// The keys that carry a LUT: each opens at its default (no value, or the spec's empty/`none`
 /// default) - never at the look or file of a past OK (#14422).
-fn assert_no_lut(app: &PhotocraftApp, id: DialogId, opened: &str) {
+fn assert_no_lut(app: &PhotowaraqApp, id: DialogId, opened: &str) {
     for (key, defaults) in [("lut", vec![json!("none")]), ("file", vec![json!("")]), ("data", vec![json!("")]), ("fileName", vec![json!("")])] {
         let value = field_json(app, id, key);
         assert!(value.is_null() || defaults.contains(&value), "{opened}: {key} holds {value}");
@@ -82,7 +82,7 @@ fn color_lookup_opens_with_no_lut_and_its_defaults() {
     cancel(&mut app, id);
 }
 
-fn cancel(app: &mut PhotocraftApp, id: DialogId) {
+fn cancel(app: &mut PhotowaraqApp, id: DialogId) {
     let ctx = app.ctx().clone();
     app.framework.dialogs.cancel_by_id(&ctx, id);
     passes(app, 2);

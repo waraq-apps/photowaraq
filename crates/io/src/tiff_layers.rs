@@ -1,5 +1,5 @@
 //! Layered TIFF: Photoshop layer data carried in the TIFF tags 37724 (`ImageSourceData`) and
-//! 34377 (image resources), see [`craft_psd::tiff`].
+//! 34377 (image resources), see [`waraq_psd::tiff`].
 //!
 //! Import rebuilds a PSD model from the TIFF's pixels plus those two tags and hands it to the
 //! PSD importer, so everything the PSD path understands (groups, masks, effects, type, shapes,
@@ -10,14 +10,14 @@
 
 use std::sync::Arc;
 
-use craft_psd::resources::ids;
-use craft_psd::tiff::{ByteOrder, ImageSourceData, resources_from_bytes, resources_to_bytes};
-use craft_psd::{ColorMode as PsdMode, Compression, Header, ImageData, ImageResource, ResolutionInfo};
-use photocraft_codecs::{self as codecs, ChannelLayout, Format, Image, SampleType as CSample};
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{AlphaChannel, Document};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use waraq_psd::resources::ids;
+use waraq_psd::tiff::{ByteOrder, ImageSourceData, resources_from_bytes, resources_to_bytes};
+use waraq_psd::{ColorMode as PsdMode, Compression, Header, ImageData, ImageResource, ResolutionInfo};
+use photowaraq_codecs::{self as codecs, ChannelLayout, Format, Image, SampleType as CSample};
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{AlphaChannel, Document};
+use photowaraq_geom::Rect;
+use photowaraq_raster::Surface;
 
 use crate::flat::{csample, encode_image, image_to_document, layout_for, single_layer, try_buffer};
 use crate::psd_export::PsdExportOptions;
@@ -34,7 +34,7 @@ pub fn would_write_layers(doc: &Document) -> bool {
 
 /// Documents a layered TIFF can hold: the TIFF composite must be in the document's model so
 /// that the layer channels inside the tag match it (Lab TIFFs are not decoded or encoded by
-/// `photocraft-codecs`), and there must be layers to keep (a Multichannel document has none:
+/// `photowaraq-codecs`), and there must be layers to keep (a Multichannel document has none:
 /// its channels are the image).
 fn layered_mode(doc: &Document) -> bool {
     matches!(doc.pixel_format().mode, ColorMode::Grayscale | ColorMode::Rgb | ColorMode::Cmyk) && doc.mode != ColorMode::Multichannel && !doc.layers.is_empty()
@@ -72,7 +72,7 @@ pub(crate) struct LayeredPlan {
 
 struct LayeredModel {
     /// The PSD model with an empty merged image: the TIFF's pixels replace it after decoding.
-    file: craft_psd::PsdFile,
+    file: waraq_psd::PsdFile,
 }
 
 impl LayeredPlan {
@@ -202,7 +202,7 @@ pub(crate) fn layered_import_bytes(est: u64, w: u32, h: u32, channels: usize, sa
 /// admission before any pixel is decoded, so nothing here resolves a second budget or charges
 /// the enclosing attempt again: a top-level TIFF is charged once, and a nested independent one
 /// spends only what its parent still has. `ctl` stops the PSD conversion between layers.
-pub(crate) fn import_layered(name: &str, img: &Image, plan: LayeredPlan, ctl: &photocraft_raster::Interrupt) -> Result<ImportResult, IoError> {
+pub(crate) fn import_layered(name: &str, img: &Image, plan: LayeredPlan, ctl: &photowaraq_raster::Interrupt) -> Result<ImportResult, IoError> {
     let LayeredPlan { model, flatten_warning, mut warnings, required: _, tiles: _ } = plan;
     let Some(model) = model else {
         let mut r = image_to_document(name, img)?;
@@ -334,7 +334,7 @@ const TIFF_COMPOSITE_DONE: f32 = 0.72;
 /// Saves `doc` as a layered TIFF. Documents whose colour mode a TIFF cannot hold in our
 /// codec (Lab) are saved flat, with a warning. Reports progress through `ctl` (see
 /// [`crate::export_with`]).
-pub(crate) fn export_layered(doc: &Document, opts: &ExportOptions, ctl: &photocraft_raster::Interrupt) -> Result<ExportResult, IoError> {
+pub(crate) fn export_layered(doc: &Document, opts: &ExportOptions, ctl: &photowaraq_raster::Interrupt) -> Result<ExportResult, IoError> {
     if !layered_mode(doc) {
         let mut r = crate::flat::export_flat_with(doc, Format::Tiff, opts, ctl)?;
         if !doc.layers.is_empty() {
@@ -391,7 +391,7 @@ pub(crate) fn export_layered(doc: &Document, opts: &ExportOptions, ctl: &photocr
     // The layers move out of the model rather than being copied, and are freed once written
     // (#6607); the model keeps its header, resources and composite for the image below.
     let (layers, w) = match tiff_image_source(doc, &mut file, save_transparency && has_alpha).into_bytes(order) {
-        Err(craft_psd::PsdError::LimitExceeded(_)) if !force_psb => {
+        Err(waraq_psd::PsdError::LimitExceeded(_)) if !force_psb => {
             let psb_opts = PsdExportOptions { force_psb: true, ..psd_opts };
             let (psb, w) = crate::with_span(ctl, 0.0, TIFF_MODEL_DONE, |ctl| crate::psd_export::document_to_psd_interruptible(doc, &psb_opts, ctl))?;
             ctl.check().map_err(|_| IoError::Cancelled)?;
@@ -423,9 +423,9 @@ pub(crate) fn export_layered(doc: &Document, opts: &ExportOptions, ctl: &photocr
     // alpha channels. With it on, the samples are the PSD merged image's channels in order, so
     // the PSD model's channel resources (which list the transparency first) are kept as they are.
     let write_alpha = has_alpha && save_transparency;
-    craft_psd::tiff::layered::ifd_channel_resources(
+    waraq_psd::tiff::layered::ifd_channel_resources(
         &mut resources,
-        craft_psd::tiff::layered::IfdChannels { color: cc, merged_alpha: has_alpha, write_alpha, extra: extra_n, kept },
+        waraq_psd::tiff::layered::IfdChannels { color: cc, merged_alpha: has_alpha, write_alpha, extra: extra_n, kept },
     );
     let resources = resources_to_bytes(&resources)?;
     let ifd_channels = cc + usize::from(write_alpha);
@@ -461,20 +461,20 @@ pub(crate) fn export_layered(doc: &Document, opts: &ExportOptions, ctl: &photocr
 /// Photoshop writes it. The layers, global mask and global blocks move out of `file` (the
 /// export's own model), which keeps its header, resources and merged image. `ifd_alpha`: the
 /// composite in the IFD keeps its transparency as the first extra sample (Save Transparency).
-fn tiff_image_source(_doc: &Document, file: &mut craft_psd::PsdFile, ifd_alpha: bool) -> ImageSourceData {
+fn tiff_image_source(_doc: &Document, file: &mut waraq_psd::PsdFile, ifd_alpha: bool) -> ImageSourceData {
     ImageSourceData::for_tiff(file, ifd_alpha)
 }
 
 /// Filter-mask block (`FMsk`) Photoshop writes next to a layered TIFF: the same red 50%
-/// overlay as [`craft_psd::GlobalLayerMask::photoshop_default`], without the kind byte.
+/// overlay as [`waraq_psd::GlobalLayerMask::photoshop_default`], without the kind byte.
 const FILTER_MASK_DEFAULT: &[u8] = &[0, 0, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 50];
 
 /// Removes the blocks a document kept verbatim from a little-endian TIFF because their layout
-/// is unknown ([`craft_psd::TaggedBlock::is_foreign_order`]) before `file` is written as a
+/// is unknown ([`waraq_psd::TaggedBlock::is_foreign_order`]) before `file` is written as a
 /// PSD: their bytes are in the wrong order for a PSD and cannot be converted. Returns a warning
-/// per block dropped. A save back to TIFF keeps them (see [`craft_psd::tiff`]).
-pub fn strip_foreign_order_blocks(file: &mut craft_psd::PsdFile) -> Vec<String> {
-    craft_psd::tiff::layered::strip_foreign_order_blocks(file)
+/// per block dropped. A save back to TIFF keeps them (see [`waraq_psd::tiff`]).
+pub fn strip_foreign_order_blocks(file: &mut waraq_psd::PsdFile) -> Vec<String> {
+    waraq_psd::tiff::layered::strip_foreign_order_blocks(file)
         .into_iter()
         .map(|block| {
             let owner = block
@@ -961,18 +961,18 @@ fn mask_from_plane(data: &[u8], w: u32, h: u32, n: usize, from: CSample, depth: 
 
 #[cfg(test)]
 mod tests {
-    use photocraft_doc::{Color, Document, Fill, FillCache, Layer, LayerContent};
-    use photocraft_raster::Surface;
+    use photowaraq_doc::{Color, Document, Fill, FillCache, Layer, LayerContent};
+    use photowaraq_raster::Surface;
 
     use crate::{ExportOptions, ImportOptions, IoError, export};
 
     /// The in-place guard follows actual writable planes, including Quick Mask and early exits.
     #[test]
     fn flat_alpha_guard_uses_the_prepared_image_and_written_planes() {
-        use photocraft_codecs::{ChannelLayout, Image};
-        use photocraft_color::{ColorMode, PixelFormat, SampleType};
-        use photocraft_doc::AlphaChannel;
-        let mut doc = Document::new("guard", photocraft_geom::Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
+        use photowaraq_codecs::{ChannelLayout, Image};
+        use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+        use photowaraq_doc::AlphaChannel;
+        let mut doc = Document::new("guard", photowaraq_geom::Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
         let image = || Image::from_u8(2, 2, ChannelLayout::Rgba, vec![0; 16]).unwrap();
         let mut no_planes = image();
         super::stamp_flat_channels(&doc, &mut no_planes, false, true).unwrap();
@@ -999,7 +999,7 @@ mod tests {
     /// PSD-style layer data: Photoshop does not read the PSB-style header in a TIFF and opens only
     /// the composite, as one locked Background.
     fn many_cheap_fills() -> Document {
-        let mut doc = Document::new("many fills", photocraft_geom::Size::new(2048, 2048), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
+        let mut doc = Document::new("many fills", photowaraq_geom::Size::new(2048, 2048), photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U8);
         for i in 0..140 {
             let fill = Fill::Solid(Color::rgb(0.5, 0.25, 0.75));
             let mut l = Layer::new(format!("Fill {i}"), LayerContent::Fill(fill.clone()));
@@ -1013,12 +1013,12 @@ mod tests {
     /// A small two-layer RGB document exported as a TIFF with Photoshop layer data: the real
     /// file the admission tests below import. No fixture is decoded at a size near a threshold.
     fn layered_tiff(w: u32, h: u32) -> Vec<u8> {
-        let mut doc = Document::new("charge.tif", photocraft_geom::Size::new(w, h), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
+        let mut doc = Document::new("charge.tif", photowaraq_geom::Size::new(w, h), photowaraq_color::ColorMode::Rgb, photowaraq_color::SampleType::U8);
         let fmt = doc.pixel_format();
         let bytes = (w as usize * h as usize * fmt.bytes_per_pixel()).max(1);
         for name in ["bottom", "top"] {
             let mut s = Surface::new(fmt);
-            s.write_interleaved(photocraft_geom::Rect::new(0, 0, w as i32, h as i32), &vec![96u8; bytes]);
+            s.write_interleaved(photowaraq_geom::Rect::new(0, 0, w as i32, h as i32), &vec![96u8; bytes]);
             doc.layers.push(Layer::new(name, LayerContent::Raster(s)));
         }
         export(&doc, "charge.tif", &ExportOptions { tiff_layers: true, ..Default::default() }).expect("export layered TIFF").bytes
@@ -1027,7 +1027,7 @@ mod tests {
     /// The bytes of the layered TIFF's decoded composite: the size of both the planar copy the
     /// importer builds and the interleaved image it keeps beside it.
     fn composite_bytes(bytes: &[u8]) -> u64 {
-        let img = photocraft_codecs::decode_with(bytes, &photocraft_codecs::DecodeOptions { keep_orientation: true, ..Default::default() })
+        let img = photowaraq_codecs::decode_with(bytes, &photowaraq_codecs::DecodeOptions { keep_orientation: true, ..Default::default() })
             .expect("decode the composite");
         let (w, h) = img.dimensions();
         let sample = u64::try_from(img.sample_type().bytes()).unwrap_or(1);
@@ -1039,9 +1039,9 @@ mod tests {
         let doc = many_cheap_fills();
 
         let r = export(&doc, "x.tif", &ExportOptions { tiff_layers: true, ..Default::default() }).unwrap();
-        let (_, layers) = photocraft_codecs::tiff_photoshop_tags(&r.bytes);
+        let (_, layers) = photowaraq_codecs::tiff_photoshop_tags(&r.bytes);
         let layers = layers.unwrap();
-        assert!(layers.starts_with(craft_psd::tiff::SIGNATURE), "{:?}", String::from_utf8_lossy(&layers[..36.min(layers.len())]));
+        assert!(layers.starts_with(waraq_psd::tiff::SIGNATURE), "{:?}", String::from_utf8_lossy(&layers[..36.min(layers.len())]));
         assert!(!r.warnings.iter().any(|w| w.contains("PSB")), "{:?}", r.warnings);
         let back = crate::import("x.tif", &r.bytes).unwrap().document;
         assert_eq!(back.layers.len(), doc.layers.len());
@@ -1055,8 +1055,8 @@ mod tests {
     fn forcing_psb_still_writes_psb_style_layer_data() {
         let doc = many_cheap_fills();
         let r = export(&doc, "x.tif", &ExportOptions { tiff_layers: true, force_psb: true, ..Default::default() }).unwrap();
-        let (_, layers) = photocraft_codecs::tiff_photoshop_tags(&r.bytes);
-        assert!(layers.unwrap().starts_with(craft_psd::tiff::SIGNATURE_PSB));
+        let (_, layers) = photowaraq_codecs::tiff_photoshop_tags(&r.bytes);
+        assert!(layers.unwrap().starts_with(waraq_psd::tiff::SIGNATURE_PSB));
     }
 
     /// The adaptive budget, not only the caller's pixel limit, decides a layered TIFF: a known
@@ -1129,7 +1129,7 @@ mod tests {
         let bytes = layered_tiff(8, 6);
         let composite = composite_bytes(&bytes);
         assert!(composite > 0);
-        let ctl = photocraft_raster::Interrupt::NONE;
+        let ctl = photowaraq_raster::Interrupt::NONE;
 
         let _guard = crate::psd_gate::acquire_decode_admission(&ctl).expect("parent admission");
         let start = 1u64 << 40;
@@ -1168,7 +1168,7 @@ mod tests {
 
         let bytes = layered_tiff(8, 6);
         let snapshot = crate::memory::MemorySnapshot { available_ram: Some(32 << 30), swap_free: None, commit_headroom: None };
-        let _guard = crate::psd_gate::acquire_decode_admission(&photocraft_raster::Interrupt::NONE).expect("active decode");
+        let _guard = crate::psd_gate::acquire_decode_admission(&photowaraq_raster::Interrupt::NONE).expect("active decode");
 
         let cancel = Arc::new(AtomicBool::new(false));
         let prechecked = Arc::new(AtomicBool::new(false));
@@ -1184,7 +1184,7 @@ mod tests {
                 });
                 let cancelled = move || cancel.load(Ordering::SeqCst);
                 let progress = |_: f32| {};
-                let ctl = photocraft_raster::Interrupt::new(&cancelled, &progress);
+                let ctl = photowaraq_raster::Interrupt::new(&cancelled, &progress);
                 let result = crate::memory::with_mock_memory_provider(provider, || {
                     crate::import_with_options_and_interrupt("cancel.tif", &bytes, &ImportOptions::default(), &ctl)
                 });
@@ -1216,7 +1216,7 @@ mod tests {
     /// the tags it copies, and a half-float conversion's extra buffers.
     #[test]
     fn layered_estimate_counts_decode_conversion_extras_and_scratch() {
-        use photocraft_codecs::SampleType as S;
+        use photowaraq_codecs::SampleType as S;
         // 100 × 50 px, RGB, 8-bit, no extras: the decoded image plus the planar copy.
         let pixels = 100u64 * 50;
         assert_eq!(super::layered_import_bytes(0, 100, 50, 3, S::U8, 0, 0, 0), 2 * pixels * 3);
@@ -1239,14 +1239,14 @@ mod tests {
         use std::cell::Cell;
         use std::rc::Rc;
 
-        use photocraft_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+        use photowaraq_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
 
         if cfg!(any(target_arch = "wasm32", target_pointer_width = "32")) {
             return;
         }
         let mut img = Image::from_raw(4, 3, ChannelLayout::Rgb, SampleType::U8, vec![40; 4 * 3 * 3]).unwrap();
         img.meta.photoshop_layers = Some(b"not Photoshop image source data".to_vec());
-        let bytes = photocraft_codecs::encode(&img, Format::Tiff, &EncodeOptions::default()).unwrap();
+        let bytes = photowaraq_codecs::encode(&img, Format::Tiff, &EncodeOptions::default()).unwrap();
 
         let decoded = Rc::new(Cell::new(0u32));
         let hook = |decoded: &Rc<Cell<u32>>| -> Rc<dyn Fn()> {
@@ -1347,7 +1347,7 @@ mod tests {
         let bytes = layered_tiff(8, 6);
 
         // Hold the gate so the import stops between its pre-gate check and the post-gate one.
-        let _guard = crate::psd_gate::acquire_decode_admission(&photocraft_raster::Interrupt::NONE).expect("active decode");
+        let _guard = crate::psd_gate::acquire_decode_admission(&photowaraq_raster::Interrupt::NONE).expect("active decode");
         let available = Arc::new(AtomicU64::new(32 * gb));
         let prechecked = Arc::new(AtomicBool::new(false));
         let decoded = Arc::new(AtomicBool::new(false));

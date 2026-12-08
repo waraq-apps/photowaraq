@@ -43,7 +43,7 @@ fn test_document_at(depth: u64) -> Session {
                 } else {
                     [l8(40), l8(160), l8(60)]
                 };
-                data.extend(photocraft_raster::from_rgba(&fmt, [rgb[0], rgb[1], rgb[2], 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [rgb[0], rgb[1], rgb[2], 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -193,7 +193,7 @@ fn content_aware_patch_on_textured_surroundings_still_fills_with_texture() {
         for _y in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let v = if x / 20 % 2 == 0 { 200 } else { 40 };
-                data.extend(photocraft_raster::from_rgba(&fmt, [l8(v), l8(v), l8(v), 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [l8(v), l8(v), l8(v), 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -247,7 +247,7 @@ fn content_aware_patch_at_the_canvas_edge_fills_from_the_surroundings_not_the_dr
         for _y in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let rgb = if x < 40 { [l8(200), l8(60), l8(60)] } else { [l8(60), l8(60), l8(200)] };
-                data.extend(photocraft_raster::from_rgba(&fmt, [rgb[0], rgb[1], rgb[2], 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [rgb[0], rgb[1], rgb[2], 1.0]));
             }
         }
         surf.write_region(b, &data);

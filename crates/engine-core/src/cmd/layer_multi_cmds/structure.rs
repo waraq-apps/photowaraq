@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use photocraft_doc::Locks;
+use photowaraq_doc::Locks;
 
 use super::selection::{reselect, selected, top_level};
 use super::{Document, EngineError, Layer, LayerContent, LayerId, PixelFormat, Result, Session, Value, bad, json};
@@ -105,12 +105,12 @@ pub(super) fn reverse(s: &mut Session) -> Result<Value> {
     Ok(Value::Null)
 }
 
-/// Refuses an edit that left `doc` nested deeper than [`photocraft_doc::MAX_GROUP_DEPTH`]
+/// Refuses an edit that left `doc` nested deeper than [`photowaraq_doc::MAX_GROUP_DEPTH`]
 /// groups. Called at the end of a `Session::edit` closure, so an `Err` leaves the document and
 /// history untouched.
 pub(crate) fn check_group_depth(doc: &Document, what: &str) -> Result<()> {
-    if doc.max_group_depth() > photocraft_doc::MAX_GROUP_DEPTH {
-        return Err(EngineError::Other(format!("{what} would nest layers deeper than {} groups", photocraft_doc::MAX_GROUP_DEPTH)));
+    if doc.max_group_depth() > photowaraq_doc::MAX_GROUP_DEPTH {
+        return Err(EngineError::Other(format!("{what} would nest layers deeper than {} groups", photowaraq_doc::MAX_GROUP_DEPTH)));
     }
     Ok(())
 }
@@ -119,7 +119,7 @@ pub(crate) fn check_group_depth(doc: &Document, what: &str) -> Result<()> {
 /// (#20028). Bitmap and Multichannel were not measured and keep today's behaviour.
 fn not_indexed(s: &Session) -> std::result::Result<(), String> {
     match s.active().ok_or("no document open")?.doc.mode {
-        photocraft_color::ColorMode::Indexed => Err("not available in Indexed Color mode".into()),
+        photowaraq_color::ColorMode::Indexed => Err("not available in Indexed Color mode".into()),
         _ => Ok(()),
     }
 }
@@ -349,7 +349,7 @@ fn merge_clipping_mask(s: &mut Session, base_id: LayerId) -> Result<Value> {
         let format = doc.pixel_format();
         // The group alone, the base drawn plainly: its blend mode and opacity stay on the result.
         let mut plain = base.clone();
-        plain.blend = photocraft_doc::BlendMode::Normal;
+        plain.blend = photowaraq_doc::BlendMode::Normal;
         plain.opacity = 1.0;
         let mut solo = Document::new("merge", doc.size, format.mode, format.sample);
         solo.icc_profile = doc.icc_profile.clone();

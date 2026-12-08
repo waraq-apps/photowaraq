@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_geom::{Rect, TILE_SIZE, TileCoord};
+use photowaraq_raster::Surface;
 use serde::{Deserialize, Serialize};
 
 use crate::photo_util::{par_map, par_rows};
@@ -418,7 +418,7 @@ pub fn cmyk_ink_to_naive_rgb(c: u8, m: u8, y: u8, k: u8) -> [u8; 3] {
 pub fn cmyk8_naive_rgba_image(s: &Surface, area: Rect) -> Vec<[u8; 4]> {
     let fmt = s.format();
     let ch = fmt.channels();
-    if fmt.mode != photocraft_color::ColorMode::Cmyk || ch < 4 {
+    if fmt.mode != photowaraq_color::ColorMode::Cmyk || ch < 4 {
         return rgba8_image(s, area);
     }
     let (w, h) = (area.width() as usize, area.height() as usize);

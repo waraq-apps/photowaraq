@@ -121,7 +121,7 @@ pub(super) fn mode_change_from(d: &Descriptor) -> Mapped {
     let from: Vec<&str> = c.from.iter().map(|&i| SOURCES[i].0).collect();
     let mut p = json!({"from": from, "to": TARGETS[c.to].0});
     if *d != canonical(&c) {
-        p[SOURCE] = photocraft_paint::tile::b64_encode(&d.to_bytes()).into();
+        p[SOURCE] = photowaraq_paint::tile::b64_encode(&d.to_bytes()).into();
     }
     step(MODE_CHANGE, p)
 }
@@ -166,7 +166,7 @@ fn native(p: &Value) -> Option<Change> {
 
 /// The recorded descriptor carried in `SOURCE`, when it decodes to the measured form.
 fn source(p: &Value) -> Option<(Descriptor, Change)> {
-    let d = Descriptor::from_bytes(&photocraft_paint::tile::b64_decode(jstr(p, SOURCE)?)?).ok()?;
+    let d = Descriptor::from_bytes(&photowaraq_paint::tile::b64_decode(jstr(p, SOURCE)?)?).ok()?;
     let c = recorded(&d)?;
     Some((d, c))
 }

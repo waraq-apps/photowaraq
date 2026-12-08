@@ -3,14 +3,14 @@
 //! jumped to 120 while the dialog still applied the shared light 45 on OK, so field and result
 //! disagreed. The reset now seeds the dialog's shared light angle into a globally lit effect, the
 //! way a new instance starts from it (`fresh_params`, and the draft's own `add_instance`).
-use craft::imaging::layer_style::{EffectId, EffectKind, LayerStyle, StyleParams, StyleValue};
+use waraq::imaging::layer_style::{EffectId, EffectKind, LayerStyle, StyleParams, StyleValue};
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 use super::reset_to_default;
 use super::tests::{app_with_layer, defaults, draft, edit, first_of, harness, ok};
 use super::{DialogId, open};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// The numeric parameter of one instance of the draft's style.
 fn num(style: &LayerStyle, id: EffectId, key: &str) -> Option<f64> {
@@ -25,7 +25,7 @@ fn text(params: &StyleParams, key: &str) -> Option<String> {
     }
 }
 
-fn instance_text(app: &PhotocraftApp, id: DialogId, effect: EffectId, key: &str) -> Option<String> {
+fn instance_text(app: &PhotowaraqApp, id: DialogId, effect: EffectId, key: &str) -> Option<String> {
     text(&draft(app, id).style.effect(effect).expect("the instance").params, key)
 }
 

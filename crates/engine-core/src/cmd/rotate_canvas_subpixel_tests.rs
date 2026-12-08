@@ -10,7 +10,7 @@
 //! (see #16568, which starts from them).
 
 use super::*;
-use photocraft_color::ColorMode;
+use photowaraq_color::ColorMode;
 
 const ARBITRARY: &str = "image.rotation.arbitrary";
 
@@ -21,10 +21,10 @@ fn session() -> Session {
     s.execute("layer.new.layer", json!({"name": "Top"})).unwrap();
     s.edit("Fixture", |doc, active| {
         let background = doc.background_mut().unwrap().surface_mut().unwrap();
-        let red = photocraft_raster::from_rgba(&background.format(), [1.0, 0.0, 0.0, 1.0]);
+        let red = photowaraq_raster::from_rgba(&background.format(), [1.0, 0.0, 0.0, 1.0]);
         background.fill_rect(Rect::new(0, 0, 40, 40), &red);
         let top = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let green = photocraft_raster::from_rgba(&top.format(), [0.0, 1.0, 0.0, 1.0]);
+        let green = photowaraq_raster::from_rgba(&top.format(), [0.0, 1.0, 0.0, 1.0]);
         top.fill_rect(Rect::new(175, 125, 225, 175), &green);
         Ok(())
     })
@@ -41,7 +41,7 @@ fn turned(angle: f64, interpolation: &str) -> Session {
 /// The flattened pixel at `(x, y)` as 8-bit values.
 fn pixel(s: &Session, x: i32, y: i32) -> [i32; 3] {
     let doc = &s.active().unwrap().doc;
-    let flat = photocraft_compose::flatten(doc);
+    let flat = photowaraq_compose::flatten(doc);
     let i = (y - flat.rect.y0) as usize * flat.rect.width() as usize + (x - flat.rect.x0) as usize;
     let p = flat.px[i];
     [0, 1, 2].map(|c| (p[c] * 255.0).round() as i32)

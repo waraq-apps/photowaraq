@@ -1,14 +1,14 @@
-use craft::behavior::PixelSize;
-use craft::ui::patterns::form_dialogs::DocumentOptions;
-use photocraft_engine::color_cmds::ColorExt;
+use waraq::behavior::PixelSize;
+use waraq::ui::patterns::form_dialogs::DocumentOptions;
+use photowaraq_engine::color_cmds::ColorExt;
 
 use super::{
-    DocId, ExportSettings, FormatChoices, PhotocraftApp, SAVE_OPTIONS_OPEN, SaveKind, Value, file_open, jobs_ui, json, notices, open_prompt, plain_raster,
+    DocId, ExportSettings, FormatChoices, PhotowaraqApp, SAVE_OPTIONS_OPEN, SaveKind, Value, file_open, jobs_ui, json, notices, open_prompt, plain_raster,
     preset_files_ui, saved_revision_after_write,
 };
 use crate::{camera_raw_ui, dds_options_ui, jpeg_options_ui, targa_options_ui, tiff_options_ui};
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// Record `path` as the most-recently-opened file (File › Open Recent): de-duplicated, newest
     /// first, capped at Preferences › File Handling › Recent File List Contains. The list lives in
     /// the preferences (`fileHandling.recentFiles`), so it survives a restart; `ui.recent_files`
@@ -94,23 +94,23 @@ impl PhotocraftApp {
             return Ok(Vec::new());
         }
         let import = self.services.import.as_ref().ok_or("no importer configured")?;
-        let opts = photocraft_io::ImportOptions {
+        let opts = photowaraq_io::ImportOptions {
             keep_raw: self.session.prefs().raw_defaults.open_in_camera_raw,
-            ..photocraft_engine::jobs::import_options(self.session.prefs())
+            ..photowaraq_engine::jobs::import_options(self.session.prefs())
         };
         // A PSD and a magic-detected TIFF both go through the typed IO path: only it carries
         // `PsdApprovalRequired` (and, for a PSD, the structured damaged flag), so a layered
         // TIFF's high-memory decision can raise its prompt instead of becoming a terminal
         // string. Every other format keeps the shell's import service. `detect` gets no name:
         // given one it falls back to the extension, and a `.tif` name alone is no TIFF.
-        let typed_open = photocraft_io::is_psd(bytes) || photocraft_formats::detect("", bytes) == Some(photocraft_formats::Format::Tiff);
+        let typed_open = photowaraq_io::is_psd(bytes) || photowaraq_formats::detect("", bytes) == Some(photowaraq_formats::Format::Tiff);
         let (mut doc, warnings, damaged) = if typed_open {
             // Read PSD damage as structured information in the same decode, not by
             // retrying an error or matching the text of a compatibility warning. A TIFF never
             // sets it: its layered import has no damaged-content confirmation.
-            let (r, damaged) = match photocraft_io::import_for_open(name, bytes, &opts) {
+            let (r, damaged) = match photowaraq_io::import_for_open(name, bytes, &opts) {
                 Ok(result) => result,
-                Err(photocraft_io::IoError::PsdApprovalRequired { .. }) => {
+                Err(photowaraq_io::IoError::PsdApprovalRequired { .. }) => {
                     jobs_ui::start_open(self, name, path.map(str::to_string), jobs_ui::bytes(bytes), slot, order)?;
                     return Ok(Vec::new());
                 }
@@ -128,20 +128,20 @@ impl PhotocraftApp {
         }
         let name = &opened_name;
         // Preferences › Raw Defaults › Resolution, as the engine's open applies it.
-        photocraft_engine::file_cmds::raw_defaults(&self.session, &warnings, &mut doc);
+        photowaraq_engine::file_cmds::raw_defaults(&self.session, &warnings, &mut doc);
         // Edit › Color Settings policies apply on open; Ask When Opening holds the file back
         // until its prompt is answered, and later files wait behind it (`open_prompt`).
         // Missing fonts are read from the document itself: it may not be open yet (#4559).
         let warnings = file_open::with_missing_fonts_of(&doc, warnings);
         // A developed raw has no embedded profile to ask about.
-        let developed = warnings.iter().any(|w| w.contains(photocraft_io::raw::DEVELOPED_NOTE));
+        let developed = warnings.iter().any(|w| w.contains(photowaraq_io::raw::DEVELOPED_NOTE));
         let question = self.session.color().open_question(&doc).filter(|_| !developed);
         let wants_raw = camera_raw_ui::wants_open_dialog(self, &warnings);
         open_prompt::arrive(
             self,
             open_prompt::Held {
                 doc,
-                read_only: photocraft_io::affinity::is_affinity(bytes) || photocraft_io::is_tx_texture(name, bytes),
+                read_only: photowaraq_io::affinity::is_affinity(bytes) || photowaraq_io::is_tx_texture(name, bytes),
                 damage_pending: damaged,
                 name: name.to_string(),
                 path: path.map(str::to_string),
@@ -186,14 +186,14 @@ impl PhotocraftApp {
     fn import_automation_document(&mut self, name: &str, bytes: &[u8], approved: bool) -> Result<Vec<String>, String> {
         self.sync_document_snap();
         let import = self.services.import.as_ref().ok_or("no importer configured")?;
-        let mut opts = photocraft_engine::jobs::import_options(self.session.prefs());
+        let mut opts = photowaraq_engine::jobs::import_options(self.session.prefs());
         opts.psd_high_memory_approved = approved;
         let (mut doc, warnings) = import(name, bytes, &opts)?;
-        photocraft_engine::file_cmds::raw_defaults(&self.session, &warnings, &mut doc);
+        photowaraq_engine::file_cmds::raw_defaults(&self.session, &warnings, &mut doc);
         // The caller records the path it read from.
         self.session.add_document(doc, None);
         if let Some(st) = self.session.active_mut() {
-            st.source_read_only = photocraft_io::affinity::is_affinity(bytes) || photocraft_io::is_tx_texture(name, bytes);
+            st.source_read_only = photowaraq_io::affinity::is_affinity(bytes) || photowaraq_io::is_tx_texture(name, bytes);
         }
         self.sync_views();
         self.ui.status = crate::i18n::fmt(tl!("Opened {name}"), &[("name", name)]);
@@ -243,23 +243,23 @@ impl PhotocraftApp {
         let flat = plain_raster(&st.doc).is_some();
         let ext = st.path.as_deref().and_then(|p| std::path::Path::new(p).extension()).map(|e| e.to_string_lossy().to_ascii_lowercase());
         // An OpenRaster file only when it holds the whole document (#3806): else PSD is offered.
-        let holds_ora = st.path.as_deref().is_some_and(|p| photocraft_engine::file_cmds::holds_at(&st.doc, p));
+        let holds_ora = st.path.as_deref().is_some_and(|p| photowaraq_engine::file_cmds::holds_at(&st.doc, p));
         // A JPEG whose lone layer has transparency it can't keep is offered as a PNG, as
         // Photoshop's Save does once pixels are deleted (#2223).
-        let transparent_jpeg = ext.as_deref().and_then(photocraft_formats::from_extension) == Some(photocraft_formats::Format::Jpeg)
+        let transparent_jpeg = ext.as_deref().and_then(photowaraq_formats::from_extension) == Some(photowaraq_formats::Format::Jpeg)
             && plain_raster(&st.doc).is_some_and(|l| !crate::opaque_layer(&st.doc, l));
         let writable = ext.is_some_and(|e| {
-            matches!(e.as_str(), photocraft_format::EXTENSION | "psd" | "psb" | "tif" | "tiff")
+            matches!(e.as_str(), photowaraq_format::EXTENSION | "psd" | "psb" | "tif" | "tiff")
                 || (e == "ora" && holds_ora)
-                || (flat && photocraft_formats::from_extension(&e).is_some_and(|f| f.capabilities().write == photocraft_formats::Availability::Available))
+                || (flat && photowaraq_formats::from_extension(&e).is_some_and(|f| f.capabilities().write == photowaraq_formats::Availability::Available))
         });
         let suggested = match &st.path {
             Some(p) if transparent_jpeg => std::path::Path::new(p).with_extension("png").to_string_lossy().into_owned(),
             Some(p) if writable => p.clone(),
             p => {
                 let source = p.as_deref().unwrap_or(&st.doc.name);
-                let ext = match photocraft_engine::file_cmds::extension(source).as_deref() {
-                    Some("pdn") => "pcraft",
+                let ext = match photowaraq_engine::file_cmds::extension(source).as_deref() {
+                    Some("pdn") => "pwaraq",
                     Some("kra" | "krz") => "ora",
                     _ => "psd",
                 };
@@ -333,7 +333,7 @@ impl PhotocraftApp {
         // ([`jpeg_options_ui::plain_save_step`]); the Targa and DDS answers as given.
         let mut step = jpeg_options_ui::plain_save_step(choices.jpeg);
         FormatChoices { jpeg: None, ..choices }.record(&mut step);
-        photocraft_engine::actions_cmds::note_automation_step(&mut self.session, "file.save", &step);
+        photowaraq_engine::actions_cmds::note_automation_step(&mut self.session, "file.save", &step);
         self.session.journal.push(("file.save".into(), step));
         Ok(r)
     }
@@ -379,7 +379,7 @@ impl PhotocraftApp {
             step["tiffLayers"] = layers.into();
         }
         choices.record(&mut step);
-        photocraft_engine::actions_cmds::note_automation_step(&mut self.session, "file.saveAs", &step);
+        photowaraq_engine::actions_cmds::note_automation_step(&mut self.session, "file.saveAs", &step);
         self.session.journal.push(("file.saveAs".into(), step));
         Ok(r)
     }
@@ -499,15 +499,15 @@ impl PhotocraftApp {
             let choices = FormatChoices::from_step(params, id)?;
             let st = self.session.active().ok_or("no document")?;
             let flat_own = |p: &str| {
-                !photocraft_engine::file_cmds::saves_in_place(p)
+                !photowaraq_engine::file_cmds::saves_in_place(p)
                     && plain_raster(&st.doc).is_some()
                     && st.doc.file_encoding.source_images.is_none()
-                    && photocraft_engine::file_cmds::extension(p).is_some_and(|e| {
-                        photocraft_formats::from_extension(&e).is_some_and(|f| f.capabilities().write == photocraft_formats::Availability::Available)
+                    && photowaraq_engine::file_cmds::extension(p).is_some_and(|e| {
+                        photowaraq_formats::from_extension(&e).is_some_and(|f| f.capabilities().write == photowaraq_formats::Availability::Available)
                     })
             };
-            let path = st.path.clone().filter(|p| photocraft_engine::file_cmds::holds_at(&st.doc, p) || flat_own(p)).ok_or(
-                "Save writes back only to the document's own PSD, PSB, .pcraft or OpenRaster file (OpenRaster only when it holds everything), or to its own flat file while the document is a single plain layer and the file held only that image",
+            let path = st.path.clone().filter(|p| photowaraq_engine::file_cmds::holds_at(&st.doc, p) || flat_own(p)).ok_or(
+                "Save writes back only to the document's own PSD, PSB, .pwaraq or OpenRaster file (OpenRaster only when it holds everything), or to its own flat file while the document is a single plain layer and the file held only that image",
             )?;
             return self.save_in_place(path, choices);
         }
@@ -529,18 +529,18 @@ impl PhotocraftApp {
     /// What a save writes by default under the preferences: File Handling › Image Previews
     /// decides whether a PSD/PSB gets its thumbnail, and Maximize PSD and PSB File Compatibility
     /// whether it gets its real merged image. Ask When Saving has no dialog here yet, so it saves
-    /// both, as Photoshop's checkboxes start on. Save Full-Size Composite in .pcraft Files decides
-    /// whether a `.pcraft` save also writes `composite/full.png`. A JPEG or WebP is written the way the active
+    /// both, as Photoshop's checkboxes start on. Save Full-Size Composite in .pwaraq Files decides
+    /// whether a `.pwaraq` save also writes `composite/full.png`. A JPEG or WebP is written the way the active
     /// document's file was (its JPEG quality, a WebP lossy at its quality or lossless), as
     /// Photoshop's Save and Save As options start there.
     pub(crate) fn save_settings(&self) -> ExportSettings {
         let file_handling = &self.session.prefs().file_handling;
-        let previews = file_handling.image_previews != photocraft_engine::prefs::Ask::Never;
-        let maximize = file_handling.maximize_psd_compatibility != photocraft_engine::prefs::Ask::Never;
+        let previews = file_handling.image_previews != photowaraq_engine::prefs::Ask::Never;
+        let maximize = file_handling.maximize_psd_compatibility != photowaraq_engine::prefs::Ask::Never;
         let mut settings = ExportSettings {
             image_previews: previews,
             psd_maximize_compatibility: maximize,
-            pcraft_full_composite: file_handling.pcraft_full_composite,
+            pwaraq_full_composite: file_handling.pwaraq_full_composite,
             ..ExportSettings::default()
         };
         if let Some(st) = self.session.active() {
@@ -549,7 +549,7 @@ impl PhotocraftApp {
             settings.webp_lossless = e.webp_lossless.unwrap_or(settings.webp_lossless);
             settings.webp_quality = e.webp_quality.map(|q| q.min(100));
             settings.document_path = st.path.as_deref().map(std::path::PathBuf::from);
-            settings.pcraft_cache = self.session.pcraft_cache(st.doc.id).cloned();
+            settings.pwaraq_cache = self.session.pwaraq_cache(st.doc.id).cloned();
         }
         settings
     }
@@ -563,9 +563,9 @@ impl PhotocraftApp {
         // An OpenRaster file that can't hold everything (adjustment layers, styles…) is a copy too,
         // so the editable document isn't marked saved after losing them (#3806).
         let st = self.session.active().ok_or("no document")?;
-        let tiff = |p: &str| matches!(photocraft_engine::file_cmds::extension(p).as_deref(), Some("tif" | "tiff"));
-        let holds = photocraft_engine::file_cmds::holds_at(&st.doc, path) || tiff(path);
-        let lives_layered = st.path.as_deref().is_some_and(|p| photocraft_engine::file_cmds::saves_in_place(p) || tiff(p));
+        let tiff = |p: &str| matches!(photowaraq_engine::file_cmds::extension(p).as_deref(), Some("tif" | "tiff"));
+        let holds = photowaraq_engine::file_cmds::holds_at(&st.doc, path) || tiff(path);
+        let lives_layered = st.path.as_deref().is_some_and(|p| photowaraq_engine::file_cmds::saves_in_place(p) || tiff(p));
         Ok(tiff_layers == Some(false) || (!holds && (plain_raster(&st.doc).is_none() || lives_layered)))
     }
 
@@ -616,7 +616,7 @@ impl PhotocraftApp {
             .session
             .documents()
             .iter()
-            .filter(|st| st.doc.id != saver && st.path.as_deref().is_some_and(|p| photocraft_engine::file_cmds::same_file(p, path)))
+            .filter(|st| st.doc.id != saver && st.path.as_deref().is_some_and(|p| photowaraq_engine::file_cmds::same_file(p, path)))
             .map(|st| (st.doc.id, st.doc.name.clone()))
             .collect();
         let mut detached = Vec::new();
@@ -647,7 +647,7 @@ impl PhotocraftApp {
                 crate::i18n::fmt(tl!(template), &[("doc", doc.as_str())])
             })
             .collect();
-        notices::post(self, title, lines, craft::theme::variant::Tone::Neutral, None);
+        notices::post(self, title, lines, waraq::theme::variant::Tone::Neutral, None);
     }
 
     /// Record a written save of document `doc` as it was at `revision`: its name, path and saved
@@ -672,7 +672,7 @@ impl PhotocraftApp {
         let (hooks, arm) = match kind {
             SaveKind::User => (true, true),
             SaveKind::Automation => {
-                let holds = self.session.documents().iter().find(|st| st.doc.id == doc).is_some_and(|st| photocraft_engine::file_cmds::holds_at(&st.doc, path));
+                let holds = self.session.documents().iter().find(|st| st.doc.id == doc).is_some_and(|st| photowaraq_engine::file_cmds::holds_at(&st.doc, path));
                 (false, holds)
             }
         };
@@ -691,10 +691,10 @@ impl PhotocraftApp {
                     }
                     app.remember_stamp(doc, path);
                     // History Options › Automatically Create New Snapshot When Saving (#2966).
-                    photocraft_engine::history_options_cmds::snapshot_on_save(&mut app.session);
+                    photowaraq_engine::history_options_cmds::snapshot_on_save(&mut app.session);
                 }
                 // "Save Document" script events and File › Generate › Image Assets.
-                if hooks && let Some(r) = photocraft_engine::automate_cmds::document_saved(&mut app.session, doc) {
+                if hooks && let Some(r) = photowaraq_engine::automate_cmds::document_saved(&mut app.session, doc) {
                     let files = r["files"].as_array().map_or(0, Vec::len);
                     asset_ok = files;
                     asset_dir = r["dir"].as_str().unwrap_or("").to_string();
@@ -742,13 +742,13 @@ impl PhotocraftApp {
             let written = crate::i18n::fmt(tl!("{ok} written to {dir}"), &[("ok", &asset_ok.to_string()), ("dir", &asset_dir)]);
             self.ui.status = format!("{title} ({written}): {}", asset_errors[0]);
             self.ui.status_error = true;
-            notices::post(self, title, asset_errors, craft::theme::variant::Tone::Bad, None);
+            notices::post(self, title, asset_errors, waraq::theme::variant::Tone::Bad, None);
         }
         self.sync_views();
     }
 
     /// Note how `doc`'s own file at `path` looks now that the document read or wrote it.
-    pub(crate) fn remember_stamp(&mut self, doc: photocraft_doc::DocId, path: &str) {
+    pub(crate) fn remember_stamp(&mut self, doc: photowaraq_doc::DocId, path: &str) {
         match self.services.file_stamp.as_ref().and_then(|stamp| stamp(path)) {
             Some(now) => self.disk_stamps.insert(doc, (path.to_string(), now)),
             None => self.disk_stamps.remove(&doc),
@@ -757,7 +757,7 @@ impl PhotocraftApp {
 
     /// Another app changed `doc`'s own file at `path` since the document was opened from it or
     /// last saved to it. A file that is gone, or one never stamped, counts as unchanged.
-    pub(crate) fn changed_on_disk(&self, doc: photocraft_doc::DocId, path: &str) -> bool {
+    pub(crate) fn changed_on_disk(&self, doc: photowaraq_doc::DocId, path: &str) -> bool {
         let Some((own, then)) = self.disk_stamps.get(&doc) else { return false };
         own == path && self.services.file_stamp.as_ref().and_then(|stamp| stamp(path)).is_some_and(|now| now != *then)
     }
@@ -781,7 +781,7 @@ impl PhotocraftApp {
             app.write_document(path, settings, copy)
         });
         if written.is_ok() {
-            photocraft_engine::actions_cmds::note_automation_step(&mut self.session, record, &step);
+            photowaraq_engine::actions_cmds::note_automation_step(&mut self.session, record, &step);
             self.session.journal.push((record.into(), step));
         }
         match written {
@@ -819,8 +819,8 @@ impl PhotocraftApp {
         let target = {
             let state = self.session.active().ok_or("no document")?;
             // As File › Save: without `path` only a layered file is written back (#416).
-            path.or_else(|| state.path.clone().filter(|p| photocraft_engine::file_cmds::holds_at(&state.doc, p))).ok_or(
-                "pass `path`: a save without one writes back only to the document's own PSD, PSB, .pcraft or OpenRaster file, and to OpenRaster only when it holds everything (adjustment layers, styles and masks don't fit)",
+            path.or_else(|| state.path.clone().filter(|p| photowaraq_engine::file_cmds::holds_at(&state.doc, p))).ok_or(
+                "pass `path`: a save without one writes back only to the document's own PSD, PSB, .pwaraq or OpenRaster file, and to OpenRaster only when it holds everything (adjustment layers, styles and masks don't fit)",
             )?
         };
         let reply = |path: &str, warnings: &[String]| json!({"path": path, "warnings": warnings});
@@ -854,14 +854,14 @@ impl PhotocraftApp {
 /// The name a new document starts with.
 const UNTITLED: &str = "Untitled-1";
 
-impl PhotocraftApp {
+impl PhotowaraqApp {
     /// File › New's settings: those of the last document made with the dialog (Photoshop starts from
     /// them, #1810), else PhotoWaraq's defaults. The name is always the default one. A stored value
     /// the dialog cannot show is ignored.
     #[allow(clippy::field_reassign_with_default)] // `DocumentOptions` is `#[non_exhaustive]`: it cannot be built with a struct expression here.
     pub(crate) fn new_document_options(&mut self) -> DocumentOptions {
         let last =
-            craft::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(self.ctx(), &crate::new_doc_ui::LAST_CREATED).filter(DocumentOptions::fits);
+            waraq::ui::runtime::memory::saved_value::<Option<DocumentOptions>>(self.ctx(), &crate::new_doc_ui::LAST_CREATED).filter(DocumentOptions::fits);
         let mut options = last.unwrap_or_else(|| {
             let mut defaults = DocumentOptions::default();
             defaults.size = PixelSize::new(1920, 1080);
@@ -883,9 +883,9 @@ impl PhotocraftApp {
 /// Refuses a save that won't fit in memory, before any encoding starts (#10024): on the web a
 /// failed allocation aborts the module and the unsaved document is lost with it. The document
 /// stays open and unchanged, and the message says how to free memory.
-pub(crate) fn ensure_memory_to_save(doc: &photocraft_engine::doc::Document, path: &str) -> Result<(), String> {
+pub(crate) fn ensure_memory_to_save(doc: &photowaraq_engine::doc::Document, path: &str) -> Result<(), String> {
     let name = file_open::display_name(path);
-    photocraft_engine::memory_gate::ensure_for_save(&format!("save \u{201c}{name}\u{201d}"), photocraft_io::estimate_export_bytes(doc, path))
+    photowaraq_engine::memory_gate::ensure_for_save(&format!("save \u{201c}{name}\u{201d}"), photowaraq_io::estimate_export_bytes(doc, path))
         .map_err(|e| e.to_string())
 }
 
@@ -898,7 +898,7 @@ mod tests {
     #[test]
     fn a_user_save_reports_image_assets_outputs_that_failed() {
         let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let root = std::env::temp_dir().join(format!("photocraft-11117-{}-{unique}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("photowaraq-11117-{}-{unique}", std::process::id()));
         let assets = root.join("probe-assets");
         std::fs::create_dir_all(&assets).unwrap();
         // `blocked` is a regular file, so the `blocked/fail.png` asset cannot create its folder;
@@ -906,7 +906,7 @@ mod tests {
         std::fs::write(assets.join("blocked"), "not a folder").unwrap();
         let path = root.join("probe.psd").to_string_lossy().into_owned();
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         // A save script closes this earlier tab, shifting the saved document's index.
         app.session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
         app.session.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
@@ -933,7 +933,7 @@ mod tests {
         assert_eq!(app.session.active().unwrap().path.as_deref(), Some(path.as_str()), "the document save itself succeeded");
         assert!(assets.join("good.png").is_file(), "the good asset was exported");
         let notice =
-            app.ui.notices.iter().find(|notice| notice.tone == craft::theme::variant::Tone::Bad).expect("the failed asset is reported as an error notice");
+            app.ui.notices.iter().find(|notice| notice.tone == waraq::theme::variant::Tone::Bad).expect("the failed asset is reported as an error notice");
         assert_eq!(notice.title, format!("Saved {path}: 1 Image Assets output failed"), "the failure names the saved document by its full path");
         assert_eq!(notice.lines.len(), 1, "{:?}", notice.lines);
         assert!(notice.lines[0].starts_with("blocked/fail.png: asset path"), "{:?}", notice.lines[0]);
@@ -950,7 +950,7 @@ mod tests {
         std::fs::remove_file(assets.join("blocked")).unwrap();
         let revision = app.session.active().unwrap().revision;
         app.saved(doc, revision, &path, &[], false);
-        assert!(app.ui.notices.iter().all(|notice| notice.tone != craft::theme::variant::Tone::Bad), "no notice when every asset went out");
+        assert!(app.ui.notices.iter().all(|notice| notice.tone != waraq::theme::variant::Tone::Bad), "no notice when every asset went out");
         assert!(!app.ui.status_error);
         assert!(app.ui.status.contains("image assets: 2 in"), "{}", app.ui.status);
         let _ = std::fs::remove_dir_all(&root);

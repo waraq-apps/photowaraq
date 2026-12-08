@@ -4,8 +4,8 @@
 
 use super::LiveDab;
 use crate::Session;
-use photocraft_algo::retouch::{sponge_oklab_chroma, sponge_rgb};
-use photocraft_color::convert::linear_to_srgb;
+use photowaraq_algo::retouch::{sponge_oklab_chroma, sponge_rgb};
+use photowaraq_color::convert::linear_to_srgb;
 use serde_json::{Value, json};
 
 /// The reference's test colours (8-bit RGB): red, green, skin, pastel, violet and pure red.
@@ -24,7 +24,7 @@ fn patches(convert: Option<&str>) -> Session {
         for _ in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let c = PATCHES[(x / SIDE) as usize].map(|v| f32::from(v) / 255.0);
-                data.extend(photocraft_raster::from_rgba(&fmt, [c[0], c[1], c[2], 1.0]));
+                data.extend(photowaraq_raster::from_rgba(&fmt, [c[0], c[1], c[2], 1.0]));
             }
         }
         surf.write_region(b, &data);
@@ -94,8 +94,8 @@ fn sponge_in_32_bit_and_lab_keeps_greys_and_pixels_outside_the_tip() {
     let mut s = patches(Some("image.mode.bits32"));
     s.edit("grey", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [0.3, 0.3, 0.3, 1.0]);
-        surf.write_region(photocraft_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
+        let px = photowaraq_raster::from_rgba(&surf.format(), [0.3, 0.3, 0.3, 1.0]);
+        surf.write_region(photowaraq_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
         Ok(())
     })
     .unwrap();
@@ -108,8 +108,8 @@ fn sponge_in_32_bit_keeps_light_above_white() {
     let mut s = patches(Some("image.mode.bits32"));
     s.edit("bright", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [4.0, 1.5, 0.2, 1.0]);
-        surf.write_region(photocraft_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
+        let px = photowaraq_raster::from_rgba(&surf.format(), [4.0, 1.5, 0.2, 1.0]);
+        surf.write_region(photowaraq_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
         Ok(())
     })
     .unwrap();
@@ -145,7 +145,7 @@ fn live_sponge_in_32_bit_and_lab_matches_the_commit() {
         let all = [[x, y], [x + 10, y], [x + 20, y]];
         let opts = |p: &[[i32; 2]]| -> Value { json!({"points": p, "size": 20, "hardness": 100, "flow": 50}) };
         let mut live = LiveDab::begin(&s, "paint.sponge", &opts(&all[..1])).unwrap();
-        live.push(&all[1..].iter().map(|q| photocraft_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
+        live.push(&all[1..].iter().map(|q| photowaraq_paint::StrokePoint::new(f64::from(q[0]), f64::from(q[1]), 1.0)).collect::<Vec<_>>()).unwrap();
         let id = s.active().unwrap().active_layer.unwrap();
         let shown = live.doc.layer(id).unwrap().surface().unwrap().rgba(x, y);
         let before = rgb(&s, x, y);
@@ -184,8 +184,8 @@ fn sponge_saturate_in_32_bit_keeps_light_above_white() {
     let mut s = patches(Some("image.mode.bits32"));
     s.edit("bright", |doc, active| {
         let surf = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surf.format(), [4.0, 1.5, 0.2, 1.0]);
-        surf.write_region(photocraft_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
+        let px = photowaraq_raster::from_rgba(&surf.format(), [4.0, 1.5, 0.2, 1.0]);
+        surf.write_region(photowaraq_geom::Rect::new(0, 0, SIDE, SIDE), &px.repeat((SIDE * SIDE) as usize));
         Ok(())
     })
     .unwrap();

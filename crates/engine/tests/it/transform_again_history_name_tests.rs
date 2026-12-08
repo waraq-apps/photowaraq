@@ -1,6 +1,6 @@
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 fn skewed_document(layer_count: usize) -> (Session, Vec<LayerId>) {

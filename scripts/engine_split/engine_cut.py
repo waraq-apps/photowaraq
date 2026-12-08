@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Engine split, steps 7-12: cut one engine crate out of `photocraft-engine-core`.
+"""Engine split, steps 7-12: cut one engine crate out of `photowaraq-engine-core`.
 
 `scripts/engine_split/crates.tsv` names the crate of each engine module. A cut moves the modules of
 one crate, with every file their `mod` declarations reach, from `crates/engine-core/src` to the same
@@ -185,7 +185,7 @@ def trait_root(path, crate):
         return "crate"
     if path.startswith(CORE + "/"):
         return None  # core can't name an upper crate's trait
-    return f"photocraft_engine_{crate}" if path.startswith(f"crates/engine-{crate}/") else "photocraft_engine"
+    return f"photowaraq_engine_{crate}" if path.startswith(f"crates/engine-{crate}/") else "photowaraq_engine"
 
 
 def add_trait_imports(path, crate):
@@ -344,14 +344,14 @@ def group_roots(masked, brace):
 
 def import_block(crate):
     code, tests = import_names(crate)
-    out = "use photocraft_engine_core::{" + ", ".join(code) + "};"
+    out = "use photowaraq_engine_core::{" + ", ".join(code) + "};"
     if tests:
-        out += "\n#[cfg(test)]\nuse photocraft_engine_core::{" + ", ".join(tests) + "};"
+        out += "\n#[cfg(test)]\nuse photowaraq_engine_core::{" + ", ".join(tests) + "};"
     return out
 
 
 def imports(crate):
-    print("// The core items this crate's code names as `crate::x` (photocraft#15710).")
+    print("// The core items this crate's code names as `crate::x` (photowaraq#15710).")
     print(import_block(crate))
 
 
@@ -391,7 +391,7 @@ def branch(crate, base, head):
     # Import block names the moved code now needs.
     lib = f"{crate_src(crate)}/lib.rs"
     lt = read(lib)
-    m = re.search(r"use photocraft_engine_core::\{[^}]*\};(?:\n#\[cfg\(test\)\]\nuse photocraft_engine_core::\{[^}]*\};)?", lt)
+    m = re.search(r"use photowaraq_engine_core::\{[^}]*\};(?:\n#\[cfg\(test\)\]\nuse photowaraq_engine_core::\{[^}]*\};)?", lt)
     if m:
         write(lib, lt[: m.start()] + import_block(crate) + lt[m.end() :])
     # Tests in core that run the crate's commands.

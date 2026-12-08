@@ -1,4 +1,4 @@
-//! `photocraft-cli mcp`: tools go to the open desktop app when the person lets agents use it,
+//! `photowaraq-cli mcp`: tools go to the open desktop app when the person lets agents use it,
 //! found through its connection file, and otherwise to a session without a window, as `mcp`
 //! always did (`--headless` forces that). The file is looked up again on every tool call, so the
 //! app may start, quit or move to another port while the MCP client stays connected, and the MCP
@@ -9,23 +9,23 @@
 //! the app, or report an error that says what to do. A session that went headless stays headless
 //! for the rest of the MCP session, so documents don't move under the agent.
 //!
-//! The lookup itself is the framework's, shared by every Craft app
-//! (`craft::automation::agents::Live`); this module supplies PhotoWaraq's parts: its saved
+//! The lookup itself is the framework's, shared by every Waraq app
+//! (`waraq::automation::agents::Live`); this module supplies PhotoWaraq's parts: its saved
 //! preferences, its window client ([`BridgeClient`]) and its headless session ([`Headless`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use craft::automation::agents::{self, Consent, HeadlessFolders, Route, Window};
-use photocraft_engine::prefs::WhenAppClosed;
+use waraq::automation::agents::{self, Consent, HeadlessFolders, Route, Window};
+use photowaraq_engine::prefs::WhenAppClosed;
 
 use crate::AuthorizedWorkspace;
 use crate::agent_link;
 use crate::bridge::BridgeClient;
 use crate::headless::Headless;
 
-pub use craft::automation::agents::{LAUNCH_TIMEOUT, LaunchFn};
+pub use waraq::automation::agents::{LAUNCH_TIMEOUT, LaunchFn};
 
 /// Prepares a headless session before its first call (see [`LiveConfig::prepare_headless`]).
 pub type PrepareFn = Box<dyn Fn(&mut Headless) + Send + Sync>;
@@ -48,12 +48,12 @@ pub struct LiveConfig {
     pub launch: Option<LaunchFn>,
     pub launch_timeout: Duration,
     /// Whether the person lets agents use the open app, given its saved preferences
-    /// ([`agent_link::agents_allowed_now`]: the ArtCraft Launcher's switch); tests replace it.
-    pub allowed: fn(&photocraft_engine::prefs::Integrations) -> bool,
+    /// ([`agent_link::agents_allowed_now`]: the Waraq Hub's switch); tests replace it.
+    pub allowed: fn(&photowaraq_engine::prefs::Integrations) -> bool,
     /// Prepares a headless session before its first call (the CLI's `--gpu` / `--no-gpu`).
     pub prepare_headless: Option<PrepareFn>,
-    /// The default agent folder for an empty folder setting: `Documents/ArtCraft/Agents/PhotoCraft`
-    /// (`craft::control::agents::default_folder`); tests replace it.
+    /// The default agent folder for an empty folder setting: `Documents/Waraq/Agents/PhotoWaraq`
+    /// (`waraq::control::agents::default_folder`); tests replace it.
     pub default_folder: Option<PathBuf>,
 }
 
@@ -68,7 +68,7 @@ impl LiveConfig {
             launch_timeout: LAUNCH_TIMEOUT,
             allowed: agent_link::agents_allowed_now,
             prepare_headless: None,
-            default_folder: craft::control::agents::default_folder(APP_NAME),
+            default_folder: waraq::control::agents::default_folder(APP_NAME),
         }
     }
 }
@@ -128,7 +128,7 @@ impl Live {
     /// The folders the open window lets agents use: its saved agent folders, the default agent
     /// folder for an empty one, as the window's agent link opens them
     /// (`AgentSettings::folders`). Reads the settings file, so it runs off the async runtime.
-    pub(crate) async fn window_folders(&self) -> Result<craft::control::agents::AgentFolders, String> {
+    pub(crate) async fn window_folders(&self) -> Result<waraq::control::agents::AgentFolders, String> {
         let (dir, default) = (self.config_dir.clone(), self.default_folder.clone());
         tokio::task::spawn_blocking(move || agent_link::read_integrations(&dir).agents.folders_with(default.as_deref()))
             .await

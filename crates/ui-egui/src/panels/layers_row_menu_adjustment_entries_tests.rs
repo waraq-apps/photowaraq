@@ -2,18 +2,18 @@ use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{Adjustment, LayerContent};
+use photowaraq_doc::{Adjustment, LayerContent};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::layers_panel_nodes::{click, layer_id, name_point};
 
 const TARGET: &str = "Masked levels";
 const PIXEL: &str = "Underlying pixels";
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
-fn session() -> photocraft_engine::Session {
-    let mut session = photocraft_engine::Session::new();
+fn session() -> photowaraq_engine::Session {
+    let mut session = photowaraq_engine::Session::new();
     session.execute("file.new", json!({"width": 140, "height": 100})).unwrap();
     session.execute("layer.new.layer", json!({"name": PIXEL})).unwrap();
     session.execute("select.rect", json!({"x": 8, "y": 10, "width": 70, "height": 42})).unwrap();
@@ -48,8 +48,8 @@ fn menu_point(h: &AppHarness, label: &str) -> Pos2 {
 fn replacement_from_the_row_menu_preserves_everything_except_the_adjustment() {
     let _language = crate::i18n::language_scope(crate::i18n::Lang::EN);
     let mut h = Harness::builder().with_size(vec2(1440.0, 1200.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session(), crate::Services::default())
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), session(), crate::Services::default())
     });
     h.run_steps(8);
     let target = layer_id(h.state(), TARGET);

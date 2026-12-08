@@ -1,15 +1,15 @@
 //! #19628: real canvas hover uses the History Brush's selected source.
 
-use craft::behavior::{Cursor, CursorIcon, PaintedCursor};
+use waraq::behavior::{Cursor, CursorIcon, PaintedCursor};
 use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::guide_cursor_tests::{harness, hover};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn run(h: &mut H, id: &str, params: Value) -> Value {
     h.state_mut().run(id, params).unwrap()

@@ -1,4 +1,4 @@
-use craft::automation::actions::{Action, ActionStep};
+use waraq::automation::actions::{Action, ActionStep};
 use serde_json::json;
 
 use crate::Session;

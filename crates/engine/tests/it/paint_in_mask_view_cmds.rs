@@ -1,10 +1,10 @@
 //! Tests that run paint commands, moved from the engine-core `mask_view_cmds` tests: 7 test(s).
 
-use photocraft_engine::Session;
-use photocraft_engine::mask_view_cmds::*;
+use photowaraq_engine::Session;
+use photowaraq_engine::mask_view_cmds::*;
 use serde_json::{Value, json};
 
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// 40×20 document: Background, then "Masked" (red, mask hiding the left half) on top.
 fn session() -> (Session, u64, u64) {
@@ -22,7 +22,7 @@ fn session() -> (Session, u64, u64) {
 
 /// The view as `document.inspect` reports it.
 fn view(s: &Session) -> Value {
-    photocraft_engine::inspect::document(s.active().unwrap())["layerMaskView"].clone()
+    photowaraq_engine::inspect::document(s.active().unwrap())["layerMaskView"].clone()
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn modes_toggle_and_show_in_inspect_without_history() {
     assert_eq!(s.execute(ID, json!({"mode": "toggleGray"})).unwrap()["mode"], "off", "⌥-click again returns");
     assert_eq!(s.execute(ID, json!({"layer": masked, "mode": "overlay"})).unwrap()["mode"], "overlay");
     assert_eq!(s.active().unwrap().channel_view.layer_mask.unwrap().mode, MaskViewMode::Overlay);
-    let ch = photocraft_engine::channel_cmds::channels_json(s.active().unwrap());
+    let ch = photowaraq_engine::channel_cmds::channels_json(s.active().unwrap());
     assert_eq!(ch["layerMaskView"]["mode"], "overlay", "the Channels state carries it too");
     assert_eq!(s.execute(ID, json!({"mode": "toggleGray"})).unwrap()["mode"], "gray", "overlay → gray");
     assert_eq!(s.execute(ID, json!({"mode": "off"})).unwrap()["mode"], "off");
@@ -49,7 +49,7 @@ fn modes_toggle_and_show_in_inspect_without_history() {
 fn a_mask_view_never_alters_pixels() {
     let (mut s, masked, _) = session();
     let before = s.active().unwrap().doc.clone();
-    let px = |s: &Session| photocraft_compose::render(&s.active().unwrap().doc, Rect::new(0, 0, 40, 20)).into_px();
+    let px = |s: &Session| photowaraq_compose::render(&s.active().unwrap().doc, Rect::new(0, 0, 40, 20)).into_px();
     let composite = px(&s);
     for mode in ["gray", "overlay", "toggleOverlay", "toggleGray", "off"] {
         s.execute(ID, json!({"layer": masked, "mode": mode})).unwrap();
@@ -62,7 +62,7 @@ fn a_mask_view_never_alters_pixels() {
 fn painting_in_mask_view_paints_the_mask() {
     let (mut s, masked, _) = session();
     s.execute(ID, json!({"mode": "gray"})).unwrap();
-    let id = photocraft_doc::LayerId(masked);
+    let id = photowaraq_doc::LayerId(masked);
     let pixels_before = s.active().unwrap().doc.layer(id).unwrap().surface().unwrap().clone();
     s.execute("paint.stroke", json!({"points": [[30, 10]], "size": 6, "hardness": 1.0, "color": "#000000"})).unwrap();
     let l = s.active().unwrap().doc.layer(id).unwrap().clone();
@@ -87,7 +87,7 @@ fn the_view_ends_with_its_layer_or_mask() {
     assert!(s.active().unwrap().channel_view.layer_mask.is_none());
     // ⌥-clicking a mask of an unselected layer selects it.
     s.execute(ID, json!({"layer": masked, "mode": "overlay"})).unwrap();
-    assert_eq!(s.active().unwrap().active_layer, Some(photocraft_doc::LayerId(masked)));
+    assert_eq!(s.active().unwrap().active_layer, Some(photowaraq_doc::LayerId(masked)));
     s.execute("layer.layerMask.delete", json!({})).unwrap();
     assert!(s.active().unwrap().channel_view.layer_mask.is_none(), "deleting the mask ends the view");
     s.undo();

@@ -11,7 +11,7 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Rect, ViewportId, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// Where the floating window opens on the desktop.
 fn window_rect() -> Rect {
@@ -87,7 +87,7 @@ impl Host {
     }
 }
 
-type App = Box<PhotocraftApp>;
+type App = Box<PhotowaraqApp>;
 
 /// The whole app with its one document floated, the frame decided as at launch with the app's own title bar, and
 /// OS windows on the stand-in host.
@@ -96,15 +96,15 @@ fn desktop() -> (Harness<'static, App>, Rc<RefCell<Host>>) {
     let shared = host.clone();
     egui::Context::set_immediate_viewport_renderer(move |ctx, viewport| Host::render(&shared, ctx, viewport));
     let mut h = Harness::builder().with_size(vec2(900.0, 700.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        // The app's own frame with Windows' captions, whatever the OS or `PHOTOCRAFT_TITLEBAR`: the bar these tests drive
+        // The app's own frame with Windows' captions, whatever the OS or `PHOTOWARAQ_TITLEBAR`: the bar these tests drive
         // has Minimize, Maximize and Close.
-        use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
-        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
+        use waraq::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
+        let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: waraq::window::Layout::default() });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
         let decision = Decision { frame, overridden: None, desktop };
-        PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), decision, None);
+        PhotowaraqApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), decision, None);
         cc.egui_ctx.set_embed_viewports(false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 200, "height": 150, "name": "floated.png"})).unwrap();
         app.sync_views();

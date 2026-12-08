@@ -1,7 +1,7 @@
 //! #18131: Lock image pixels refuses a Move-tool drag of the selected pixels (`locked_for_pixel_drag`), while
 //! `select.float`, which the arrow-key nudge runs, keeps its meaning (not measured).
 
-use photocraft_doc::Locks;
+use photowaraq_doc::Locks;
 use serde_json::json;
 
 use super::*;
@@ -14,9 +14,9 @@ fn locked(locks: Locks, on_group: bool) -> (Session, LayerId) {
     s.edit("lock", |doc, _| {
         if on_group {
             let layer = doc.remove(id).unwrap();
-            let mut group = photocraft_doc::Layer::new(
+            let mut group = photowaraq_doc::Layer::new(
                 "G",
-                LayerContent::Group(photocraft_doc::Group { children: vec![layer], expanded: true, artboard: None, frame_stroke: None }),
+                LayerContent::Group(photowaraq_doc::Group { children: vec![layer], expanded: true, artboard: None, frame_stroke: None }),
             );
             group.locks = locks;
             doc.layers.push(group);

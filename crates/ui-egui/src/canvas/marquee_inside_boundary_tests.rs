@@ -1,15 +1,15 @@
 //! #18123: Marquee inside-selection hit is one document pixel right and down of the mask.
 
-use craft::behavior::kurbo::Point;
-use craft::imaging::ui::select::SelectionProbe;
+use waraq::behavior::kurbo::Point;
+use waraq::imaging::ui::select::SelectionProbe;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::tools::selection::PcSelection;
 
 #[test]
 fn inside_selection_is_shifted_one_pixel_right_and_down() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     // Selected columns 450..749 and rows 250..449 (width/height exclusive of the far edge).
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.run("select.rect", json!({"x": 450, "y": 250, "width": 300, "height": 200})).unwrap();
@@ -36,7 +36,7 @@ fn inside_selection_is_shifted_one_pixel_right_and_down() {
 }
 
 /// The active view's zoom, `1.0` being 100%.
-fn set_zoom(app: &mut PhotocraftApp, zoom: f32) {
+fn set_zoom(app: &mut PhotowaraqApp, zoom: f32) {
     let i = app.session.active_index().unwrap();
     app.ui.views[i].zoom = zoom;
 }
@@ -56,7 +56,7 @@ fn other_zooms_and_shapes_keep_the_plain_hit() {
         ("holed rectangle", vec![rect, hole], 1.0),
     ];
     for (what, selects, zoom) in cases {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         for select in selects {
             app.run("select.rect", select).unwrap();
@@ -75,7 +75,7 @@ fn other_zooms_and_shapes_keep_the_plain_hit() {
     }
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut PhotowaraqApp, from: [f64; 2], to: [f64; 2]) {
     use crate::canvas::{ToolEvent, tool_event};
     let mods = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, mods);
@@ -84,16 +84,16 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, mods);
 }
 
-fn selection_bounds(app: &PhotocraftApp) -> Option<photocraft_geom::Rect> {
+fn selection_bounds(app: &PhotowaraqApp) -> Option<photowaraq_geom::Rect> {
     app.session.active()?.doc.selection.as_ref().map(|s| s.content_bounds()).filter(|b| !b.is_empty())
 }
 
 /// Done when 2: a press drags the outline exactly where the move-selection cursor shows, and draws elsewhere.
 #[test]
 fn a_press_follows_the_shifted_cursor() {
-    let start = photocraft_geom::Rect::new(450, 250, 750, 450);
+    let start = photowaraq_geom::Rect::new(450, 250, 750, 450);
     for (from, moves) in [([450.5, 300.0], false), ([451.5, 300.0], true), ([750.5, 300.0], true), ([751.5, 300.0], false)] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         app.run("select.rect", json!({"x": 450, "y": 250, "width": 300, "height": 200})).unwrap();
         // The command, not the view field: the harness's first frame would fit the view on screen again.
@@ -114,7 +114,7 @@ fn a_press_follows_the_shifted_cursor() {
 /// A floating layer-mask piece has no outline of its own; its hit keeps the plain test like every floating piece.
 #[test]
 fn a_floating_mask_piece_keeps_the_plain_hit() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.all", json!({})).unwrap();
@@ -132,7 +132,7 @@ fn a_floating_mask_piece_keeps_the_plain_hit() {
 #[test]
 fn a_selection_with_a_hole_or_notch_keeps_the_unshifted_hit() {
     for (x, y, at) in [(500, 300, (501.5, 301.5)), (450, 280, (450.5, 281.5))] {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         app.run("select.rect", json!({"x": 450, "y": 250, "width": 300, "height": 200})).unwrap();
         app.session
@@ -152,15 +152,15 @@ fn a_selection_with_a_hole_or_notch_keeps_the_unshifted_hit() {
 #[test]
 fn classification_completion_during_a_press_keeps_the_drag_kind() {
     use crate::canvas::{ToolEvent, tool_event};
-    use craft::imaging::ui::select::{DragKind, SelectPhase};
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    use waraq::imaging::ui::select::{DragKind, SelectPhase};
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     // Load the rectangle as pixel data so it has no proof from the marquee constructor.
     app.session
         .edit("load selection pixels", |doc, _| {
-            let rect = photocraft_geom::Rect::new(450, 250, 750, 450);
+            let rect = photowaraq_geom::Rect::new(450, 250, 750, 450);
             let pixels = vec![255; (rect.width() * rect.height()) as usize];
-            doc.selection = Some(photocraft_raster::Surface::from_interleaved(photocraft_color::PixelFormat::GRAY8, rect, &pixels));
+            doc.selection = Some(photowaraq_raster::Surface::from_interleaved(photowaraq_color::PixelFormat::GRAY8, rect, &pixels));
             Ok(())
         })
         .unwrap();

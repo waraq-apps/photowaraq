@@ -71,7 +71,7 @@ fn image_processor_skips_non_images_and_can_find_images_in_subfolders() {
         assert_eq!(files, expected);
         assert_eq!(result["errors"], json!([]));
         for path in expected {
-            let image = photocraft_io::import(&path.to_string_lossy(), &fs::read(&path).unwrap()).unwrap();
+            let image = photowaraq_io::import(&path.to_string_lossy(), &fs::read(&path).unwrap()).unwrap();
             assert_eq!((image.document.size.width, image.document.size.height), (2, 1));
         }
     }

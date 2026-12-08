@@ -37,7 +37,7 @@ pub enum Backend {
 }
 
 #[derive(Clone)]
-pub struct PhotocraftMcp {
+pub struct PhotowaraqMcp {
     backend: Arc<Backend>,
     tool_router: ToolRouter<Self>,
     last_headless_catalog: Arc<AtomicBool>,
@@ -189,12 +189,12 @@ pub struct NewParams {
 pub struct SaveParams {
     /// Target beneath the configured automation write root: relative (forward slashes) or absolute.
     /// The extension selects the format. Omit to write back to the document's own file, which
-    /// works only for a PSD, PSB or .pcraft file kept in its own format; any other save needs
+    /// works only for a PSD, PSB or .pwaraq file kept in its own format; any other save needs
     /// `path`, so a flattened or converted copy never replaces the opened file.
     /// A document opened from a different read capability needs an explicit path first.
     #[serde(default)]
     pub path: Option<String>,
-    /// Format override as an extension (pcraft, psd, png, jpg, tif, webp, exr, …).
+    /// Format override as an extension (pwaraq, psd, png, jpg, tif, webp, exr, …).
     #[serde(default)]
     pub format: Option<String>,
     /// JPEG or WebP quality 1..100. A WebP saved with a quality is lossy; without one it is lossless.
@@ -232,10 +232,10 @@ pub struct SaveParams {
     /// (a Multichannel document as plates alone). On by default; false writes the image only.
     #[serde(default, rename = "pdfSpotPlates")]
     pub pdf_spot_plates: Option<bool>,
-    /// .pcraft: request the flattened document at its canvas size as `composite/full.png`.
+    /// .pwaraq: request the flattened document at its canvas size as `composite/full.png`.
     /// The save may omit it; check the manifest's `full_composite` member. Off by default.
-    #[serde(default, rename = "pcraftFullComposite")]
-    pub pcraft_full_composite: Option<bool>,
+    #[serde(default, rename = "pwaraqFullComposite")]
+    pub pwaraq_full_composite: Option<bool>,
     /// PSD/PSB: write the real merged image (Photoshop's Maximize Compatibility). false writes
     /// Photoshop's white placeholder instead: a smaller file and a faster save, but readers that
     /// show only the merged image see white. Bitmap, Indexed Color and Duotone documents still
@@ -566,8 +566,8 @@ fn png_result(png: &[u8], note: String) -> CallToolResult {
 fn attach_memory_error_details(obj: &mut Value, err: &AutomationError) {
     let Some(obj) = obj.as_object_mut() else { return };
     match err {
-        AutomationError::Import(photocraft_io::IoError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram })
-        | AutomationError::Engine(photocraft_engine::EngineError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram, .. }) => {
+        AutomationError::Import(photowaraq_io::IoError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram })
+        | AutomationError::Engine(photowaraq_engine::EngineError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram, .. }) => {
             obj.insert("required".into(), json!(required));
             obj.insert("soft".into(), json!(soft_limit));
             obj.insert("softLimit".into(), json!(soft_limit));
@@ -578,8 +578,8 @@ fn attach_memory_error_details(obj: &mut Value, err: &AutomationError) {
                 obj.insert("availableRam".into(), json!(avail));
             }
         }
-        AutomationError::Import(photocraft_io::IoError::PsdImportBudget { required, limit, free_memory })
-        | AutomationError::Engine(photocraft_engine::EngineError::PsdHardBudget { required, limit, free_memory, .. }) => {
+        AutomationError::Import(photowaraq_io::IoError::PsdImportBudget { required, limit, free_memory })
+        | AutomationError::Engine(photowaraq_engine::EngineError::PsdHardBudget { required, limit, free_memory, .. }) => {
             obj.insert("required".into(), json!(required));
             obj.insert("hard".into(), json!(limit));
             obj.insert("hardLimit".into(), json!(limit));
@@ -622,7 +622,7 @@ fn place_options(p: &PlaceParams) -> Value {
     Value::Object(opts)
 }
 
-impl PhotocraftMcp {
+impl PhotowaraqMcp {
     pub fn headless() -> Self {
         Self::with_backend(Backend::Headless(Arc::new(Mutex::new(Headless::new()))))
     }
@@ -655,7 +655,7 @@ impl PhotocraftMcp {
             strict_schema(&mut schema);
             route.attr.input_schema = Arc::new(schema);
         }
-        PhotocraftMcp { backend: Arc::new(backend), tool_router, last_headless_catalog: Arc::default() }
+        PhotowaraqMcp { backend: Arc::new(backend), tool_router, last_headless_catalog: Arc::default() }
     }
 
     /// Serve MCP over stdin/stdout until the client disconnects.
@@ -716,7 +716,7 @@ impl PhotocraftMcp {
         } else {
             format!(
                 "`{name}` drives the live GUI and needs bridge mode: start the app with \
-                 `photocraft --control <port> --control-token-file <path>`, then run \
+                 `photowaraq --control <port> --control-token-file <path>`, then run \
                  `photowaraq-cli mcp --bridge 127.0.0.1:<port> --control-token-file <path>`"
             )
         };
@@ -770,11 +770,11 @@ impl PhotocraftMcp {
 
 fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, AutomationError> {
     // A compressed reply's byte limit does not bound its decoded pixel allocation.
-    let opts = photocraft_codecs::DecodeOptions {
-        limits: photocraft_codecs::Limits { max_width: 8192, max_height: 8192, max_pixels: 16 << 20, max_alloc: 64 << 20 },
+    let opts = photowaraq_codecs::DecodeOptions {
+        limits: photowaraq_codecs::Limits { max_width: 8192, max_height: 8192, max_pixels: 16 << 20, max_alloc: 64 << 20 },
         ..Default::default()
     };
-    let img = photocraft_codecs::decode_as_with(photocraft_codecs::Format::Png, png, &opts).map_err(|error| AutomationError::Other(error.to_string()))?;
+    let img = photowaraq_codecs::decode_as_with(photowaraq_codecs::Format::Png, png, &opts).map_err(|error| AutomationError::Other(error.to_string()))?;
     let (w, h) = img.dimensions();
     if max_side == 0 || w.max(h) <= max_side {
         return Ok(None);
@@ -793,9 +793,9 @@ fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, Automatio
         }
     }
     let small =
-        photocraft_codecs::Image::from_u8(nw, nh, photocraft_codecs::ChannelLayout::Rgba, out).map_err(|error| AutomationError::Other(error.to_string()))?;
+        photowaraq_codecs::Image::from_u8(nw, nh, photowaraq_codecs::ChannelLayout::Rgba, out).map_err(|error| AutomationError::Other(error.to_string()))?;
     let bytes =
-        photocraft_codecs::encode(&small, photocraft_codecs::Format::Png, &Default::default()).map_err(|error| AutomationError::Other(error.to_string()))?;
+        photowaraq_codecs::encode(&small, photowaraq_codecs::Format::Png, &Default::default()).map_err(|error| AutomationError::Other(error.to_string()))?;
     Ok(Some(bytes))
 }
 
@@ -804,7 +804,7 @@ fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, Automatio
 // ---------------------------------------------------------------------------
 
 #[tool_router]
-impl PhotocraftMcp {
+impl PhotowaraqMcp {
     #[tool(description = "List open documents (index, name, size, dirty) and the active index.")]
     async fn session_list(&self) -> Result<CallToolResult, McpError> {
         if let Some(r) = self.headless_op(|h| Ok(h.session_list())).await {
@@ -817,7 +817,7 @@ impl PhotocraftMcp {
     }
 
     #[tool(
-        description = "Where this app opens and saves files for agents. Put files the app should open in read_folder (or a folder below it) and find what it saves in write_folder. Both are usually the app's agent folder in Documents/ArtCraft/Agents; the person may have set others. null means the app has no such folder now. Paths passed to other tools may be relative to these folders."
+        description = "Where this app opens and saves files for agents. Put files the app should open in read_folder (or a folder below it) and find what it saves in write_folder. Both are usually the app's agent folder in Documents/Waraq/Agents; the person may have set others. null means the app has no such folder now. Paths passed to other tools may be relative to these folders."
     )]
     async fn agent_folders(&self) -> Result<CallToolResult, McpError> {
         if let Some(r) = self.headless_op(|h| Ok(session_folders_answer(&h.folders()))).await {
@@ -825,7 +825,7 @@ impl PhotocraftMcp {
         }
         match &*self.backend {
             Backend::Live(live) => match live.window_folders().await {
-                Ok(folders) => Ok(ok_json(&craft::control::agents::folders_answer(&folders))),
+                Ok(folders) => Ok(ok_json(&waraq::control::agents::folders_answer(&folders))),
                 Err(e) => Ok(fail(e)),
             },
             // A window reached with --bridge may have been started with its own root flags.
@@ -959,8 +959,8 @@ impl PhotocraftMcp {
         self.run_command("file.new".into(), Value::Object(params), true).await
     }
 
-    #[tool(description = "Save the document. `.pcraft` is the lossless native format (incremental); other extensions \
-        (psd, png, jpg, tif, webp, exr, …) export. Without `path` only a PSD, PSB or .pcraft document is written back to its own file. `pcraftFullComposite` requests `composite/full.png`, which may be omitted; check the manifest's `full_composite` member. Returns warnings about anything the format cannot hold.")]
+    #[tool(description = "Save the document. `.pwaraq` is the lossless native format (incremental); other extensions \
+        (psd, png, jpg, tif, webp, exr, …) export. Without `path` only a PSD, PSB or .pwaraq document is written back to its own file. `pwaraqFullComposite` requests `composite/full.png`, which may be omitted; check the manifest's `full_composite` member. Returns warnings about anything the format cannot hold.")]
     async fn doc_save(&self, Parameters(p): Parameters<SaveParams>) -> Result<CallToolResult, McpError> {
         self.save_impl(p).await
     }
@@ -1076,7 +1076,7 @@ impl PhotocraftMcp {
                 };
                 allowed
                     && p.id.as_deref().is_none_or(|requested| id == requested)
-                    && needle.as_ref().is_none_or(|n| photocraft_engine::commands::list_entry_matches(c, n))
+                    && needle.as_ref().is_none_or(|n| photowaraq_engine::commands::list_entry_matches(c, n))
                     && (!enabled_only || c.get("enabled").and_then(Value::as_bool).unwrap_or(true))
             })
             .map(|c| if compact { json!({"id": c["id"], "label": c["label"], "enabled": c["enabled"]}) } else { c })
@@ -1210,7 +1210,7 @@ fn bridge_only_headless(name: &str) -> Result<CallToolResult, McpError> {
     Ok(fail(format!("`{name}` is only available in headless mode (in the GUI use the window/tab UI or control_call)")))
 }
 
-impl PhotocraftMcp {
+impl PhotowaraqMcp {
     async fn run_command(&self, id: String, params: Value, wait: bool) -> Result<CallToolResult, McpError> {
         to_result(self.step(id, params, wait, &mut Waiter::new(None), (0, 1)).await)
     }
@@ -1291,24 +1291,24 @@ impl PhotocraftMcp {
     }
 
     async fn save_impl(&self, p: SaveParams) -> Result<CallToolResult, McpError> {
-        let tga_bits = match p.tga_bits.map(|b| (b, photocraft_io::TgaBits::from_bits(u64::from(b)))) {
+        let tga_bits = match p.tga_bits.map(|b| (b, photowaraq_io::TgaBits::from_bits(u64::from(b)))) {
             None => None,
             Some((_, Some(bits))) => Some(bits),
             Some((b, None)) => return Ok(fail(format!("`tgaBits` must be 24 or 32, got {b}"))),
         };
-        let dpx_bits = match p.dpx_bits.map(|b| (b, photocraft_io::DpxBits::from_bits(u64::from(b)))) {
+        let dpx_bits = match p.dpx_bits.map(|b| (b, photowaraq_io::DpxBits::from_bits(u64::from(b)))) {
             None => None,
             Some((_, Some(bits))) => Some(bits),
             Some((b, None)) => return Ok(fail(format!("`dpxBits` must be 8, 10, 12 or 16, got {b}"))),
         };
-        let tiff_compression = match photocraft_engine::file_cmds::tiff_compression_param(&json!({"tiffCompression": p.tiff_compression}), "save") {
+        let tiff_compression = match photowaraq_engine::file_cmds::tiff_compression_param(&json!({"tiffCompression": p.tiff_compression}), "save") {
             Ok(c) => c,
             Err(e) => return Ok(fail(e.to_string())),
         };
         if let Some(q) = p.quality.filter(|q| !(1..=100).contains(q)) {
             return Ok(fail(format!("`quality` must be a whole number from 1 to 100, got {q}")));
         }
-        let dds_compression = match p.dds_compression.as_deref().map(|c| (c, photocraft_io::dds_compression(c))) {
+        let dds_compression = match p.dds_compression.as_deref().map(|c| (c, photowaraq_io::dds_compression(c))) {
             None => None,
             Some((_, Some(c))) => Some(c),
             Some((c, None)) => return Ok(fail(format!("`ddsCompression` must be none, bc1, bc2 or bc3, got {c:?}"))),
@@ -1324,7 +1324,7 @@ impl PhotocraftMcp {
                 p.format.is_some().then_some("format"),
                 p.quality.is_some().then_some("quality"),
                 p.tiff_layers.then_some("tiffLayers"),
-                p.pcraft_full_composite.is_some().then_some("pcraftFullComposite"),
+                p.pwaraq_full_composite.is_some().then_some("pwaraqFullComposite"),
                 dpx_bits.is_some().then_some("dpxBits"),
                 p.pdf_spot_plates.is_some().then_some("pdfSpotPlates"),
                 p.index.is_some().then_some("index"),
@@ -1365,12 +1365,12 @@ impl PhotocraftMcp {
         }
         let Some(r) = self
             .headless_op(move |h| {
-                let mut opts = photocraft_io::ExportOptions {
+                let mut opts = photowaraq_io::ExportOptions {
                     tiff_layers: p.tiff_layers,
                     tiff_transparency: p.tiff_transparency,
                     tga_bits,
                     pdf_spot_plates: p.pdf_spot_plates.unwrap_or(true),
-                    pcraft_full_composite: p.pcraft_full_composite.unwrap_or(false),
+                    pwaraq_full_composite: p.pwaraq_full_composite.unwrap_or(false),
                     ..Default::default()
                 };
                 opts.encode.dpx_bits = dpx_bits;
@@ -1378,7 +1378,7 @@ impl PhotocraftMcp {
                     opts.encode.tiff_compression = c;
                 }
                 opts.encode.tiff_pyramid = p.tiff_pyramid;
-                opts.encode.dds = photocraft_io::DdsOptions { compression: dds_compression.unwrap_or_default(), mipmaps: p.dds_mipmaps };
+                opts.encode.dds = photowaraq_io::DdsOptions { compression: dds_compression.unwrap_or_default(), mipmaps: p.dds_mipmaps };
                 if let Some(maximize) = p.maximize_compatibility {
                     opts.psd_maximize_compatibility = maximize;
                 }
@@ -1410,7 +1410,7 @@ mod transport;
 use progress::Waiter;
 
 /// Used by the render helper in tests and the CLI.
-pub fn render_document_png(doc: &photocraft_doc::Document, max_side: u32) -> Result<Vec<u8>, AutomationError> {
+pub fn render_document_png(doc: &photowaraq_doc::Document, max_side: u32) -> Result<Vec<u8>, AutomationError> {
     files::render_png(doc, max_side)
 }
 
@@ -1478,8 +1478,8 @@ mod tests {
 
     #[test]
     fn bridge_screenshot_decode_limits_apply_even_without_downscaling() {
-        let image = photocraft_codecs::Image::from_u8(8193, 1, photocraft_codecs::ChannelLayout::Rgba, vec![0; 8193 * 4]).unwrap();
-        let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let image = photowaraq_codecs::Image::from_u8(8193, 1, photowaraq_codecs::ChannelLayout::Rgba, vec![0; 8193 * 4]).unwrap();
+        let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
         assert!(downscale_png(b"not a png", 32).is_err());
         assert!(downscale_png(&png, 0).is_err());
         assert!(downscale_png(&png, 1024).is_err());
@@ -1487,7 +1487,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_reports_invalid_filter_parameters_without_changing_history() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = PhotowaraqMcp::headless();
         mcp.headless_op(|h| h.command_run("file.new", json!({"width":8,"height":8}))).await.unwrap().unwrap();
         let before = mcp.headless_op(|h| h.inspect(None)).await.unwrap().unwrap();
         for (params, key) in
@@ -1505,7 +1505,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_panicking_command_does_not_wedge_the_session() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = PhotowaraqMcp::headless();
         let r = mcp.headless_op(|_| -> Result<(), AutomationError> { panic!("boom") }).await.unwrap();
         assert!(r.is_err());
         let r = mcp.headless_op(|h| h.command_run("file.new", json!({"width": 8, "height": 8}))).await.unwrap();
@@ -1517,7 +1517,7 @@ mod tests {
     /// client lost every step result.
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_command_batch_stopped_by_the_budget_keeps_its_step_results() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = PhotowaraqMcp::headless();
         let step = |id: &str, params: Value| RunParams { id: id.into(), params: Some(params), wait: None };
         let mut steps: Vec<RunParams> = (0..MAX_BATCH_STEPS - 1).map(|_| step("command.list", json!({}))).collect();
         steps.push(step("file.new", json!({"width": 8, "height": 8})));
@@ -1537,7 +1537,7 @@ mod tests {
     /// command would): the job that starts afterwards is cancelled too, not left running.
     #[tokio::test(flavor = "multi_thread")]
     async fn a_wait_dropped_before_its_job_starts_cancels_the_job() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = PhotowaraqMcp::headless();
         mcp.headless_op(|h| {
             h.command_run("file.new", json!({"width": 6000, "height": 6000}))?;
             h.command_run("filter.noise.addNoise", json!({"amount": 50}))
@@ -1578,7 +1578,7 @@ mod tests {
     async fn cancelled_queued_commands_never_start() {
         use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
-        let mcp = PhotocraftMcp::headless();
+        let mcp = PhotowaraqMcp::headless();
         mcp.headless_op(|h| h.command_run("file.new", json!({"width": 8, "height": 8}))).await.unwrap().unwrap();
         let before = mcp.headless_op(|h| h.inspect(None)).await.unwrap().unwrap();
         let Backend::Headless(session) = &*mcp.backend else { panic!("headless") };
@@ -1704,7 +1704,7 @@ mod tests {
                 }
             }
         });
-        let mcp = PhotocraftMcp::with_backend(Backend::Bridge(Arc::new(BridgeClient::new(addr, TOKEN).unwrap())));
+        let mcp = PhotowaraqMcp::with_backend(Backend::Bridge(Arc::new(BridgeClient::new(addr, TOKEN).unwrap())));
         let mut waited = Box::pin(mcp.run_command("filter.blur.gaussianBlur".into(), json!({"radius": 4}), true));
         tokio::select! {
             result = &mut waited => panic!("the running job answered before its wait was dropped: {result:?}"),
@@ -1718,7 +1718,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_doc_open_schema_and_structured_error() {
-        let schema = &PhotocraftMcp::tool_router().map["doc_open"].attr.input_schema;
+        let schema = &PhotowaraqMcp::tool_router().map["doc_open"].attr.input_schema;
         assert_eq!(schema["properties"]["approve_high_memory"]["type"], "boolean");
         let omitted: OpenParams = serde_json::from_value(json!({"path": "file.psd"})).unwrap();
         assert!(!omitted.approve_high_memory);
@@ -1728,7 +1728,7 @@ mod tests {
             assert!(serde_json::from_value::<OpenParams>(json!({"path": "file.psd", "approve_high_memory": invalid})).is_err());
         }
 
-        let err = AutomationError::Import(photocraft_io::IoError::PsdApprovalRequired {
+        let err = AutomationError::Import(photowaraq_io::IoError::PsdApprovalRequired {
             required: 6000,
             soft_limit: 3000,
             hard_limit: 9000,
@@ -1749,7 +1749,7 @@ mod tests {
     /// typed `required`/`hardLimit` fields and claims nothing about a soft limit or capacity.
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_doc_place_schema_approval_and_structured_hard_error() {
-        let schema = &PhotocraftMcp::tool_router().map["doc_place"].attr.input_schema;
+        let schema = &PhotowaraqMcp::tool_router().map["doc_place"].attr.input_schema;
         assert_eq!(schema["properties"]["approve_high_memory"]["type"], "boolean");
         let omitted: PlaceParams = serde_json::from_value(json!({"path": "file.psd"})).unwrap();
         assert!(!omitted.approve_high_memory);
@@ -1763,7 +1763,7 @@ mod tests {
             assert!(serde_json::from_value::<PlaceParams>(json!({"path": "file.psd", "approve_high_memory": invalid})).is_err(), "{invalid}");
         }
 
-        let err = AutomationError::Engine(photocraft_engine::EngineError::PsdHardBudget {
+        let err = AutomationError::Engine(photowaraq_engine::EngineError::PsdHardBudget {
             name: "huge.psd".into(),
             required: 9_000,
             limit: 8_000,
@@ -1781,7 +1781,7 @@ mod tests {
         }
 
         // With measured free memory behind the limit, the refusal reports it too.
-        let err = AutomationError::Engine(photocraft_engine::EngineError::PsdHardBudget {
+        let err = AutomationError::Engine(photowaraq_engine::EngineError::PsdHardBudget {
             name: "huge.psd".into(),
             required: 9_000,
             limit: 8_000,
@@ -1799,7 +1799,7 @@ mod tests {
     /// The MCP server applies finished jobs before every tool call too (#503).
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_tools_see_a_finished_background_job() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = PhotowaraqMcp::headless();
         mcp.headless_op(|h| {
             h.command_run("file.new", json!({"width": 64, "height": 48}))?;
             h.command_run("filter.noise.addNoise", json!({"amount": 50}))?;

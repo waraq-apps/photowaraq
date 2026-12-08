@@ -1,7 +1,7 @@
 //! Tests that run paint commands, moved from the engine-core `smartselect_cmds` tests: 27 test(s).
 
 mod quick_drop_transparent_tests {
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
     use serde_json::{Value, json};
 
     const W: i32 = 800;
@@ -168,10 +168,10 @@ mod quick_drop_transparent_tests {
 }
 
 mod quick_enhance_edge_tests {
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
     use serde_json::{Value, json};
 
-    use photocraft_raster::Surface;
+    use photowaraq_raster::Surface;
 
     use std::collections::BTreeMap;
 
@@ -213,20 +213,20 @@ mod quick_enhance_edge_tests {
 
     /// The selection as `[left, top, right, bottom]`.
     fn bounds(s: &Session) -> [i32; 4] {
-        let sel = s.active().unwrap().doc.selection.clone().unwrap_or_else(|| Surface::new(photocraft_color::PixelFormat::GRAY8));
+        let sel = s.active().unwrap().doc.selection.clone().unwrap_or_else(|| Surface::new(photowaraq_color::PixelFormat::GRAY8));
         let b = sel.content_bounds();
         [b.x0, b.y0, b.x1, b.y1]
     }
 
     /// The selection's 8-bit coverage at one document pixel.
     fn value(s: &Session, x: i32, y: i32) -> u8 {
-        let sel = s.active().unwrap().doc.selection.clone().unwrap_or_else(|| Surface::new(photocraft_color::PixelFormat::GRAY8));
+        let sel = s.active().unwrap().doc.selection.clone().unwrap_or_else(|| Surface::new(photowaraq_color::PixelFormat::GRAY8));
         (f64::from(sel.sample_channel(x, y, 0)) * 255.0).round() as u8
     }
 
     /// `(fully selected, partly selected, value: count of the partly selected pixels)`.
     fn tally(s: &Session) -> (usize, usize, BTreeMap<u8, usize>) {
-        let sel = s.active().unwrap().doc.selection.clone().unwrap_or_else(|| Surface::new(photocraft_color::PixelFormat::GRAY8));
+        let sel = s.active().unwrap().doc.selection.clone().unwrap_or_else(|| Surface::new(photowaraq_color::PixelFormat::GRAY8));
         let b = sel.content_bounds();
         let (mut full, mut hist) = (0usize, BTreeMap::new());
         for y in b.y0..b.y1 {
@@ -461,7 +461,7 @@ mod quick_enhance_edge_tests {
 }
 
 mod quick_group_target_tests {
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
     use serde_json::{Value, json};
 
     const W: i32 = 800;
@@ -582,15 +582,15 @@ mod quick_group_target_tests {
 }
 
 mod tests {
-    use photocraft_doc::LayerId;
-    use photocraft_engine::Session;
-    use photocraft_engine::smartselect_cmds::*;
-    use photocraft_geom::Rect;
+    use photowaraq_doc::LayerId;
+    use photowaraq_engine::Session;
+    use photowaraq_engine::smartselect_cmds::*;
+    use photowaraq_geom::Rect;
     use serde_json::json;
 
-    use photocraft_engine::smartselect_cmds::SmartSelectExt;
+    use photowaraq_engine::smartselect_cmds::SmartSelectExt;
 
-    use photocraft_algo::segment::Rng;
+    use photowaraq_algo::segment::Rng;
 
     /// A document whose background shows `px(x, y)` (RGB, 0–1), at the given depth.
     fn session_with(w: u32, h: u32, depth: u32, px: impl Fn(u32, u32) -> [f32; 3]) -> Session {

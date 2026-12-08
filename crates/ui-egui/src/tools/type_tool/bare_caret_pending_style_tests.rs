@@ -4,14 +4,14 @@
 
 use egui::{Key, Modifiers, vec2};
 use egui_kittest::Harness;
-use photocraft_doc::{LayerContent, LayerId};
+use photowaraq_doc::{LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A 400 × 300 document with a 48 pt point type layer holding "ABCDEFGH\nIJKLMNOP".
-fn harness() -> (Harness<'static, Box<PhotocraftApp>>, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn harness() -> (Harness<'static, Box<PhotowaraqApp>>, u64) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("type.create", json!({"text": "ABCDEFGH\nIJKLMNOP", "size": 48, "x": 40, "y": 120})).unwrap()["layer"].as_u64().unwrap();
     app.sync_views();
@@ -21,7 +21,7 @@ fn harness() -> (Harness<'static, Box<PhotocraftApp>>, u64) {
     (h, id)
 }
 
-fn edit_at_caret(h: &mut Harness<'static, Box<PhotocraftApp>>, caret: usize) {
+fn edit_at_caret(h: &mut Harness<'static, Box<PhotowaraqApp>>, caret: usize) {
     let ctx = h.ctx.clone();
     crate::type_tool::edit_active(h.state_mut(), &ctx).unwrap();
     if let Some(ed) = h.state_mut().ui.text_edit.as_mut() {
@@ -30,12 +30,12 @@ fn edit_at_caret(h: &mut Harness<'static, Box<PhotocraftApp>>, caret: usize) {
     h.run_steps(3);
 }
 
-fn press(h: &mut Harness<'static, Box<PhotocraftApp>>, modifiers: Modifiers, key: Key) {
+fn press(h: &mut Harness<'static, Box<PhotowaraqApp>>, modifiers: Modifiers, key: Key) {
     h.key_press_modifiers(modifiers, key);
     h.run_steps(2);
 }
 
-fn runs(h: &Harness<'static, Box<PhotocraftApp>>, id: u64) -> Vec<(String, f32, f32, Option<f32>)> {
+fn runs(h: &Harness<'static, Box<PhotowaraqApp>>, id: u64) -> Vec<(String, f32, f32, Option<f32>)> {
     let LayerContent::Text(t) = &h.state().session.active().unwrap().doc.layer(LayerId(id)).unwrap().content else {
         panic!("not a type layer");
     };

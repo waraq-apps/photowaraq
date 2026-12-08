@@ -1,6 +1,6 @@
 use super::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, craft::ui::contract::MemoProps, craft::ui::contract::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, waraq::ui::contract::MemoProps, waraq::ui::contract::PlainData)]
 pub enum Tool {
     Move,
     Artboard,

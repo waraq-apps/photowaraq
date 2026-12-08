@@ -12,13 +12,13 @@
 #[cfg(test)]
 mod tests;
 
-use photocraft_codecs::{self as codecs, ChannelLayout, Format, Image, SampleType as CSample};
-use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent};
+use photowaraq_codecs::{self as codecs, ChannelLayout, Format, Image, SampleType as CSample};
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat, SampleType};
+use photowaraq_doc::{Document, Layer, LayerContent};
 #[cfg(test)]
-use photocraft_format::zip::ZipWriter;
-use photocraft_geom::{Rect, Size};
-use photocraft_raster::{Interrupt, Surface};
+use photowaraq_format::zip::ZipWriter;
+use photowaraq_geom::{Rect, Size};
+use photowaraq_raster::{Interrupt, Surface};
 
 use crate::{ExportResult, ImportResult, IoError};
 
@@ -43,7 +43,7 @@ fn invalid(message: impl Into<String>) -> IoError {
 /// `true` for an OpenRaster archive (by its `mimetype` entry).
 #[cfg(test)]
 pub(crate) fn is_ora(bytes: &[u8]) -> bool {
-    craft_ora::is_ora(bytes)
+    waraq_ora::is_ora(bytes)
 }
 
 /// Blend modes by Krita composite-op id: Krita's `.kra` `compositeop` attribute and the
@@ -219,7 +219,7 @@ fn uses_explicit_group_isolation(version: Option<&str>) -> bool {
 }
 
 struct Reader<'a, 'c> {
-    archive: craft_ora::Archive<'a>,
+    archive: waraq_ora::Archive<'a>,
     ctl: &'c Interrupt<'c>,
     explicit_group_isolation: bool,
     nodes: usize,
@@ -256,9 +256,9 @@ impl Reader<'_, '_> {
         Ok(Some(self.images.len() - 1))
     }
 
-    fn stack(&mut self, stack: &[craft_ora::Node], depth: usize) -> Result<Vec<Node>> {
-        if depth > photocraft_doc::MAX_GROUP_DEPTH {
-            return Err(IoError::Unsupported(format!("layer groups nested deeper than {}", photocraft_doc::MAX_GROUP_DEPTH)));
+    fn stack(&mut self, stack: &[waraq_ora::Node], depth: usize) -> Result<Vec<Node>> {
+        if depth > photowaraq_doc::MAX_GROUP_DEPTH {
+            return Err(IoError::Unsupported(format!("layer groups nested deeper than {}", photowaraq_doc::MAX_GROUP_DEPTH)));
         }
         let mut out = Vec::new();
         for child in stack {
@@ -269,7 +269,7 @@ impl Reader<'_, '_> {
             }
             let index = self.nodes;
             match child {
-                craft_ora::Node::Layer(record) => {
+                waraq_ora::Node::Layer(record) => {
                     let mut layer = Layer::raster("", PixelFormat::RGBA8);
                     layer.name = record.props.name.as_deref().filter(|s| !s.trim().is_empty()).map_or_else(|| format!("Layer {index}"), str::to_string);
                     layer.visible = record.props.visible;
@@ -286,7 +286,7 @@ impl Reader<'_, '_> {
                     };
                     out.push(Node::Raster { layer, image, x: record.x, y: record.y });
                 }
-                craft_ora::Node::Stack(record) => {
+                waraq_ora::Node::Stack(record) => {
                     let mut layer = Layer::group("", Vec::new());
                     layer.name = record.props.name.as_deref().filter(|s| !s.trim().is_empty()).map_or_else(|| format!("Layer {index}"), str::to_string);
                     layer.visible = record.props.visible;
@@ -308,7 +308,7 @@ impl Reader<'_, '_> {
                     let children = self.stack(&record.children, depth + 1)?;
                     out.push(Node::Group { layer, children });
                 }
-                craft_ora::Node::Other { tag, name } => {
+                waraq_ora::Node::Other { tag, name } => {
                     let name = name.as_deref().unwrap_or(tag).to_string();
                     self.warnings.layer(&name, &format!("OpenRaster <{tag}> elements are not supported and were skipped"));
                 }
@@ -351,13 +351,13 @@ fn build(nodes: Vec<Node>, images: &[Image], fmt: PixelFormat, budget: &mut usiz
                     // narrow image or one offset across tile edges.
                     // The check stays before the write (it allocates the whole rect's tiles); only the
                     // tiles kept after `prune()` are charged.
-                    let tiles = usize::try_from(photocraft_raster::tile_storage_bytes(rect, &fmt)).unwrap_or(usize::MAX);
+                    let tiles = usize::try_from(photowaraq_raster::tile_storage_bytes(rect, &fmt)).unwrap_or(usize::MAX);
                     if tiles > *budget {
                         return Err(invalid("decoded layers exceed the 1 GiB limit"));
                     }
                     surface.write_interleaved(rect, px.data());
                     surface.prune();
-                    let kept = usize::try_from(photocraft_raster::stored_tiles_bytes(surface.tile_count() as u64, &fmt)).unwrap_or(usize::MAX);
+                    let kept = usize::try_from(photowaraq_raster::stored_tiles_bytes(surface.tile_count() as u64, &fmt)).unwrap_or(usize::MAX);
                     *budget = budget.saturating_sub(kept);
                 }
                 layer.content = LayerContent::Raster(surface);
@@ -376,7 +376,7 @@ fn build(nodes: Vec<Node>, images: &[Image], fmt: PixelFormat, budget: &mut usiz
 }
 
 pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<ImportResult> {
-    let archive = craft_ora::Archive::open(bytes).map_err(|e| invalid(e.to_string()))?;
+    let archive = waraq_ora::Archive::open(bytes).map_err(|e| invalid(e.to_string()))?;
     let image = archive.image().clone();
     let (w, h) = (image.width, image.height);
     if w > MAX_SIDE || h > MAX_SIDE {
@@ -430,7 +430,7 @@ fn op_name(mode: BlendMode) -> Option<String> {
 
 struct Writer<'a> {
     doc: &'a Document,
-    archive: craft_ora::Writer,
+    archive: waraq_ora::Writer,
     next: usize,
     sample: CSample,
     warnings: Warnings,
@@ -493,7 +493,7 @@ fn crop(rect: Rect, mut px: Vec<[f32; 4]>) -> (Rect, Vec<[f32; 4]>) {
 }
 
 impl Writer<'_> {
-    fn common(&mut self, layer: &Layer) -> craft_ora::Props {
+    fn common(&mut self, layer: &Layer) -> waraq_ora::Props {
         let op = op_name(layer.blend).unwrap_or_else(|| {
             self.warnings.layer(&layer.name, &format!("the {} blend mode has no OpenRaster equivalent; it was saved as Normal", layer.blend.label()));
             "svg:src-over".to_string()
@@ -529,7 +529,7 @@ impl Writer<'_> {
                 self.warnings.layer(&layer.name, "fill opacity was applied to the saved layer pixels");
             }
         }
-        craft_ora::Props {
+        waraq_ora::Props {
             name: Some(layer.name.clone()),
             visible: layer.visible,
             // OpenRaster has one opacity for groups; fold fill opacity into it because groups
@@ -566,7 +566,7 @@ impl Writer<'_> {
             LayerContent::Raster(s) => {
                 let r = s.content_bounds();
                 admit_layer(r)?;
-                (r, photocraft_compose::surface_to_buffer(s, r).into_px())
+                (r, photowaraq_compose::surface_to_buffer(s, r).into_px())
             }
             _ => {
                 // Rendered as it shows on its own, before the layer's blending options.
@@ -578,9 +578,9 @@ impl Writer<'_> {
                 solo.clipped = false;
                 solo.mask = None;
                 solo.effects = Default::default();
-                let r = photocraft_compose::composite_bounds(&solo, canvas).unwrap_or(canvas).intersect(&canvas);
+                let r = photowaraq_compose::composite_bounds(&solo, canvas).unwrap_or(canvas).intersect(&canvas);
                 admit_layer(r)?;
-                (r, photocraft_compose::render_layer(&solo, r).into_px())
+                (r, photowaraq_compose::render_layer(&solo, r).into_px())
             }
         };
         if let Some(mask) = layer.mask.as_ref().filter(|m| m.enabled) {
@@ -598,9 +598,9 @@ impl Writer<'_> {
         Ok(crop(rect, buf))
     }
 
-    fn layers(&mut self, layers: &[Layer], depth: usize) -> Result<Vec<craft_ora::Node>> {
-        if depth > photocraft_doc::MAX_GROUP_DEPTH {
-            return Err(IoError::Unsupported(format!("layer groups nested deeper than {}", photocraft_doc::MAX_GROUP_DEPTH)));
+    fn layers(&mut self, layers: &[Layer], depth: usize) -> Result<Vec<waraq_ora::Node>> {
+        if depth > photowaraq_doc::MAX_GROUP_DEPTH {
+            return Err(IoError::Unsupported(format!("layer groups nested deeper than {}", photowaraq_doc::MAX_GROUP_DEPTH)));
         }
         let mut nodes = Vec::new();
         // stack.xml lists the topmost layer first.
@@ -612,7 +612,7 @@ impl Writer<'_> {
                     if layer.mask.as_ref().is_some_and(|m| m.enabled) {
                         self.warnings.layer(&layer.name, "group masks are not saved to OpenRaster");
                     }
-                    nodes.push(craft_ora::Node::Stack(craft_ora::Stack {
+                    nodes.push(waraq_ora::Node::Stack(waraq_ora::Stack {
                         props,
                         isolation: Some(isolation.to_string()),
                         children: self.layers(&g.children, depth + 1)?,
@@ -633,7 +633,7 @@ impl Writer<'_> {
                     self.next += 1;
                     let data = png(rect.width(), rect.height(), &px, self.sample)?;
                     self.archive.add(&src, &data).map_err(|e| IoError::Ora(e.to_string()))?;
-                    nodes.push(craft_ora::Node::Layer(craft_ora::Layer { props, x: rect.x0, y: rect.y0, src: Some(src) }));
+                    nodes.push(waraq_ora::Node::Layer(waraq_ora::Layer { props, x: rect.x0, y: rect.y0, src: Some(src) }));
                 }
             }
         }
@@ -649,11 +649,11 @@ pub(crate) fn export(doc: &Document) -> Result<ExportResult> {
         SampleType::U8 => CSample::U8,
         _ => CSample::U16,
     };
-    let mut w = Writer { doc, archive: craft_ora::Writer::new(), next: 0, sample, warnings: Warnings::default(), dry: false };
+    let mut w = Writer { doc, archive: waraq_ora::Writer::new(), next: 0, sample, warnings: Warnings::default(), dry: false };
     document_warnings(doc, &mut w.warnings);
     let stack = w.layers(&doc.layers, 1)?;
     w.archive
-        .add_stack(&craft_ora::Image {
+        .add_stack(&waraq_ora::Image {
             version: Some("0.0.6".into()),
             width: doc.size.width,
             height: doc.size.height,
@@ -662,9 +662,9 @@ pub(crate) fn export(doc: &Document) -> Result<ExportResult> {
             stack,
         })
         .map_err(|e| IoError::Ora(e.to_string()))?;
-    let merged = photocraft_compose::flatten(doc);
+    let merged = photowaraq_compose::flatten(doc);
     w.archive.add("mergedimage.png", &png(doc.size.width, doc.size.height, &merged.px, sample)?).map_err(|e| IoError::Ora(e.to_string()))?;
-    let thumb = photocraft_compose::thumbnail(doc, THUMBNAIL_SIDE);
+    let thumb = photowaraq_compose::thumbnail(doc, THUMBNAIL_SIDE);
     let thumb = Image::from_raw(thumb.width, thumb.height, ChannelLayout::Rgba, CSample::U8, thumb.pixels)?;
     w.archive
         .add("Thumbnails/thumbnail.png", &codecs::encode(&thumb, Format::Png, &codecs::EncodeOptions::default())?)
@@ -684,7 +684,7 @@ fn document_warnings(doc: &Document, warnings: &mut Warnings) {
         warnings.note("metadata (XMP, EXIF, text) is not saved to OpenRaster");
     }
     // Readers assume sRGB, so an sRGB document loses nothing by the missing tag.
-    let srgb = |bytes: &[u8]| craft_cms::Profile::parse(bytes).is_ok_and(|p| p.same_colors(craft_cms::Builtin::Srgb.profile()));
+    let srgb = |bytes: &[u8]| waraq_cms::Profile::parse(bytes).is_ok_and(|p| p.same_colors(waraq_cms::Builtin::Srgb.profile()));
     if doc.icc_profile.as_deref().is_some_and(|b| !srgb(b)) {
         warnings.note("the colour profile is not saved to OpenRaster; readers assume sRGB");
     }
@@ -700,7 +700,7 @@ pub fn losses(doc: &Document) -> Vec<String> {
     if !matches!(doc.mode, ColorMode::Rgb | ColorMode::Grayscale) {
         return vec!["OpenRaster holds RGB layers; convert the document to RGB or Grayscale first".into()];
     }
-    let mut w = Writer { doc, archive: craft_ora::Writer::new(), next: 0, sample: CSample::U8, warnings: Warnings::default(), dry: true };
+    let mut w = Writer { doc, archive: waraq_ora::Writer::new(), next: 0, sample: CSample::U8, warnings: Warnings::default(), dry: true };
     document_warnings(doc, &mut w.warnings);
     if let Err(e) = w.layers(&doc.layers, 1) {
         w.warnings.note(&e.to_string());

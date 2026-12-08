@@ -11,7 +11,7 @@ fn session() -> Session {
     s.execute("layer.new.layer", json!({})).unwrap();
     s.edit("fill", |doc, active| {
         let surface = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let px = photocraft_raster::from_rgba(&surface.format(), [1.0, 0.0, 0.0, 1.0]);
+        let px = photowaraq_raster::from_rgba(&surface.format(), [1.0, 0.0, 0.0, 1.0]);
         surface.fill_rect(Rect::new(40, 40, 120, 120), &px);
         Ok(())
     })

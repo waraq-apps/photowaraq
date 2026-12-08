@@ -10,11 +10,11 @@
 
 use std::sync::Arc;
 
-use photocraft_algo::resample::{Resample, resize_surface, translate_surface};
-use photocraft_color::{ColorMode, PixelFormat};
-use photocraft_doc::{Affine, Document, Layer, LayerContent, LayerId, SmartObject, SmartSource};
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba_into};
+use photowaraq_algo::resample::{Resample, resize_surface, translate_surface};
+use photowaraq_color::{ColorMode, PixelFormat};
+use photowaraq_doc::{Affine, Document, Layer, LayerContent, LayerId, SmartObject, SmartSource};
+use photowaraq_geom::Rect;
+use photowaraq_raster::{Surface, from_rgba_into};
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, layer_param};
@@ -73,7 +73,7 @@ pub(crate) use save::encode;
 use save::save_a_copy;
 pub use save::save_doc;
 pub use save::{
-    dds_param, dpx_bits_param, jpeg_format_param, jpeg_quality, maximize_compatibility_param, pcraft_full_composite_param, pdf_spot_plates_param,
+    dds_param, dpx_bits_param, jpeg_format_param, jpeg_quality, maximize_compatibility_param, pwaraq_full_composite_param, pdf_spot_plates_param,
     tga_bits_param, tiff_bool_param, tiff_compression_param, tiff_would_write_layers,
 };
 
@@ -167,7 +167,7 @@ fn size_param(p: &Value, key: &str) -> Option<f64> {
 // ---------- pixels ----------
 
 /// A composite buffer as a surface in `fmt` (straight RGBA → the format's model and depth).
-pub(crate) fn buffer_surface(buf: &photocraft_compose::Buffer, fmt: PixelFormat) -> Surface {
+pub(crate) fn buffer_surface(buf: &photowaraq_compose::Buffer, fmt: PixelFormat) -> Surface {
     let n = fmt.channels();
     let mut data = vec![0.0f32; buf.px.len() * n];
     for (p, out) in buf.px.iter().zip(data.chunks_exact_mut(n)) {
@@ -183,7 +183,7 @@ pub(crate) fn buffer_surface(buf: &photocraft_compose::Buffer, fmt: PixelFormat)
 
 /// The flattened image of `doc` as a surface in `fmt`, placed at the origin.
 pub(crate) fn flattened(doc: &Document, fmt: PixelFormat) -> Surface {
-    photocraft_compose::flatten_to_surface(doc, fmt, None)
+    photowaraq_compose::flatten_to_surface(doc, fmt, None)
 }
 
 /// [`flattened`] for documents that came from a file (Save a Copy, Place, Load Files into Stack):
@@ -198,7 +198,7 @@ pub(crate) fn flattened_checked(doc: &Document, fmt: PixelFormat, cmd: &str) -> 
 /// caller that flattens `doc` some other way (a place job, which can be cancelled while it does).
 pub(crate) fn check_flattenable(doc: &Document, cmd: &str) -> Result<()> {
     let b = doc.bounds();
-    if u64::from(b.width()) * u64::from(b.height()) > photocraft_compose::MAX_RENDER_PIXELS {
+    if u64::from(b.width()) * u64::from(b.height()) > photowaraq_compose::MAX_RENDER_PIXELS {
         return Err(EngineError::BadParams { cmd: cmd.into(), msg: format!("the document's {}×{} canvas is too large to flatten", b.width(), b.height()) });
     }
     Ok(())
@@ -309,7 +309,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Save a Copy…",
             &["File"],
             Some("Cmd+Alt+S"),
-            r##"{"path":str (format from the extension),"quality":0..12? (JPEG),"jpegFormat":"baseline|optimized|progressive"? (JPEG; default baseline),"layers":bool=true,"overwrite":bool=false (replace the document's own file),"tiffLayers":bool=false (TIFF: keep the layers; flat by default),"tiffCompression":"none|lzw|zip"? (TIFF: image compression; unset, none),"tiffTransparency":bool? (TIFF: Save Transparency; off composites over white; unset, kept unless the document has alpha or spot channels),"tiffPyramid":bool=false (TIFF: Save Image Pyramid, half-size copies after the image),"tgaBits":24|32? (TGA: 32 writes the alpha channel, or else the transparency, as the alpha; unset, 32 with an alpha channel or transparency, else 24),"dpxBits":8|10|12|16? (DPX: bits per sample; unset, 8 for an 8-bit document, else 16),"ddsCompression":"none|bc1|bc2|bc3"="none" (DDS: uncompressed, or block compression; BC1 keeps alpha on or off),"ddsMipmaps":bool=false (DDS: also write the full mip chain),"maximizeCompatibility":bool? (PSD/PSB: write the real merged image; unset, Preferences > File Handling > Maximize PSD and PSB File Compatibility),"pdfSpotPlates":bool=true (PDF: spot channels as overprinting Separation plates after the image; a Multichannel document as plates alone, so false refuses it),"pcraftFullComposite":bool? (.pcraft: request the flattened document at its canvas size as composite/full.png; it may be omitted; check the manifest's full_composite member; unset, Preferences › File Handling)}"##,
+            r##"{"path":str (format from the extension),"quality":0..12? (JPEG),"jpegFormat":"baseline|optimized|progressive"? (JPEG; default baseline),"layers":bool=true,"overwrite":bool=false (replace the document's own file),"tiffLayers":bool=false (TIFF: keep the layers; flat by default),"tiffCompression":"none|lzw|zip"? (TIFF: image compression; unset, none),"tiffTransparency":bool? (TIFF: Save Transparency; off composites over white; unset, kept unless the document has alpha or spot channels),"tiffPyramid":bool=false (TIFF: Save Image Pyramid, half-size copies after the image),"tgaBits":24|32? (TGA: 32 writes the alpha channel, or else the transparency, as the alpha; unset, 32 with an alpha channel or transparency, else 24),"dpxBits":8|10|12|16? (DPX: bits per sample; unset, 8 for an 8-bit document, else 16),"ddsCompression":"none|bc1|bc2|bc3"="none" (DDS: uncompressed, or block compression; BC1 keeps alpha on or off),"ddsMipmaps":bool=false (DDS: also write the full mip chain),"maximizeCompatibility":bool? (PSD/PSB: write the real merged image; unset, Preferences > File Handling > Maximize PSD and PSB File Compatibility),"pdfSpotPlates":bool=true (PDF: spot channels as overprinting Separation plates after the image; a Multichannel document as plates alone, so false refuses it),"pwaraqFullComposite":bool? (.pwaraq: request the flattened document at its canvas size as composite/full.png; it may be omitted; check the manifest's full_composite member; unset, Preferences › File Handling)}"##,
             native_doc,
             save_a_copy
         ),
@@ -548,20 +548,20 @@ mod aces_exr_tests {
     /// default; on, it opens as ACEScg — the working space ACES render pipelines write.
     #[test]
     fn exr_aces_cg_preference_retags_the_opened_document() {
-        let image = photocraft_codecs::Image::from_f32(
+        let image = photowaraq_codecs::Image::from_f32(
             4,
             4,
-            photocraft_codecs::ChannelLayout::Rgb,
+            photowaraq_codecs::ChannelLayout::Rgb,
             &[
                 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5,
                 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0, 0.25, 0.5, 0.75, 1.0,
             ],
         )
         .unwrap();
-        let bytes = photocraft_codecs::encode(&image, photocraft_codecs::Format::OpenExr, &photocraft_codecs::EncodeOptions::default()).unwrap();
+        let bytes = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::OpenExr, &photowaraq_codecs::EncodeOptions::default()).unwrap();
 
-        let linear = craft_cms::Builtin::LinearSrgb.profile().to_bytes();
-        let aces = craft_cms::Builtin::AcesCg.profile().to_bytes();
+        let linear = waraq_cms::Builtin::LinearSrgb.profile().to_bytes();
+        let aces = waraq_cms::Builtin::AcesCg.profile().to_bytes();
 
         // Off (the default): io's linear-sRGB tagging stays.
         let mut s = crate::session();
@@ -582,11 +582,11 @@ mod aces_exr_tests {
     #[test]
     fn exr_aces_cg_preference_applies_to_background_opens() {
         use crate::jobs::{OpenSource, Started};
-        let image = photocraft_codecs::Image::from_f32(4, 4, photocraft_codecs::ChannelLayout::Rgb, &[0.5; 48]).unwrap();
+        let image = photowaraq_codecs::Image::from_f32(4, 4, photowaraq_codecs::ChannelLayout::Rgb, &[0.5; 48]).unwrap();
         let bytes =
-            std::sync::Arc::new(photocraft_codecs::encode(&image, photocraft_codecs::Format::OpenExr, &photocraft_codecs::EncodeOptions::default()).unwrap());
-        let linear = craft_cms::Builtin::LinearSrgb.profile().to_bytes();
-        let aces = craft_cms::Builtin::AcesCg.profile().to_bytes();
+            std::sync::Arc::new(photowaraq_codecs::encode(&image, photowaraq_codecs::Format::OpenExr, &photowaraq_codecs::EncodeOptions::default()).unwrap());
+        let linear = waraq_cms::Builtin::LinearSrgb.profile().to_bytes();
+        let aces = waraq_cms::Builtin::AcesCg.profile().to_bytes();
         for (on, want) in [(false, &linear), (true, &aces)] {
             let mut s = crate::session();
             s.prefs.edit(|p| p.file_handling.exr_aces_cg = on);

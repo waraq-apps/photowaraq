@@ -2,8 +2,8 @@
 //! Sony compressed ARW (cRAW), Panasonic RW2 (RawFormat 5) and uncompressed
 //! Olympus ORF (with its maker-note preview).
 
-use photocraft_raw::testgen::{craw_block, mosaic, orf, rw2, rw2_format4, scene, sony_craw};
-use photocraft_raw::*;
+use photowaraq_raw::testgen::{craw_block, mosaic, orf, rw2, rw2_format4, scene, sony_craw};
+use photowaraq_raw::*;
 
 const CURVE: [u16; 4] = [8000, 10400, 12900, 14100];
 
@@ -221,7 +221,7 @@ fn rw2_format4_crosses_pages() {
     assert_eq!(s.data, data);
 }
 
-/// A width that is not whole 14-pixel blocks never panics (craft-raw decodes the partial last block).
+/// A width that is not whole 14-pixel blocks never panics (waraq-raw decodes the partial last block).
 #[test]
 fn rw2_format4_preserves_samples_with_a_partial_final_block() {
     let (w, h) = (42, 2);
@@ -303,7 +303,7 @@ fn orf_truncated_in_ifd0_is_malformed_not_the_compressed_variant() {
 
 /// The shared decoder must preserve damage classification for every truncated prefix.
 #[test]
-fn orf_truncated_in_ifd0_is_malformed_not_the_compressed_variant_in_craft_raw() {
+fn orf_truncated_in_ifd0_is_malformed_not_the_compressed_variant_in_waraq_raw() {
     let (w, h) = (40, 24);
     let data = mosaic(&scene(w, h), w, [1, 0, 2, 1], 64, 4095);
     let b = orf(w, h, &data);

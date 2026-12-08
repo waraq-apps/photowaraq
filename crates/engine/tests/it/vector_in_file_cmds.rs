@@ -1,10 +1,10 @@
 //! Tests that run vector commands, moved from the engine-core `file_cmds` tests: 3 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
-use photocraft_engine::EngineError;
+use photowaraq_engine::EngineError;
 
-use photocraft_doc::{Layer, LayerContent};
+use photowaraq_doc::{Layer, LayerContent};
 
 use serde_json::json;
 
@@ -16,7 +16,7 @@ fn two_files(dir: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::E
         let surf = doc.layer_mut(active.ok_or(EngineError::NoDocument)?).and_then(Layer::surface_mut).ok_or(EngineError::NoDocument)?;
         for k in 0..40 {
             let (x, y, v) = ((k * 37) % 88, (k * 23) % 66, (k % 7) as f32 / 6.0);
-            surf.fill_rect(photocraft_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
+            surf.fill_rect(photowaraq_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
         }
         Ok(())
     })?;
@@ -24,7 +24,7 @@ fn two_files(dir: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::E
     let mut paths = Vec::new();
     for name in ["a_base.png", "b_shift.png"] {
         let path = dir.join(name).to_string_lossy().into_owned();
-        photocraft_engine::file_cmds::save_doc(doc, &path, None)?;
+        photowaraq_engine::file_cmds::save_doc(doc, &path, None)?;
         paths.push(path);
     }
     Ok(paths)
@@ -57,12 +57,12 @@ fn textured(dir: &std::path::Path, name: &str, depth: u32) -> Result<String, Box
         let surf = doc.layer_mut(active.ok_or(EngineError::NoDocument)?).and_then(Layer::surface_mut).ok_or(EngineError::NoDocument)?;
         for k in 0..40 {
             let (x, y, v) = ((k * 37) % 88, (k * 23) % 66, (k % 7) as f32 / 6.0);
-            surf.fill_rect(photocraft_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
+            surf.fill_rect(photowaraq_geom::Rect::new(x, y, x + 3 + k % 5, y + 2 + k % 4), &[v, 1.0 - v, 0.5, 1.0]);
         }
         Ok(())
     })?;
     let path = dir.join(name).to_string_lossy().into_owned();
-    photocraft_engine::file_cmds::save_doc(&s.active().ok_or(EngineError::NoDocument)?.doc, &path, None)?;
+    photowaraq_engine::file_cmds::save_doc(&s.active().ok_or(EngineError::NoDocument)?.doc, &path, None)?;
     Ok(path)
 }
 
@@ -84,5 +84,5 @@ fn an_aligned_stack_with_a_16_bit_file_is_16_bit() {
     let files = vec![textured(dir.path(), "t_16.tif", 16).unwrap(), textured(dir.path(), "t_8.tif", 8).unwrap()];
     let mut s = Session::new();
     s.execute("file.scripts.loadFilesIntoStack", json!({"paths": files, "align": true})).unwrap();
-    assert_eq!(s.active().unwrap().doc.depth, photocraft_color::SampleType::U16);
+    assert_eq!(s.active().unwrap().doc.depth, photowaraq_color::SampleType::U16);
 }

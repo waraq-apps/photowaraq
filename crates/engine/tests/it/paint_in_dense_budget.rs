@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 #[test]
 fn face_detection_on_a_huge_empty_canvas_is_refused() {

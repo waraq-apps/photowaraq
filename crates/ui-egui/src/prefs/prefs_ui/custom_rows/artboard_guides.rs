@@ -1,15 +1,15 @@
 //! Artboard guide colours and line styles, edited in the open Preferences draft.
 use std::sync::Mutex;
 
-use craft::theme::{Rgba, Srgba};
-use craft::ui::choice::{Checkbox, Swatch};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::preferences::SettingsDraft;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::requests::ColorRequest;
-use photocraft_engine::prefs::{self, GuideLineStyle};
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::choice::{Checkbox, Swatch};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::preferences::SettingsDraft;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::requests::ColorRequest;
+use photowaraq_engine::prefs::{self, GuideLineStyle};
 
 pub(in super::super) const SHOW_INACTIVE: &str = "guidesGridAndSlices.showInactiveArtboardGuides";
 pub(in super::super) const ACTIVE_COLOR: &str = "guidesGridAndSlices.artboardGuideColor";

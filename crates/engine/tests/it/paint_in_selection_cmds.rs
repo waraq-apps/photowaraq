@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 
 /// 800 × 600, white, with a grey ramp of ten 40 px blocks from x 100 (100, 105, …, 145).
 fn ramp() -> Session {
@@ -29,8 +29,8 @@ fn wand_global(s: &mut Session, x: i32, tolerance: f64, mode: &str) {
 /// column in between must be selected too, so a hole in the run fails the test.
 fn selected(s: &Session) -> Option<(i32, i32)> {
     let doc = &s.active().unwrap().doc;
-    let row = photocraft_geom::Rect::new(0, 400, 800, 401);
-    let m = photocraft_algo::selection::mask_from_surface(doc.selection.as_ref(), row);
+    let row = photowaraq_geom::Rect::new(0, 400, 800, 401);
+    let m = photowaraq_algo::selection::mask_from_surface(doc.selection.as_ref(), row);
     let first = m.iter().position(|v| *v >= 0.5)?;
     let last = m.iter().rposition(|v| *v >= 0.5)?;
     assert!(m[first..=last].iter().all(|v| *v >= 0.5), "a hole in the selected run {first}..={last}");

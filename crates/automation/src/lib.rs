@@ -1,18 +1,18 @@
-//! # photocraft-automation
+//! # photowaraq-automation
 //!
 //! Agent-facing automation (architecture §12):
 //!
-//! * [`PhotocraftMcp`]: an MCP server (official `rmcp` SDK) exposing session,
+//! * [`PhotowaraqMcp`]: an MCP server (official `rmcp` SDK) exposing session,
 //!   document and command tools. Headless mode drives an in-process
-//!   [`photocraft_engine::Session`]; bridge mode forwards to a running desktop
+//!   [`photowaraq_engine::Session`]; bridge mode forwards to a running desktop
 //!   app over the JSON-lines control protocol (`docs/control-protocol.md`), so
 //!   agents can also inspect, screenshot and click the live UI.
 //! * [`Headless`]: the synchronous session + file I/O core, shared with the CLI.
 //! * [`rpc`]: a headless JSON-lines server (stdio or loopback TCP) with the
-//!   control protocol's envelope, used by `photocraft-cli serve`.
-//! * [`files`]: open/save any supported format, `.pcraft` natively.
-//! * [`agent_link`] and [`live`]: plain `photocraft-cli mcp` in the open desktop app, over the
-//!   framework's agents switch and connection file (`craft::automation::agents`).
+//!   control protocol's envelope, used by `photowaraq-cli serve`.
+//! * [`files`]: open/save any supported format, `.pwaraq` natively.
+//! * [`agent_link`] and [`live`]: plain `photowaraq-cli mcp` in the open desktop app, over the
+//!   framework's agents switch and connection file (`waraq::automation::agents`).
 //!
 //! L6, no UI-toolkit dependencies.
 #![forbid(unsafe_code)]
@@ -33,7 +33,7 @@ pub mod workspace;
 
 pub use bridge::BridgeClient;
 pub use headless::Headless;
-pub use server::{Backend, PhotocraftMcp};
+pub use server::{Backend, PhotowaraqMcp};
 pub use workspace::AuthorizedWorkspace;
 
 #[cfg(all(feature = "gpu", not(target_arch = "wasm32")))]
@@ -48,11 +48,11 @@ pub enum AutomationError {
     #[error("I/O: {0}")]
     Io(String),
     #[error(transparent)]
-    Engine(#[from] photocraft_engine::EngineError),
+    Engine(#[from] photowaraq_engine::EngineError),
     #[error(transparent)]
-    Import(#[from] photocraft_io::IoError),
+    Import(#[from] photowaraq_io::IoError),
     #[error(transparent)]
-    Format(#[from] photocraft_format::FormatError),
+    Format(#[from] photowaraq_format::FormatError),
     #[error("bridge: {0}")]
     Bridge(String),
     #[error("app: {0}")]
@@ -61,12 +61,12 @@ pub enum AutomationError {
     Other(String),
 }
 
-/// The control channel's own errors (its token files and handshake, `craft::automation::security`).
-impl From<craft::automation::AutomationError> for AutomationError {
-    fn from(e: craft::automation::AutomationError) -> Self {
+/// The control channel's own errors (its token files and handshake, `waraq::automation::security`).
+impl From<waraq::automation::AutomationError> for AutomationError {
+    fn from(e: waraq::automation::AutomationError) -> Self {
         match e {
-            craft::automation::AutomationError::BadRequest(m) => Self::BadRequest(m),
-            craft::automation::AutomationError::Io(m) => Self::Io(m),
+            waraq::automation::AutomationError::BadRequest(m) => Self::BadRequest(m),
+            waraq::automation::AutomationError::Io(m) => Self::Io(m),
         }
     }
 }

@@ -1,8 +1,8 @@
 //! #17861: Transform Again disables a projective repeat when its targets include editable type.
 
-use photocraft_doc::LayerId;
-use photocraft_engine::{EngineError, Result, Session};
-use photocraft_geom::Rect;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::{EngineError, Result, Session};
+use photowaraq_geom::Rect;
 use serde_json::{Value, json};
 
 const AGAIN: &str = "edit.transform.again";

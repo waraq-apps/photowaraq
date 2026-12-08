@@ -10,24 +10,24 @@
 use egui::Modifiers;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::{Layer, LayerContent};
-use photocraft_engine::Session;
+use photowaraq_doc::{Layer, LayerContent};
+use photowaraq_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::layers_panel_nodes::{click, row_drawn, thumb};
-use craft::layers::ui::tree::LayerPart;
+use waraq::layers::ui::tree::LayerPart;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// OK in the open dialog `id`.
-fn confirm(h: &mut H, id: craft::ui::dialog::DialogId) {
+fn confirm(h: &mut H, id: waraq::ui::dialog::DialogId) {
     let ctx = h.ctx.clone();
     crate::dialogs::confirm(h.state_mut(), &ctx, id).unwrap();
 }
 
 /// Cancel in the open dialog `id`.
-fn cancel(h: &mut H, id: craft::ui::dialog::DialogId) {
+fn cancel(h: &mut H, id: waraq::ui::dialog::DialogId) {
     let ctx = h.ctx.clone();
     crate::dialogs::cancel(h.state_mut(), &ctx, id).unwrap();
 }
@@ -71,8 +71,8 @@ fn masked(linked: bool) -> Session {
 
 fn harness(s: Session) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     let ctx = h.ctx.clone();
     let (r, _) = crate::control::ControlRequest::new("ui.set", json!({"dock": {"collapsed": ["color", "properties", "history", "navigator"]}}));
@@ -81,7 +81,7 @@ fn harness(s: Session) -> H {
     h
 }
 
-fn doc(h: &H) -> &photocraft_doc::Document {
+fn doc(h: &H) -> &photowaraq_doc::Document {
     &h.state().session.active().unwrap().doc
 }
 
@@ -169,7 +169,7 @@ struct Case {
 }
 
 #[test]
-fn footer_buttons_run_photocraft_commands() {
+fn footer_buttons_run_photowaraq_commands() {
     let none: fn(&mut H) = |_| {};
     let cases = [
         Case { case: "New Group, two selected", doc: || two(true), before: none, button: "Create a new group", mods: Modifiers::NONE, after: grouped },
@@ -394,8 +394,8 @@ fn footer_buttons_run_photocraft_commands() {
 
 /// The prompt a drop on the trash opened: the layer mask's apply-or-delete question, or with `vector` the vector
 /// mask's delete question. Nothing changed before the answer.
-fn trash_prompt(h: &H, vector: bool) -> craft::ui::dialog::DialogId {
-    use craft::ui::dialog::{PromptKind, StandardPrompt};
+fn trash_prompt(h: &H, vector: bool) -> waraq::ui::dialog::DialogId {
+    use waraq::ui::dialog::{PromptKind, StandardPrompt};
     let id = crate::dialogs::alerts::prompt_tagged::<crate::mask_trash_prompt::MaskTrash>(h.state()).expect("the prompt is open");
     let kind = h.state().framework.dialogs.get::<StandardPrompt>().map(|prompt| prompt.kind().clone());
     let want = if vector { PromptKind::TrashVectorMask } else { PromptKind::TrashMask };

@@ -1,8 +1,8 @@
 //! RAW output profiles, existing saved choices and an unavailable installed profile (#17771).
 
-use craft_cms::{Builtin, Profile};
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+use waraq_cms::{Builtin, Profile};
+use photowaraq_color::{ColorMode, SampleType};
+use photowaraq_raw::testgen::{DngSpec, mosaic, scene};
 use serde_json::{Value, json};
 
 use crate::prefs::SavedPrefsExt;
@@ -37,7 +37,7 @@ fn rec2020_and_lab_are_applied_by_the_raw_open_workflow() {
 
 #[test]
 fn a_missing_saved_profile_opens_with_the_factory_space_and_a_warning() {
-    const MISSING: &str = "installed:photocraft-test-unavailable-rgb-profile.icc";
+    const MISSING: &str = "installed:photowaraq-test-unavailable-rgb-profile.icc";
     let (session, result) = open(MISSING, "16");
     let doc = &session.active().unwrap().doc;
     let profile = Profile::parse(doc.icc_profile.as_ref().unwrap()).unwrap();

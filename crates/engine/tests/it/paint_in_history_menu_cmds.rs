@@ -1,6 +1,6 @@
 //! Tests that run paint commands, moved from the engine-core `history_menu_cmds` tests: 6 test(s).
 
-use photocraft_engine::Session;
+use photowaraq_engine::Session;
 use serde_json::json;
 
 use std::sync::Arc;

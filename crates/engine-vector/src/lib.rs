@@ -2,19 +2,19 @@
 //! path editing, rasterized layer styles, smart-object SVG, traps and the type area, caret, mask
 //! and style commands.
 //!
-//! Built on [`photocraft_engine_core`]; [`install`] installs core's commands and this crate's, and
-//! [`session`] makes a session after it. Apps use `photocraft-engine`, which installs every engine crate.
+//! Built on [`photowaraq_engine_core`]; [`install`] installs core's commands and this crate's, and
+//! [`session`] makes a session after it. Apps use `photowaraq-engine`, which installs every engine crate.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 // The core items this crate's code names as `crate::x`, so the code reads as it did inside core
-// (photocraft#15710).
-use photocraft_engine_core::{
+// (photowaraq#15710).
+use photowaraq_engine_core::{
     EngineError, Result, Session, active_layer_of, allocation, analysis_cmds, channel_cmds, commands, error, extra_cmds, file_cmds, layer_multi_cmds,
     layer_place, photo_cmds, smart_cmds, transform_cmds, type_cmds, type_extra_cmds, vector_cmds,
 };
 #[cfg(test)]
-use photocraft_engine_core::{actions_cmds, command_specs, inspect};
+use photowaraq_engine_core::{actions_cmds, command_specs, inspect};
 
 pub mod cmd;
 mod install;

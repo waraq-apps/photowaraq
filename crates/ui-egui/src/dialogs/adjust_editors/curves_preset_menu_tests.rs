@@ -1,22 +1,22 @@
 //! The Curves dialog's gear menu (#14379): Save Preset…, Load Preset… and Delete Current Preset,
 //! the separator between them, the greyed Delete row, and the engine commands behind the three
 //! rows. The app is driven through its own dialog host with real clicks; its file dialogs are
-//! scripted (`craft::host::ScriptedFiles`), as the file-dialog tests do.
+//! scripted (`waraq::host::ScriptedFiles`), as the file-dialog tests do.
 
-use craft::host::{FileFilter, PickKind, PickRequest, Picked, ScriptedFiles};
-use craft::ui::dialog::DialogId;
+use waraq::host::{FileFilter, PickKind, PickRequest, Picked, ScriptedFiles};
+use waraq::ui::dialog::DialogId;
 use egui::Vec2;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::presets::PresetsExt;
-use photocraft_engine::presets::curves::{self, CurvePreset};
+use photowaraq_engine::presets::PresetsExt;
+use photowaraq_engine::presets::curves::{self, CurvePreset};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
 use crate::adjust_editors::{preset_menu_entries, preset_menu_rows};
 use crate::dialogs::adjust_dialog::{self, open_params};
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 /// The gear button's accessible name.
 const GEAR: &str = "Preset options";
@@ -25,11 +25,11 @@ const SAVE: &str = "Save Preset…";
 const LOAD: &str = "Load Preset…";
 const DELETE: &str = "Delete Current Preset";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// A temp folder one test owns, named after the test and this process.
 fn dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("photocraft-curves-gear-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("photowaraq-curves-gear-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("temp folder");
     d
@@ -43,14 +43,14 @@ fn lifted() -> Value {
 
 /// `lifted()` as the engine writes the same curves back, which is what a preset file holds.
 fn stored_curves() -> Value {
-    photocraft_engine::adjust_params::to_params(
-        &photocraft_engine::adjust_params::from_params("curves", &lifted(), None, photocraft_doc::ColorMode::Rgb).expect("the parameters parse"),
+    photowaraq_engine::adjust_params::to_params(
+        &photowaraq_engine::adjust_params::from_params("curves", &lifted(), None, photowaraq_doc::ColorMode::Rgb).expect("the parameters parse"),
     )
 }
 
 /// An app with a document in `mode`, a scripted file service, and a writer that really writes.
-fn app_in(files: Arc<ScriptedFiles>, mode: &str) -> Box<PhotocraftApp> {
-    let mut s = photocraft_engine::Session::new();
+fn app_in(files: Arc<ScriptedFiles>, mode: &str) -> Box<PhotowaraqApp> {
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": 64, "height": 48, "mode": mode})).expect("a document");
     s.execute("select.rect", json!({"x": 0, "y": 0, "width": 32, "height": 48})).expect("a selection");
     s.execute("edit.fill", json!({"color": "#b04020"})).expect("a fill");
@@ -60,22 +60,22 @@ fn app_in(files: Arc<ScriptedFiles>, mode: &str) -> Box<PhotocraftApp> {
         write: Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string()))),
         ..Default::default()
     };
-    PhotocraftApp::new(s, services)
+    PhotowaraqApp::new(s, services)
 }
 
 /// An app with an RGB document.
-fn app(files: Arc<ScriptedFiles>) -> Box<PhotocraftApp> {
+fn app(files: Arc<ScriptedFiles>) -> Box<PhotowaraqApp> {
     app_in(files, "rgb")
 }
 
 /// A harness over `app(files)`, running the app's dialogs.
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<PhotowaraqApp>) -> H {
     let h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(Vec2::new(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(|ui, app| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h
 }
 
@@ -202,8 +202,8 @@ fn the_other_adjustment_dialogs_have_no_gear() {
 /// The ink curves of a CMYK document, as the engine writes them back.
 fn ink_curves() -> Value {
     let cmyk = json!({"points": [[0.0, 10.0], [255.0, 245.0]], "cyan": [[0.0, 0.0], [255.0, 200.0]], "magenta": [[0.0, 30.0], [255.0, 255.0]]});
-    photocraft_engine::adjust_params::to_params(
-        &photocraft_engine::adjust_params::from_params("curves", &cmyk, None, photocraft_doc::ColorMode::Cmyk).expect("the ink parameters parse"),
+    photowaraq_engine::adjust_params::to_params(
+        &photowaraq_engine::adjust_params::from_params("curves", &cmyk, None, photowaraq_doc::ColorMode::Cmyk).expect("the ink parameters parse"),
     )
 }
 
@@ -277,8 +277,8 @@ fn a_gear_load_into_a_green_channel_dialog_refuses_a_preset_that_moves_red() {
     // The channel the dialog is aimed at is all it edits: that curve, with the composite left
     // straight, loads, and the dialog keeps its own straight composite as it does today.
     let green = json!({"points": [[0.0, 0.0], [255.0, 255.0]], "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]]});
-    let stored_green = photocraft_engine::adjust_params::to_params(
-        &photocraft_engine::adjust_params::from_params("curves", &green, None, photocraft_doc::ColorMode::Rgb).expect("the parameters parse"),
+    let stored_green = photowaraq_engine::adjust_params::to_params(
+        &photowaraq_engine::adjust_params::from_params("curves", &green, None, photowaraq_doc::ColorMode::Rgb).expect("the parameters parse"),
     );
     let bytes = curves::to_bytes(&CurvePreset { name: "Green lift".into(), curves: stored_green.clone() }).expect("a preset writes");
     open_gear(&mut h);
@@ -320,8 +320,8 @@ fn a_gear_load_into_a_green_and_blue_target_refuses_a_preset_that_moves_red() {
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
         "blue": [[0.0, 0.0], [255.0, 200.0]],
     });
-    let stored_three = photocraft_engine::adjust_params::to_params(
-        &photocraft_engine::adjust_params::from_params("curves", &three, None, photocraft_doc::ColorMode::Rgb).expect("the parameters parse"),
+    let stored_three = photowaraq_engine::adjust_params::to_params(
+        &photowaraq_engine::adjust_params::from_params("curves", &three, None, photowaraq_doc::ColorMode::Rgb).expect("the parameters parse"),
     );
     let bytes = curves::to_bytes(&CurvePreset { name: "All three".into(), curves: stored_three.clone() }).expect("a preset writes");
 
@@ -342,8 +342,8 @@ fn a_gear_load_into_a_green_and_blue_target_refuses_a_preset_that_moves_red() {
         "green": [[0.0, 0.0], [128.0, 100.0], [255.0, 255.0]],
         "blue": [[0.0, 0.0], [255.0, 200.0]],
     });
-    let stored = photocraft_engine::adjust_params::to_params(
-        &photocraft_engine::adjust_params::from_params("curves", &inside, None, photocraft_doc::ColorMode::Rgb).expect("the parameters parse"),
+    let stored = photowaraq_engine::adjust_params::to_params(
+        &photowaraq_engine::adjust_params::from_params("curves", &inside, None, photowaraq_doc::ColorMode::Rgb).expect("the parameters parse"),
     );
     let bytes = curves::to_bytes(&CurvePreset { name: "Green and blue".into(), curves: stored.clone() }).expect("a preset writes");
     open_gear(&mut h);
@@ -542,7 +542,7 @@ fn a_bad_preset_file_shows_an_error_and_changes_nothing() {
     let files = Arc::new(ScriptedFiles::held());
     let (mut h, id) = curves_dialog(files.clone());
     let before = params(&h, id);
-    for bytes in [b"{ not json".to_vec(), Vec::new(), vec![b'{'; 4096], br#"{"photoCraftCurvePreset":1,"curves":{"points":[[0,0]]}}"#.to_vec()] {
+    for bytes in [b"{ not json".to_vec(), Vec::new(), vec![b'{'; 4096], br#"{"photoWaraqCurvePreset":1,"curves":{"points":[[0,0]]}}"#.to_vec()] {
         open_gear(&mut h);
         pick(&mut h, LOAD);
         last_request(&files);

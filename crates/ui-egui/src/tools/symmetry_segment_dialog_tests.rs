@@ -3,29 +3,29 @@
 //! clamp a typed count with the range alert, and paint the turned (Radial) or turned and mirrored (Mandala) copies.
 //! Cancel and Escape change nothing.
 
-use craft::draw::ui::symmetry::{SymmetryCommand, SymmetryMode as FwMode};
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::draw::ui::symmetry::{SymmetryCommand, SymmetryMode as FwMode};
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// An 800 x 600 white document with the Brush picked, shown through `dialogs::run`.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.ui.tool = Tool::Brush;
     let mut h = Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, Default::default());
     h.run_steps(2);
     h
 }
@@ -65,7 +65,7 @@ fn press(h: &mut H, label: &str) {
 }
 
 fn symmetry(h: &H) -> serde_json::Value {
-    photocraft_engine::inspect::document(h.state().session.active().unwrap())["symmetry"].clone()
+    photowaraq_engine::inspect::document(h.state().session.active().unwrap())["symmetry"].clone()
 }
 
 fn history(h: &H) -> usize {

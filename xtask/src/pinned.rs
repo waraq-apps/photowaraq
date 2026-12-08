@@ -16,7 +16,7 @@ use std::process::Command;
 use crate::{root, run, sha256};
 
 /// Generic User-Agent: no personal details in requests.
-pub const USER_AGENT: &str = "Photocraft-dev";
+pub const USER_AGENT: &str = "Photowaraq-dev";
 
 /// One upstream repository contributing files to a corpus.
 pub struct Upstream {
@@ -493,7 +493,7 @@ mod tests {
 
     impl PixlsFixture {
         fn new(case: &str) -> Self {
-            let root = std::env::temp_dir().join(format!("photocraft-pixls-{}-{case}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("photowaraq-pixls-{}-{case}", std::process::id()));
             std::fs::create_dir(&root).unwrap();
             std::fs::create_dir(root.join("xtask")).unwrap();
             std::fs::create_dir_all(root.join("corpus/pixls")).unwrap();

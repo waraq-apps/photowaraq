@@ -1,6 +1,6 @@
 {
-  "schema": "craft-nightly-release-policy/v3",
-  "repository": "storytold/photocraft",
+  "schema": "waraq-nightly-release-policy/v3",
+  "repository": "storytold/photowaraq",
   "repository_id": null,
   "producer_workflow_id": null,
   "producer_workflow_path": ".github/workflows/nightly.yml",
@@ -12,9 +12,9 @@
   "manual_actors": [],
   "max_age_seconds": null,
   "candidate_policy": {
-    "schema": "craft-nightly-candidate-policy/v3",
+    "schema": "waraq-nightly-candidate-policy/v3",
     "epoch": null,
-    "repository": "storytold/photocraft",
+    "repository": "storytold/photowaraq",
     "branch": "main",
     "required_workflows": null,
     "sonar": {

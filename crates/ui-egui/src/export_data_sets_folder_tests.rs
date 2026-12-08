@@ -3,29 +3,29 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use craft::host::{PickKind, Picked, ScriptedFiles};
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::host::{PickKind, Picked, ScriptedFiles};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
 const COMMAND: &str = "file.export.dataSetsAsFiles";
 const TITLE: &str = "Export Data Sets as Files";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 fn opened(saved: Option<PathBuf>) -> (H, DialogId, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let service = files.clone();
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = PhotowaraqApp::with_context(
             cc.egui_ctx.clone(),
-            photocraft_engine::Session::new(),
+            photowaraq_engine::Session::new(),
             Services { files: Some(service.clone()), ..Default::default() },
         );
         app.background_jobs = false;
@@ -49,7 +49,7 @@ fn destination(h: &H, id: DialogId) -> String {
 #[test]
 fn first_open_has_no_destination_and_enter_cannot_export_for_saved_or_unsaved_documents() {
     let saved = tempfile::tempdir().unwrap();
-    for path in [None, Some(saved.path().join("source.pcraft"))] {
+    for path in [None, Some(saved.path().join("source.pwaraq"))] {
         let (mut h, id, _) = opened(path);
         assert!(destination(&h, id).is_empty());
         let modal = h.get_by_role_and_label(Role::Dialog, TITLE);
@@ -94,7 +94,7 @@ fn select_folder_uses_the_platform_picker_shows_the_full_path_and_keeps_it_on_ca
 #[test]
 fn direct_engine_calls_still_require_dir_and_other_exports_keep_their_default_folder() {
     let saved = tempfile::tempdir().unwrap();
-    let (mut h, id, _) = opened(Some(saved.path().join("source.pcraft")));
+    let (mut h, id, _) = opened(Some(saved.path().join("source.pwaraq")));
     assert!(h.state_mut().session.execute(COMMAND, json!({})).is_err());
     let ctx = h.ctx.clone();
     crate::dialogs::cancel(h.state_mut(), &ctx, id).unwrap();

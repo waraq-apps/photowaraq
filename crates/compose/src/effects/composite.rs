@@ -32,7 +32,7 @@ pub(crate) fn map_count(layer: &Layer) -> usize {
     let outside = usize::from(out_widths.iter().any(|&w| !stroke_outside_exact(w))) + usize::from(out_widths.iter().any(|&w| stroke_outside_exact(w)));
     let stroke = if has_stroke { 1 + outside } else { 0 };
     let vector_outline =
-        if has_stroke && matches!(layer.content, photocraft_doc::LayerContent::Shape(_)) && crate::effect_outline(layer).is_none() { outside } else { 0 };
+        if has_stroke && matches!(layer.content, photowaraq_doc::LayerContent::Shape(_)) && crate::effect_outline(layer).is_none() { outside } else { 0 };
     1 + per + stroke + vector_outline
 }
 
@@ -63,7 +63,7 @@ pub(crate) fn build_maps_prepared(
             // as their union (a 4 px stroke over a 10 px one shades the whole 10 px band). Without
             // a stroke it has nothing to emboss.
             Effect::BevelEmboss(b) if b.style == BevelStyle::StrokeEmboss => {
-                let strokes: Vec<&photocraft_doc::StrokeFx> = items.iter().filter_map(|e| if let Effect::Stroke(st) = e { Some(st) } else { None }).collect();
+                let strokes: Vec<&photowaraq_doc::StrokeFx> = items.iter().filter_map(|e| if let Effect::Stroke(st) = e { Some(st) } else { None }).collect();
                 let band = strokes.iter().map(|st| stroke_band(&shape, st)).reduce(|mut acc, m| {
                     for (a, s) in acc.v.iter_mut().zip(&m.v) {
                         *a = a.max(*s);
@@ -97,7 +97,7 @@ pub(crate) fn build_maps_prepared(
         })
         .collect();
     let has_stroke = items.iter().any(|e| matches!(e, Effect::Stroke(_)));
-    let vector_shape = matches!(layer.content, photocraft_doc::LayerContent::Shape(_));
+    let vector_shape = matches!(layer.content, photowaraq_doc::LayerContent::Shape(_));
     // A stroke's outer edge keeps the 5 × 5 chamfer while its outside width is under
     // `STROKE_CHAMFER_MAX` — Photoshop matches the chamfer's sub-pixel edge seeding at small
     // offsets — and uses the exact Euclidean transform at or above it, where the chamfer's octagon
@@ -110,7 +110,7 @@ pub(crate) fn build_maps_prepared(
     let exact_out = out_widths.iter().any(|&w| stroke_outside_exact(w));
     let (din, dout, dout_exact) = if has_stroke {
         (
-            Some(stroke_inside_distance(&shape, matches!(layer.content, photocraft_doc::LayerContent::Raster(_)))),
+            Some(stroke_inside_distance(&shape, matches!(layer.content, photowaraq_doc::LayerContent::Raster(_)))),
             chamfer_out.then(|| dist_outside_by(&shape, Metric::Chamfer)),
             exact_out.then(|| dist_outside_by(&shape, Metric::Euclidean)),
         )
@@ -183,7 +183,7 @@ pub fn premerges_layer(layer: &Layer) -> bool {
 /// Coverage of `st`'s band around `shape` (row-major over the same region): its inside part as
 /// far in as the inside width, its outside part as far out as the outside width, as the
 /// compositor paints them. The shape Stroke Emboss bevels (#8639).
-fn stroke_band(shape: &Map, st: &photocraft_doc::StrokeFx) -> Map {
+fn stroke_band(shape: &Map, st: &photowaraq_doc::StrokeFx) -> Map {
     let (in_w, out_w) = stroke_widths(st);
     let din = (in_w > 0.0).then(|| stroke_inside_distance(shape, false));
     let metric = if stroke_outside_exact(out_w) { Metric::Euclidean } else { Metric::Chamfer };
@@ -201,7 +201,7 @@ fn stroke_band(shape: &Map, st: &photocraft_doc::StrokeFx) -> Map {
 
 /// `true` if there are strokes and none reaches outside the layer: Stroke Emboss then shades with
 /// the layer, as an Inner Bevel does.
-fn strokes_inside(strokes: &[&photocraft_doc::StrokeFx]) -> bool {
+fn strokes_inside(strokes: &[&photowaraq_doc::StrokeFx]) -> bool {
     !strokes.is_empty() && strokes.iter().all(|st| stroke_widths(st).1 <= 0.0)
 }
 
@@ -212,7 +212,7 @@ pub(super) fn blends_inside(layer: &Layer) -> bool {
     // Stroke Emboss with its strokes wholly inside shades with the layer (`BevelPaint::Inner` in
     // `build_maps_prepared`), as an Inner Bevel does; one reaching outside shades over the
     // finished layer.
-    let strokes: Vec<&photocraft_doc::StrokeFx> =
+    let strokes: Vec<&photowaraq_doc::StrokeFx> =
         layer.effects.items.iter().filter(|e| e.enabled()).filter_map(|e| if let Effect::Stroke(st) = e { Some(st) } else { None }).collect();
     let stroke_inside = strokes_inside(&strokes);
     layer.effects.items.iter().filter(|e| e.enabled()).any(|e| match e {
@@ -285,7 +285,7 @@ pub(crate) fn composite_with_effects_prepared_with<A: BufferAlloc>(
             *lp = psblend::composite_gamma(layer.blend, *wp, *lp, 1.0, gamma);
         }
     }
-    let strokes: Vec<&photocraft_doc::StrokeFx> = pass.items.iter().filter_map(|e| if let Effect::Stroke(s) = e { Some(s) } else { None }).collect();
+    let strokes: Vec<&photowaraq_doc::StrokeFx> = pass.items.iter().filter_map(|e| if let Effect::Stroke(s) = e { Some(s) } else { None }).collect();
     let fields = pass.stroke_fields(!strokes.is_empty());
     pass.paint_interior(&mut lay, &shape);
     pass.paint_vector_stroke(&mut lay, &shape);
@@ -575,7 +575,7 @@ impl<'a> EffectPass<'a> {
     }
 
     /// A gradient stroke aligned with the layer spans the stroke's own extent.
-    fn stroke_frame(&self, st: &photocraft_doc::StrokeFx) -> Rect {
+    fn stroke_frame(&self, st: &photowaraq_doc::StrokeFx) -> Rect {
         self.maps.stroke_frame(st).unwrap_or(self.sb)
     }
 
@@ -585,7 +585,7 @@ impl<'a> EffectPass<'a> {
         &self,
         lay: &mut Buffer,
         shape: &Map,
-        strokes: &[&photocraft_doc::StrokeFx],
+        strokes: &[&photowaraq_doc::StrokeFx],
         fields: &StrokeFields,
         alloc: &A,
     ) -> Result<(), A::Error> {
@@ -659,7 +659,7 @@ impl<'a> EffectPass<'a> {
         work: &mut Buffer,
         lay: &Buffer,
         shape: &Map,
-        strokes: &[&photocraft_doc::StrokeFx],
+        strokes: &[&photowaraq_doc::StrokeFx],
         fields: &StrokeFields,
         alloc: &A,
     ) -> Result<(), A::Error> {
@@ -716,14 +716,14 @@ impl<'a> EffectPass<'a> {
 
     /// `true` for shape layers without a filled outline, whose vector outline is stroked.
     fn vector_outline(&self) -> bool {
-        matches!(self.layer.content, photocraft_doc::LayerContent::Shape(_)) && !self.maps.outline
+        matches!(self.layer.content, photowaraq_doc::LayerContent::Shape(_)) && !self.maps.outline
     }
 
     /// The share of each pixel an outside stroke `st` (outside width `out_w`) takes: its coverage
     /// × opacity not yet taken by the strokes above, which `cover` accumulates.
     fn outside_share<A: BufferAlloc>(
         &self,
-        st: &photocraft_doc::StrokeFx,
+        st: &photowaraq_doc::StrokeFx,
         shape: &Map,
         lay: &Buffer,
         fields: &StrokeFields,
@@ -804,9 +804,9 @@ fn outside_field(fields: &StrokeFields, out_w: f32, vector_outline: bool) -> &[f
 }
 
 /// The gradient of a Shape Burst stroke, whose positions follow the stroke's outline.
-fn burst_gradient(st: &photocraft_doc::StrokeFx) -> Option<&photocraft_doc::Gradient> {
+fn burst_gradient(st: &photowaraq_doc::StrokeFx) -> Option<&photowaraq_doc::Gradient> {
     match &st.paint {
-        FxPaint::Gradient(g) if g.style == photocraft_doc::GradientStyle::ShapeBurst => Some(g),
+        FxPaint::Gradient(g) if g.style == photowaraq_doc::GradientStyle::ShapeBurst => Some(g),
         _ => None,
     }
 }
@@ -814,7 +814,7 @@ fn burst_gradient(st: &photocraft_doc::StrokeFx) -> Option<&photocraft_doc::Grad
 /// Shape Burst positions of a stroke's inside part, from the depth `din` of each pixel: the
 /// distance from the layer's edge (the stroke's outer border), or for a Center stroke from its
 /// inner border.
-fn burst_inside(st: &photocraft_doc::StrokeFx, din: &[f32]) -> Vec<f32> {
+fn burst_inside(st: &photowaraq_doc::StrokeFx, din: &[f32]) -> Vec<f32> {
     let (in_w, _) = stroke_widths(st);
     let center = st.position == StrokePosition::Center;
     din.iter().map(|&d| shape_burst_t(if center { in_w - d } else { d }, st.size, center)).collect()
@@ -822,14 +822,14 @@ fn burst_inside(st: &photocraft_doc::StrokeFx, din: &[f32]) -> Vec<f32> {
 
 /// Shape Burst positions of a stroke's outside part, from the distance `dout` of each pixel to
 /// the layer: measured from the stroke's outer border.
-fn burst_outside(st: &photocraft_doc::StrokeFx, dout: &[f32]) -> Vec<f32> {
+fn burst_outside(st: &photowaraq_doc::StrokeFx, dout: &[f32]) -> Vec<f32> {
     let (_, out_w) = stroke_widths(st);
     let center = st.position == StrokePosition::Center;
     dout.iter().map(|&d| shape_burst_t(out_w - d, st.size, center)).collect()
 }
 
 /// (inside width, outside width) of a stroke.
-pub fn stroke_widths(st: &photocraft_doc::StrokeFx) -> (f32, f32) {
+pub fn stroke_widths(st: &photowaraq_doc::StrokeFx) -> (f32, f32) {
     match st.position {
         StrokePosition::Outside => (0.0, st.size),
         StrokePosition::Inside => (st.size, 0.0),
@@ -882,8 +882,8 @@ fn mix_premul(a: [f32; 4], b: [f32; 4], k: f32) -> [f32; 4] {
 #[cfg(test)]
 mod outside_stroke_allocation_tests {
     use super::*;
-    use photocraft_color::{Color, PixelFormat};
-    use photocraft_doc::{FxCommon, StrokeFx};
+    use photowaraq_color::{Color, PixelFormat};
+    use photowaraq_doc::{FxCommon, StrokeFx};
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct RejectFilled;
@@ -925,7 +925,7 @@ mod outside_stroke_allocation_tests {
             if attempt == self.fail_at {
                 return Err(attempt);
             }
-            Ok(photocraft_raster::scratch::take(rect.width() as usize * rect.height() as usize, value))
+            Ok(photowaraq_raster::scratch::take(rect.width() as usize * rect.height() as usize, value))
         }
     }
 

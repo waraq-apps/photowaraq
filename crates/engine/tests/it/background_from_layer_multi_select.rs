@@ -5,8 +5,8 @@
 //! adjustment layers. A script or action that names the layer (`"layer": id`) converts that
 //! layer, whatever is selected.
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::Session;
 use serde_json::{Value, json};
 
 const CMD: &str = "layer.new.backgroundFromLayer";

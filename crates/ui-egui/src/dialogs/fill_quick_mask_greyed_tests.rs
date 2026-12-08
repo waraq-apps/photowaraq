@@ -3,38 +3,38 @@
 //! Mode. A remembered choice that is greyed opens on an enabled one and stays remembered; out of Quick Mask the dialog
 //! is as before.
 
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
-use photocraft_color::BlendMode;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
+use photowaraq_color::BlendMode;
 use serde_json::json;
 
 use super::*;
 use crate::smart_filter_dialog::tests::{cancel, confirm, set};
 
 /// A white 40×30 RGB document with a pixel layer "Paint" active and a selection.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Paint"})).unwrap();
     app.run("select.rect", json!({"x": 5, "y": 5, "width": 20, "height": 15})).unwrap();
     app
 }
 
-fn quick_mask_on(app: &mut PhotocraftApp, on: bool) {
+fn quick_mask_on(app: &mut PhotowaraqApp, on: bool) {
     app.run("select.editInQuickMaskMode", json!({"on": on})).unwrap();
 }
 
-fn row(app: &PhotocraftApp, key: &str) -> Param {
+fn row(app: &PhotowaraqApp, key: &str) -> Param {
     rows(app, None, None).into_iter().find(|r| r.key == key).unwrap_or_else(|| panic!("a {key} row"))
 }
 
 /// A field of the open dialog `id`, and whether it takes `value`.
-fn field(app: &mut PhotocraftApp, id: DialogId, key: &str) -> serde_json::Value {
+fn field(app: &mut PhotowaraqApp, id: DialogId, key: &str) -> serde_json::Value {
     let dialog = app.framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("a hosted dialog");
     let fields = dialog.fields();
     fields.text(key).map(|t| json!(t)).or_else(|| fields.bool(key).map(|b| json!(b))).unwrap_or(serde_json::Value::Null)
 }
 
-fn takes(app: &mut PhotocraftApp, id: DialogId, key: &str, value: serde_json::Value) -> bool {
+fn takes(app: &mut PhotowaraqApp, id: DialogId, key: &str, value: serde_json::Value) -> bool {
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, key, value).is_ok()
 }

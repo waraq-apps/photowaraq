@@ -5,29 +5,29 @@
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{Adjustment, LayerContent};
+use photowaraq_doc::{Adjustment, LayerContent};
 use serde_json::json;
 
 use super::*;
 
 /// The Properties panel over a document with one new Color Lookup layer, drawn in the Pro theme.
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut session = photocraft_engine::Session::new();
+fn harness() -> Harness<'static, Box<PhotowaraqApp>> {
+    let mut session = photowaraq_engine::Session::new();
     session.execute("file.new", json!({"width": 16, "height": 12})).unwrap();
     session.execute("layer.newAdjustmentLayer.colorLookup", json!({})).unwrap();
-    let app = PhotocraftApp::new(session, crate::Services::default());
+    let app = PhotowaraqApp::new(session, crate::Services::default());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(800.0, 1200.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| super::properties::panel(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| super::properties::panel(app, ui), app);
+    PhotowaraqApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     frames(&mut h, 4);
     h
 }
 
 /// `n` frames as the app's frame runs them, so the commands a frame fired have run.
-fn frames(h: &mut Harness<'_, Box<PhotocraftApp>>, n: usize) {
+fn frames(h: &mut Harness<'_, Box<PhotowaraqApp>>, n: usize) {
     for _ in 0..n {
         let ctx = h.ctx.clone();
         h.state_mut().framework_before_input(&ctx);
@@ -37,7 +37,7 @@ fn frames(h: &mut Harness<'_, Box<PhotocraftApp>>, n: usize) {
 }
 
 /// The active layer's LUT, interpolation and dither.
-fn look(h: &Harness<'_, Box<PhotocraftApp>>) -> (bool, bool, bool) {
+fn look(h: &Harness<'_, Box<PhotowaraqApp>>) -> (bool, bool, bool) {
     let s = h.state().session.active().unwrap();
     match &s.doc.layer(s.active_layer.unwrap()).unwrap().content {
         LayerContent::Adjustment(Adjustment::ColorLookup { lut, tetrahedral, dither, .. }) => (lut.is_some(), *tetrahedral, *dither),
@@ -91,7 +91,7 @@ fn swap2() -> String {
 }
 
 /// The orders of the layer's kept file.
-fn orders(h: &Harness<'_, Box<PhotocraftApp>>) -> Option<(bool, bool)> {
+fn orders(h: &Harness<'_, Box<PhotowaraqApp>>) -> Option<(bool, bool)> {
     let s = h.state().session.active().unwrap();
     match &s.doc.layer(s.active_layer.unwrap()).unwrap().content {
         LayerContent::Adjustment(Adjustment::ColorLookup { source, .. }) => source.as_ref().map(|s| (s.data_order_bgr, s.table_order_rgb)),

@@ -7,7 +7,7 @@
 
 use crate::presets::PresetsExt;
 use crate::presets::presets_changed;
-use photocraft_doc::{Color, Fill, Layer, LayerContent};
+use photowaraq_doc::{Color, Fill, Layer, LayerContent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -16,7 +16,7 @@ use crate::commands::CommandSpec;
 use crate::{Result, Session};
 
 /// A stop colour: fixed, or the current foreground/background colour.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "camelCase")]
 pub enum StopColor {
     Foreground,
@@ -24,7 +24,7 @@ pub enum StopColor {
     Rgb([f32; 3]),
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 pub struct GradientPreset {
     pub name: String,
     /// Colour stops `(location 0..1, colour)`, sorted by location.
@@ -569,13 +569,13 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
     Ok(json!({"groups": groups, "current": s.presets().gradient.to_json()}))
 }
 
-fn active_gradient_fill(s: &Session) -> Option<photocraft_doc::LayerId> {
+fn active_gradient_fill(s: &Session) -> Option<photowaraq_doc::LayerId> {
     let d = s.active()?;
     let id = d.active_layer?;
     matches!(d.doc.layer(id)?.content, LayerContent::Fill(Fill::Gradient { .. })).then_some(id)
 }
 
-fn active_shape(s: &Session) -> Option<photocraft_doc::LayerId> {
+fn active_shape(s: &Session) -> Option<photowaraq_doc::LayerId> {
     let d = s.active()?;
     let id = d.active_layer?;
     matches!(d.doc.layer(id)?.content, LayerContent::Shape(_)).then_some(id)
@@ -602,7 +602,7 @@ fn select(s: &mut Session, p: &Value) -> Result<Value> {
         crate::vector_cmds::with_shape(s, id, "Edit Shape", |sh, _| {
             let (angle, scale, style, reverse) = match &sh.fill {
                 Some(Fill::Gradient { angle, scale, style, reverse, .. }) => (*angle, *scale, *style, *reverse),
-                _ => (90.0, 1.0, photocraft_doc::GradientStyle::Linear, false),
+                _ => (90.0, 1.0, photowaraq_doc::GradientStyle::Linear, false),
             };
             let mut fill = Fill::gradient(stops_new, angle, scale, style, reverse);
             if let Fill::Gradient { opacity_stops, .. } = &mut fill {

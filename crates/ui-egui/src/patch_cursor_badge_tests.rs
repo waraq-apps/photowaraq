@@ -1,15 +1,15 @@
 //! The Patch tool's cursor shows a right-pointing arrow over the selection (#12130).
 
-use craft::behavior::CursorBadge;
-use craft::keymap::Mods;
+use waraq::behavior::CursorBadge;
+use waraq::keymap::Mods;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 use crate::tool_feedback::patch_badge;
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(tool: Tool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("select.rect", json!({"x": 20, "y": 20, "width": 30, "height": 30})).unwrap();
     app.ui.tool = tool;

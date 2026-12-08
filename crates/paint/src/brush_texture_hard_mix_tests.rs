@@ -1,7 +1,7 @@
 //! #17314: own 16x16 two-grey fixture; published measured profiles are acceptance samples.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use photowaraq_color::PixelFormat;
+use photowaraq_raster::Surface;
 
 use crate::{BrushContext, BrushSettings, GrayTile, MaskMode, Pattern, StrokePoint, Texture, TipShape, render_stroke};
 

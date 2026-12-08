@@ -6,8 +6,8 @@
 //! and source. The other modes keep their results; an unknown `mode` string stays an error, and
 //! the stroke's History step keeps the name "Healing Brush".
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::Size;
+use photowaraq_color::{Color, ColorMode, SampleType};
+use photowaraq_doc::Size;
 
 use super::*;
 

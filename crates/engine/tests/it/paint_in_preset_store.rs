@@ -2,17 +2,17 @@
 
 /// Mirrors `preset_store::tip_file`: a tip's file name inside the store.
 fn tip_file(hash: &str) -> String {
-    format!("{}/{hash}.{}", photocraft_engine::preset_store::TIPS_DIR, photocraft_engine::preset_store::TIP_EXT)
+    format!("{}/{hash}.{}", photowaraq_engine::preset_store::TIPS_DIR, photowaraq_engine::preset_store::TIP_EXT)
 }
 
-use photocraft_engine::Session;
-use photocraft_engine::preset_store::*;
-use photocraft_paint::tile::PREVIEW_SIDE;
-use photocraft_paint::{BrushPreset, BrushSettings, GrayTile, PresetCaptures, TipShape};
+use photowaraq_engine::Session;
+use photowaraq_engine::preset_store::*;
+use photowaraq_paint::tile::PREVIEW_SIDE;
+use photowaraq_paint::{BrushPreset, BrushSettings, GrayTile, PresetCaptures, TipShape};
 
-use photocraft_engine::preset_store::PresetStoreExt;
+use photowaraq_engine::preset_store::PresetStoreExt;
 
-use craft_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v12};
+use waraq_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v12};
 
 use serde_json::json;
 
@@ -84,7 +84,7 @@ fn empty_stores_preserve_shared_builtin_presets() {
 #[test]
 fn saved_airbrush_group_keeps_legacy_and_explicit_rates_across_reopen() {
     let mem = MemBackend::default();
-    let group = json!({"format": "photocraft-brush-group", "version": 1, "group": "Airbrush", "presets": [
+    let group = json!({"format": "photowaraq-brush-group", "version": 1, "group": "Airbrush", "presets": [
         {"name": "Legacy Airbrush", "brush": {"buildUp": true}},
         {"name": "Custom Airbrush", "brush": {"buildUp": true, "buildUpRate": 35}},
         {"name": "Regular Brush", "brush": {}},
@@ -126,18 +126,18 @@ fn commands_persist_and_delete_removes_from_disk() {
     // The tool's brush now is the saved preset's stored tip, still loaded.
     assert!(matches!(&*s.tools.brush.tip, TipShape::Stored(r) if r.is_loaded()));
     let (t, _) = session(&dir);
-    let p = photocraft_paint::presets::find(&t.tools.presets, "Scribble").expect("saved preset reloads");
+    let p = photowaraq_paint::presets::find(&t.tools.presets, "Scribble").expect("saved preset reloads");
     assert_eq!(p.brush.tip, s.tools.brush.tip);
 
     // Rename through the Preset Manager, then delete.
     s.execute("edit.presets.presetManager", json!({"action": "rename", "kind": "brushes", "name": "Scribble", "newName": "Doodle"})).unwrap();
     let (t, _) = session(&dir);
-    assert!(photocraft_paint::presets::find(&t.tools.presets, "Doodle").is_some());
-    assert!(photocraft_paint::presets::find(&t.tools.presets, "Scribble").is_none());
+    assert!(photowaraq_paint::presets::find(&t.tools.presets, "Doodle").is_some());
+    assert!(photowaraq_paint::presets::find(&t.tools.presets, "Scribble").is_none());
     s.execute("brush.presets.delete", json!({"name": "Doodle"})).unwrap();
     assert_eq!(dir.files(), [INDEX_FILE], "the group file and its tip are gone");
     let (t, _) = session(&dir);
-    assert!(photocraft_paint::presets::find(&t.tools.presets, "Doodle").is_none());
+    assert!(photowaraq_paint::presets::find(&t.tools.presets, "Doodle").is_none());
 }
 
 /// The New Brush Preset dialog's boxes (#4490) are saved with the preset and come back with it;
@@ -149,7 +149,7 @@ fn preset_captures_persist() {
     s.execute("brush.presets.save", json!({"name": "Bare", "captureSize": false, "toolSettings": false, "color": true})).unwrap();
     s.execute("brush.presets.save", json!({"name": "Plain"})).unwrap();
     let (t, _) = session(&dir);
-    let find = |n: &str| photocraft_paint::presets::find(&t.tools.presets, n).expect("reloads").captures.clone();
+    let find = |n: &str| photowaraq_paint::presets::find(&t.tools.presets, n).expect("reloads").captures.clone();
     assert_eq!(find("Bare"), PresetCaptures { size: false, tool_settings: false, color: true });
     assert!(find("Plain").is_default());
     let written: String = dir.files().iter().filter(|f| !f.starts_with("tips/")).map(|f| std::fs::read_to_string(dir.0.join(f)).unwrap_or_default()).collect();
@@ -175,7 +175,7 @@ fn imported_abr_group_persists() {
         true,
     )
     .unwrap();
-    let data = photocraft_paint::tile::b64_encode(&abr);
+    let data = photowaraq_paint::tile::b64_encode(&abr);
     s.execute("brush.presets.importAbr", json!({"data": data, "group": "Legacy Set"})).unwrap();
     let (t, w) = session(&dir);
     assert!(w.is_empty(), "{w:?}");
@@ -200,8 +200,8 @@ fn deleted_builtins_stay_deleted_and_overrides_replace_them() {
     s.tools.brush.size = 77.0;
     s.execute("brush.presets.save", json!({"name": second})).unwrap();
     let (t, _) = session(&dir);
-    assert!(photocraft_paint::presets::find(&t.tools.presets, &first).is_none());
-    let p = photocraft_paint::presets::find(&t.tools.presets, &second).unwrap();
+    assert!(photowaraq_paint::presets::find(&t.tools.presets, &first).is_none());
+    let p = photowaraq_paint::presets::find(&t.tools.presets, &second).unwrap();
     assert_eq!((p.builtin, p.brush.size), (false, 77.0));
     assert_eq!(t.tools.presets.iter().filter(|p| p.name.eq_ignore_ascii_case(&second)).count(), 1);
     // No built-in is ever written.
@@ -329,7 +329,7 @@ fn reopening_a_library_decodes_no_tips_and_using_a_brush_decodes_only_its_own() 
     // Picking a preset never loads the library's other tips, and the library stays light.
     assert!(user(&t).iter().all(|p| matches!(&*p.brush.tip, TipShape::Stored(r) if !r.is_loaded())));
     // The panel's "current brush" match still works on a stored tip.
-    let picked = photocraft_paint::presets::find(&t.tools.presets, "Big 3").unwrap();
+    let picked = photowaraq_paint::presets::find(&t.tools.presets, "Big 3").unwrap();
     assert_eq!(picked.brush.tip, t.tools.brush.tip);
 }
 
@@ -388,7 +388,7 @@ fn missing_corrupt_or_unknown_tips_fail_when_used_without_panicking() {
     let mut t = Session::new();
     t.attach_preset_store(open(Box::new(mem.clone())));
     t.execute("file.new", json!({"width": 32, "height": 32})).unwrap();
-    let key = |t: &Session, name: &str| match &*photocraft_paint::presets::find(&t.tools.presets, name).unwrap().brush.tip {
+    let key = |t: &Session, name: &str| match &*photowaraq_paint::presets::find(&t.tools.presets, name).unwrap().brush.tip {
         TipShape::Stored(r) => r.key.clone(),
         other => panic!("{other:?}"),
     };
@@ -434,7 +434,7 @@ fn a_group_file_that_failed_to_load_is_not_overwritten() {
     // e.g. written by a newer PhotoWaraq: skipped on load, so a save must not replace it.
     let mem = MemBackend::default();
     let file = group_file_name("");
-    let newer = br#"{"format":"photocraft-brush-group","version":2,"group":"","presets":[]}"#.to_vec();
+    let newer = br#"{"format":"photowaraq-brush-group","version":2,"group":"","presets":[]}"#.to_vec();
     mem.files.lock().unwrap().insert(file.clone(), newer.clone());
     let mut s = Session::new();
     s.attach_preset_store(open(Box::new(mem.clone())));
@@ -460,11 +460,11 @@ fn user_patterns_survive_a_restart() {
     // Only the user's pattern is in the file.
     let bytes = std::fs::read(dir.0.join(PATTERNS_FILE)).unwrap();
     let index: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    let saved: Vec<photocraft_doc::Pattern> = index["patterns"]
+    let saved: Vec<photowaraq_doc::Pattern> = index["patterns"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|e| photocraft_io::pattern_map::read_pat(&std::fs::read(dir.0.join(e["file"].as_str().unwrap())).unwrap()).unwrap().remove(0))
+        .map(|e| photowaraq_io::pattern_map::read_pat(&std::fs::read(dir.0.join(e["file"].as_str().unwrap())).unwrap()).unwrap().remove(0))
         .collect();
     assert_eq!(saved.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Green Tile"]);
     drop(s);

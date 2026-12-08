@@ -1,6 +1,6 @@
-//! # photocraft-vector
+//! # photowaraq-vector
 //!
-//! Rasterization of vector data from `photocraft-doc`: paths (with Photoshop path operations),
+//! Rasterization of vector data from `photowaraq-doc`: paths (with Photoshop path operations),
 //! shape layers (fill + stroke), vector masks, and the inverse direction (tracing a coverage
 //! mask back into a path for "Make Work Path").
 //!
@@ -30,10 +30,10 @@ pub mod shapes;
 pub mod stroke;
 pub mod trace;
 
-use photocraft_color::{ColorMode, PixelFormat};
-use photocraft_doc::{Fill, FillRule, GradientStyle, Path, PathOp, ShapeLayer, ShapeStroke, StrokeAlign, VectorMask};
-use photocraft_geom::{Rect, TILE_SIZE};
-use photocraft_raster::{Interrupt, Surface};
+use photowaraq_color::{ColorMode, PixelFormat};
+use photowaraq_doc::{Fill, FillRule, GradientStyle, Path, PathOp, ShapeLayer, ShapeStroke, StrokeAlign, VectorMask};
+use photowaraq_geom::{Rect, TILE_SIZE};
+use photowaraq_raster::{Interrupt, Surface};
 
 pub use flatten::{Polyline, flatten_path, flatten_subpath};
 pub use raster::Rasterizer;
@@ -283,11 +283,11 @@ impl Paint {
     /// layer's frame — or over `canvas` when the fill is not aligned with the layer. Every
     /// gradient field is honoured (midpoints, opacity stops, centre offset, dither, unsorted
     /// stops), rendering the same pixels as the compositor's fill layers; the parity tests in
-    /// `photocraft-compose` (which this crate cannot depend on) keep the two in step. Pattern
+    /// `photowaraq-compose` (which this crate cannot depend on) keep the two in step. Pattern
     /// fills are not rendered (transparent): they need the document's pattern table, which
     /// lives above this crate.
     pub fn from_fill(f: &Fill, bounds: (f64, f64, f64, f64), canvas: (f64, f64, f64, f64)) -> Paint {
-        let rgba = |c: &photocraft_color::Color| {
+        let rgba = |c: &photowaraq_color::Color| {
             let v = c.to_rgb();
             [v[0], v[1], v[2], c.alpha]
         };
@@ -324,7 +324,7 @@ impl Paint {
             Paint::None => [0.0; 4],
             Paint::Solid(c) => *c,
             Paint::Cmyk(inks, alpha) => {
-                let [r, g, b] = photocraft_color::convert::cmyk_to_rgb(*inks);
+                let [r, g, b] = photowaraq_color::convert::cmyk_to_rgb(*inks);
                 [r, g, b, *alpha]
             }
             Paint::Gradient { stops, midpoints, opacity_stops, style, layout, reverse, dither: dith, frame } => {
@@ -342,7 +342,7 @@ impl Paint {
             return [c, m, y, k, alpha];
         }
         let [r, g, b, alpha] = self.at(x, y);
-        let [c, m, y, k] = photocraft_color::convert::rgb_to_cmyk([r, g, b]);
+        let [c, m, y, k] = photowaraq_color::convert::rgb_to_cmyk([r, g, b]);
         [c, m, y, k, alpha]
     }
 }
@@ -489,7 +489,7 @@ fn sample_stops(stops: &[(f32, [f32; 4])], mids: &[f32], opacity: &[(f32, f32)],
 /// Adds one level of the shared dither noise to a colour's channels (as the Gradient tool and
 /// the compositor's fill layers do).
 fn dither(c: &mut [f32; 4], x: i32, y: i32) {
-    let n = (photocraft_color::dither_noise(x, y) - 0.5) / 255.0;
+    let n = (photowaraq_color::dither_noise(x, y) - 0.5) / 255.0;
     for ch in c.iter_mut().take(3) {
         *ch = (*ch + n).clamp(0.0, 1.0);
     }
@@ -522,7 +522,7 @@ impl FillCoverage {
             return FillCoverage::Dense(area.clone(), density);
         }
         // Exactly what the compositor does for a vector mask with these settings
-        // (`photocraft-compose::masks::build_mask`): coverage with density, blurred.
+        // (`photowaraq-compose::masks::build_mask`): coverage with density, blurred.
         let soften = |v: &mut [f32]| {
             if density < 1.0 {
                 for x in v.iter_mut() {
@@ -724,7 +724,7 @@ impl CompiledShape {
             let mut vals = vec![0.0f32; rgba.len() * ch];
             for (p, o) in rgba.iter().zip(vals.chunks_exact_mut(ch)) {
                 if p[3] > 0.0 {
-                    photocraft_raster::from_rgba_into(&format, *p, o);
+                    photowaraq_raster::from_rgba_into(&format, *p, o);
                 }
             }
             let alpha = format.alpha;

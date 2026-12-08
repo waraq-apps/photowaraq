@@ -1,7 +1,7 @@
 //! #17599: ordinary preset picks replace brush settings, preserving options-bar tool settings.
 
 use super::{BrushPreset, BrushSettings, PresetCaptures, Smoothing};
-use photocraft_color::BlendMode;
+use photowaraq_color::BlendMode;
 
 #[test]
 fn ordinary_builtin_picks_keep_tool_options_and_replace_unlocked_brush_settings() {

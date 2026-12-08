@@ -25,8 +25,8 @@ use serde_json::{Map, Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
-use craft::automation::agents::AgentSettings;
-pub use craft::automation::agents::WhenAppClosed;
+use waraq::automation::agents::AgentSettings;
+pub use waraq::automation::agents::WhenAppClosed;
 
 /// A string-valued choice enum with its JSON names (used to validate `prefs.set` and to fill
 /// dropdowns in the Preferences dialog).
@@ -60,7 +60,7 @@ choice!(Interpolation { BicubicAutomatic = "bicubicAutomatic", Nearest = "neares
 choice!(ColorPicker { Adobe = "adobe", System = "system" } default Adobe);
 choice!(AppearanceMode { Auto = "auto", Dark = "dark", Light = "light" } default Dark);
 choice!(
-    /// The interface density the Craft suite shares (Preferences › Interface › Size).
+    /// The interface density the Waraq suite shares (Preferences › Interface › Size).
     UiDensity { Compact = "compact", Comfortable = "comfortable" } default Compact
 );
 choice!(CanvasColor { Default = "default", Black = "black", DarkGray = "darkGray", MediumGray = "mediumGray", LightGray = "lightGray", Custom = "custom" } default Default);
@@ -349,7 +349,7 @@ impl Default for General {
 #[serde(default, rename_all = "camelCase")]
 pub struct Interface {
     pub appearance_mode: AppearanceMode,
-    /// The theme id of the dark slot (`craft.artcraft`, a library theme's id, ...); a name saved before theme ids reads as its id.
+    /// The theme id of the dark slot (`waraq.waraq`, a library theme's id, ...); a name saved before theme ids reads as its id.
     #[serde(deserialize_with = "theme_ids::theme")]
     pub dark_theme: String,
     /// The theme id of the light slot.
@@ -358,7 +358,7 @@ pub struct Interface {
     /// Theme ids starred in Preferences › Interface; #13581 decides where they show.
     #[serde(deserialize_with = "theme_ids::themes")]
     pub favorite_themes: Vec<String>,
-    /// Compact or Comfortable controls, shared with the other Craft apps like the mode and themes (#17096).
+    /// Compact or Comfortable controls, shared with the other Waraq apps like the mode and themes (#17096).
     pub density: UiDensity,
     /// Pasteboard colour in standard screen mode (`canvasCustomColor` when "custom").
     pub canvas_color: CanvasColor,
@@ -444,8 +444,8 @@ impl Default for Interface {
     fn default() -> Self {
         Self {
             appearance_mode: AppearanceMode::Dark,
-            dark_theme: "craft.artcraft".into(),
-            light_theme: "craft.pro".into(),
+            dark_theme: "waraq.waraq".into(),
+            light_theme: "waraq.pro".into(),
             favorite_themes: Vec::new(),
             density: UiDensity::Compact,
             canvas_color: CanvasColor::Default,
@@ -575,9 +575,9 @@ impl Default for Tools {
 }
 
 /// Preferences › Tools › Pressure Curve, ready to evaluate: the same monotone cubic every brush
-/// dynamic uses for its own control ([`photocraft_paint::ResponseCurve`]), sanitised the same way,
+/// dynamic uses for its own control ([`photowaraq_paint::ResponseCurve`]), sanitised the same way,
 /// since a whole-section update or a hand-edited preferences file can store anything.
-pub use photocraft_paint::ResponseCurve as PressureCurve;
+pub use photowaraq_paint::ResponseCurve as PressureCurve;
 
 mod cmds;
 mod customize;
@@ -644,7 +644,7 @@ pub struct FileHandling {
     /// Save recovery information (crash recovery autosave).
     pub autosave: bool,
     /// Minutes between autosaves of documents with unsaved changes: one of
-    /// [`INTERVAL_CHOICES_MINUTES`](craft::platform::autosave::INTERVAL_CHOICES_MINUTES). An older
+    /// [`INTERVAL_CHOICES_MINUTES`](waraq::platform::autosave::INTERVAL_CHOICES_MINUTES). An older
     /// file's free value reads as the nearest choice ([`nearest_autosave_minutes`]).
     #[serde(deserialize_with = "autosave_minutes")]
     pub autosave_minutes: u32,
@@ -663,9 +663,9 @@ pub struct FileHandling {
     pub exr_aces_cg: bool,
     pub ask_before_saving_layered_tiff: bool,
     pub maximize_psd_compatibility: Ask,
-    /// A `.pcraft` save also writes the flattened document at its canvas size as
+    /// A `.pwaraq` save also writes the flattened document at its canvas size as
     /// `composite/full.png`. Off by default.
-    pub pcraft_full_composite: bool,
+    pub pwaraq_full_composite: bool,
     /// SVG groups deeper than this are rasterised on import; parser and document safety caps remain fixed.
     pub rasterize_svg_groups_deeper_than: u32,
     pub recent_file_count: u32,
@@ -679,7 +679,7 @@ pub struct FileHandling {
 /// The autosave choice nearest to `minutes`, the larger one on a tie: 1-4 read as 5, 45 as 60 and
 /// 240 as 60.
 pub fn nearest_autosave_minutes(minutes: u32) -> u32 {
-    craft::platform::autosave::INTERVAL_CHOICES_MINUTES
+    waraq::platform::autosave::INTERVAL_CHOICES_MINUTES
         .into_iter()
         .min_by_key(|choice| (choice.abs_diff(minutes), std::cmp::Reverse(*choice)))
         .unwrap_or(minutes)
@@ -687,7 +687,7 @@ pub fn nearest_autosave_minutes(minutes: u32) -> u32 {
 
 /// `fileHandling.autosaveMinutes` as stored (a count, or an older file's text), snapped to a choice.
 fn autosave_minutes<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<u32, D::Error> {
-    craft::platform::autosave::deserialize_minutes(d).map(nearest_autosave_minutes)
+    waraq::platform::autosave::deserialize_minutes(d).map(nearest_autosave_minutes)
 }
 
 impl FileHandling {
@@ -715,8 +715,8 @@ impl Default for FileHandling {
             exr_aces_cg: false,
             ask_before_saving_layered_tiff: true,
             maximize_psd_compatibility: Ask::Always,
-            pcraft_full_composite: false,
-            rasterize_svg_groups_deeper_than: photocraft_doc::MAX_GROUP_DEPTH as u32,
+            pwaraq_full_composite: false,
+            rasterize_svg_groups_deeper_than: photowaraq_doc::MAX_GROUP_DEPTH as u32,
             recent_file_count: 20,
             recent_files: Vec::new(),
             lut_folder: String::new(),
@@ -824,7 +824,7 @@ pub struct Performance {
     pub gpu_backend: GpuBackend,
     /// Which graphics adapter the window and canvas use on a machine with several (applies at
     /// next launch): part of the adapter's name, matched case-insensitively ("nvidia", "arc"). Empty
-    /// is automatic. `PHOTOCRAFT_GPU_ADAPTER` overrides it for one launch. If nothing matches or the
+    /// is automatic. `PHOTOWARAQ_GPU_ADAPTER` overrides it for one launch. If nothing matches or the
     /// match can't present to the window, startup falls back to automatic and says so.
     pub gpu_adapter: String,
     /// Live previews of large documents (adjustment and filter dialogs, an adjustment layer's
@@ -871,14 +871,14 @@ impl Performance {
     /// is spilling, since tiles only History holds go to disk instead; otherwise
     /// [`Self::history_budget_bytes`].
     pub fn history_cap_bytes(&self) -> usize {
-        if photocraft_raster::spill::enabled() { 0 } else { self.history_budget_bytes() }
+        if photowaraq_raster::spill::enabled() { 0 } else { self.history_budget_bytes() }
     }
 
     /// Pixel bytes kept in memory before tiles move to the scratch disk: half of Memory Usage
-    /// (the rest is for the GPU canvas, caches and the app). `PHOTOCRAFT_TILE_BUDGET_MB`
+    /// (the rest is for the GPU canvas, caches and the app). `PHOTOWARAQ_TILE_BUDGET_MB`
     /// overrides it (tests, stress runs).
     pub fn tile_budget_bytes(&self) -> usize {
-        let bytes = std::env::var("PHOTOCRAFT_TILE_BUDGET_MB")
+        let bytes = std::env::var("PHOTOWARAQ_TILE_BUDGET_MB")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .map(|mb| mb.saturating_mul(1 << 20))
@@ -1262,7 +1262,7 @@ impl RawDefaults {
     pub const RESOLUTION: std::ops::RangeInclusive<u32> = 1..=999;
 
     /// Apply output sharpening if a medium is selected and the raw has no Detail sharpening.
-    pub fn apply_output_sharpening(&self, settings: &mut photocraft_algo::camera_raw::CameraRaw) -> bool {
+    pub fn apply_output_sharpening(&self, settings: &mut photowaraq_algo::camera_raw::CameraRaw) -> bool {
         if settings.sharpen_amount != 0.0 {
             return false;
         }
@@ -1349,7 +1349,7 @@ impl RawColorSpace {
 
     /// The same eligible installed RGB destinations as Convert to Profile.
     pub fn installed_rgb() -> Vec<crate::installed_profiles::InstalledProfile> {
-        crate::installed_profiles::installed().into_iter().filter(|p| p.color_space == craft_cms::ColorSpace::Rgb && p.is_destination()).collect()
+        crate::installed_profiles::installed().into_iter().filter(|p| p.color_space == waraq_cms::ColorSpace::Rgb && p.is_destination()).collect()
     }
 }
 
@@ -1381,11 +1381,11 @@ impl RawSharpen {
 
 impl RawDemosaic {
     /// The developer's method.
-    pub fn method(self) -> photocraft_io::raw::Demosaic {
+    pub fn method(self) -> photowaraq_io::raw::Demosaic {
         match self {
-            RawDemosaic::Ahd => photocraft_io::raw::Demosaic::Ahd,
-            RawDemosaic::Mhc => photocraft_io::raw::Demosaic::Mhc,
-            RawDemosaic::Bilinear => photocraft_io::raw::Demosaic::Bilinear,
+            RawDemosaic::Ahd => photowaraq_io::raw::Demosaic::Ahd,
+            RawDemosaic::Mhc => photowaraq_io::raw::Demosaic::Mhc,
+            RawDemosaic::Bilinear => photowaraq_io::raw::Demosaic::Bilinear,
         }
     }
 }
@@ -1443,7 +1443,7 @@ impl Default for RawWorkflowPreset {
 /// Before the agents switch, a Control Port other than 0 started the control server by itself.
 /// A saved `integrations` section like that keeps its connection: the port now means "on, at this
 /// port". Every reader of the saved section applies this (the app, its launch read, and
-/// `photocraft-cli mcp`), so they agree.
+/// `photowaraq-cli mcp`), so they agree.
 pub fn migrate_integrations(section: &mut Value) {
     if let Some(integrations) = section.as_object_mut()
         && !integrations.contains_key("connectAgents")
@@ -1455,7 +1455,7 @@ pub fn migrate_integrations(section: &mut Value) {
 
 /// A saved `integrations` section read as the app's preference load reads it: migrated, and
 /// leniently (a value of the wrong type keeps its default, the rest still loads). The desktop
-/// app's launch read and `photocraft-cli mcp` use it, so a bad value can't reset, say, When
+/// app's launch read and `photowaraq-cli mcp` use it, so a bad value can't reset, say, When
 /// PhotoWaraq Is Closed for them alone.
 pub fn read_integrations_section(mut section: Value) -> Integrations {
     migrate_integrations(&mut section);
@@ -1464,16 +1464,16 @@ pub fn read_integrations_section(mut section: Value) -> Integrations {
 
 /// Preferences › Agents: the framework's agent settings, saved flat in the `integrations` section
 /// (`allowAgentControl`, `controlPort`, `readRoot`, `writeRoot`, `whenAppClosed`), and PhotoWaraq's
-/// consent from before the ArtCraft Launcher's switch.
+/// consent from before the Waraq Hub's switch.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Integrations {
     #[serde(flatten)]
     pub agents: AgentSettings,
     /// Without the suite's `AI-MCP` flag, agents may connect: the desktop app serves the control
-    /// protocol on loopback for `photocraft-cli mcp` without `--control`, and starts or stops it at
+    /// protocol on loopback for `photowaraq-cli mcp` without `--control`, and starts or stops it at
     /// once when this changes (off by default; launch flags still win). Set from a saved Control
-    /// Port ([`migrate_integrations`]); not in the dialog. With the flag the ArtCraft Launcher's
+    /// Port ([`migrate_integrations`]); not in the dialog. With the flag the Waraq Hub's
     /// switch decides instead.
     pub connect_agents: bool,
 }
@@ -1867,7 +1867,7 @@ pub struct Preferences {
     /// The last choices of dialogs that remember them across restarts, by command id (Edit ›
     /// Fill…: `"edit.fill"` → its params). JSON owned by the shell.
     pub dialogs: BTreeMap<String, Value>,
-    /// The craft framework's settings sections (craft-host's `SectionStore`), by section key:
+    /// The waraq framework's settings sections (waraq-host's `SectionStore`), by section key:
     /// the remembered state of framework components. JSON owned by the shell.
     pub sections: BTreeMap<String, Value>,
     /// The Brush Preset picker's remembered view: which card parts show (name, stroke, tip) and
@@ -2139,7 +2139,7 @@ impl Session {
         self.scratch_runtime.get_or_insert_with(crate::scratch::Runtime::default);
         let scratch = crate::scratch::Settings::of(self.prefs());
         crate::scratch::configure(&scratch);
-        self.scratch_epoch = photocraft_raster::spill::epoch();
+        self.scratch_epoch = photowaraq_raster::spill::epoch();
         let n = self.prefs().performance.history_states.max(1) as usize;
         let bytes = self.prefs().performance.history_cap_bytes();
         let budget = self.prefs().performance.effect_cache_budget_bytes();
@@ -2154,9 +2154,9 @@ impl Session {
                 st.trim_history();
             }
         }
-        photocraft_compose::set_effect_cache_budget(budget);
+        photowaraq_compose::set_effect_cache_budget(budget);
         // Without waiting for the system font scan: this runs on the UI thread at launch.
-        photocraft_text::set_shared_missing_glyph_protection(self.prefs().type_.missing_glyph_protection());
+        photowaraq_text::set_shared_missing_glyph_protection(self.prefs().type_.missing_glyph_protection());
         for applied in &crate::registry::hooks().prefs_applied {
             applied(self);
         }
@@ -2167,7 +2167,7 @@ impl Session {
     /// History again bounds the pixel memory it holds, as with no scratch disk. Runs before
     /// every command; a single atomic load when nothing changed.
     pub(crate) fn sync_scratch_state(&mut self) {
-        let epoch = photocraft_raster::spill::epoch();
+        let epoch = photowaraq_raster::spill::epoch();
         if self.scratch_epoch == epoch {
             return;
         }

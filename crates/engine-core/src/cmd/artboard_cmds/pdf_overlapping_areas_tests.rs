@@ -3,7 +3,7 @@
 //! source document is left alone.
 
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 const RED: [u8; 3] = [220, 30, 30];
 const BLUE: [u8; 3] = [30, 30, 220];
@@ -32,7 +32,7 @@ pub(super) fn paint(s: &mut Session, board: u64, name: &str, rect: Rect, color: 
         let fmt = doc.pixel_format();
         let mut l = Layer::raster(name, fmt);
         let [r, g, b] = color.map(|c| f32::from(c) / 255.0);
-        l.surface_mut().unwrap().fill_rect(rect, &photocraft_raster::from_rgba(&fmt, [r, g, b, 1.0]));
+        l.surface_mut().unwrap().fill_rect(rect, &photowaraq_raster::from_rgba(&fmt, [r, g, b, 1.0]));
         doc.layer_mut(LayerId(board)).unwrap().children_mut().unwrap().push(l);
         Ok(())
     })
@@ -43,7 +43,7 @@ struct Out(std::path::PathBuf);
 
 impl Out {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("photocraft-pdf-overlap-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("photowaraq-pdf-overlap-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Out(dir)
@@ -69,7 +69,7 @@ fn pages(pdf: &[u8]) -> Vec<Document> {
         let digits = pdf[start..].iter().take_while(|b| b.is_ascii_digit()).count();
         let len: usize = std::str::from_utf8(&pdf[start..start + digits]).unwrap().parse().unwrap();
         let data = start + digits + b" >>\nstream\n".len();
-        out.push(photocraft_io::import("page.jpg", &pdf[data..data + len]).unwrap().document);
+        out.push(photowaraq_io::import("page.jpg", &pdf[data..data + len]).unwrap().document);
         at = data + len;
     }
     out
@@ -90,7 +90,7 @@ fn export(s: &mut Session, out: &Out, board: u64, extra: Value) -> Document {
 
 /// The page's pixel at (x, y) as 8-bit RGB.
 fn px(d: &Document, x: i32, y: i32) -> [u8; 3] {
-    let flat = photocraft_compose::flatten(d);
+    let flat = photowaraq_compose::flatten(d);
     let w = d.size.width as usize;
     let p = flat.px[y as usize * w + x as usize].map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
     [p[0], p[1], p[2]]
@@ -193,15 +193,15 @@ fn a_bad_content_value_is_an_error_and_writes_nothing() {
 /// exported board still casts it into the page, as it does in the document.
 #[test]
 fn a_shadow_on_the_board_above_still_comes_from_layers_outside_the_page() {
-    use photocraft_doc::effects::{Contour, FxCommon, Shadow};
+    use photowaraq_doc::effects::{Contour, FxCommon, Shadow};
     let (mut s, [red, blue, _]) = session(8);
     s.execute("layer.artboard.set", json!({"layer": blue, "background": "transparent"})).unwrap();
     // Caster at 160..170 x 180..190 (in Blue Board, below Red Board); its shadow, 40 px up and to
     // the left, falls on 120..130 x 140..150, inside both boards and clear of Blue's pixels.
     paint(&mut s, blue, "Caster", Rect::new(160, 180, 170, 190), [0, 160, 0]);
     s.edit("Shadow", |doc, _| {
-        doc.layer_mut(LayerId(blue)).unwrap().effects.items.push(photocraft_doc::Effect::DropShadow(Shadow {
-            common: FxCommon::new(photocraft_color::BlendMode::Normal, 1.0),
+        doc.layer_mut(LayerId(blue)).unwrap().effects.items.push(photowaraq_doc::Effect::DropShadow(Shadow {
+            common: FxCommon::new(photowaraq_color::BlendMode::Normal, 1.0),
             color: Color::rgb(0.0, 0.0, 0.0),
             angle: -45.0,
             use_global_light: false,
@@ -217,7 +217,7 @@ fn a_shadow_on_the_board_above_still_comes_from_layers_outside_the_page() {
     })
     .unwrap();
     let source = s.active().unwrap().doc.clone();
-    let flat = photocraft_compose::flatten(&source);
+    let flat = photowaraq_compose::flatten(&source);
     let at = flat.px[145 * 800 + 125].map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
     assert_eq!([at[0], at[1], at[2]], [0, 0, 0], "the shadow lands there in the document");
     let out = Out::new("board-shadow");
@@ -234,9 +234,9 @@ fn a_mask_on_the_board_above_still_hides_its_part() {
     s.edit("Mask", |doc, _| {
         let board = doc.layer_mut(LayerId(blue)).unwrap();
         // A canvas-wide fill reaches past the board, so the export clips the board to its rect.
-        let fill = Layer::new("Green", LayerContent::Fill(photocraft_doc::Fill::Solid(Color::rgb(0.0, 1.0, 0.0))));
+        let fill = Layer::new("Green", LayerContent::Fill(photowaraq_doc::Fill::Solid(Color::rgb(0.0, 1.0, 0.0))));
         board.children_mut().unwrap().insert(0, fill);
-        let mut mask = photocraft_doc::LayerMask::reveal_all();
+        let mut mask = photowaraq_doc::LayerMask::reveal_all();
         mask.surface.fill_rect(Rect::new(140, 50, 160, 70), &[0.0]);
         board.mask = Some(mask);
         Ok(())

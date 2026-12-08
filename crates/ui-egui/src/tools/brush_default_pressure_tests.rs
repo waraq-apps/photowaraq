@@ -1,21 +1,21 @@
 //! #17626: Brush-specific preset defaults, including true startup and remembered brushes.
 use std::sync::Arc;
 
-use craft::settings::testing::MemoryFiles;
-use craft::settings::{Location, OpenOptions, Settings, SettingsFiles, SettingsStore};
+use waraq::settings::testing::MemoryFiles;
+use waraq::settings::{Location, OpenOptions, Settings, SettingsFiles, SettingsStore};
 use egui::Modifiers;
-use photocraft_engine::paint::{BrushSettings, Control, Dynamic, Pose, ShapeDynamics, Transfer};
+use photowaraq_engine::paint::{BrushSettings, Control, Dynamic, Pose, ShapeDynamics, Transfer};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), Default::default())
+fn app() -> Box<PhotowaraqApp> {
+    PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default())
 }
 
-fn invoke(app: &mut PhotocraftApp, command: &str, params: Value) {
+fn invoke(app: &mut PhotowaraqApp, command: &str, params: Value) {
     let ctx = app.ctx().clone();
     crate::menus::invoke(app, &ctx, command, params).unwrap();
 }
@@ -33,14 +33,14 @@ fn assert_defaults(brush: &BrushSettings) {
 }
 
 /// Load the real settings-store startup path from a small synthetic TOML preferences file.
-fn stored(mut prefs: Value) -> Box<PhotocraftApp> {
+fn stored(mut prefs: Value) -> Box<PhotowaraqApp> {
     const DIR: &str = "/memory/brush-default-pressure";
-    prefs["schema_version"] = json!(<photocraft_engine::prefs::SavedPrefs as Settings>::SCHEMA_VERSION);
+    prefs["schema_version"] = json!(<photowaraq_engine::prefs::SavedPrefs as Settings>::SCHEMA_VERSION);
     let files = Arc::new(MemoryFiles::new());
     files.write(&std::path::Path::new(DIR).join("config.toml"), &toml::to_string(&prefs).unwrap()).unwrap();
     let options = OpenOptions::new(Location::Dir(DIR.into())).files(files);
-    let services = crate::Services { settings: Some(SettingsStore::<photocraft_engine::prefs::SavedPrefs>::open_with(options)), ..Default::default() };
-    PhotocraftApp::new(photocraft_engine::Session::new(), services)
+    let services = crate::Services { settings: Some(SettingsStore::<photowaraq_engine::prefs::SavedPrefs>::open_with(options)), ..Default::default() };
+    PhotowaraqApp::new(photowaraq_engine::Session::new(), services)
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn the_soft_41px_tip_has_the_measured_half_full_and_mouse_w50() {
 #[test]
 fn explicitly_remembered_brush_settings_survive_startup_and_selection() {
     let brush = json!({"size": 27, "shapeDynamics": {"enabled": false, "size": {"control": "off"}, "tiltScale": 1.25, "roundness": {"minimum": 0.6}}, "pressureOpacity": true});
-    let expected = photocraft_engine::brush_cmds::restored_settings(&photocraft_engine::Session::new(), &brush).unwrap();
+    let expected = photowaraq_engine::brush_cmds::restored_settings(&photowaraq_engine::Session::new(), &brush).unwrap();
     let mut app = stored(json!({"selectedTool":"Brush", "lastBrush":{"brush":brush}, "toolBrushes":{"owner":"Brush","brushes":{}}}));
     assert_eq!(*app.session.tools.brush, expected);
     invoke(&mut app, "tools.select.brush", json!({}));
@@ -172,7 +172,7 @@ fn other_saved_owners_and_their_saved_brush_are_not_reinitialized() {
         assert!(!before.shape_dynamics.enabled);
         invoke(&mut app, "tools.select.brush", json!({}));
         if let Some(remembered) = remembered {
-            let expected = photocraft_engine::brush_cmds::restored_settings(&app.session, &remembered).unwrap();
+            let expected = photowaraq_engine::brush_cmds::restored_settings(&app.session, &remembered).unwrap();
             assert_eq!(*app.session.tools.brush, expected);
         } else {
             assert_defaults(&app.session.tools.brush);
@@ -184,11 +184,11 @@ fn other_saved_owners_and_their_saved_brush_are_not_reinitialized() {
 
 #[test]
 fn generic_defaults_and_explicit_scripted_brushes_are_unchanged() {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = photowaraq_engine::Session::new();
     assert_eq!(session.tools.brush.shape_dynamics, ShapeDynamics::default());
     session.execute("tools.setBrush", json!({"brush": {"size": 43}})).unwrap();
     let before = (*session.tools.brush).clone();
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = PhotowaraqApp::new(session, Default::default());
     invoke(&mut app, "tools.select.brush", json!({}));
     assert_eq!(*app.session.tools.brush, before);
     app.run("tools.setBrush", json!({"reset":true})).unwrap();

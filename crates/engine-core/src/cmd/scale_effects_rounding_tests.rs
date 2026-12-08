@@ -4,7 +4,7 @@
 //! fields' ranges (Size 0..250, Stroke Size 1..250, shadow Distance 0..30000); percents are not
 //! scaled; an action may pass more than 1000 %.
 
-use photocraft_doc::{Effect, Effects, LayerId};
+use photowaraq_doc::{Effect, Effects, LayerId};
 
 use super::*;
 use crate::image_cmds::{scale_effects, scale_effects_rounded};
@@ -102,7 +102,7 @@ fn bevel_soften_rounds_without_the_size_cap() {
 #[test]
 fn pattern_scale_keeps_its_1_to_1000_range() {
     // Stored as a fraction: 3 % at 3 % holds at the 1 % floor, 900 % at 1000 % at the 1000 % cap.
-    let (min, max) = photocraft_doc::effects::PATTERN_SCALE_RANGE;
+    let (min, max) = photowaraq_doc::effects::PATTERN_SCALE_RANGE;
     for (from, pct, want) in [(3.0, 3.0, min), (900.0, 1000.0, max), (50.0, 50.0, 0.25)] {
         match one(fx("patternOverlay", json!({"scale": from})), pct) {
             Effect::PatternOverlay { scale, .. } => assert!((scale - want).abs() < 1e-6, "{from} at {pct}: {scale}"),

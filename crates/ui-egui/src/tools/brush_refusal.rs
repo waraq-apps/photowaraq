@@ -7,7 +7,7 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::state::Tool;
 
 /// The alerts; `{tool}` is [`tool_name`].
@@ -46,7 +46,7 @@ fn mode_tool_name(tool: Tool) -> Option<&'static str> {
 /// The tool's name in the alerts, for the tools whose wording was measured: the Brush, the
 /// Sharpen tool (#12952), the Sponge (#13030), the Smudge tool (#12965), the Burn tool (#12672), the Healing Brush (#12111), the Art History Brush
 /// (#12638), the Clone Stamp (#12608), the Paint Bucket (#12537), the Color Replacement tool (#11924) and the Classic gradient (the live Gradient makes a fill layer and isn't measured, #12017).
-pub fn tool_name(app: &PhotocraftApp, tool: Tool) -> Option<&'static str> {
+pub fn tool_name(app: &PhotowaraqApp, tool: Tool) -> Option<&'static str> {
     match tool {
         Tool::Brush => Some(tl!("brush tool")),
         // The Magic Eraser's click (#12020).
@@ -74,17 +74,17 @@ pub fn tool_name(app: &PhotocraftApp, tool: Tool) -> Option<&'static str> {
 /// transparent pixels is no refusal, and a group's targeted mask paints. A tool with a
 /// [`mode_tool_name`] gets its colour-mode alert first, in an Indexed Color or Bitmap document; the
 /// Pattern Stamp only the engine's, for any pattern in an Indexed Color document.
-pub fn alert(app: &PhotocraftApp, tool: Tool, hidden: bool) -> Option<String> {
+pub fn alert(app: &PhotowaraqApp, tool: Tool, hidden: bool) -> Option<String> {
     // The Pattern Stamp's colour-mode alert depends on its pattern too (#12887).
     if tool == Tool::PatternStamp {
-        use photocraft_engine::retouch_cmds::{PATTERN_STAMP_INDEXED_REFUSAL, pattern_stamp_press_refusal};
+        use photowaraq_engine::retouch_cmds::{PATTERN_STAMP_INDEXED_REFUSAL, pattern_stamp_press_refusal};
         let p = crate::retouch_ui::pattern_stamp_params(app, &[]);
         return pattern_stamp_press_refusal(&app.session, &p).is_some().then(|| tl!(PATTERN_STAMP_INDEXED_REFUSAL).to_owned());
     }
     if let Some(name) = mode_tool_name(tool)
         && let Some(template) = match app.session.active()?.doc.mode {
-            photocraft_doc::ColorMode::Indexed => Some(INDEXED),
-            photocraft_doc::ColorMode::Bitmap => Some(BITMAP),
+            photowaraq_doc::ColorMode::Indexed => Some(INDEXED),
+            photowaraq_doc::ColorMode::Bitmap => Some(BITMAP),
             _ => None,
         }
     {
@@ -94,14 +94,14 @@ pub fn alert(app: &PhotocraftApp, tool: Tool, hidden: bool) -> Option<String> {
         // Measured on a pixel layer only: a hidden target, a group, a type, shape, Smart Object or
         // fill layer keep today's behaviour.
         let st = app.session.active()?;
-        let pixel_layer = st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Raster(_)));
+        let pixel_layer = st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, photowaraq_doc::LayerContent::Raster(_)));
         return (!hidden && pixel_layer && layer_refusal(app, tool) == Some(LOCKED)).then(|| tl!(REMOVE_LOCKED).to_string());
     }
-    if tool == Tool::Brush && photocraft_engine::hidden_target::hidden_alpha_target(&app.session) {
+    if tool == Tool::Brush && photowaraq_engine::hidden_target::hidden_alpha_target(&app.session) {
         return Some(tl!("Could not use the brush tool because the target channel is hidden.").to_owned());
     }
-    if tool == Tool::Eraser && photocraft_engine::hidden_target::hidden_alpha_target(&app.session) {
-        return Some(tl!(photocraft_engine::hidden_target::ERASER_ALPHA_HIDDEN).to_owned());
+    if tool == Tool::Eraser && photowaraq_engine::hidden_target::hidden_alpha_target(&app.session) {
+        return Some(tl!(photowaraq_engine::hidden_target::ERASER_ALPHA_HIDDEN).to_owned());
     }
     // A Spot Healing press on a hidden empty pixel layer, Sample All Layers off, is refused quietly (#12581).
     if hidden && spot_healing_quiet(app, tool) {
@@ -109,18 +109,18 @@ pub fn alert(app: &PhotocraftApp, tool: Tool, hidden: bool) -> Option<String> {
     }
     // The Color Replacement tool's target alerts come before the hidden and locked ones (#17782).
     if tool == Tool::ColorReplacement
-        && let Some(why) = photocraft_engine::hidden_target::color_replacement_target(&app.session, &json!({"target": crate::canvas::paint_target(app)}))
+        && let Some(why) = photowaraq_engine::hidden_target::color_replacement_target(&app.session, &json!({"target": crate::canvas::paint_target(app)}))
     {
         return Some(tl!(why).to_owned());
     }
     if tool == Tool::BackgroundEraser {
-        use photocraft_engine::hidden_target::{BACKGROUND_ERASER_HIDDEN, refusal};
+        use photowaraq_engine::hidden_target::{BACKGROUND_ERASER_HIDDEN, refusal};
 
         let params = app.with_mask_target("paint.backgroundEraser", json!({}));
         return match refusal(&app.session, "paint.backgroundEraser", &params) {
             Some(BACKGROUND_ERASER_HIDDEN) => Some(tl!(BACKGROUND_ERASER_HIDDEN).to_owned()),
             Some(_) => None,
-            None => photocraft_engine::eraser_cmds::background_eraser_target_refusal(&app.session, &params).map(|why| tl!(why).to_owned()),
+            None => photowaraq_engine::eraser_cmds::background_eraser_target_refusal(&app.session, &params).map(|why| tl!(why).to_owned()),
         };
     }
     let name = tool_name(app, tool)?;
@@ -131,12 +131,12 @@ pub fn alert(app: &PhotocraftApp, tool: Tool, hidden: bool) -> Option<String> {
     }
     // A group is the Healing Brush's no-source alert (#12109), hidden or not: it keeps today's
     // messages (the status bar for a hidden one, `refuse_group`'s alert for a shown one).
-    if tool == Tool::Healing && app.session.active().and_then(|st| st.doc.layer(st.active_layer?)).is_some_and(photocraft_doc::Layer::is_group) {
+    if tool == Tool::Healing && app.session.active().and_then(|st| st.doc.layer(st.active_layer?)).is_some_and(photowaraq_doc::Layer::is_group) {
         return None;
     }
     // The Clone Stamp's group alert was measured with Sample: Current Layer and a shown group only (#12608): a hidden
     // group, or Current & Below / All Layers, keep today's messages (the status bar, `refuse_group`'s alert).
-    if tool == Tool::CloneStamp && app.session.active().and_then(|st| st.doc.layer(st.active_layer?)).is_some_and(photocraft_doc::Layer::is_group) {
+    if tool == Tool::CloneStamp && app.session.active().and_then(|st| st.doc.layer(st.active_layer?)).is_some_and(photowaraq_doc::Layer::is_group) {
         if hidden || app.ui.tool_options.clone_sample != "current" {
             return None;
         }
@@ -169,20 +169,20 @@ pub(crate) fn pixels_target(target: &serde_json::Value) -> bool {
 /// Whether the active layer is an adjustment layer whose content, not its mask, is the target:
 /// nothing names the mask (the Layers panel's mask thumbnail, ⌘\, mask view), and no alpha
 /// channel, Quick Mask or filter mask takes the paint instead.
-fn adjustment_content_targeted(app: &PhotocraftApp) -> bool {
-    use photocraft_engine::channel_cmds::ChannelTarget;
+fn adjustment_content_targeted(app: &PhotowaraqApp) -> bool {
+    use photowaraq_engine::channel_cmds::ChannelTarget;
     let Some(st) = app.session.active() else { return false };
     if !crate::adjustment_layer_active(st) || app.ui.mask_target || st.channel_view.target == ChannelTarget::LayerMask {
         return false;
     }
-    if photocraft_engine::mask_view_cmds::current(st).is_some() {
+    if photowaraq_engine::mask_view_cmds::current(st).is_some() {
         return false;
     }
     matches!(crate::canvas::paint_target(app).as_str(), Some("mask" | "pixels"))
 }
 
 /// [`GROUP`] or [`LOCKED`] when `tool` can't paint the layer, including the Brush on a locked layer mask.
-fn layer_refusal(app: &PhotocraftApp, tool: Tool) -> Option<&'static str> {
+fn layer_refusal(app: &PhotowaraqApp, tool: Tool) -> Option<&'static str> {
     let st = app.session.active()?;
     let layer = st.active_layer.and_then(|id| st.doc.layer(id))?;
     if crate::canvas::paint_target(app) != json!("pixels") {
@@ -201,7 +201,7 @@ fn layer_refusal(app: &PhotocraftApp, tool: Tool) -> Option<&'static str> {
 /// Whether `locks` refuse `tool`: Lock All, and for the Sharpen, Sponge, Smudge and Burn tools, the
 /// Art History Brush, the Magic Eraser, the Paint Bucket (#12537) and the Color Replacement tool (#17787)
 /// Lock Image Pixels as well (measured for them; the Brush keeps today's behaviour there).
-fn locked(locks: photocraft_doc::Locks, tool: Tool) -> bool {
+fn locked(locks: photowaraq_doc::Locks, tool: Tool) -> bool {
     locks.all
         || (matches!(
             tool,
@@ -211,14 +211,14 @@ fn locked(locks: photocraft_doc::Locks, tool: Tool) -> bool {
 
 /// A Spot Healing press on an empty pixel layer with Sample All Layers off (#12581): when that layer is hidden, the
 /// press does nothing and says nothing, as in Photoshop; there is nothing to heal from.
-pub(crate) fn spot_healing_quiet(app: &PhotocraftApp, tool: Tool) -> bool {
+pub(crate) fn spot_healing_quiet(app: &PhotowaraqApp, tool: Tool) -> bool {
     if tool != Tool::SpotHealing || app.ui.tool_options.sample_all.spot_healing || crate::canvas::paint_target(app) != json!("pixels") {
         return false;
     }
     let Some(st) = app.session.active() else { return false };
     st.active_layer
         .and_then(|id| st.doc.layer(id))
-        .is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Raster(_)) && l.surface().is_some_and(|s| s.content_bounds().is_empty()))
+        .is_some_and(|l| matches!(l.content, photowaraq_doc::LayerContent::Raster(_)) && l.surface().is_some_and(|s| s.content_bounds().is_empty()))
 }
 
 #[cfg(test)]
@@ -247,7 +247,7 @@ mod brush_hidden_alpha_alert_tests;
 
 #[cfg(test)]
 mod eraser_hidden_alpha_alert_tests {
-    use photocraft_engine::hidden_target::ERASER_ALPHA_HIDDEN;
+    use photowaraq_engine::hidden_target::ERASER_ALPHA_HIDDEN;
     use serde_json::json;
 
     use super::Tool;
@@ -360,7 +360,7 @@ mod background_eraser_target_alert_tests {
     const MASK: &str = "Could not use the background eraser because the target channels do not cover the composite.";
     const ALPHA: &str = "Could not use the background eraser because it does not work with alpha channels.";
 
-    fn masked() -> Box<PhotocraftApp> {
+    fn masked() -> Box<PhotowaraqApp> {
         let mut app = app(Tool::BackgroundEraser);
         app.run("layer.layerMask.revealAll", json!({})).unwrap();
         app.ui.mask_target = true;

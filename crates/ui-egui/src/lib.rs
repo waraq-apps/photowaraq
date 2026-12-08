@@ -1,7 +1,7 @@
 //! PhotoWaraq's first UI shell, built on egui/eframe.
 //!
 //! This crate is deliberately thin. Every action goes through
-//! [`photocraft_engine::Session::execute`], and all UI state lives in [`state::UiState`] (plain
+//! [`photowaraq_engine::Session::execute`], and all UI state lives in [`state::UiState`] (plain
 //! data). The [`control`] module exposes both to automation, so agents can drive and inspect every
 //! part of the interface.
 #![forbid(unsafe_code)]
@@ -9,16 +9,16 @@
 #![recursion_limit = "256"]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// PhotoWaraq as craft-update knows it, with its 128 px icon and accent colour: the update
+/// PhotoWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png")),
+pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.photowaraq.png")),
     accent: Some([0x2f, 0x7b, 0xf5]),
     name: "PhotoWaraq",
     repo: "waraq-apps/photowaraq",
     developer: "Waraq",
-    ..craft::update::suite::PHOTOCRAFT
+    ..waraq::update::suite::PHOTOWARAQ
 };
 
 /// Translate a string literal into the current UI language: `tl!("Image Size…")`.
@@ -78,13 +78,13 @@ pub mod warm;
 
 use std::collections::HashMap;
 
-use photocraft_doc::{DocId, Document};
-use photocraft_engine::Session;
+use photowaraq_doc::{DocId, Document};
+use photowaraq_engine::Session;
 use serde_json::{Value, json};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use control::{ControlRequest, ControlResponse};
-pub use craft::window::{
+pub use waraq::window::{
     Prefix,
     policy::{self as window_policy, Backend, Decision, Frame, TitleBarPref},
 };
@@ -255,7 +255,7 @@ pub(crate) use services::SAVE_OPTIONS_OPEN;
 #[cfg(test)]
 pub(crate) use services::saved_revision_after_write;
 pub use services::{
-    AdoptAutosaveFn, AppendTextFn, AutomationAuthorizeFn, AutomationCommandFn, AutomationLocateFn, AutomationOpenPcraftFn, AutomationReadFn,
+    AdoptAutosaveFn, AppendTextFn, AutomationAuthorizeFn, AutomationCommandFn, AutomationLocateFn, AutomationOpenPwaraqFn, AutomationReadFn,
     AutomationServices, AutomationWriteFn, AutosaveFn, AutosaveResultsFn, CapsLockFn, ClipboardGetFn, ClipboardGetSvgFn, ClipboardSetFn, ClipboardUnreadableFn,
     CursorPosFn, DiscardAutosaveFn, ExportFn, ExportSettings, ExternalSvgEditor, ExternalSvgSession, ExternalVectorSave, ExternalVectorSource, FileStamp,
     FileStampFn, FormatChoices, ImportFn, Inbox, LoadTextFn, OpenExternalSvgFn, OpenUrlFn, OsEventsFn, PenEndFn, PhotoshopShortcutsFn, PlaceInbox,
@@ -325,7 +325,7 @@ pub use tools::vector_ui;
 /// The Info panel's cached sample: pixel x, y, document revision, Eyedropper Sample Size and the view zoom's bits.
 type InfoSampleKey = (DocId, i32, i32, u64, u32, u32);
 
-pub struct PhotocraftApp {
+pub struct PhotowaraqApp {
     pub session: Session,
     pub ui: UiState,
     pub services: Services,
@@ -377,7 +377,7 @@ pub struct PhotocraftApp {
     /// trails, Object Finder masks): a preview made again under the same name gets a number no earlier one had, so
     /// the texture store never shows the old picture for it. One counter for the whole app, since previews of a
     /// name are made in several places (a transform begins in one, re-renders in another).
-    pub(crate) texture_serials: craft::ui::primitives::Serials,
+    pub(crate) texture_serials: waraq::ui::primitives::Serials,
     /// The menu bar's rows and the English text of its titles, rebuilt when their inputs change
     /// (`menus::MenuModel`).
     pub(crate) menu_model: Option<menus::MenuModel>,
@@ -429,18 +429,18 @@ pub struct PhotocraftApp {
     /// tool) and the engine's active-layer change count right after that pick
     /// (`Session::active_layer_changes`). The Layers panel's reveal reads it when it next draws, and
     /// accepts it only if nothing changed the active layer since, however long ago (`layer_reveal`, #11381).
-    pub(crate) move_pick: Option<(photocraft_doc::LayerId, u64)>,
+    pub(crate) move_pick: Option<(photowaraq_doc::LayerId, u64)>,
     /// Caps Lock toggled on, read from the OS each frame (`services.caps_lock`): painting tools
     /// show the precise crosshair whatever the cursor preference (#1758).
     pub caps_lock: bool,
     /// The first digit of a two-digit opacity typed on the number keys (`opacity_keys`, #352).
-    pub(crate) opacity_keys: craft::behavior::DigitKeys,
+    pub(crate) opacity_keys: waraq::behavior::DigitKeys,
     /// The control channel: requests from a transport, the replies waiting on input, jobs and
     /// screenshots, and the screenshot queue (`app/control.rs`).
     #[cfg(not(target_arch = "wasm32"))]
-    control: Option<craft::automation::ControlChannel>,
+    control: Option<waraq::automation::ControlChannel>,
     /// Live (uncommitted) adjustment edit shown on canvas while a slider is dragged.
-    pub live_adjust: Option<(photocraft_doc::LayerId, Value)>,
+    pub live_adjust: Option<(photowaraq_doc::LayerId, Value)>,
     /// Lets GPU tests use small fixtures while exercising large-document preview decisions.
     #[cfg(test)]
     preview_test_area_multiplier: u64,
@@ -486,7 +486,7 @@ pub struct PhotocraftApp {
     pub fps: f32,
     pub(crate) last_frame_time: f64,
     /// Content bounds cached per (key, revision): scanning a 36 MP layer every frame cost ~77 ms.
-    bounds_cache: HashMap<u64, (u64, photocraft_geom::Rect)>,
+    bounds_cache: HashMap<u64, (u64, photowaraq_geom::Rect)>,
     /// Downsampled proxy of the active document for live previews: (doc, revision, k, proxy).
     pub(crate) proxy: Option<(DocId, u64, u32, std::sync::Arc<Document>)>,
     /// Key of the preview currently uploaded to the GPU (doc, params hash).
@@ -495,7 +495,7 @@ pub struct PhotocraftApp {
     pub(crate) guide_edit: Option<guide_edit::Draft>,
     pub(crate) filter_preview: Option<filter_dialog::FilterPreview>,
     /// The live preview of the parameter dialogs' own filters, on the dialog lane.
-    pub(crate) filter_live: craft::imaging::ui::LivePreview,
+    pub(crate) filter_live: waraq::imaging::ui::LivePreview,
     /// The Image › Adjustments dialog that is open: its layer and values (`adjust_dialog`).
     pub(crate) adjust_open: Option<adjust_dialog::OpenAdjust>,
     /// The Properties panel's adjustment edit in progress, with the tone editor's shown channel
@@ -506,19 +506,19 @@ pub struct PhotocraftApp {
     /// also move while the panel replays its memoized body, which is still showing it.
     pub(crate) properties_hidden: u64,
     /// The Color Picker dialog asking for a screen sample: the dialog and the field that took it.
-    pub(crate) dialog_dropper: Option<(craft::ui::dialog::DialogId, String)>,
+    pub(crate) dialog_dropper: Option<(waraq::ui::dialog::DialogId, String)>,
     /// The tool that was active before the foreground or background Color Picker's dropper made the Eyedropper the
     /// active tool, which comes back when the dropper is released, or that the tool stands (#16746). `None` until the
     /// armed picker's switch happened.
     pub(crate) dialog_dropper_tool: Option<dialogs::canvas_input::DropperTool>,
     /// The child dialog (colour picker or contour editor) the open Layer Style dialog has, with that dialog's id.
-    pub(crate) layer_style_child: Option<(craft::ui::dialog::DialogId, dialogs::layer_style::Child)>,
+    pub(crate) layer_style_child: Option<(waraq::ui::dialog::DialogId, dialogs::layer_style::Child)>,
     /// What each open Color Picker edits (`color_picker_ui`).
-    pub(crate) color_targets: HashMap<craft::ui::dialog::DialogId, color_picker_ui::PickTarget>,
+    pub(crate) color_targets: HashMap<waraq::ui::dialog::DialogId, color_picker_ui::PickTarget>,
     /// Colours a Color Picker answered with OK, waiting for their owner: (dialog, field, colour).
-    pub(crate) color_answers: Vec<(craft::ui::dialog::DialogId, String, craft::theme::Srgba)>,
+    pub(crate) color_answers: Vec<(waraq::ui::dialog::DialogId, String, waraq::theme::Srgba)>,
     /// The screen-colour pick in progress (`screen_picker`).
-    pub(crate) screen_pick: craft::color_ui::ui::ScreenPick,
+    pub(crate) screen_pick: waraq::color_ui::ui::ScreenPick,
     /// Select and Mask / Content-Aware Fill / Liquify / Gallery / Vanishing Point sessions.
     pub(crate) caf: Option<caf_ui::CafApp>,
     pub(crate) liquify: Option<liquify_ui::LiquifyApp>,
@@ -526,21 +526,21 @@ pub struct PhotocraftApp {
     pub(crate) vanishing: Option<vp_ui::VpApp>,
     /// The Layer Style, Select and Mask and parameter dialogs' open targets, one field per family,
     /// keyed by the dialog.
-    pub(crate) layer_style_target: Option<(craft::ui::dialog::DialogId, DocId, photocraft_doc::LayerId)>,
-    pub(crate) select_mask_target: Option<(craft::ui::dialog::DialogId, DocId, photocraft_doc::LayerId, std::sync::Arc<select_mask_ui::PcSelectMaskSource>)>,
+    pub(crate) layer_style_target: Option<(waraq::ui::dialog::DialogId, DocId, photowaraq_doc::LayerId)>,
+    pub(crate) select_mask_target: Option<(waraq::ui::dialog::DialogId, DocId, photowaraq_doc::LayerId, std::sync::Arc<select_mask_ui::PcSelectMaskSource>)>,
     /// The Guide Layout dialog's document.
-    pub(crate) guide_layout_doc: Option<(craft::ui::dialog::DialogId, DocId)>,
+    pub(crate) guide_layout_doc: Option<(waraq::ui::dialog::DialogId, DocId)>,
     /// The Export As dialog that is open.
     pub(crate) export_open: Option<export_dialog::ExportOpen>,
     /// The layer the Layers panel reveals when it next draws, with the groups to open for it
     /// (`layer_reveal::{mark, file}`).
-    pub(crate) pending_reveal: Option<(photocraft_doc::LayerId, craft::layers::ui::panel::Groups)>,
+    pub(crate) pending_reveal: Option<(photowaraq_doc::LayerId, waraq::layers::ui::panel::Groups)>,
     /// The Pattern Fill dialog's preview and open state (`pattern_fill_ui`).
     pub(crate) pattern_fill: pattern_fill_ui::State,
     #[cfg(not(target_arch = "wasm32"))]
     filter_preview_worker: crate::dialogs::filter_preview_worker::Worker,
     /// Full CPU canvas redraws running in the background, by document (#4024).
-    pub(crate) redraws: std::collections::HashMap<photocraft_doc::DocId, background_redraw::Redraw>,
+    pub(crate) redraws: std::collections::HashMap<photowaraq_doc::DocId, background_redraw::Redraw>,
     /// How many redraw blocks have landed (`background_redraw::poll`): they reach the GPU canvas between the document
     /// area's runs, so the area's version holds the count (`region_versions::canvas`).
     pub(crate) redraw_landed: u64,
@@ -573,7 +573,7 @@ pub struct PhotocraftApp {
     /// ([`actions::RESUME`]): what to play next and the automation gate it paused under.
     pub(crate) paused_playbacks: actions::PausedPlaybacks,
     /// Levels/Curves histogram cache: (document, adjustment layer, revision it is valid for).
-    pub(crate) tone_hist: Option<(DocId, photocraft_doc::LayerId, u64, std::sync::Arc<tone::Histograms>)>,
+    pub(crate) tone_hist: Option<(DocId, photowaraq_doc::LayerId, u64, std::sync::Arc<tone::Histograms>)>,
     /// Histogram panel: the document's histogram (`histogram_panel`).
     pub(crate) doc_hist: Option<histogram_panel::PanelHist>,
     /// Histogram panel: the histogram of the adjustment previewing on the canvas.
@@ -650,19 +650,19 @@ pub struct PhotocraftApp {
     /// Pointer position over the canvas (document px), for the Info panel and status bar.
     pub(crate) hover_doc: Option<[f64; 2]>,
     /// Layer hovered in the Layers panel, outlined on the canvas.
-    pub(crate) hover_layer: Option<photocraft_doc::LayerId>,
+    pub(crate) hover_layer: Option<photowaraq_doc::LayerId>,
     /// The commands run from any source (`menus::invoke`, the commands keys and surfaces fire, the control channel). Every
     /// bar's and panel's version holds it (`panels::region_versions`): a command may change anything a slot shows.
     pub(crate) commands_run: u64,
     /// A layer whose row the Layers panel opens for renaming in its next pass (Layer › Rename
     /// Layer, the row menu's Rename Layer…).
-    pub(crate) layers_rename: Option<photocraft_doc::LayerId>,
+    pub(crate) layers_rename: Option<photowaraq_doc::LayerId>,
     /// The Smart Filter row selected on its own, per document ([`crate::smart_ui::selected`]).
     pub(crate) smart_filter_picks: crate::smart_ui::FilterPicks,
     /// Select › Find Layers: the Layers panel's Name filter takes the focus in its next pass.
     pub(crate) find_layers_focus: bool,
     /// Layer hovered on the canvas, highlighted in the Layers panel.
-    pub(crate) canvas_hover_layer: Option<photocraft_doc::LayerId>,
+    pub(crate) canvas_hover_layer: Option<photowaraq_doc::LayerId>,
     pub(crate) clone_preview: Option<crate::canvas::ClonePreviewCache>,
     /// Info panel sample cache: ((x, y, revision, Sample Size), composite RGBA).
     info_sample: Option<(InfoSampleKey, [f32; 4])>,
@@ -673,7 +673,7 @@ pub struct PhotocraftApp {
     /// (`vector_ui::pen_resume_on_undo`).
     pub(crate) finished_pens: Vec<vector_ui::FinishedPen>,
     /// Type tool layout cache: ((doc, revision, layer), layout).
-    pub(crate) type_layout: Option<((u64, u64, u64), std::sync::Arc<photocraft_text::TextLayout>)>,
+    pub(crate) type_layout: Option<((u64, u64, u64), std::sync::Arc<photowaraq_text::TextLayout>)>,
     /// The path a Type tool click on a path would place its text on, shown before the click
     /// (`type_path_placement`).
     pub(crate) type_path_preview: Option<type_path_placement::Preview>,
@@ -686,7 +686,7 @@ pub struct PhotocraftApp {
     /// The colour under a text or gradient stop Color Picker, shown live before OK (`color_picker_preview`).
     pub(crate) color_picker_preview: Option<color_picker_preview::Preview>,
     /// The brush tip last drawn for the cursor, with the key it was built for (`brush_cursor`).
-    pub(crate) brush_tip: Option<(brush_cursor::TipKey, craft::ui::canvas_controls::brush::BrushTip)>,
+    pub(crate) brush_tip: Option<(brush_cursor::TipKey, waraq::ui::canvas_controls::brush::BrushTip)>,
     /// What the brush ring last read under the pointer and the look it gave, and the read still running
     /// (`brush_cursor::ring_tone`).
     pub(crate) ring_backdrop: brush_cursor::RingBackdrop,
@@ -696,15 +696,15 @@ pub struct PhotocraftApp {
     /// What the chrome derives from each open document, kept per document revision (`app::doc_queries`).
     pub(crate) doc_queries: app::doc_queries::DocQueries,
     /// The saved workspaces and the one shown (`workspace_ui`).
-    pub workspaces: craft::ui::contract::Tracked<workspace_ui::Workspaces>,
+    pub workspaces: waraq::ui::contract::Tracked<workspace_ui::Workspaces>,
     /// Autosave timing and its retry state (`prefs_ui`).
-    pub(crate) autosave: craft::platform::autosave::Autosave,
+    pub(crate) autosave: waraq::platform::autosave::Autosave,
     /// GPU canvas renderer, when running on the wgpu backend (see [`Self::set_wgpu`]). Dropped
     /// for the rest of the session when the device is lost (see `gpu_status`).
     gpu: Option<gpu_canvas::GpuCanvas>,
     /// The device the window itself draws with, and its health flag: the GPU canvas's, or one
     /// watched for the CPU canvas (see `gpu_status::check_window`).
-    window_device: Option<(eframe::wgpu::Device, photocraft_gpu::DeviceHealth)>,
+    window_device: Option<(eframe::wgpu::Device, photowaraq_gpu::DeviceHealth)>,
     /// That device was lost: frames draw nothing and the app closes once its work is saved (#3438).
     window_lost: bool,
     /// When (in `egui::InputState::time`) to try saving unsaved work for recovery again after a
@@ -718,14 +718,14 @@ pub struct PhotocraftApp {
     /// build a new one on the same device (see `gpu_status::choose_recovery`, #6577).
     gpu_render_state: Option<eframe::egui_wgpu::RenderState>,
     /// Why the GPU canvas was dropped (see `gpu_status::fall_back`).
-    gpu_fault: Option<photocraft_gpu::Fault>,
+    gpu_fault: Option<photowaraq_gpu::Fault>,
     /// Out-of-memory errors this session after which the GPU canvas was rebuilt by itself (#6564).
     gpu_oom_retries: u32,
     /// Run once the first frames have rendered (see [`Self::on_started`]).
     started: Option<gpu_status::StartedHook>,
     /// Frame and canvas-upload timings (exposed via `ui.inspect`).
     pub perf: gpu_canvas::Perf,
-    /// Per-frame stroke timings for latency reports (`PHOTOCRAFT_STROKE_TRACE`, see `stroke_trace`).
+    /// Per-frame stroke timings for latency reports (`PHOTOWARAQ_STROKE_TRACE`, see `stroke_trace`).
     pub stroke_trace: stroke_trace::StrokeTrace,
     /// Why each document's view is drawn on the CPU, and the history of changes (`render_path`).
     pub render_path: render_path::RenderPath,
@@ -741,10 +741,10 @@ pub struct PhotocraftApp {
     pub(crate) parked_save: Option<format_prompts::ParkedSave>,
     /// Where each document was last saved or exported to through a dialog (#1826): its next Save
     /// As or export dialog starts there rather than beside the document. Session-only.
-    pub(crate) save_dirs: HashMap<photocraft_doc::DocId, std::path::PathBuf>,
+    pub(crate) save_dirs: HashMap<photowaraq_doc::DocId, std::path::PathBuf>,
     /// Each document's own file as it was when the document was opened from it or saved to it
     /// (see [`FileStamp`]).
-    pub(crate) disk_stamps: HashMap<photocraft_doc::DocId, (String, FileStamp)>,
+    pub(crate) disk_stamps: HashMap<photowaraq_doc::DocId, (String, FileStamp)>,
     /// Files read but not opened yet: the first waits on its profile prompt, the rest behind it
     /// (see `open_prompt`).
     pub(crate) held_opens: std::collections::VecDeque<open_prompt::Held>,
@@ -755,7 +755,7 @@ pub struct PhotocraftApp {
     pub(crate) held_insert_menu: Option<actions::menu_item::Held>,
     /// Set once the user has agreed to quit, so the resulting close request goes through.
     pub(crate) allow_close: bool,
-    /// The craft framework's host and the framework dialogs open in it (`app/framework.rs`).
+    /// The waraq framework's host and the framework dialogs open in it (`app/framework.rs`).
     pub(crate) framework: app::framework::Framework,
     /// The file dialog in progress (see `file_dialog`).
     pub(crate) file_dialog: Option<file_dialog::Pending>,
@@ -852,19 +852,19 @@ pub(crate) mod testing {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use craft::settings::testing::MemoryFiles;
-    use craft::settings::{Location, OpenOptions, SettingsStore};
+    use waraq::settings::testing::MemoryFiles;
+    use waraq::settings::{Location, OpenOptions, SettingsStore};
 
     use crate::Services;
 
     /// The folder of the scratch settings store; its file lives in `files`.
-    const DIR: &str = "/memory/photocraft";
+    const DIR: &str = "/memory/photowaraq";
 
     /// Services whose preferences store reads and writes `files`, so a second app over the same files reads what the
     /// first one stored. A zero debounce makes the first frame after a change write it.
     pub(crate) fn services_over(files: &Arc<MemoryFiles>) -> Services {
         let options = OpenOptions::new(Location::Dir(DIR.into())).debounce(Duration::ZERO).files(files.clone());
-        Services { settings: Some(SettingsStore::<photocraft_engine::prefs::SavedPrefs>::open_with(options)), ..Default::default() }
+        Services { settings: Some(SettingsStore::<photowaraq_engine::prefs::SavedPrefs>::open_with(options)), ..Default::default() }
     }
 
     /// Makes the input a test hands `ctx` carry its modifiers as the window's does. egui reads the held modifiers only
@@ -882,7 +882,7 @@ pub(crate) mod testing {
 
     impl egui::Plugin for AnnouncedModifiers {
         fn debug_name(&self) -> &'static str {
-            "photocraft.testing.announced_modifiers"
+            "photowaraq.testing.announced_modifiers"
         }
 
         fn input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {

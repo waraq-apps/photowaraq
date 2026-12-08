@@ -3,7 +3,7 @@
 //! A hidden group keeps the canvas (not measured, #14553).
 
 use super::*;
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 
 /// 800 x 600 with the white Background, the artboards `boards` (`[x, y, w, h]`, bottom to top)
 /// and an empty top-level group "Empty" above them. Returns the session and Empty's id.
@@ -73,7 +73,7 @@ fn a_visible_group_of_hidden_layers_goes_right_of_the_board() {
     s.edit("Hidden red", |doc, _| {
         let fmt = doc.pixel_format();
         let mut l = Layer::raster("Hidden red", fmt);
-        l.surface_mut().unwrap().fill_rect(Rect::new(10, 10, 50, 50), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+        l.surface_mut().unwrap().fill_rect(Rect::new(10, 10, 50, 50), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
         l.visible = false;
         doc.layer_mut(id).and_then(Layer::children_mut).unwrap().push(l);
         Ok(())
@@ -90,7 +90,7 @@ fn a_group_with_content_keeps_its_bounds_beside_boards() {
     s.edit("Red", |doc, _| {
         let fmt = doc.pixel_format();
         let mut l = Layer::raster("Red", fmt);
-        l.surface_mut().unwrap().fill_rect(Rect::new(650, 50, 750, 150), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+        l.surface_mut().unwrap().fill_rect(Rect::new(650, 50, 750, 150), &photowaraq_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
         doc.layer_mut(id).and_then(Layer::children_mut).unwrap().push(l);
         Ok(())
     })

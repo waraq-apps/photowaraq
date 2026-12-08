@@ -8,19 +8,19 @@ it only forwards scheduled producers. The installed policy
 policy. Its `producer_workflow_id` is the registration of `nightly.yml` on main, read with:
 
 ```bash
-gh api repos/storytold/photocraft/actions/workflows/nightly.yml --jq .id
+gh api repos/storytold/photowaraq/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
 permissions are for its isolated attester; its compiler narrows to contents and Actions read
 only, with no OIDC, attestation write, release environment or platform signing secrets.
-Shared tooling is pinned to `8389cad8b849ea6bdb5e15fbce16772c3457565a`, the craft-common-actions
-main commit that merged [#371](https://github.com/storytold/craft-common-actions/pull/371), which
+Shared tooling is pinned to `8389cad8b849ea6bdb5e15fbce16772c3457565a`, the waraq-common-actions
+main commit that merged [#371](https://github.com/storytold/waraq-common-actions/pull/371), which
 admits the built commit on its own Sonar analysis rather than main's latest. It includes #370,
 #369 (the clean-source fix and the macos-15 runner), #367 and
-[#364](https://github.com/storytold/craft-common-actions/pull/364), which
+[#364](https://github.com/storytold/waraq-common-actions/pull/364), which
 lets the signer run on the policy's signer branch (`release` or `nightly-signer`). It includes
-[#363](https://github.com/storytold/craft-common-actions/pull/363) (the multi-app pipeline, which
+[#363](https://github.com/storytold/waraq-common-actions/pull/363) (the multi-app pipeline, which
 makes the signer's `app-name` input required), #339 (`605d5876`) and #342 (`a4f6fd51`).
 Both callers name it in `uses` and `tooling-revision`. A pin is reviewed
 source availability, not provider, queue, native signing or crypto qualification.
@@ -34,7 +34,7 @@ schedule is approved.
 **Signer branch.** The signer runs on `refs/heads/nightly-signer`, not on the stable `release`
 branch, so nightly signer files never need a stable release sync. The policy's `release_branch`
 names it, the signer's guard requires it and the dispatcher targets it. The branch only
-fast-forwards to reviewed main commits, through `python3 scripts/nightly_signer_settings.py advance --repos photocraft --sha <main commit>`, run from a craft-common-actions checkout with PyYAML (see [`releasing.md`](releasing.md) for the exact steps; no queued signer
+fast-forwards to reviewed main commits, through `python3 scripts/nightly_signer_settings.py advance --repos photowaraq --sha <main commit>`, run from a waraq-common-actions checkout with PyYAML (see [`releasing.md`](releasing.md) for the exact steps; no queued signer
 run, a trust-closure scan, then the full diff of `.github/` and `packaging/`), and the existing
 `release` environment trusts it alongside `release`. Its trust closure is all of `.github/` and
 `packaging/`, including `packaging/env.sh`, which `import-cert.sh` sources with the Apple keys.
@@ -47,7 +47,7 @@ before the first publication.
 
 **Manual actors.** `aiongg`, `bflatastic`, `dylanmtaylor`, `echelon`, `FredApps` and `skylartaylor`, in the
 producer's `manual-actors` and the policy's `manual_actors`. The list mirrors the release-managers
-team (id 19837241), leaving out `echelon-robot`, which can only read photocraft; update it by PR
+team (id 19837241), leaving out `echelon-robot`, which can only read photowaraq; update it by PR
 in both places when the team changes.
 
 **Admission timing.** The candidate check reads the newest CI run on the candidate commit and,
@@ -68,11 +68,11 @@ run builds every listed platform for one all-or-nothing release (one failed or
 skipped platform stops that night's release, Windows included), and the release-ref signer admits
 platforms only from the protected policy, so there is no separate Linux or macOS caller job and
 the signer caller has no platform input. The shared Linux leg runs the app's
-`packaging/linux/nightly.sh --arch x86_64` (GUI-only `photocraft-<version>-linux-x86_64-nightly.tar.gz`)
+`packaging/linux/nightly.sh --arch x86_64` (GUI-only `photowaraq-<version>-linux-x86_64-nightly.tar.gz`)
 and signs with the stable OpenPGP key; the macOS leg runs `packaging/macos/nightly.sh --arch aarch64`
 unsigned on main, then `packaging/macos/nightly-sign.sh` (stable `import-cert.sh`, Developer ID,
 hardened runtime, notarization and stapling) and `nightly-verify.sh` from the protected release
-checkout. Those scripts are owned by PhotoCraft's Linux and macOS packaging authors, not by these
+checkout. Those scripts are owned by PhotoWaraq's Linux and macOS packaging authors, not by these
 callers. Neither leg has run on hosted runners: launch, profile isolation beside stable and the
 Launcher install still need Linux and macOS desktop QA.
 This is not a hosted no-key test, a native signing result or a working nightly feed.
@@ -83,14 +83,14 @@ Read on 2026-11-23, with the Sonar gate and debt re-read on 2026-11-24; re-read 
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1398080271` | `gh api repos/storytold/photocraft --jq .id` |
-| `producer_workflow_id` | `428462603` | `gh api repos/storytold/photocraft/actions/workflows/nightly.yml` after `nightly.yml` reached main (path `.github/workflows/nightly.yml`, state `active`) |
-| `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `8389cad8…` (craft-common-actions #375, with #371, #370, #369, #367 and #364) | The callers' pin |
+| `repository_id` | `1398080271` | `gh api repos/storytold/photowaraq --jq .id` |
+| `producer_workflow_id` | `428462603` | `gh api repos/storytold/photowaraq/actions/workflows/nightly.yml` after `nightly.yml` reached main (path `.github/workflows/nightly.yml`, state `active`) |
+| `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `8389cad8…` (waraq-common-actions #375, with #371, #370, #369, #367 and #364) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members who can push (4 admin, FredApps write); equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist (Linux tarball is about 126 MB) |
-| `platforms` | three rows | v0.23.1 stable identities, as in the example; the Windows publisher subject was confirmed by reading the stable v0.23.1 `photocraft.exe` Authenticode signature on Windows |
+| `platforms` | three rows | v0.23.1 stable identities, as in the example; the Windows publisher subject was confirmed by reading the stable v0.23.1 `photowaraq.exe` Authenticode signature on Windows |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `371199934`), 19 jobs | Workflow list API; jobs that succeeded on every recent main push run (the only always-run main workflow without path filters) |
-| `candidate_policy.sonar` | `storytold` / `storytold_photocraft`, app `12526` | `sonar-project.properties`; the SonarCloud check on main commits |
+| `candidate_policy.sonar` | `storytold` / `storytold_photowaraq`, app `12526` | `sonar-project.properties`; the SonarCloud check on main commits |
 | Sonar conditions | `new_security_rating` accepted (max 5); the other five required | Quality gate of main analysis `19880b44` (commit `27c629f7`, 2026-11-24 12:40 UTC) |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; all 15 unresolved main vulnerabilities, accepted as debt for the first run (Skylar's decision) | `api/issues/search` on main at the same analysis |
 
@@ -104,7 +104,7 @@ advanced to.
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `PhotoCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `PhotoWaraq unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-dispatch.yml`: completion transport only, still literally off until a
   schedule is approved. On activation it accepts
@@ -123,12 +123,12 @@ advanced to.
   cancellation is off and `queue: max` must be hosted-qualified. The caller itself passes no
   credentials; only the shared callee's sign jobs bind the `release` environment.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
-  `storytold/craft-common-actions`. Both must resolve to a **real reviewed public immutable
+  `storytold/waraq-common-actions`. Both must resolve to a **real reviewed public immutable
   commit**; the defining workflow SHA and tooling input must match. The release callee's
   request inputs are consistently `producer_run_id` and `producer_run_attempt`, while
   `tooling-revision` keeps its existing hyphen spelling. Confirm the final landed interface
   before any future pin update or activation. Unsigned inputs are `tooling-revision`, `app-name`,
-  `manual-actors` (default `[]`), `craft-fonts-ref` and `platforms`; PhotoCraft's title is reviewed source,
+  `manual-actors` (default `[]`), `waraq-fonts-ref` and `platforms`; PhotoWaraq's title is reviewed source,
   not an `app-title` input. The reusable caller grants maximum permissions only; each
   callee job must narrow them independently.
   Shared code owns attestation validation, candidate quality, archive bounds, native signing,
@@ -149,12 +149,12 @@ the reviewed public values: each fixed `nightly-unsigned-<platform>` artifact ki
 identities, read from the v0.23.1 release (Windows Authenticode leaf subject in Windows form,
 the Linux release key's primary fingerprint, and the Developer ID team `DJ6XS33FX8` from the
 macOS CLI's code signature). Install only independently
-read, reviewed real values under explicit schema `craft-nightly-release-policy/v3` (v2 top-level fields
+read, reviewed real values under explicit schema `waraq-nightly-release-policy/v3` (v2 top-level fields
 without `platform`, `unsigned_artifact_name` and `windows_publisher_subject`, plus a `platforms` map):
 
 | Field | Required source of authority |
 |---|---|
-| `repository`, `repository_id` | Exact PhotoCraft repository and authenticated numeric ID |
+| `repository`, `repository_id` | Exact PhotoWaraq repository and authenticated numeric ID |
 | `producer_workflow_id`, `producer_workflow_path` | Real default-branch registration ID and `.github/workflows/nightly.yml` |
 | `producer_tooling_revision`, `producer_workflow_ref` | Approved shared unsigned producer/attester commit and exact reusable path at that commit |
 | `signer_workflow_path`, `signer_tooling_revision` | `.github/workflows/nightly-sign.yml` and reviewed public shared signer commit |
@@ -162,7 +162,7 @@ without `platform`, `unsigned_artifact_name` and `windows_publisher_subject`, pl
 | `manual_actors` | Reviewed manual producer/signer and rerun authority only: the five release managers, the same list as the producer's `manual-actors` |
 | `automatic_signer_actors` | Empty while there is no schedule; separate reviewed automatic-only authority for signer attempt 1 after authenticating a scheduled producer attempt 1; no manual producer or rerun grant |
 | `max_age_seconds`, `max_artifact_bytes`, `platforms.<platform>.unsigned_artifact_name` | Reviewed bounded age/size and each platform's fixed unsigned artifact kind/prefix; actual upload/discovery name is that prefix + `-` + authenticated producer run ID + `-` + authenticated producer attempt, never a caller pattern or substitution |
-| `candidate_policy` | Full reviewed `craft-nightly-candidate-policy/v3` with real required workflow/job/check/app IDs, Sonar organization/project/issue types/conditions and exact approved debt fingerprints; provider configuration is trusted as resolved, not a pinned scan inventory |
+| `candidate_policy` | Full reviewed `waraq-nightly-candidate-policy/v3` with real required workflow/job/check/app IDs, Sonar organization/project/issue types/conditions and exact approved debt fingerprints; provider configuration is trusted as resolved, not a pinned scan inventory |
 | `platforms.linux-x86_64.trust.fingerprint` | Full primary fingerprint of the stable Linux release key, independently reviewed; the signer-branch checkout must also hold exactly that one public key at `.github/nightly-linux-signing-key.asc`, and the existing `LINUX_SIGNING_KEY` must be in the `release` environment only |
 | `platforms.macos-aarch64.trust.apple_team_id` | Stable's ten-character Developer ID team `DJ6XS33FX8`, read from the stable v0.23.1 macOS code signature, whose leaf is `CN=Developer ID Application: Learning Machines LLC (DJ6XS33FX8), OU=DJ6XS33FX8, O=Learning Machines LLC`. The Windows certificate names a different entity, `Learning Machines Inc`; only the team ID `DJ6XS33FX8` is enforced on macOS. Never a repository variable. The six stable `APPLE_*`/`KEYCHAIN_PASSWORD` names must be in the `release` environment only |
 | `platforms.windows-x86_64.trust.publisher_subject` | Exact independently reviewed protected policy string used by both signer and fresh credentialless Windows publisher; nonempty, at most 1024 characters (the native signer's bound, checked at policy validation since #339), no CR/LF/NUL; verified native subject must match exactly, never an artifact/caller input |
@@ -281,7 +281,7 @@ The same suite covers all three callers for the no-cache/no-platform-secret boun
 requires `nightly-dispatch.yml`'s jobs to stay explicitly off (a top-level OR cannot override
 false), checks the enabled producer and signer for their exact context guards (every `if:` form
 and continuation line is read), requires the manual actors to be exactly the release managers in
-both the caller and the policy, and refuses any registered nightly schedule. It also rejects changed root serialization: the fixed PhotoCraft nightly group, `queue: max`,
+both the caller and the policy, and refuses any registered nightly schedule. It also rejects changed root serialization: the fixed PhotoWaraq nightly group, `queue: max`,
 and `cancel-in-progress: false` must remain literal. Mutation regressions reject invalid queue
 values, cancellation and request-dependent groups. Packaging lint runs this suite in its
 independent contents-read-only `nightly-source-contract` job, including config-only changes;

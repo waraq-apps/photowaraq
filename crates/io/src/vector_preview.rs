@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use photocraft_doc::VectorPreview;
-use photocraft_geom::Size;
+use photowaraq_doc::VectorPreview;
+use photowaraq_geom::Size;
 
 pub const PSD_KEY: [u8; 4] = *b"pcVP";
 const HEADER: &[u8; 8] = b"PCVP\0\0\0\x01";
@@ -14,8 +14,8 @@ const MAX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PIXELS: u64 = 24_000_000;
 const PREFIX: usize = 44;
 
-fn svg_metadata_limits() -> craft_svg::tree::Limits {
-    craft_svg::tree::Limits { bytes: MAX_BYTES, ..Default::default() }
+fn svg_metadata_limits() -> waraq_svg::tree::Limits {
+    waraq_svg::tree::Limits { bytes: MAX_BYTES, ..Default::default() }
 }
 
 /// Recognize native-vector payloads by content; names never authorize a preview.
@@ -50,7 +50,7 @@ pub fn frame_metadata(preview: &VectorPreview, expected_source_hash: [u8; 32]) -
         return None;
     }
     let text = std::str::from_utf8(&preview.svg).ok()?;
-    let (width, height) = craft_svg::tree::root_unitless_size(text, &svg_metadata_limits()).ok()??;
+    let (width, height) = waraq_svg::tree::root_unitless_size(text, &svg_metadata_limits()).ok()??;
     (width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 && width <= 16384.0 && height <= 16384.0 && width * height <= MAX_PIXELS as f64)
         .then_some((width, height))
 }
@@ -66,7 +66,7 @@ pub fn frame(preview: &VectorPreview, source: &[u8]) -> Option<(f64, f64)> {
 /// itself is the frame; non-finite, oversized or mismatched dimensions give `None`.
 pub(crate) fn frame_for_svg(svg: &[u8], size: Size) -> Option<(f64, f64)> {
     let text = std::str::from_utf8(svg).ok()?;
-    let Some((width, height)) = craft_svg::tree::root_unitless_size(text, &svg_metadata_limits()).ok()? else {
+    let Some((width, height)) = waraq_svg::tree::root_unitless_size(text, &svg_metadata_limits()).ok()? else {
         // A general SVG may spell lengths in physical units. Its validated display canvas is
         // the fallback; our normalized native previews always write unitless source pixels.
         return Some((f64::from(size.width), f64::from(size.height)));
@@ -81,7 +81,7 @@ pub(crate) fn frame_for_svg(svg: &[u8], size: Size) -> Option<(f64, f64)> {
 }
 
 /// Bounded display document used for PSD smart-filter source caches, never as embedded contents.
-pub(crate) fn document(preview: &VectorPreview, source: &[u8]) -> Option<photocraft_doc::Document> {
+pub(crate) fn document(preview: &VectorPreview, source: &[u8]) -> Option<photowaraq_doc::Document> {
     if preview.source_hash != source_hash(source)? {
         return None;
     }
@@ -89,7 +89,7 @@ pub(crate) fn document(preview: &VectorPreview, source: &[u8]) -> Option<photocr
 }
 
 /// Bounded preview parsing after the caller has checked the original-source binding.
-fn display_document(svg: &[u8]) -> Option<photocraft_doc::Document> {
+fn display_document(svg: &[u8]) -> Option<photowaraq_doc::Document> {
     display_document_with_budget(svg, 4 * MAX_PIXELS)
 }
 
@@ -97,12 +97,12 @@ fn display_document(svg: &[u8]) -> Option<photocraft_doc::Document> {
 thread_local! { static RENDERED_PREVIEWS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 /// Keep callers that need only a display document separate from aggregate-work accounting.
-fn display_document_with_budget(svg: &[u8], max_pixels: u64) -> Option<photocraft_doc::Document> {
+fn display_document_with_budget(svg: &[u8], max_pixels: u64) -> Option<photowaraq_doc::Document> {
     display_document_with_work(svg, max_pixels).map(|(document, _)| document)
 }
 
 /// Validate a display-only SVG and report the decode/render allowance it consumed.
-fn display_document_with_work(svg: &[u8], max_pixels: u64) -> Option<(photocraft_doc::Document, u64)> {
+fn display_document_with_work(svg: &[u8], max_pixels: u64) -> Option<(photowaraq_doc::Document, u64)> {
     if max_pixels == 0 || svg.is_empty() || svg.len() > MAX_BYTES || !crate::svg::is_svg(svg) {
         return None;
     }
@@ -220,7 +220,7 @@ impl ImportCache {
 /// source cache), the exact source-pixel frame (`None` when the SVG's own size does not supply
 /// one) and the encoded `pcVP` block.
 pub(crate) struct Exported {
-    pub(crate) document: photocraft_doc::Document,
+    pub(crate) document: photowaraq_doc::Document,
     pub(crate) frame: Option<(f64, f64)>,
     pub(crate) block: Vec<u8>,
 }
@@ -305,7 +305,7 @@ mod tests {
     fn metadata_frame_is_source_bound_and_does_not_decode_old_preview_images() {
         let source = b"%PDF-1.7\noriginal native vector";
         let hash = *blake3::hash(source).as_bytes();
-        let mut preview = photocraft_doc::VectorPreview {
+        let mut preview = photowaraq_doc::VectorPreview {
             source_hash: hash,
             svg: std::sync::Arc::new(
                 br#"<svg xmlns="http://www.w3.org/2000/svg" width="8.3" height="6.2"><image href="data:image/png;base64,AAAA" width="8" height="6"/></svg>"#
@@ -362,10 +362,10 @@ mod tests {
 
     #[test]
     fn many_psd_instances_hash_the_native_payload_once_and_share_the_validated_preview() {
-        use photocraft_color::{ColorMode, SampleType};
-        use photocraft_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
-        use photocraft_geom::Affine;
-        use photocraft_raster::Surface;
+        use photowaraq_color::{ColorMode, SampleType};
+        use photowaraq_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
+        use photowaraq_geom::Affine;
+        use photowaraq_raster::Surface;
 
         let mut source = vec![b' '; MAX_BYTES];
         source[..SOURCE.len()].copy_from_slice(SOURCE);
@@ -379,7 +379,7 @@ mod tests {
         smart.vector_preview = Some(preview.clone());
         doc.layers.push(Layer::new("native", LayerContent::Smart(smart)));
         let out = crate::export(&doc, "psd", &Default::default()).unwrap();
-        let mut file = craft_psd::PsdFile::from_bytes(&out.bytes).unwrap();
+        let mut file = waraq_psd::PsdFile::from_bytes(&out.bytes).unwrap();
         let record = file.layers()[0].clone();
         *file.layers_mut() = vec![record; 100];
         let before = HASHED_SOURCE_BYTES.with(std::cell::Cell::get);
@@ -401,10 +401,10 @@ mod tests {
 
     #[test]
     fn psd_export_hashes_and_renders_a_shared_native_preview_once_for_all_instances() {
-        use photocraft_color::{ColorMode, SampleType};
-        use photocraft_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
-        use photocraft_geom::Affine;
-        use photocraft_raster::Surface;
+        use photowaraq_color::{ColorMode, SampleType};
+        use photowaraq_doc::{Document, Layer, LayerContent, SmartObject, SmartSource};
+        use photowaraq_geom::Affine;
+        use photowaraq_raster::Surface;
 
         let counters = || {
             (
@@ -445,7 +445,7 @@ mod tests {
         assert_eq!(after.0 - before.0, source.len(), "the shared native source must not be hashed per layer or per use");
         assert_eq!(after.1 - before.1, 1, "the shared preview must not be rendered per layer or per use");
         assert_eq!(after.2 - before.2, source.len(), "the conversion cache must not re-hash the shared Embedded owner per layer");
-        let file = craft_psd::PsdFile::from_bytes(&out.bytes).unwrap();
+        let file = waraq_psd::PsdFile::from_bytes(&out.bytes).unwrap();
         assert!(file.layers().iter().all(|layer| layer.block(&PSD_KEY).is_some()));
         let back = check(&out.bytes);
 
@@ -509,8 +509,8 @@ mod tests {
         }
         assert_eq!(imports.remaining_pixels, 10_000 - 12 * 48);
         assert_eq!(exports.remaining_pixels, imports.remaining_pixels);
-        let image = photocraft_codecs::Image::from_u8(64, 64, photocraft_codecs::ChannelLayout::Rgb, vec![255; 64 * 64 * 3]).unwrap();
-        let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let image = photowaraq_codecs::Image::from_u8(64, 64, photowaraq_codecs::ChannelLayout::Rgb, vec![255; 64 * 64 * 3]).unwrap();
+        let png = photowaraq_codecs::encode(&image, photowaraq_codecs::Format::Png, &Default::default()).unwrap();
         let data = png.iter().map(|byte| format!("%{byte:02X}")).collect::<String>();
         let mut drawing = preview();
         drawing.svg = Arc::new(

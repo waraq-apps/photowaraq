@@ -4,57 +4,57 @@
 
 use super::*;
 use crate::menus;
-use craft::host::{PickKind, Picked, ScriptedFiles};
+use waraq::host::{PickKind, Picked, ScriptedFiles};
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 /// An app with one 40×30 document whose file dialogs answer `answers` in order (then Cancel), and
 /// its file service.
-fn app_answering(answers: impl IntoIterator<Item = Picked>) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app_answering(answers: impl IntoIterator<Item = Picked>) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::answering(answers));
     let services = crate::Services { files: Some(files.clone()), ..Default::default() };
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), services);
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     (app, files)
 }
 
 /// An app with one 40×30 document whose File › Place Embedded dialog will answer `picked`.
-fn app_picking(picked: Picked) -> (Box<PhotocraftApp>, Arc<ScriptedFiles>) {
+fn app_picking(picked: Picked) -> (Box<PhotowaraqApp>, Arc<ScriptedFiles>) {
     app_answering([picked])
 }
 
 /// File › Place Embedded from the menu, its dialog shown and answered at the end of the frame.
-fn place_embedded(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn place_embedded(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     menus::invoke(app, ctx, "file.placeEmbedded", json!({})).unwrap();
     app.poll_file_dialog();
 }
 
 /// PNG bytes of a white `w`×`h` image.
 fn png(w: u32, h: u32) -> Vec<u8> {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = photowaraq_engine::Session::new();
     s.execute("file.new", json!({"width": w, "height": h, "background": "white"})).unwrap();
-    photocraft_io::export(&s.active().unwrap().doc, "p.png", &Default::default()).unwrap().bytes
+    photowaraq_io::export(&s.active().unwrap().doc, "p.png", &Default::default()).unwrap().bytes
 }
 
 /// The active document's layer names, bottom to top.
-fn names(app: &PhotocraftApp) -> Vec<String> {
+fn names(app: &PhotowaraqApp) -> Vec<String> {
     app.session.active().unwrap().doc.layers.iter().map(|l| l.name.clone()).collect()
 }
 
 /// The active layer's name.
-fn active_name(app: &PhotocraftApp) -> String {
+fn active_name(app: &PhotowaraqApp) -> String {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().name.clone()
 }
 
 /// How many history states the active document has behind it.
-fn history_steps(app: &PhotocraftApp) -> usize {
+fn history_steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The open Free Transform box of a placed layer, as (left, top, right, bottom) in document pixels.
-fn place_box(app: &PhotocraftApp) -> [f64; 4] {
+fn place_box(app: &PhotowaraqApp) -> [f64; 4] {
     let t = app.ui.transform.as_ref().expect("a placed file is in Free Transform");
     assert_eq!(t.made, Some(crate::state::MadeLayer::Place));
     let quad = t.session.quad();
@@ -157,7 +157,7 @@ fn chosen_paths_are_read_in_turn_and_a_missing_one_is_reported() {
     let st = app.session.active().unwrap();
     assert!(matches!(
         &st.doc.layer(st.active_layer.unwrap()).unwrap().content,
-        photocraft_doc::LayerContent::Smart(sm) if matches!(&sm.source, photocraft_doc::SmartSource::Embedded { .. })
+        photowaraq_doc::LayerContent::Smart(sm) if matches!(&sm.source, photowaraq_doc::SmartSource::Embedded { .. })
     ));
     crate::transform_tool::commit(&mut app);
     assert!(app.drop_places.is_empty());
@@ -170,7 +170,7 @@ fn several_files_with_a_frame_selected_are_each_placed_as_their_own_layer() {
     let ctx = egui::Context::default();
     let (mut app, _) = app_picking(three_contents());
     let frame = app.run("layer.new.frame", json!({"x": 2, "y": 2, "width": 10, "height": 10})).unwrap()["layer"].as_u64().unwrap();
-    let frame = photocraft_doc::LayerId(frame);
+    let frame = photowaraq_doc::LayerId(frame);
     assert_eq!(app.session.active().unwrap().active_layer, Some(frame), "the frame is selected");
     let steps = history_steps(&app);
     place_embedded(&mut app, &ctx);
@@ -211,7 +211,7 @@ fn background_places_follow_one_another() {
     let (mut app, _) = app_picking(Picked::Contents(vec![("first.png".into(), png(20, 10)), ("second.png".into(), png(8, 6))]));
     app.background_jobs = true;
     place_embedded(&mut app, &ctx);
-    let wait = |app: &mut PhotocraftApp, done: &dyn Fn(&PhotocraftApp) -> bool| {
+    let wait = |app: &mut PhotowaraqApp, done: &dyn Fn(&PhotowaraqApp) -> bool| {
         let t = std::time::Instant::now();
         while !done(app) {
             assert!(t.elapsed() < std::time::Duration::from_secs(30), "not placed after 30 s");
@@ -239,11 +239,11 @@ fn a_single_chosen_file_is_placed_as_before() {
     assert_eq!(names(&app), ["Background", "one"]);
     assert_eq!(place_box(&app), [10.0, 10.0, 30.0, 20.0]);
     assert!(app.drop_places.is_empty());
-    let missing = std::env::temp_dir().join(format!("photocraft-place-missing-{}.png", std::process::id()));
+    let missing = std::env::temp_dir().join(format!("photowaraq-place-missing-{}.png", std::process::id()));
     let (mut app, _) = app_picking(Picked::Paths(vec![missing]));
     place_embedded(&mut app, &ctx);
     assert!(app.ui.status_error);
-    assert!(app.ui.status.contains("photocraft-place-missing-"), "{}", app.ui.status);
+    assert!(app.ui.status.contains("photowaraq-place-missing-"), "{}", app.ui.status);
     assert_eq!(names(&app), ["Background"]);
     assert!(app.ui.transform.is_none() && app.drop_places.is_empty());
 }

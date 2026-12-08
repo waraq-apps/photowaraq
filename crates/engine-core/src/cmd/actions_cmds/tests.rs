@@ -96,10 +96,10 @@ fn recorded_eye_visibility_replays_on_another_document_and_duplicate_names() {
     s.execute("select.deselectLayers", json!({})).unwrap();
     let result = s.execute("actions.play", json!({"action": "Hide"})).unwrap();
     assert!(result.get("failed").is_none(), "{result}");
-    assert!(s.active().unwrap().doc.layer(photocraft_doc::LayerId(keep)).unwrap().visible);
-    assert!(!s.active().unwrap().doc.layer(photocraft_doc::LayerId(target)).unwrap().visible);
+    assert!(s.active().unwrap().doc.layer(photowaraq_doc::LayerId(keep)).unwrap().visible);
+    assert!(!s.active().unwrap().doc.layer(photowaraq_doc::LayerId(target)).unwrap().visible);
     s.execute("edit.undo", json!({})).unwrap();
-    assert!(s.active().unwrap().doc.layer(photocraft_doc::LayerId(target)).unwrap().visible);
+    assert!(s.active().unwrap().doc.layer(photowaraq_doc::LayerId(target)).unwrap().visible);
 }
 
 /// ⌘-clicking a layer's thumbnail that is not the selected layer records the layer by name (the
@@ -107,12 +107,12 @@ fn recorded_eye_visibility_replays_on_another_document_and_duplicate_names() {
 /// same-named layer of another document.
 #[test]
 fn recorded_thumbnail_click_on_another_layer_saves_and_replays_by_name() {
-    use photocraft_geom::Rect;
+    use photowaraq_geom::Rect;
     let fixture = |s: &mut Session| {
         s.execute("file.new", json!({"width": 4, "height": 1})).unwrap();
         let source = s.execute("layer.new.layer", json!({"name": "Source"})).unwrap()["layer"].as_u64().unwrap();
         s.edit("Pixels", |doc, _| {
-            doc.layer_mut(photocraft_doc::LayerId(source)).unwrap().surface_mut().unwrap().fill_rect(Rect::new(0, 0, 1, 1), &[1.0, 0.0, 0.0, 1.0]);
+            doc.layer_mut(photowaraq_doc::LayerId(source)).unwrap().surface_mut().unwrap().fill_rect(Rect::new(0, 0, 1, 1), &[1.0, 0.0, 0.0, 1.0]);
             Ok(())
         })
         .unwrap();
@@ -232,7 +232,7 @@ fn delete_action_drops_its_function_key_but_deleting_a_step_keeps_it() {
 fn translated_square(s: &mut Session, depth: u32) {
     s.execute("file.new", json!({"width": 20, "height": 8, "depth": depth, "background": "transparent"})).unwrap();
     s.edit("red square", |doc, _| {
-        doc.layers[0].surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 2, 2, 4), &[1.0, 0.0, 0.0, 1.0]);
+        doc.layers[0].surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(0, 2, 2, 4), &[1.0, 0.0, 0.0, 1.0]);
         Ok(())
     })
     .unwrap();
@@ -295,7 +295,7 @@ fn record_transform_again_on_a_copy_replays_in_a_session_without_a_transform() {
         fresh.execute("file.new", json!({"width": 20, "height": 8, "depth": depth, "background": "transparent"})).unwrap();
         fresh
             .edit("red square", |doc, _| {
-                doc.layers[0].surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(4, 2, 6, 4), &[1.0, 0.0, 0.0, 1.0]);
+                doc.layers[0].surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(4, 2, 6, 4), &[1.0, 0.0, 0.0, 1.0]);
                 Ok(())
             })
             .unwrap();
@@ -545,7 +545,7 @@ fn recorded_single_layer_transform_replays_after_layer_ids_shift() {
     s.execute("file.new", json!({"width": 20, "height": 8, "background": "transparent"})).unwrap();
     let source = s.execute("layer.new.layer", json!({"name": "Target"})).unwrap()["layer"].as_u64().unwrap();
     s.edit("source pixel", |doc, _| {
-        doc.layer_mut(photocraft_doc::LayerId(source)).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 2, 2, 4), &[1.0, 0.0, 0.0, 1.0]);
+        doc.layer_mut(photowaraq_doc::LayerId(source)).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(0, 2, 2, 4), &[1.0, 0.0, 0.0, 1.0]);
         Ok(())
     })
     .unwrap();
@@ -563,7 +563,7 @@ fn recorded_single_layer_transform_replays_after_layer_ids_shift() {
     let target = s.execute("layer.new.layer", json!({"name": "Target"})).unwrap()["layer"].as_u64().unwrap();
     assert_ne!(source, target);
     s.edit("target pixel", |doc, _| {
-        doc.layer_mut(photocraft_doc::LayerId(target)).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 2, 2, 4), &[1.0, 0.0, 0.0, 1.0]);
+        doc.layer_mut(photowaraq_doc::LayerId(target)).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(0, 2, 2, 4), &[1.0, 0.0, 0.0, 1.0]);
         Ok(())
     })
     .unwrap();
@@ -580,7 +580,7 @@ fn recorded_single_layer_transform_replays_after_layer_ids_shift() {
 fn ruled_background(s: &mut Session, depth: u32) {
     s.execute("file.new", json!({"width": 80, "height": 60, "depth": depth})).unwrap();
     s.edit("red bar", |doc, _| {
-        doc.layers[0].surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(10, 20, 60, 8), &[1.0, 0.0, 0.0, 1.0]);
+        doc.layers[0].surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::new(10, 20, 60, 8), &[1.0, 0.0, 0.0, 1.0]);
         Ok(())
     })
     .unwrap();
@@ -619,8 +619,8 @@ fn record_command_that_runs_commands_replays_it_once() {
         assert_eq!(s.active().unwrap().history.past_len(), before + 1, "depth {depth}: one Straighten step (the ruler is no step)");
         let replayed = s.active().unwrap().doc.clone();
         assert_eq!(replayed.size, direct.size, "depth {depth}: rotated and cropped once");
-        let r = photocraft_geom::Rect::new(0, 0, direct.size.width as i32, direct.size.height as i32);
-        let px = |d: &photocraft_doc::Document| d.layers[0].surface().unwrap().read_region(r);
+        let r = photowaraq_geom::Rect::new(0, 0, direct.size.width as i32, direct.size.height as i32);
+        let px = |d: &photowaraq_doc::Document| d.layers[0].surface().unwrap().read_region(r);
         assert_eq!(px(&replayed), px(&direct), "depth {depth}: same pixels as the direct run");
     }
 }
@@ -711,7 +711,7 @@ fn recorded_mask_drop_onto_a_duplicate_name_replays_on_the_same_layer() {
         let upper = s.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap();
         (photo, lower, upper)
     };
-    let mask_on = |s: &Session, id: u64| s.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().mask.is_some();
+    let mask_on = |s: &Session, id: u64| s.active().unwrap().doc.layer(photowaraq_doc::LayerId(id)).unwrap().mask.is_some();
     let mut s = crate::session();
     let (photo, lower, upper) = build(&mut s, false);
     s.execute("actions.record", json!({"name": "Copy mask"})).unwrap();
@@ -786,9 +786,9 @@ fn named_selection_preserves_modes_and_duplicate_occurrences() {
     // A duplicate nested in a group must be found even when that group is collapsed.
     let second = s
         .edit("child", |doc, active| {
-            let child = photocraft_doc::Layer::raster("Photo", doc.pixel_format());
+            let child = photowaraq_doc::Layer::raster("Photo", doc.pixel_format());
             let id = child.id;
-            if let photocraft_doc::LayerContent::Group(group) = &mut doc.layer_mut(active.unwrap()).unwrap().content {
+            if let photowaraq_doc::LayerContent::Group(group) = &mut doc.layer_mut(active.unwrap()).unwrap().content {
                 group.children.push(child);
                 group.expanded = false;
             }
@@ -929,7 +929,7 @@ fn actions_automation_wrote_keep_its_gate_when_the_user_plays_them() {
     s.actions_mut().list.push(Action::new("Mine", vec![open()])).unwrap();
     s.actions_mut().list.push(Action::new("Edited", vec![ActionStep::new("layer.new.layer", json!({}))])).unwrap();
     let (atn, _) = crate::atn_cmds::export("Set", &[&Action::new("Planted", vec![open()])], &[], false).unwrap();
-    let data = photocraft_paint::tile::b64_encode(&atn);
+    let data = photowaraq_paint::tile::b64_encode(&atn);
 
     // An automation client loads a set and inserts a step into an existing action.
     s.authorize = Some(deny_file);
@@ -1588,7 +1588,7 @@ fn rename_follows_named_batch_steps_in_their_set() {
 /// stops at that step instead of going on as if the Batch had finished.
 #[test]
 fn playback_stops_when_a_nested_batch_cannot_write_its_error_log() {
-    let dir = std::env::temp_dir().join(format!("photocraft-actions-batch-log-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("photowaraq-actions-batch-log-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let dir = dir.to_string_lossy().into_owned();

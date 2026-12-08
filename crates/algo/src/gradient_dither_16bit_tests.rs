@@ -2,8 +2,8 @@
 //! the reference's dither on and dither off give the same smooth ramp. 8 bit keeps its one-step
 //! noise, and 32 bit and 16-bit CMYK and Lab keep today's behaviour (not measured).
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_raster::Surface;
+use photowaraq_color::{ColorMode, PixelFormat, SampleType};
+use photowaraq_raster::Surface;
 
 use super::{BlendMode, FillMode, GradientShape, Rect, paint_gradient};
 

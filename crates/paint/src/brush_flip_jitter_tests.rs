@@ -1,6 +1,6 @@
 //! #17318: own seeded isolated tips; orientation comes from rasterized coverage, not an angle flag.
 
-use photocraft_geom::Point;
+use photowaraq_geom::Point;
 
 use crate::dynamics::{DabBuilder, StepInput};
 use crate::render::BrushContext;

@@ -19,11 +19,11 @@
 //! depths and on both routes, and ratchet the distance to Photoshop's measured row so a future
 //! kernel change is a decision with a number attached to it instead of a silent drift.
 
-use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
-use craft_psd::descriptor::{Descriptor, UnicodeString, Value as D};
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::actions_cmds::{ActionList, ActionsFile};
-use photocraft_engine::{Session, atn_cmds};
+use waraq_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
+use waraq_psd::descriptor::{Descriptor, UnicodeString, Value as D};
+use photowaraq_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::{ActionList, ActionsFile};
+use photowaraq_engine::{Session, atn_cmds};
 use serde_json::json;
 
 /// The issue's fixture: 33 px wide, black at x = 0..15, white from x = 16.
@@ -32,14 +32,14 @@ const WIDTH: i32 = 33;
 const FROM: i32 = 10;
 const TO: i32 = 22;
 /// PhotoWaraq 0.20.2 (`7c12f6471`) as published in #11528, and Photoshop 27.11 beside it.
-const PHOTOCRAFT: [u32; 13] = [2, 6, 16, 35, 65, 105, 150, 190, 220, 239, 249, 253, 255];
+const PHOTOWARAQ: [u32; 13] = [2, 6, 16, 35, 65, 105, 150, 190, 220, 239, 249, 253, 255];
 const PHOTOSHOP: [u32; 13] = [0, 2, 10, 27, 59, 103, 152, 196, 228, 245, 253, 255, 255];
 /// The measured gap at radius 2.3. May only shrink, never grow: raising it needs the new number
 /// and the reason in #11528.
 const GAP: i64 = 8;
 /// The same blur on the same fixture at 16 bits; the issue's (13, 0) is 8929 against Photoshop's
 /// 7012, a gap of 1917 of 65535 - the same eight-level distance in the other scale.
-const PHOTOCRAFT_16: [u32; 13] = [490, 1561, 4069, 8929, 16726, 27078, 38457, 48809, 56606, 61466, 63974, 65045, 65424];
+const PHOTOWARAQ_16: [u32; 13] = [490, 1561, 4069, 8929, 16726, 27078, 38457, 48809, 56606, 61466, 63974, 65045, 65424];
 const PHOTOSHOP_16_AT_13: u32 = 7012;
 const GAP_16: i64 = 1917;
 
@@ -91,7 +91,7 @@ fn gaussian_recording() -> Vec<u8> {
 fn edge_profile_at_radius_2_3_is_the_sampled_sigma_equals_radius_kernel_at_eight_bits() {
     let (before, got) = blurred(8);
     assert_eq!(before, [vec![0; 6], vec![255; 7]].concat(), "the unblurred fixture is the step itself");
-    assert_eq!(got, PHOTOCRAFT, "the 8-bit profile across the edge changed");
+    assert_eq!(got, PHOTOWARAQ, "the 8-bit profile across the edge changed");
     let gap = got.iter().zip(PHOTOSHOP).map(|(a, b)| (*a as i64 - b as i64).abs()).max().unwrap();
     assert!(gap <= GAP, "{gap} levels from Photoshop's row in #11528, was {GAP}");
 }
@@ -101,10 +101,10 @@ fn edge_profile_at_radius_2_3_is_the_sampled_sigma_equals_radius_kernel_at_eight
 #[test]
 fn edge_profile_at_radius_2_3_at_sixteen_bits_is_the_same_curve_in_another_scale() {
     let (_, got) = blurred(16);
-    assert_eq!(got, PHOTOCRAFT_16, "the 16-bit profile across the edge changed");
+    assert_eq!(got, PHOTOWARAQ_16, "the 16-bit profile across the edge changed");
     let gap = (got[3] as i64 - PHOTOSHOP_16_AT_13 as i64).abs();
     assert!(gap <= GAP_16, "{gap} levels from Photoshop's 16-bit row in #11528, was {GAP_16}");
-    for (a, b) in PHOTOCRAFT.iter().zip(&got) {
+    for (a, b) in PHOTOWARAQ.iter().zip(&got) {
         assert!((*a as i64 * 257 - *b as i64).abs() <= 257, "{a} at 8 bits is {b} at 16 bits: more than one level apart");
     }
 }
@@ -124,8 +124,8 @@ fn gaussian_recording_replays_the_direct_blur_pixels_and_radius() {
         s.actions_mut().list = ActionList::from_file(ActionsFile::new(imported.actions.clone(), Vec::new()));
         assert_eq!(s.execute("actions.play", json!({"action": "Blur2_3"})).unwrap()["ran"], 1);
         assert_eq!(
-            photocraft_compose::flatten(&s.active().unwrap().doc).px,
-            photocraft_compose::flatten(&direct.active().unwrap().doc).px,
+            photowaraq_compose::flatten(&s.active().unwrap().doc).px,
+            photowaraq_compose::flatten(&direct.active().unwrap().doc).px,
             "{depth}-bit: the recording blurs differently from the command"
         );
     }

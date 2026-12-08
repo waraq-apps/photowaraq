@@ -1,4 +1,4 @@
-# photocraft-raw
+# photowaraq-raw
 
 A clean-room, pure-Rust camera raw decoder and developer. The crate is standalone (no workspace
 dependencies; its decoding dependencies are `flate2` for Deflate DNG and `jxl-oxide`, a pure-Rust
@@ -7,14 +7,14 @@ JPEG XL decoder, for DNG 1.7, native builds only), has no `unsafe`, does no I/O 
 bounds-checked and sizes are checked against `Limits` before allocating.
 
 ```rust
-use photocraft_raw::{develop, DevelopOptions, Demosaic};
+use photowaraq_raw::{develop, DevelopOptions, Demosaic};
 
 let dev = develop(&bytes, &DevelopOptions { demosaic: Demosaic::Ahd, ..Default::default() })?;
 // dev.rgb: interleaved 16-bit RGB in ProPhoto RGB (ROMM primaries, D50, gamma 1.8)
 // dev.warnings: anything approximated or not applied
 ```
 
-`photocraft-io` uses it so opening a raw file yields a normal 16-bit RGB document tagged with the
+`photowaraq-io` uses it so opening a raw file yields a normal 16-bit RGB document tagged with the
 built-in ProPhoto-compatible profile.
 
 ## Sources (clean-room)
@@ -36,11 +36,11 @@ Implemented only from public specifications, papers and observation of files:
   (prose: the `0x0096` table layout, a lossy curve followed by a fixed-table Huffman stage),
   ExifTool's Nikon tag-name documentation and ITU-T T.81 Annex F / H. The Huffman tables are not
   stored in the files; they were recovered by black-box analysis of CC0 raw.pixls.us samples (the
-  same scenes shot compressed and uncompressed) for LightCraft (storytold/lightcraft#86) and
+  same scenes shot compressed and uncompressed) for LightWaraq (storytold/lightwaraq#86) and
   verified there on ~45 files from ~35 bodies.
   The "lossy after split" fixed-rate section (word size, prefix-to-category tables, bin-centre
   dequantisation, end-of-strip rule) was likewise derived by black-box analysis of 11 CC0
-  raw.pixls.us files for LightCraft (storytold/lightcraft#633).
+  raw.pixls.us files for LightWaraq (storytold/lightwaraq#633).
 * Sony cRAW (ARW 2): H. Dietz, "Sony ARW2 Compression: Artifacts And Credible Repair"
   (Electronic Imaging 2016) and the RawDigger / diglloyd write-ups of the 11 + 7-bit scheme;
   the exact bit layout and tone-curve scale were established by observation of sample files.
@@ -60,8 +60,8 @@ Implemented only from public specifications, papers and observation of files:
   and performance measures", IEEE TIP 2003) with edge-aware colour differences.
 * McCamy's CCT approximation (1992); the Bradford chromatic adaptation transform.
 * Per-file colour from the camera's embedded JPEG (`fit_look`, `src/look.rs`): the method follows
-  the prose description in LightCraft's `docs/camera-preview-colour.md` (storytold/lightcraft#165,
-  Apache-2.0, same organisation); no LightCraft code was used. Pool-adjacent-violators isotonic
+  the prose description in LightWaraq's `docs/camera-preview-colour.md` (storytold/lightwaraq#165,
+  Apache-2.0, same organisation); no LightWaraq code was used. Pool-adjacent-violators isotonic
   regression (Ayer et al., 1955), Tukey's biweight (Beaton & Tukey, 1974), ridge regression
   (Hoerl & Kennard, 1970) and the CIE 1976 L\*a\*b\* colour difference.
 
@@ -77,14 +77,14 @@ camera colour tables were copied.
 | CR2 | Lossless JPEG with slices, borders and as-shot white balance from the maker note, black measured on the masked border. CR2 has no CFA tag and the row phase varies by model, so it is measured from the data (the green diagonal), with a Canon model-ID table as the fallback (see `src/cr2.rs`) |
 | CR2 sRAW / mRAW (subsampled YCbCr) | Decoded to camera RGB and developed like LinearRaw: Canon's subsampled lossless JPEG (Y 2×2 or 2×1), BT.601 inverse, bilinear chroma, the per-shot sRAW gains from ColorData (version 15: EOS 6D Mark II, 77D, 200D, 800D; other bodies warn and rely on the fitted camera look). See `src/sraw.rs` |
 | NEF / NRW, ARW, PEF and other TIFF/EP raws | Uncompressed and lossless-JPEG (incl. Sony lossless ARW) CFA data |
-| Nikon compressed NEF (compression 34713): lossless and lossy type 1 / 2, 12 and 14 bit | Decoded: fixed Huffman tables + maker-note `0x0096` seeds and curve (see `src/nefc.rs`). BlackLevel `0x003d` is read in 14-bit units. "Lossy after split" files (a split row in `0x0096`) are decoded: rows from the split on are fixed-rate words of `bits - 4` bits (storytold/lightcraft#633); a strip that does not end as that rule says falls back to the preview |
+| Nikon compressed NEF (compression 34713): lossless and lossy type 1 / 2, 12 and 14 bit | Decoded: fixed Huffman tables + maker-note `0x0096` seeds and curve (see `src/nefc.rs`). BlackLevel `0x003d` is read in 14-bit units. "Lossy after split" files (a split row in `0x0096`) are decoded: rows from the split on are fixed-rate words of `bits - 4` bits (storytold/lightwaraq#633); a strip that does not end as that rule says falls back to the preview |
 | Sony compressed ARW ("cRAW", SonyRawFileType 2) | Decoded: 11-bit min/max + 7-bit delta blocks, SonyToneCurve to 14 bits; applied WB and black from plain tags or encrypted SR2SubIFD with the measured common key. If metadata is unreadable, black falls back to 512 and WB to grey-world. Measured ILCE-7 / ILCE-6000 image area; camera colour calibration remains incomplete |
 | Panasonic / Leica RW2, RawFormat 5 (12- and 14-bit packed) | Decoded, with PanasonicRaw black / white / WB / sensor borders |
 | Panasonic / Leica RW2, RawFormat 3 and 4 (vendor-compressed, 12-bit) | Decoded; the black level is read 15 counts above the recorded tag; PanasonicRaw white / WB / sensor borders |
 | Olympus ORF, uncompressed 16-bit (E-1, E-400…) | Decoded, with ImageProcessing black / WB / ValidBits / crop |
-| Sony "Compressed RAW 2", Pentax compressed PEF, RW2 RawFormat 6 and newer, Olympus compressed ORF | Unsupported: no public description of these codes was found apart from GPL decoder source, which this crate may not use (clean-room). `photocraft-io` opens the embedded JPEG preview instead |
+| Sony "Compressed RAW 2", Pentax compressed PEF, RW2 RawFormat 6 and newer, Olympus compressed ORF | Unsupported: no public description of these codes was found apart from GPL decoder source, which this crate may not use (clean-room). `photowaraq-io` opens the embedded JPEG preview instead |
 | Fujifilm RAF, uncompressed (X-Trans I–V, GFX and Bayer bodies since about 2010) | Decoded: 16-bit containers (either byte order), 12-bit LSB-first packing, 14-bit packing in 32-bit words; X-Trans 6×6 or Bayer 2×2 layout, black, as-shot WB, crop, RawExposureBias, orientation from the preview's EXIF |
-| Fujifilm compressed RAF, lossless and lossy (X-Trans and Bayer, 12/14/16-bit) | Decoded (`rafc.rs`): ported from LightCraft's clean-room decoder (storytold/lightcraft `crates/raw/src/vendor/rafc.rs`, MIT OR Apache-2.0, same organisation), verified there sample for sample on 24 files from 13 bodies; here on an X-T30 lossless file |
+| Fujifilm compressed RAF, lossless and lossy (X-Trans and Bayer, 12/14/16-bit) | Decoded (`rafc.rs`): ported from LightWaraq's clean-room decoder (storytold/lightwaraq `crates/raw/src/vendor/rafc.rs`, MIT OR Apache-2.0, same organisation), verified there sample for sample on 24 files from 13 bodies; here on an X-T30 lossless file |
 | Early FinePix / SuperCCD RAF (no CFA TIFF) | Unsupported; preview fallback |
 | CR3 | Native CRX unsupported; bounded JPEG-track/PRVW preview fallback with CMT1 orientation. I/O labels the result as an 8-bit camera preview |
 | X-Trans and other periodic non-Bayer CFAs (up to 16×16) | Demosaiced by one pattern-agnostic edge-directed method, whatever `Demosaic` is chosen |
@@ -124,7 +124,7 @@ Tukey biweights against misaligned edges and local tone mapping; clipped and nea
 out). One cell in three is held out: the look is used only when it shows the same picture in colour,
 the matrix is plausible and the held-out mean CIE76 ΔE drops to at most 85 % of the fallback's.
 Pass it as `DevelopOptions::camera_look`; `develop` then notes "colour fitted to the camera's
-embedded JPEG (mean ΔE …)". The crate cannot decode JPEG itself: `photocraft-io` decodes the
+embedded JPEG (mean ΔE …)". The crate cannot decode JPEG itself: `photowaraq-io` decodes the
 smallest preview at least 512 pixels long, fits and develops in one go. A preview without an ICC
 profile is read in the colour space the raw states (`embedded_preview_color_space`): the EXIF
 ColorSpace (a Sony body set to Adobe RGB writes Uncalibrated with Interoperability "R03"), else a
@@ -158,7 +158,7 @@ a calibration, so no look is fitted for them. On 6 D4 NEFs against Photoshop 25.
 Raw rendering (quarter size, medians over the frames) the measured profile is 0.048 stop from its
 luminance with a mean CIE76 ΔE of 1.8; the look fitted to the embedded JPEG would be 0.30 stop and
 ΔE 6.4, as it follows the camera's picture style instead. The open-time re-develop
-(`photocraft-io`'s `import_raw_tuned`) and the tone curve its previews use (`tone_curve`) take the
+(`photowaraq-io`'s `import_raw_tuned`) and the tone curve its previews use (`tone_curve`) take the
 same look as the default open, so changing a slider does not change the colour rendering. The D4's
 saturation level was measured on 14-bit files and follows the sample depth (a 12-bit frame is the
 14-bit one shifted right by two, so its level is a quarter of it): the three public 12-bit D4 files
@@ -166,11 +166,11 @@ develop within 0.02 stop of their 14-bit twin.
 
 ## Tools
 
-`cargo run --release -p photocraft-raw --example rawinfo -- [--dump] [--demosaic ahd] [--png DIR] FILE...`
+`cargo run --release -p photowaraq-raw --example rawinfo -- [--dump] [--demosaic ahd] [--png DIR] FILE...`
 prints what was decoded, times decode and develop, and can write sRGB PNG previews and the
 embedded JPEG previews.
 
-`cargo run --release -p photocraft-io --example rawlook -- [--png DIR] FILE...` times the
+`cargo run --release -p photowaraq-io --example rawlook -- [--png DIR] FILE...` times the
 camera-JPEG colour fit, reports ΔE against the embedded JPEG with the neutral fallback and with the
 fit, and can write 1200-pixel sRGB PNGs of both and of the JPEG; `--synthetic` times it on a
 generated 24 MP file.

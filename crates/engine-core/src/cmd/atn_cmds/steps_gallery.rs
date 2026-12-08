@@ -8,7 +8,7 @@ use super::events::pixel_target;
 use super::fields::{Mapped, step};
 use super::tables::{lookup, lookup_back};
 use super::{AtnEvent, AtnItem, D, Descriptor, Map, Value, json};
-use photocraft_algo::{GalleryEffect, GalleryFilter};
+use photowaraq_algo::{GalleryEffect, GalleryFilter};
 
 /// One key of an effect, in recorded order.
 enum G {
@@ -614,7 +614,7 @@ pub(super) fn remember_event(item: &AtnItem, steps: &mut [(String, Value)]) {
     };
     // `dictionary` keeps the panel name's bytes as recorded (a GBK or Shift_JIS name would not
     // survive a round trip through text); `name` is for reading.
-    let dictionary = photocraft_paint::tile::b64_encode(&item.dictionary);
+    let dictionary = photowaraq_paint::tile::b64_encode(&item.dictionary);
     p.insert(RECORDED_EVENT.into(), json!({"event": item.event.id(), "eventKind": kind, "name": item.dictionary(), "dictionary": dictionary}));
 }
 
@@ -628,7 +628,7 @@ pub(super) fn recorded_event(id: &str, params: &Value) -> Option<(AtnEvent, Vec<
         "name" => AtnEvent::name(event),
         _ => return None,
     };
-    let name = match jstr(r, "dictionary").and_then(photocraft_paint::tile::b64_decode) {
+    let name = match jstr(r, "dictionary").and_then(photowaraq_paint::tile::b64_decode) {
         Some(bytes) => bytes,
         None => jstr(r, "name").unwrap_or("").as_bytes().to_vec(),
     };
@@ -730,7 +730,7 @@ pub(super) fn gallery_to(id: &str, p: &Value) -> Option<Descriptor> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_algo::GalleryParamKind;
+    use photowaraq_algo::GalleryParamKind;
 
     fn params(m: Mapped) -> (String, Value) {
         match m {

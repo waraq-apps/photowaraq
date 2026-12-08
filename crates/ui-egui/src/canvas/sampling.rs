@@ -1,28 +1,28 @@
 //! Colour sampling at a document point: the Eyedropper's pick, and the composite colour the dialog
 //! eyedroppers read.
 
-use craft::color_ui::ui::{SampleSize, SampleSource};
-use photocraft_engine::DocState;
-use photocraft_engine::channel_cmds::ChannelTarget;
-use photocraft_engine::sample_cmds::{SampleLayers, sample_cmyk_at, sample_color_at};
+use waraq::color_ui::ui::{SampleSize, SampleSource};
+use photowaraq_engine::DocState;
+use photowaraq_engine::channel_cmds::ChannelTarget;
+use photowaraq_engine::sample_cmds::{SampleLayers, sample_cmyk_at, sample_color_at};
 use serde_json::json;
 
-use super::PhotocraftApp;
+use super::PhotowaraqApp;
 use crate::state::Tool;
 
 /// The source of an ordinary Eyedropper gesture in an inactive floating canvas. This is a
 /// scoped read target, not document activation (which also changes mask and tool state).
 #[derive(Clone, Copy)]
 struct FloatingSample {
-    document: photocraft_doc::DocId,
+    document: photowaraq_doc::DocId,
     zoom: f64,
 }
 
 fn floating_key() -> egui::Id {
-    egui::Id::unique("photocraft.floating-eyedropper-source")
+    egui::Id::unique("photowaraq.floating-eyedropper-source")
 }
 
-fn floating_source(app: &PhotocraftApp) -> Option<FloatingSample> {
+fn floating_source(app: &PhotowaraqApp) -> Option<FloatingSample> {
     app.ctx().data(|data| data.get_temp::<FloatingSample>(floating_key()))
 }
 
@@ -43,7 +43,7 @@ impl Drop for FloatingScope {
     }
 }
 
-pub(super) fn in_floating_document<R>(app: &mut PhotocraftApp, document: photocraft_doc::DocId, zoom: f64, sample: impl FnOnce(&mut PhotocraftApp) -> R) -> R {
+pub(super) fn in_floating_document<R>(app: &mut PhotowaraqApp, document: photowaraq_doc::DocId, zoom: f64, sample: impl FnOnce(&mut PhotowaraqApp) -> R) -> R {
     let context = app.ctx().clone();
     let previous = floating_source(app);
     context.data_mut(|data| data.insert_temp(floating_key(), FloatingSample { document, zoom }));
@@ -54,14 +54,14 @@ pub(super) fn in_floating_document<R>(app: &mut PhotocraftApp, document: photocr
 /// Reuse the engine's document/layer/size sampler without changing the session's active document.
 /// Unsupported channel/native-color targets leave the swatch alone rather than reading another
 /// document or applying that document's native-ink provenance to the active one's colors.
-fn floating_color(app: &PhotocraftApp, target: FloatingSample, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
-    use photocraft_engine::channel_cmds::ChannelTarget;
-    use photocraft_engine::sample_cmds::{SampleLayers, sample_color_at};
+fn floating_color(app: &PhotowaraqApp, target: FloatingSample, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
+    use photowaraq_engine::channel_cmds::ChannelTarget;
+    use photowaraq_engine::sample_cmds::{SampleLayers, sample_color_at};
     let state = app.session.documents().iter().find(|state| state.doc.id == target.document)?;
-    if state.doc.mode != photocraft_color::ColorMode::Rgb
+    if state.doc.mode != photowaraq_color::ColorMode::Rgb
         || state.channel_view.target != ChannelTarget::Composite
         || state.doc.quick_mask.is_some()
-        || photocraft_engine::mask_view_cmds::current(state).is_some()
+        || photowaraq_engine::mask_view_cmds::current(state).is_some()
     {
         return None;
     }
@@ -70,19 +70,19 @@ fn floating_color(app: &PhotocraftApp, target: FloatingSample, at: [f64; 2], siz
 }
 
 /// Native ink sample and its document-profile RGB stand-in, sharing the RGB sampler's box and source.
-pub(crate) fn native_color(app: &PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
+pub(crate) fn native_color(app: &PhotowaraqApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
     native_color_in(app.session.active()?, at, size.pixels(), f64::from(app.current_zoom()), SampleLayers::parse(source.id())?)
 }
 
 fn native_color_in(st: &DocState, at: [f64; 2], size: u32, zoom: f64, source: SampleLayers) -> Option<([f32; 3], [f32; 4])> {
     let inks = sample_cmyk_at(&st.doc, st.active_layer, at[0], at[1], size, Some(zoom), source)?;
-    let space = photocraft_compose::cmyk_space(&st.doc);
-    let rgb = photocraft_color::convert::with_cmyk_space(space.as_ref(), || photocraft_color::convert::cmyk_to_rgb(inks));
+    let space = photowaraq_compose::cmyk_space(&st.doc);
+    let rgb = photowaraq_color::convert::with_cmyk_space(space.as_ref(), || photowaraq_color::convert::cmyk_to_rgb(inks));
     Some((rgb.map(|v| v.clamp(0.0, 1.0)), inks))
 }
 
 /// Pixel picks retain inks; mask, alpha and Quick Mask picks remain grayscale.
-pub(crate) fn native_pick(app: &PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
+pub(crate) fn native_pick(app: &PhotowaraqApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<([f32; 3], [f32; 4])> {
     if floating_source(app).is_some() {
         return None;
     }
@@ -93,17 +93,17 @@ pub(crate) fn native_pick(app: &PhotocraftApp, at: [f64; 2], size: SampleSize, s
 }
 
 /// Native inks are reusable only in a CMYK target with the same effective conversion profile.
-fn same_cmyk_space(source: &photocraft_doc::Document, target: Option<&photocraft_doc::Document>) -> bool {
+fn same_cmyk_space(source: &photowaraq_doc::Document, target: Option<&photowaraq_doc::Document>) -> bool {
     let Some(target) = target else { return false };
-    if source.mode != photocraft_color::ColorMode::Cmyk || target.mode != photocraft_color::ColorMode::Cmyk {
+    if source.mode != photowaraq_color::ColorMode::Cmyk || target.mode != photowaraq_color::ColorMode::Cmyk {
         return false;
     }
-    let profile = |doc: &photocraft_doc::Document| photocraft_compose::cmyk_space(doc).map(|space| space.id);
+    let profile = |doc: &photowaraq_doc::Document| photowaraq_compose::cmyk_space(doc).map(|space| space.id);
     profile(source) == profile(target)
 }
 
 /// Picks from the inactive document's own layer or channel state without activating its canvas.
-pub(crate) fn inactive_pick(app: &PhotocraftApp, idx: usize, at: [f64; 2]) -> Option<([f32; 3], Option<[f32; 4]>)> {
+pub(crate) fn inactive_pick(app: &PhotowaraqApp, idx: usize, at: [f64; 2]) -> Option<([f32; 3], Option<[f32; 4]>)> {
     let st = app.session.documents().get(idx)?;
     let options = app.ui.tool_options.eyedropper;
     let size = options.size.pixels();
@@ -139,13 +139,13 @@ pub(crate) fn inactive_pick(app: &PhotocraftApp, idx: usize, at: [f64; 2]) -> Op
         return Some((rgb, same_cmyk_space(&st.doc, target).then_some(inks)));
     }
     let [r, g, b, a] = sample_color_at(&st.doc, st.active_layer, at[0], at[1], size, Some(zoom), source);
-    let rgb = if composite { [r, g, b] } else { [photocraft_color::convert::rgb_to_gray([r, g, b]); 3] };
+    let rgb = if composite { [r, g, b] } else { [photowaraq_color::convert::rgb_to_gray([r, g, b]); 3] };
     (a > 0.0).then_some((rgb, None))
 }
 
 /// The colour at document point `at` averaged over `size`, from the layers `source` names
 /// (`document.sampleColor`). `None` off the image or over transparency.
-pub fn sample_color(app: &mut PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
+pub fn sample_color(app: &mut PhotowaraqApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
     let [x, y] = at;
     if !(x.is_finite() && y.is_finite()) {
         return None;
@@ -161,7 +161,7 @@ pub fn sample_color(app: &mut PhotocraftApp, at: [f64; 2], size: SampleSize, sou
 
 /// What the Eyedropper picks at document point `at`: the targeted raster mask's value when the mask
 /// source applies, else the colour (grey unless the paint target is pixels).
-pub fn pick(app: &mut PhotocraftApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
+pub fn pick(app: &mut PhotowaraqApp, at: [f64; 2], size: SampleSize, source: SampleSource) -> Option<[f32; 3]> {
     if let Some(target) = floating_source(app) {
         return floating_color(app, target, at, size, source);
     }
@@ -169,12 +169,12 @@ pub fn pick(app: &mut PhotocraftApp, at: [f64; 2], size: SampleSize, source: Sam
         return sample_gray_plane(surface, canvas, at, size.pixels());
     }
     sample_color(app, at, size, source)
-        .map(|rgb| if super::paint_target(app) == json!("pixels") { rgb } else { [photocraft_color::convert::rgb_to_gray(rgb); 3] })
+        .map(|rgb| if super::paint_target(app) == json!("pixels") { rgb } else { [photowaraq_color::convert::rgb_to_gray(rgb); 3] })
 }
 
 /// What the Eyedropper tool (and a painting tool's ⌥-click) picks at document point `at`: its options
 /// bar's Sample Size and Sample (#1649).
-pub fn eyedropper_color(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<[f32; 3]> {
+pub fn eyedropper_color(app: &mut PhotowaraqApp, at: [f64; 2]) -> Option<[f32; 3]> {
     let options = app.ui.tool_options.eyedropper;
     sample_color(app, at, options.size, options.source)
 }
@@ -182,14 +182,14 @@ pub fn eyedropper_color(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<[f32; 3
 /// The active document's composite colour at document point (x, y), averaged over the Eyedropper's
 /// Sample Size as Photoshop's dialog eyedroppers (Curves, Color Picker) do. `None` off the image or
 /// over transparency.
-pub fn composite_color(app: &mut PhotocraftApp, x: f64, y: f64) -> Option<[f32; 3]> {
+pub fn composite_color(app: &mut PhotowaraqApp, x: f64, y: f64) -> Option<[f32; 3]> {
     let size = app.ui.tool_options.eyedropper.size;
     sample_color(app, [x, y], size, SampleSource::All)
 }
 
 /// Only the Eyedropper's Current Layer and Current & Below modes pick the targeted raster mask.
-fn eyedropper_mask_source(app: &PhotocraftApp, source: SampleSource) -> Option<(&photocraft_raster::Surface, photocraft_geom::Rect)> {
-    use photocraft_engine::{channel_cmds::ChannelTarget, mask_view_cmds};
+fn eyedropper_mask_source(app: &PhotowaraqApp, source: SampleSource) -> Option<(&photowaraq_raster::Surface, photowaraq_geom::Rect)> {
+    use photowaraq_engine::{channel_cmds::ChannelTarget, mask_view_cmds};
 
     if app.ui.tool != Tool::Eyedropper || app.ui.vector_mask_target || !matches!(source, SampleSource::Current | SampleSource::CurrentAndBelow) {
         return None;
@@ -205,8 +205,8 @@ fn eyedropper_mask_source(app: &PhotocraftApp, source: SampleSource) -> Option<(
 }
 
 /// Read the stored grayscale plane, including its sparse default value.
-fn sample_gray_plane(surface: &photocraft_raster::Surface, canvas: photocraft_geom::Rect, at: [f64; 2], size: u32) -> Option<[f32; 3]> {
-    let rect = photocraft_engine::cmd::sample_cmds::sample_rect(at[0], at[1], size, canvas)?;
+fn sample_gray_plane(surface: &photowaraq_raster::Surface, canvas: photowaraq_geom::Rect, at: [f64; 2], size: u32) -> Option<[f32; 3]> {
+    let rect = photowaraq_engine::cmd::sample_cmds::sample_rect(at[0], at[1], size, canvas)?;
     let mut sum = 0.0;
     for y in rect.y0..rect.y1 {
         for x in rect.x0..rect.x1 {
@@ -220,9 +220,9 @@ fn sample_gray_plane(surface: &photocraft_raster::Surface, canvas: photocraft_ge
 #[cfg(test)]
 mod inactive_profile_tests {
     use super::*;
-    use photocraft_color::{ColorMode, SampleType};
-    use photocraft_doc::Document;
-    use photocraft_geom::Size;
+    use photowaraq_color::{ColorMode, SampleType};
+    use photowaraq_doc::Document;
+    use photowaraq_geom::Size;
 
     #[test]
     fn native_inks_require_the_active_cmyk_space() {
@@ -231,8 +231,8 @@ mod inactive_profile_tests {
         let rgb = Document::new("rgb", Size::new(1, 1), ColorMode::Rgb, SampleType::U8);
         let mut tagged = same.clone();
         let params =
-            craft::cms::synth::CmykParams { description: "Test Uncoated".into(), tvi: [0.26, 0.26, 0.26, 0.3], grid_a2b: 5, grid_b2a: 9, ..Default::default() };
-        tagged.icc_profile = Some(craft::cms::synth::cmyk_profile(&params).unwrap().to_bytes());
+            waraq::cms::synth::CmykParams { description: "Test Uncoated".into(), tvi: [0.26, 0.26, 0.26, 0.3], grid_a2b: 5, grid_b2a: 9, ..Default::default() };
+        tagged.icc_profile = Some(waraq::cms::synth::cmyk_profile(&params).unwrap().to_bytes());
         assert!(same_cmyk_space(&source, Some(&same)));
         assert!(!same_cmyk_space(&source, Some(&tagged)));
         assert!(!same_cmyk_space(&source, Some(&rgb)));

@@ -19,8 +19,8 @@ fn session(selection: Option<Value>) -> Session {
 
 /// A gray `w` × `h` PNG.
 fn png(w: u32, h: u32) -> Vec<u8> {
-    let img = photocraft_codecs::Image::from_u8(w, h, photocraft_codecs::ChannelLayout::Rgb, vec![128; (w * h * 3) as usize]).unwrap();
-    photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap()
+    let img = photowaraq_codecs::Image::from_u8(w, h, photowaraq_codecs::ChannelLayout::Rgb, vec![128; (w * h * 3) as usize]).unwrap();
+    photowaraq_codecs::encode(&img, photowaraq_codecs::Format::Png, &Default::default()).unwrap()
 }
 
 /// Places a `w` × `h` file with `params`; its box.
@@ -35,8 +35,8 @@ fn menu() -> Value {
     json!({"centerOnSelection": true})
 }
 
-fn selection_bounds(s: &Session) -> Option<photocraft_geom::Rect> {
-    s.active().unwrap().doc.selection.as_ref().map(photocraft_raster::Surface::content_bounds)
+fn selection_bounds(s: &Session) -> Option<photowaraq_geom::Rect> {
+    s.active().unwrap().doc.selection.as_ref().map(photowaraq_raster::Surface::content_bounds)
 }
 
 /// The measured case: a 120 × 90 file lands at 280,195 to 400,285 (centre 340,240) and a 100 × 60
@@ -60,7 +60,7 @@ fn the_place_and_the_deselect_are_one_step() {
     assert_eq!(s.active().unwrap().history.past_len(), steps + 1);
     assert!(s.undo());
     assert_eq!(s.active().unwrap().doc.layer_count(), layers);
-    assert_eq!(selection_bounds(&s), Some(photocraft_geom::Rect::new(300, 200, 380, 280)), "Undo brings the selection back");
+    assert_eq!(selection_bounds(&s), Some(photowaraq_geom::Rect::new(300, 200, 380, 280)), "Undo brings the selection back");
     assert!(s.redo());
     assert_eq!(s.active().unwrap().doc.layer_count(), layers + 1);
     assert_eq!(selection_bounds(&s), None);
@@ -108,11 +108,11 @@ fn an_explicit_center_or_no_request_keeps_the_selection() {
 
     let mut s = session(Some(json!({})));
     assert_eq!(place(&mut s, 100, 60, json!({"center": [100, 100]})), [50.0, 70.0, 150.0, 130.0]);
-    assert_eq!(selection_bounds(&s), Some(photocraft_geom::Rect::new(300, 200, 380, 280)));
+    assert_eq!(selection_bounds(&s), Some(photowaraq_geom::Rect::new(300, 200, 380, 280)));
 
     let mut s = session(Some(json!({})));
     assert_eq!(place(&mut s, 100, 60, json!({})), [150.0, 120.0, 250.0, 180.0]);
-    assert_eq!(selection_bounds(&s), Some(photocraft_geom::Rect::new(300, 200, 380, 280)));
+    assert_eq!(selection_bounds(&s), Some(photowaraq_geom::Rect::new(300, 200, 380, 280)));
 }
 
 /// A selection that isn't a hard-edged rectangle (not measured) leaves the place as it was:

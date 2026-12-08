@@ -15,7 +15,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use photocraft_engine::EngineError;
+use photowaraq_engine::EngineError;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
@@ -146,7 +146,7 @@ impl BridgeClient {
                 .map_err(|_| Failure::NotSent(format!("timed out connecting to {}", self.addr)))?
                 .map_err(|e| {
                     Failure::NotSent(format!(
-                        "cannot connect to {} ({e}); start the app with `photocraft --control <port>` and matching control credentials",
+                        "cannot connect to {} ({e}); start the app with `photowaraq --control <port>` and matching control credentials",
                         self.addr
                     ))
                 })?;

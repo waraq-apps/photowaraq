@@ -4,24 +4,24 @@
 //! and whether the menu bar takes the menu keys. A dock group itself holds its tab strip and body, which are memoized
 //! views, and runs with the dock area around them, so it is not counted.
 
-use craft::ui::runtime::measure::{MemoRun, last_frame_memo_runs, last_pass_runs};
+use waraq::ui::runtime::measure::{MemoRun, last_frame_memo_runs, last_pass_runs};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
 /// The whole app on a new document, with the pointer resting over the canvas.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut session = photocraft_engine::Session::new();
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut session = photowaraq_engine::Session::new();
         session.execute("file.new", json!({"width": 400, "height": 300})).unwrap();
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     h.run_steps(8);
     let at = h.state().last_canvas_rect.center();
@@ -32,7 +32,7 @@ fn harness() -> H {
 
 /// The chrome components the last pass ran, by type name.
 fn chrome_runs(h: &H) -> Vec<(&'static str, u32)> {
-    const CHROME: [&str; 3] = ["docking::group::GroupGrip<", "TabStrip<'_, craft_ui_panels::docking::PanelKey>", "title_bar::bar::TitleBar<"];
+    const CHROME: [&str; 3] = ["docking::group::GroupGrip<", "TabStrip<'_, waraq_ui_panels::docking::PanelKey>", "title_bar::bar::TitleBar<"];
     last_pass_runs(&h.ctx).into_iter().filter(|(ty, _)| CHROME.iter().any(|name| ty.contains(name))).collect()
 }
 
@@ -91,7 +91,7 @@ fn columns_replay(h: &H) -> bool {
 
 /// The panel tab strips the last pass ran.
 fn tab_strip_runs(h: &H) -> Vec<(&'static str, u32)> {
-    last_pass_runs(&h.ctx).into_iter().filter(|(ty, _)| ty.contains("TabStrip<'_, craft_ui_panels::docking::PanelKey>")).collect()
+    last_pass_runs(&h.ctx).into_iter().filter(|(ty, _)| ty.contains("TabStrip<'_, waraq_ui_panels::docking::PanelKey>")).collect()
 }
 
 /// A hover over the canvas replays the dock's tab rows and column bars (in the columns' views, which replay whole) and
@@ -122,7 +122,7 @@ fn a_hover_over_the_canvas_replays_the_dock_chrome_and_the_menu_bar() {
 
 /// A hover over the canvas replays the title bar, the options bar, the status bar (its own view) and every panel body
 /// (in the columns' views, which replay whole): the panels read the modifiers, not the pointer frame
-/// (storytold/craft-libs#2812), so a pointer move runs none of them.
+/// (storytold/waraq-libs#2812), so a pointer move runs none of them.
 #[test]
 fn a_hover_over_the_canvas_replays_the_bars_and_the_panel_bodies() {
     let mut h = harness();

@@ -15,7 +15,7 @@ fn test_document() -> Session {
     let layer = s.execute("layer.new.layer", json!({})).unwrap()["layer"].as_u64().unwrap();
     s.edit("Pixels", |doc, _| {
         let orange = [1.0, 128.0 / 255.0, 0.0, 1.0];
-        doc.layer_mut(photocraft_doc::LayerId(layer)).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::from_xywh(100, 75, 200, 150), &orange);
+        doc.layer_mut(photowaraq_doc::LayerId(layer)).unwrap().surface_mut().unwrap().fill_rect(photowaraq_geom::Rect::from_xywh(100, 75, 200, 150), &orange);
         Ok(())
     })
     .unwrap();
@@ -98,7 +98,7 @@ fn the_factory_inner_glow_paints_the_measured_edge() {
     let mut s = test_document();
     s.execute("layer.layerStyle.innerGlow", json!({})).unwrap();
     let d = s.active().unwrap();
-    let px = photocraft_compose::render(&d.doc, d.doc.bounds()).into_px();
+    let px = photowaraq_compose::render(&d.doc, d.doc.bounds()).into_px();
     let rgb = |x: usize, y: usize| px[y * 400 + x].map(|v| (v * 255.0).round() as i32);
     for (y, want) in
         [(75, [255, 166, 76]), (76, [255, 155, 54]), (77, [255, 146, 36]), (78, [255, 139, 22]), (79, [255, 133, 11]), (80, [255, 129, 3]), (81, [255, 128, 0])]
@@ -109,7 +109,7 @@ fn the_factory_inner_glow_paints_the_measured_edge() {
 }
 
 /// #14917: an Inner Glow the document already carries keeps the values it was read with. The
-/// Layer Style dialog's OK (and so a PSD or `.pcraft` effect edited in it) goes through
+/// Layer Style dialog's OK (and so a PSD or `.pwaraq` effect edited in it) goes through
 /// `layer.layerStyle.replace` with the effect's own snapshot: absent params leave it alone.
 #[test]
 fn a_stored_inner_glow_keeps_its_own_values_through_replace() {

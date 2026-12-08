@@ -1,4 +1,4 @@
-use craft::keymap::CommandRef;
+use waraq::keymap::CommandRef;
 use egui::{Key, Modifiers};
 use serde_json::json;
 

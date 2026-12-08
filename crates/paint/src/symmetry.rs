@@ -26,7 +26,7 @@ pub fn diagonal_start_angle(canvas: [u32; 2]) -> Option<f64> {
     Some(height.atan2(width).to_degrees())
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(rename_all = "lowercase")]
 pub enum SymmetryMode {
     Vertical,
@@ -75,7 +75,7 @@ impl SymmetryMode {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, waraq_ui_macros::PlainData)]
 pub struct PresetSymmetry {
     pub mode: SymmetryMode,
     pub center: [f64; 2],

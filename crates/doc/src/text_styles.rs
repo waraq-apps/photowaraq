@@ -28,7 +28,7 @@ pub type StyleAttrs = Map<String, Value>;
 const REF_KEY: &str = "style_sheet";
 
 /// A named character style.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(default)]
 pub struct CharacterStyleDef {
     /// Stable id (≥ 1), referenced by [`CharStyle::style_sheet`].
@@ -40,7 +40,7 @@ pub struct CharacterStyleDef {
 }
 
 /// A named paragraph style (or Basic Paragraph).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(default)]
 pub struct ParagraphStyleDef {
     /// Stable id (≥ 1; Basic Paragraph is 0), referenced by [`ParagraphStyle::style_sheet`].
@@ -55,7 +55,7 @@ pub struct ParagraphStyleDef {
 }
 
 /// The document's named type styles.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, craft_ui_macros::PlainData)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, waraq_ui_macros::PlainData)]
 #[serde(default)]
 pub struct TextStyles {
     /// Character styles in panel order ("None" is implicit and first).

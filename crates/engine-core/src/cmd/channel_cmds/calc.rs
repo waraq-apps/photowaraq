@@ -4,7 +4,7 @@ use super::refs::{Blending, bad, doc_index, mask_plane, source, source_spec};
 use super::targeting::{Target, is_channel_target, is_spot_target, target_of, target_surface};
 use super::view::{keep_view_for_undo, view_before_step};
 use super::{AlphaChannel, ColorMode, EngineError, Result, SelectionMode, Session, Value, json, sel};
-use photocraft_color::blend::blend_rgb;
+use photowaraq_color::blend::blend_rgb;
 
 // ---------------------------------------------------------------------------------------------
 // Apply Image / Calculations

@@ -8,7 +8,7 @@
 use crate::actions_cmds::ActionsExt;
 use std::collections::BTreeMap;
 
-use craft::automation::actions::{ActionList, ActionListError, LibraryEdit};
+use waraq::automation::actions::{ActionList, ActionListError, LibraryEdit};
 use serde_json::{Value, json};
 
 use crate::actions_cmds::{Action, ActionStep, ActionsFile, is_action_key, list_error, not_playing};
@@ -32,7 +32,7 @@ pub struct LibraryUndo {
     /// The command, as the list recorded it; the undo applies only while the list still offers it.
     edit: LibraryEdit,
     /// Each open document's last history row and whether its history was cleared.
-    document_history: Vec<(photocraft_doc::DocId, u64, bool)>,
+    document_history: Vec<(photowaraq_doc::DocId, u64, bool)>,
     shortcuts: Shortcuts,
     alternates: Alternates,
     after_shortcuts: Shortcuts,

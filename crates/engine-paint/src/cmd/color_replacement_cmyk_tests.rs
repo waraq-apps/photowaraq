@@ -4,9 +4,9 @@
 //! the document's inks through the document's CMYK profile. Hue, Saturation and Luminosity in CMYK,
 //! and CMYK at 16 bits, were not measured and keep the RGB blend of [#11913]'s other items.
 
-use photocraft_color::BlendMode;
-use photocraft_color::blend::{blend_rgb, lum};
-use photocraft_color::convert::{CmykSpace, rgb_to_cmyk, with_cmyk_space};
+use photowaraq_color::BlendMode;
+use photowaraq_color::blend::{blend_rgb, lum};
+use photowaraq_color::convert::{CmykSpace, rgb_to_cmyk, with_cmyk_space};
 use serde_json::json;
 
 use super::*;
@@ -87,7 +87,7 @@ fn clear_profile(s: &mut Session) {
 }
 
 /// The inks the document stores at one pixel (0..1 per channel), from a session or a live preview.
-fn inks_of(doc: &photocraft_doc::Document, layer: photocraft_doc::LayerId, x: i32, y: i32) -> [f32; 4] {
+fn inks_of(doc: &photowaraq_doc::Document, layer: photowaraq_doc::LayerId, x: i32, y: i32) -> [f32; 4] {
     let surf = doc.layer(layer).unwrap().surface().unwrap();
     let px = surf.pixel(x, y);
     std::array::from_fn(|i| px.get(i).copied().unwrap_or(0.0))
@@ -240,7 +240,7 @@ fn the_color_blend_follows_the_ink_rule_without_a_profile() {
 #[test]
 fn color_blend_in_cmyk_converts_through_the_documents_cmyk_profile() {
     let mut s = cmyk_session(8);
-    tag_cmyk_profile(&mut s, craft_cms::Builtin::CoatedFogra39.profile().to_bytes());
+    tag_cmyk_profile(&mut s, waraq_cms::Builtin::CoatedFogra39.profile().to_bytes());
     let space = CmykSpace::for_profile(s.active().unwrap().doc.icc_profile.as_ref());
     assert!(space.is_some(), "FOGRA39 is a CMYK profile, so it is a space of its own");
     let before = inks(&s, 80, 30);
@@ -262,7 +262,7 @@ fn color_blend_in_cmyk_converts_through_the_documents_cmyk_profile() {
 #[test]
 fn a_live_cmyk_stroke_previews_the_documents_cmyk_profile() {
     let mut s = cmyk_session(8);
-    tag_cmyk_profile(&mut s, craft_cms::Builtin::CoatedFogra39.profile().to_bytes());
+    tag_cmyk_profile(&mut s, waraq_cms::Builtin::CoatedFogra39.profile().to_bytes());
     assert!(CmykSpace::for_profile(s.active().unwrap().doc.icc_profile.as_ref()).is_some(), "FOGRA39 is a CMYK profile of its own");
     let coated = ink_rule(None, inks(&s, 80, 30), [0.0, 0.0, 1.0]);
     // The preview: the first point builds the stroke, and the second one arrives after that call
@@ -297,7 +297,7 @@ fn a_tagged_cmyk_16_bit_document_blends_through_its_own_profile_too() {
         ("luminosity", [0.357_015_34, 0.972_091_26, 0.872_770_25, 0.618_081_9], [0.261_341_27, 0.962_340_7, 0.863_279_16, 0.353_429_47]),
     ] {
         let mut s = cmyk_session(16);
-        tag_cmyk_profile(&mut s, craft_cms::Builtin::CoatedFogra39.profile().to_bytes());
+        tag_cmyk_profile(&mut s, waraq_cms::Builtin::CoatedFogra39.profile().to_bytes());
         click(&mut s, 80, 30, mode);
         misses.extend(pinned_miss(&format!("16-bit tagged {mode}"), &inks(&s, 80, 30), want, 1.0 / 65_535.0));
         let apart = (0..4).map(|i| (inks(&s, 80, 30)[i] - coated[i]).abs()).fold(0.0f32, f32::max);

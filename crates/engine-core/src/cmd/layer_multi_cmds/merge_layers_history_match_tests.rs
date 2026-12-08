@@ -4,8 +4,8 @@
 //! Merge Down keeps the lower layer, and a merge onto the Background keeps the Background, as
 //! before. Merges with a hidden, clipped or group layer were not measured and keep a fresh id.
 
-use photocraft_doc::{Document, LayerId};
-use photocraft_geom::Rect;
+use photowaraq_doc::{Document, LayerId};
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

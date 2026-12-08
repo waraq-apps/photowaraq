@@ -1,4 +1,4 @@
-//! `photocraft-raw`: a clean-room, pure-Rust camera raw decoder and developer.
+//! `photowaraq-raw`: a clean-room, pure-Rust camera raw decoder and developer.
 //!
 //! Implemented only from public specifications and papers: TIFF 6.0,
 //! TIFF/EP (ISO 12234-2), the Adobe DNG Specification 1.7, ITU-T T.81
@@ -20,8 +20,8 @@
 //!   every preview.
 //! * [`fit_look`] fits a per-file colour matrix and tone curve ([`CameraLook`])
 //!   to the camera's own (decoded) JPEG, for files without colour calibration
-//!   (method after LightCraft's `docs/camera-preview-colour.md`,
-//!   storytold/lightcraft#165); pass it in [`DevelopOptions::camera_look`].
+//!   (method after LightWaraq's `docs/camera-preview-colour.md`,
+//!   storytold/lightwaraq#165); pass it in [`DevelopOptions::camera_look`].
 //! * Raws that carry no colour description (NEF) take a camera profile we
 //!   measured from the camera's own output when there is one (`cameras.rs`:
 //!   image area, levels, ForwardMatrix, tone curve; the Nikon D4 so far).
@@ -68,7 +68,7 @@ pub use crate::look::{CameraLook, LookRejected, PROXY_EDGE, Reference, ToneCurve
 pub use crate::opcodes::{GainMap, MapPolynomial};
 pub use crate::sensor::{BlackLevels, Cfa, Rect, Sensor};
 pub use crate::tone::{Tone, retone};
-pub use craft_raw::{
+pub use waraq_raw::{
     DecodedPreview, PreviewColorSpace, embedded_jpeg_preview, embedded_jpeg_preview_covering, embedded_preview, embedded_preview_color_space,
     embedded_preview_covering,
 };
@@ -79,7 +79,7 @@ pub const OUTPUT_SPACE: &str = "ProPhoto RGB (ROMM primaries, D50, gamma 1.8)";
 /// The raw container's orientation, when recorded (CR3 metadata or TIFF IFD0).
 /// Useful for camera JPEGs that carry no orientation of their own.
 pub fn orientation(bytes: &[u8]) -> Option<u16> {
-    craft_raw::orientation(bytes)
+    waraq_raw::orientation(bytes)
 }
 
 /// Camera raw container families.
@@ -130,7 +130,7 @@ impl RawFormat {
 pub const EXTENSIONS: &[&str] = &["dng", "cr2", "cr3", "nef", "nrw", "arw", "srf", "sr2", "pef", "orf", "rw2", "raf", "3fr", "fff"];
 
 /// Decompression-bomb guards, checked on header values before allocating
-/// (the same shape and defaults as `photocraft-codecs`' limits).
+/// (the same shape and defaults as `photowaraq-codecs`' limits).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     pub max_width: u32,
@@ -170,20 +170,20 @@ impl Limits {
 
 /// Recognises a camera raw file from its bytes (cheap: header and IFDs only).
 pub fn identify(bytes: &[u8]) -> Option<RawFormat> {
-    craft_raw::probe(bytes).map(crate::shared::format)
+    waraq_raw::probe(bytes).map(crate::shared::format)
 }
 
 /// `true` if `bytes` look like a camera raw file.
 pub fn is_raw(bytes: &[u8]) -> bool {
-    craft_raw::probe(bytes).is_some()
+    waraq_raw::probe(bytes).is_some()
 }
 
 /// Reads the undeveloped sensor data and metadata.
 pub fn decode(bytes: &[u8], limits: &Limits) -> Result<Sensor, RawError> {
     let max_samples = usize::try_from(limits.max_pixels.saturating_mul(3).min(limits.max_alloc / 4)).unwrap_or(usize::MAX);
-    let mut shared_limits = craft_raw::Limits::default();
+    let mut shared_limits = waraq_raw::Limits::default();
     shared_limits.max_samples = max_samples;
-    let info = craft_raw::probe_info_with(bytes, &shared_limits).map_err(shared_error)?;
+    let info = waraq_raw::probe_info_with(bytes, &shared_limits).map_err(shared_error)?;
     // A three-component sample allowance is not a pixel allowance: a CFA plane
     // must still obey the caller's max_pixels before any sample allocation.
     limits.check(info.width as u64, info.height as u64, (info.cpp as u64).saturating_mul(4))?;
@@ -192,7 +192,7 @@ pub fn decode(bytes: &[u8], limits: &Limits) -> Result<Sensor, RawError> {
     if !matches!(info.cpp, 1 | 3) {
         return Err(RawError::unsupported(format!("{} samples per pixel", info.cpp)));
     }
-    let mut image = craft_raw::decode_with(bytes, &shared_limits).map_err(shared_error)?;
+    let mut image = waraq_raw::decode_with(bytes, &shared_limits).map_err(shared_error)?;
     // With an OpcodeList1 the shared decoder leaves the LinearizationTable unapplied. PhotoWaraq
     // applies OpcodeList1's gain maps and polynomials to the stored codes, then the table, and the
     // other lists' gain maps and polynomials while it develops.
@@ -203,18 +203,18 @@ pub fn decode(bytes: &[u8], limits: &Limits) -> Result<Sensor, RawError> {
 
 /// Decode a DNG JPEG XL preview under the app's existing allocation limits.
 pub fn embedded_jxl_preview(bytes: &[u8], limits: &Limits) -> Option<DecodedPreview> {
-    let mut shared = craft_raw::Limits::default();
+    let mut shared = waraq_raw::Limits::default();
     shared.max_samples = usize::try_from(limits.max_pixels.saturating_mul(3).min(limits.max_alloc / 2)).unwrap_or(usize::MAX);
-    craft_raw::embedded_jxl_preview(bytes, &shared)
+    waraq_raw::embedded_jxl_preview(bytes, &shared)
 }
 
-fn shared_error(error: craft_raw::RawError) -> RawError {
+fn shared_error(error: waraq_raw::RawError) -> RawError {
     match error {
-        craft_raw::RawError::NotRaw => RawError::NotRaw,
-        craft_raw::RawError::Unsupported(message) => RawError::Unsupported(message),
-        craft_raw::RawError::Corrupt(message) => RawError::Malformed(message),
-        craft_raw::RawError::Limit(message) => RawError::LimitExceeded(message.to_string()),
-        craft_raw::RawError::Tiff(error) => RawError::Malformed(error.to_string()),
+        waraq_raw::RawError::NotRaw => RawError::NotRaw,
+        waraq_raw::RawError::Unsupported(message) => RawError::Unsupported(message),
+        waraq_raw::RawError::Corrupt(message) => RawError::Malformed(message),
+        waraq_raw::RawError::Limit(message) => RawError::LimitExceeded(message.to_string()),
+        waraq_raw::RawError::Tiff(error) => RawError::Malformed(error.to_string()),
     }
 }
 

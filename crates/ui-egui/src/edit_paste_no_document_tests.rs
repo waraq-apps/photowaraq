@@ -3,15 +3,15 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use craft::ui::patterns::form_dialogs::HostedNewDocument;
+use waraq::ui::patterns::form_dialogs::HostedNewDocument;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
 use crate::control::{ControlRequest, Reply, handle};
-use crate::{PhotocraftApp, Services};
+use crate::{PhotowaraqApp, Services};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<PhotowaraqApp>>;
 
 fn services(reads: Arc<AtomicUsize>) -> Services {
     Services {
@@ -23,7 +23,7 @@ fn services(reads: Arc<AtomicUsize>) -> Services {
     }
 }
 
-fn run_control(app: &mut PhotocraftApp, method: &str, params: Value) -> Value {
+fn run_control(app: &mut PhotowaraqApp, method: &str, params: Value) -> Value {
     let ctx = app.ctx().clone();
     let (request, _) = ControlRequest::new(method, params);
     let Reply::Done(reply) = handle(app, &ctx, &request) else { panic!("{method} must reply immediately") };
@@ -41,8 +41,8 @@ fn no_document_disables_paste_and_its_shortcut_stays_quiet() {
     let reads = Arc::new(AtomicUsize::new(0));
     let clipboard_reads = reads.clone();
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services(clipboard_reads.clone()))
+        PhotowaraqApp::setup_context(&cc.egui_ctx, Default::default());
+        PhotowaraqApp::with_context(cc.egui_ctx.clone(), photowaraq_engine::Session::new(), services(clipboard_reads.clone()))
     });
     h.run_steps(4);
 
@@ -60,7 +60,7 @@ fn no_document_disables_paste_and_its_shortcut_stays_quiet() {
     for (method, params) in [("engine.execute", json!({"command":"edit.paste"})), ("ui.menu.invoke", json!({"id":"edit.paste"}))] {
         let reply = run_control(h.state_mut(), method, params);
         assert_eq!(reply["ok"], false, "{reply}");
-        assert_eq!(reply["error"], photocraft_engine::EngineError::NoDocument.to_string(), "{reply}");
+        assert_eq!(reply["error"], photowaraq_engine::EngineError::NoDocument.to_string(), "{reply}");
     }
     assert!(h.state().session.documents().is_empty());
     assert_eq!(reads.load(Ordering::SeqCst), 0, "refused automation never reads the OS clipboard");
@@ -76,13 +76,13 @@ fn no_document_disables_paste_and_its_shortcut_stays_quiet() {
 
 #[test]
 fn clipboard_file_commands_still_work_without_an_open_document() {
-    let mut from_clipboard = PhotocraftApp::new(photocraft_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
+    let mut from_clipboard = PhotowaraqApp::new(photowaraq_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
     let ctx = from_clipboard.ctx().clone();
     crate::menus::invoke(&mut from_clipboard, &ctx, "file.newFromClipboard", json!({})).unwrap();
     let doc = &from_clipboard.session.active().unwrap().doc;
     assert_eq!((doc.size.width, doc.size.height), (5, 3));
 
-    let mut from_preset = PhotocraftApp::new(photocraft_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
+    let mut from_preset = PhotowaraqApp::new(photowaraq_engine::Session::new(), services(Arc::new(AtomicUsize::new(0))));
     let ctx = from_preset.ctx().clone();
     let dialog = crate::new_doc_ui::open(&mut from_preset);
     let new = from_preset.framework.dialogs.get_by_id::<HostedNewDocument>(dialog).unwrap();

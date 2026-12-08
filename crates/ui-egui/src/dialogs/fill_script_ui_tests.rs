@@ -3,33 +3,33 @@
 //! Custom, Reset puts back the opening values, and the values are remembered per script. Cross Weave
 //! (#17429) opens its own four values.
 
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::smart_filter_dialog::tests::{cancel, confirm, newest, open_count, pass, set};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<PhotowaraqApp>>;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 120, "height": 90, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app
 }
 
-fn harness(app: Box<PhotocraftApp>) -> H {
+fn harness(app: Box<PhotowaraqApp>) -> H {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::dialogs::run(app, ui), app);
     h.run_steps(4);
     h
 }
@@ -43,29 +43,29 @@ fn click(h: &mut H, at: egui::Pos2) {
     }
 }
 
-fn past(app: &PhotocraftApp) -> usize {
+fn past(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn alpha(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn alpha(app: &PhotowaraqApp, x: i32, y: i32) -> f32 {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)[3]
 }
 
-fn top_key(app: &PhotocraftApp) -> Option<String> {
+fn top_key(app: &PhotowaraqApp) -> Option<String> {
     app.framework.dialogs.open_dialogs().pop().and_then(|d| d.key)
 }
 
-fn field(app: &PhotocraftApp, key: &str) -> Option<f64> {
+fn field(app: &PhotowaraqApp, key: &str) -> Option<f64> {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(newest(app))?.fields().number(key)
 }
 
-fn text(app: &PhotocraftApp, key: &str) -> Option<String> {
+fn text(app: &PhotowaraqApp, key: &str) -> Option<String> {
     app.framework.dialogs.get_by_id::<HostedParamDialog>(newest(app))?.fields().text(key).map(str::to_string)
 }
 
 /// Opens Fill with Contents Pattern and Script on (`script` chosen), and presses OK.
-fn fill_with_script(app: &mut PhotocraftApp, script: &str) {
+fn fill_with_script(app: &mut PhotowaraqApp, script: &str) {
     let id = super::super::fill_ui::open(app);
     set(app, id, "contents", json!("pattern"));
     set(app, id, "script", json!(true));
@@ -259,7 +259,7 @@ fn cancel_in_cross_weave_fills_nothing() {
 }
 
 /// Whether the Max distance from path field of the open script dialog is greyed.
-fn distance_greyed(app: Box<PhotocraftApp>) -> (bool, Box<PhotocraftApp>) {
+fn distance_greyed(app: Box<PhotowaraqApp>) -> (bool, Box<PhotowaraqApp>) {
     let h = harness(app);
     let field = h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().is_some_and(|l| l.starts_with("Max distance from path")));
     let greyed = field.expect("the Max distance from path field").accesskit_node().is_disabled();
@@ -267,7 +267,7 @@ fn distance_greyed(app: Box<PhotocraftApp>) -> (bool, Box<PhotocraftApp>) {
 }
 
 /// Whether any pixel of row `y` of the active layer is painted.
-fn row_painted(app: &PhotocraftApp, y: i32) -> bool {
+fn row_painted(app: &PhotowaraqApp, y: i32) -> bool {
     (0..120).any(|x| alpha(app, x, y) > 0.0)
 }
 

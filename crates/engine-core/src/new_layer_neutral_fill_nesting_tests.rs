@@ -1,7 +1,7 @@
 //! #19649: a neutral-filled new layer made at the top level joins the topmost artboard its pixels
 //! cover; an empty one stays at the top level.
 use crate::Session;
-use photocraft_doc::{Artboard, Layer, LayerContent, LayerId, Rect};
+use photowaraq_doc::{Artboard, Layer, LayerContent, LayerId, Rect};
 use serde_json::{Value, json};
 
 /// An 800×600 document: Artboard 1, Artboard 2 above it, and a top-level layer Out above both,

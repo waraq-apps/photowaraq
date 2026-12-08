@@ -14,13 +14,13 @@
 //! and a profile reassigned while PhotoWaraq stays in front with no window moving practically
 //! doesn't happen; it is picked up at the next return to the front or Color Settings.
 
-use photocraft_engine::color_cmds::ColorExt;
+use photowaraq_engine::color_cmds::ColorExt;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 
-use photocraft_engine::display_color::{Display, MonitorDetection, display_at};
+use photowaraq_engine::display_color::{Display, MonitorDetection, display_at};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A platform reading: the displays, or why there are none.
 pub type Detection = Result<Vec<Display>, String>;
@@ -34,7 +34,7 @@ pub const FALLBACK_TITLE: &str = "Display profile not used";
 /// Minimum time between two readings started by the automatic triggers above.
 pub const REREAD_SECS: f64 = 30.0;
 
-/// The shell's reading state (`PhotocraftApp::monitors`).
+/// The shell's reading state (`PhotowaraqApp::monitors`).
 #[derive(Default)]
 pub struct State {
     pending: Option<Receiver<Detection>>,
@@ -61,19 +61,19 @@ pub struct State {
 
 /// The cell holding the Color Settings dialog's monitor line, kept current by every frame
 /// ([`poll_frame`]) and by [`read_now`].
-pub fn note_cell(app: &PhotocraftApp) -> Arc<Mutex<String>> {
+pub fn note_cell(app: &PhotowaraqApp) -> Arc<Mutex<String>> {
     Arc::clone(&app.monitors.note)
 }
 
 /// Writes the current [`note`] into the cell.
-fn refresh_note(app: &PhotocraftApp) {
+fn refresh_note(app: &PhotowaraqApp) {
     let text = note(app);
     *app.monitors.note.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = text;
 }
 
 /// A reading started before the shell existed (the desktop app starts one at launch and waits
 /// for it briefly so the first frames already use the right profile): applied when it arrives.
-pub fn pending(app: &mut PhotocraftApp, rx: Receiver<Detection>) {
+pub fn pending(app: &mut PhotowaraqApp, rx: Receiver<Detection>) {
     if app.session.color().displays.is_empty() {
         app.session.color_mut().monitor_detection = MonitorDetection::Pending;
     }
@@ -82,22 +82,22 @@ pub fn pending(app: &mut PhotocraftApp, rx: Receiver<Detection>) {
 
 /// Per-frame (main window): apply a reading that arrived, track the main window's display, and
 /// start a new reading when the displays may have changed.
-pub fn poll(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn poll(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     poll_with_output_name(app, ctx, None);
 }
 
 #[cfg(target_os = "linux")]
-pub fn poll_frame(app: &mut PhotocraftApp, ctx: &egui::Context, frame: &eframe::Frame) {
+pub fn poll_frame(app: &mut PhotowaraqApp, ctx: &egui::Context, frame: &eframe::Frame) {
     let output_name = frame.winit_window().and_then(|window| window.current_monitor()).and_then(|monitor| monitor.name());
     poll_with_output_name(app, ctx, output_name);
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn poll_frame(app: &mut PhotocraftApp, ctx: &egui::Context, _frame: &eframe::Frame) {
+pub fn poll_frame(app: &mut PhotowaraqApp, ctx: &egui::Context, _frame: &eframe::Frame) {
     poll(app, ctx);
 }
 
-fn poll_with_output_name(app: &mut PhotocraftApp, ctx: &egui::Context, output_name: Option<String>) {
+fn poll_with_output_name(app: &mut PhotowaraqApp, ctx: &egui::Context, output_name: Option<String>) {
     set_root_output_name(app, output_name);
     if let Some(rx) = &app.monitors.pending {
         let r = match rx.try_recv() {
@@ -146,7 +146,7 @@ fn poll_with_output_name(app: &mut PhotocraftApp, ctx: &egui::Context, output_na
 /// being in front, and a display it is on that the last reading didn't know (or whose size
 /// changed) asks for a new reading. Either wakes the main window, whose frame starts the read
 /// (r2: without that, nothing happens until other input arrives).
-pub fn check_window(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn check_window(app: &mut PhotowaraqApp, ctx: &egui::Context) {
     let mut wake = false;
     if ctx.input(|i| i.focused) {
         app.monitors.window_focused = true;
@@ -163,7 +163,7 @@ pub fn check_window(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Read the displays at the next frame regardless of the interval (a user action that shows
 /// the result: opening Color Settings).
-pub fn read_now(app: &mut PhotocraftApp) {
+pub fn read_now(app: &mut PhotowaraqApp) {
     app.monitors.now = true;
     // The dialog opens before the next frame: it must not show the previous line meanwhile.
     refresh_note(app);
@@ -171,7 +171,7 @@ pub fn read_now(app: &mut PhotocraftApp) {
 
 /// The Color Settings dialog's line: the monitor profile in use for the main window, as it is
 /// now.
-pub fn note(app: &PhotocraftApp) -> String {
+pub fn note(app: &PhotowaraqApp) -> String {
     let st = app.session.color().monitor_status();
     let template = if st.display.is_some() { "Monitor profile in use on {display}: {profile}" } else { "Monitor profile in use: {profile}" };
     let profile = profile_summary(&st);
@@ -183,7 +183,7 @@ pub fn note(app: &PhotocraftApp) -> String {
 }
 
 /// Display-only counterpart of the engine's English monitor summary.
-fn profile_summary(st: &photocraft_engine::display_color::MonitorStatus) -> String {
+fn profile_summary(st: &photowaraq_engine::display_color::MonitorStatus) -> String {
     let name = match (&st.profile_name, st.source) {
         (Some(name), "auto") => name.as_str(),
         _ => st.profile.as_str(),
@@ -196,7 +196,7 @@ fn profile_summary(st: &photocraft_engine::display_color::MonitorStatus) -> Stri
 }
 
 /// When the last re-read failed and an earlier reading is shown: why.
-fn retained(app: &PhotocraftApp) -> Option<String> {
+fn retained(app: &PhotowaraqApp) -> Option<String> {
     match &app.session.color().monitor_detection {
         MonitorDetection::Retained { reason } => Some({
             let template = "previous reading kept; the last re-read failed: {reason}";
@@ -206,7 +206,7 @@ fn retained(app: &PhotocraftApp) -> Option<String> {
     }
 }
 
-fn start(app: &mut PhotocraftApp, now: f64) {
+fn start(app: &mut PhotowaraqApp, now: f64) {
     app.monitors.again = false;
     app.monitors.now = false;
     let Some(read) = app.services.read_displays.clone() else { return };
@@ -218,7 +218,7 @@ fn start(app: &mut PhotocraftApp, now: f64) {
 /// once per display and reason (an unusable profile must not look like working colour
 /// management). Manual monitor profiles don't depend on the reading. A failed re-read keeps the
 /// previous reading and says so in the status.
-pub fn apply(app: &mut PhotocraftApp, r: Detection) {
+pub fn apply(app: &mut PhotowaraqApp, r: Detection) {
     if let Some(e) = app.session.color_mut().set_displays(r) {
         log::warn!("re-reading the display profiles failed: {e}; keeping the previous ones");
     }
@@ -255,7 +255,7 @@ pub fn apply(app: &mut PhotocraftApp, r: Detection) {
     let advice = crate::i18n::fmt(tl!(template), &[("display", &names.join(", "))]);
     let mut lines: Vec<String> = fresh.into_iter().map(|(_, _, reason)| reason).collect();
     lines.push(advice);
-    crate::notices::post(app, FALLBACK_TITLE, lines, craft::theme::variant::Tone::Bad, None);
+    crate::notices::post(app, FALLBACK_TITLE, lines, waraq::theme::variant::Tone::Bad, None);
 }
 
 /// The frame of the window `ctx` draws, in OS points (as `Display::frame`). egui reports it in
@@ -270,11 +270,11 @@ fn window_frame(ctx: &egui::Context) -> Option<[f64; 4]> {
 
 /// The display showing most of the window `ctx` draws (`None`: unknown, e.g. no displays read
 /// or no window position, as on Wayland).
-pub fn view_display(app: &PhotocraftApp, ctx: &egui::Context) -> Option<u32> {
+pub fn view_display(app: &PhotowaraqApp, ctx: &egui::Context) -> Option<u32> {
     display_for_view(app, ctx)
 }
 
-fn display_for_view(app: &PhotocraftApp, ctx: &egui::Context) -> Option<u32> {
+fn display_for_view(app: &PhotowaraqApp, ctx: &egui::Context) -> Option<u32> {
     if let Some(display) = root_output_display(app, ctx) {
         return display;
     }
@@ -282,15 +282,15 @@ fn display_for_view(app: &PhotocraftApp, ctx: &egui::Context) -> Option<u32> {
 }
 
 #[cfg(target_os = "linux")]
-fn set_root_output_name(app: &mut PhotocraftApp, name: Option<String>) {
+fn set_root_output_name(app: &mut PhotowaraqApp, name: Option<String>) {
     app.monitors.root_output_name = name;
 }
 
 #[cfg(not(target_os = "linux"))]
-fn set_root_output_name(_app: &mut PhotocraftApp, _name: Option<String>) {}
+fn set_root_output_name(_app: &mut PhotowaraqApp, _name: Option<String>) {}
 
 #[cfg(target_os = "linux")]
-fn root_output_display(app: &PhotocraftApp, ctx: &egui::Context) -> Option<Option<u32>> {
+fn root_output_display(app: &PhotowaraqApp, ctx: &egui::Context) -> Option<Option<u32>> {
     if ctx.viewport_id() != egui::ViewportId::ROOT {
         return None;
     }
@@ -299,22 +299,22 @@ fn root_output_display(app: &PhotocraftApp, ctx: &egui::Context) -> Option<Optio
 }
 
 #[cfg(not(target_os = "linux"))]
-fn root_output_display(_app: &PhotocraftApp, _ctx: &egui::Context) -> Option<Option<u32>> {
+fn root_output_display(_app: &PhotowaraqApp, _ctx: &egui::Context) -> Option<Option<u32>> {
     None
 }
 
 #[cfg(target_os = "linux")]
-fn root_output_name_known(app: &PhotocraftApp, ctx: &egui::Context) -> bool {
+fn root_output_name_known(app: &PhotowaraqApp, ctx: &egui::Context) -> bool {
     ctx.viewport_id() == egui::ViewportId::ROOT && app.monitors.root_output_name.is_some()
 }
 
 #[cfg(not(target_os = "linux"))]
-fn root_output_name_known(_app: &PhotocraftApp, _ctx: &egui::Context) -> bool {
+fn root_output_name_known(_app: &PhotowaraqApp, _ctx: &egui::Context) -> bool {
     false
 }
 
 /// The window is on no display we know, or on one whose size differs from what was read.
-fn displays_changed(app: &PhotocraftApp, ctx: &egui::Context) -> bool {
+fn displays_changed(app: &PhotowaraqApp, ctx: &egui::Context) -> bool {
     let c = app.session.color();
     if c.displays.is_empty() || !matches!(c.monitor_detection, MonitorDetection::Found | MonitorDetection::Retained { .. }) {
         return false;
@@ -338,7 +338,7 @@ fn displays_changed(app: &PhotocraftApp, ctx: &egui::Context) -> bool {
 }
 
 /// Help › System Info's lines: the monitor profile of each display.
-pub fn summary_lines(app: &PhotocraftApp) -> Vec<String> {
+pub fn summary_lines(app: &PhotowaraqApp) -> Vec<String> {
     let c = app.session.color();
     if c.displays.is_empty() {
         return vec![{
@@ -365,15 +365,15 @@ pub fn summary_lines(app: &PhotocraftApp) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_engine::Session;
+    use photowaraq_engine::Session;
     use std::sync::Arc;
 
-    fn app() -> Box<PhotocraftApp> {
-        PhotocraftApp::new(Session::new(), Default::default())
+    fn app() -> Box<PhotowaraqApp> {
+        PhotowaraqApp::new(Session::new(), Default::default())
     }
 
     fn p3() -> Option<Arc<Vec<u8>>> {
-        Some(photocraft_engine::color_cmds::resolve_profile("display-p3", None, None).unwrap().to_bytes())
+        Some(photowaraq_engine::color_cmds::resolve_profile("display-p3", None, None).unwrap().to_bytes())
     }
 
     /// The #569 setup: built-in display (primary) without a usable profile here, a P3 one to its
@@ -387,7 +387,7 @@ mod tests {
 
     /// One frame of the main window at `pos` (points; UI zoom 1) with `focused`; returns when
     /// egui is asked to draw the next one.
-    fn frame(app: &mut PhotocraftApp, ctx: &egui::Context, t: f64, pos: [f32; 2], monitor: [f32; 2], focused: bool) -> std::time::Duration {
+    fn frame(app: &mut PhotowaraqApp, ctx: &egui::Context, t: f64, pos: [f32; 2], monitor: [f32; 2], focused: bool) -> std::time::Duration {
         let mut input = egui::RawInput { time: Some(t), focused, ..Default::default() };
         let vp = input.viewports.entry(egui::ViewportId::ROOT).or_default();
         vp.native_pixels_per_point = Some(1.0);
@@ -399,7 +399,7 @@ mod tests {
     }
 
     /// A reader whose readings arrive only when the test sends them (on `tx`).
-    fn manual_reader(app: &mut PhotocraftApp) -> (Arc<std::sync::atomic::AtomicUsize>, std::sync::mpsc::Receiver<std::sync::mpsc::Sender<Detection>>) {
+    fn manual_reader(app: &mut PhotowaraqApp) -> (Arc<std::sync::atomic::AtomicUsize>, std::sync::mpsc::Receiver<std::sync::mpsc::Sender<Detection>>) {
         let n = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let count = n.clone();
         let (give, take) = std::sync::mpsc::channel();
@@ -414,7 +414,7 @@ mod tests {
     }
 
     /// A reader that counts its readings and returns `displays` each time.
-    fn reader(app: &mut PhotocraftApp, displays: Vec<Display>) -> Arc<std::sync::atomic::AtomicUsize> {
+    fn reader(app: &mut PhotowaraqApp, displays: Vec<Display>) -> Arc<std::sync::atomic::AtomicUsize> {
         let n = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let count = n.clone();
         app.services.read_displays = Some(Arc::new(move || {
@@ -527,7 +527,7 @@ mod tests {
 
     /// One frame of a document window at `pos` with `focused` (its part of the shell is
     /// [`check_window`]); returns when the main window is asked to draw next.
-    fn doc_window(app: &mut PhotocraftApp, ctx: &egui::Context, pos: [f32; 2], focused: bool) -> std::time::Duration {
+    fn doc_window(app: &mut PhotowaraqApp, ctx: &egui::Context, pos: [f32; 2], focused: bool) -> std::time::Duration {
         let mut input = egui::RawInput { focused, ..Default::default() };
         let vp = input.viewports.entry(egui::ViewportId::ROOT).or_default();
         vp.native_pixels_per_point = Some(1.0);

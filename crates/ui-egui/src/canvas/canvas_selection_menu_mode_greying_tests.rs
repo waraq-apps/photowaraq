@@ -1,18 +1,18 @@
 //! #19572: the marquee and lasso menus keep their selection rows but grey the measured
 //! commands in Indexed and Bitmap documents.
 
-use photocraft_doc::ColorMode;
+use photowaraq_doc::ColorMode;
 use serde_json::{Value, json};
 
 use super::count_tests::{call, right_click};
 use super::{MenuKind, SELECTION_MENU, Tool, rows};
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 const GREY_IN_BOTH: [&str; 6] =
     ["select.selectAndMask", "layer.new.layerViaCopy", "layer.new.layerViaCut", "layer.new.layer", "edit.contentAwareFill", "filter.lastFilter"];
 
-fn open_menu(mode: ColorMode, tool: Tool, selected: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn open_menu(mode: ColorMode, tool: Tool, selected: bool) -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 40, "height": 30})).unwrap();
     app.run("select.rect", json!({"x": 4, "y": 4, "width": 14, "height": 12})).unwrap();
     app.run("edit.fill", json!({"contents": "black"})).unwrap();
@@ -41,7 +41,7 @@ fn open_menu(mode: ColorMode, tool: Tool, selected: bool) -> Box<PhotocraftApp> 
     app
 }
 
-fn inspected_entries(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<Value> {
+fn inspected_entries(app: &mut PhotowaraqApp, ctx: &egui::Context) -> Vec<Value> {
     call(app, ctx, "ui.inspect", json!({}))
         .pointer("/result/canvasToolMenu/entries")
         .and_then(Value::as_array)

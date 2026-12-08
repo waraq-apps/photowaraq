@@ -1,14 +1,14 @@
 //! #19014 through native pointer events in the canvas harness.
 
-use craft::behavior::PointerGlyph;
+use waraq::behavior::PointerGlyph;
 
 use super::*;
 
-fn rotation(h: &Harness<'static, Box<PhotocraftApp>>) -> f64 {
+fn rotation(h: &Harness<'static, Box<PhotowaraqApp>>) -> f64 {
     testing::view(h.state()).unwrap().rotation
 }
 
-fn cursor(h: &Harness<'static, Box<PhotocraftApp>>) -> Option<Cursor> {
+fn cursor(h: &Harness<'static, Box<PhotowaraqApp>>) -> Option<Cursor> {
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
 

@@ -8,28 +8,28 @@ use egui::Modifiers;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::LayerContent;
+use photowaraq_doc::LayerContent;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 200 x 160 document: a red disc (centre 100, 80, radius 45) on blue, and the Adjustment Brush
 /// picked. Our own fixture, drawn in code.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Scene"})).unwrap();
     app.session
         .edit("paint", |d, a| {
             let s = d.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap();
-            s.fill_rect(photocraft_geom::Rect::new(0, 0, 200, 160), &[0.2, 0.4, 0.8, 1.0]);
+            s.fill_rect(photowaraq_geom::Rect::new(0, 0, 200, 160), &[0.2, 0.4, 0.8, 1.0]);
             for y in 0..160 {
                 for x in 0..200 {
                     let (dx, dy) = (x as f32 + 0.5 - 100.0, y as f32 + 0.5 - 80.0);
                     if dx * dx + dy * dy <= 45.0 * 45.0 {
-                        s.fill_rect(photocraft_geom::Rect::new(x, y, x + 1, y + 1), &[0.9, 0.2, 0.1, 1.0]);
+                        s.fill_rect(photowaraq_geom::Rect::new(x, y, x + 1, y + 1), &[0.9, 0.2, 0.1, 1.0]);
                     }
                 }
             }
@@ -40,31 +40,31 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn pick(app: &mut PhotocraftApp) {
+fn pick(app: &mut PhotowaraqApp) {
     app.ui.tool = Tool::AdjustmentBrush;
     crate::paint_mouse::sync_tool_brush(app);
     app.sync_views();
 }
 
-fn active(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn active(app: &PhotowaraqApp) -> &photowaraq_doc::Layer {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
 
-fn mask_at(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn mask_at(app: &PhotowaraqApp, x: i32, y: i32) -> f32 {
     active(app).mask.as_ref().expect("a mask").surface.sample_channel(x, y, 0) * 255.0
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().doc.walk().len()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// A press and release at `at`, the path a click takes.
-fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
+fn click(app: &mut PhotowaraqApp, at: [f64; 2]) {
     tool_event(app, ToolEvent::Down { x: at[0], y: at[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: at[0], y: at[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: at[0], y: at[1] }, Modifiers::NONE);
@@ -72,7 +72,7 @@ fn click(app: &mut PhotocraftApp, at: [f64; 2]) {
 }
 
 /// Hovers at `at` until the finder settles.
-fn hover(app: &mut PhotocraftApp, at: [f64; 2]) -> crate::object_finder::Update {
+fn hover(app: &mut PhotowaraqApp, at: [f64; 2]) -> crate::object_finder::Update {
     let ctx = app.ctx().clone();
     let mut t = 100.0;
     loop {
@@ -85,11 +85,11 @@ fn hover(app: &mut PhotocraftApp, at: [f64; 2]) -> crate::object_finder::Update 
     }
 }
 
-fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(app: Box<PhotowaraqApp>) -> Harness<'static, Box<PhotowaraqApp>> {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 200.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<PhotowaraqApp>| {
             crate::panels::options_bar(app, ui);
         },
         app,
@@ -192,7 +192,7 @@ fn turning_it_on_costs_no_history_state_and_escape_keeps_it() {
 }
 
 /// The pointer the canvas asked the tool host for after hovering at (100, 150).
-fn canvas_cursor(h: &mut Harness<'static, Box<PhotocraftApp>>) -> Option<craft::behavior::Cursor> {
+fn canvas_cursor(h: &mut Harness<'static, Box<PhotowaraqApp>>) -> Option<waraq::behavior::Cursor> {
     crate::guide_cursor_tests::hover(h, 100.0, 150.0, Modifiers::NONE);
     h.state().canvas_tools.last_response.as_ref().and_then(|r| r.cursor.clone())
 }
@@ -203,7 +203,7 @@ fn the_toggle_on_gives_object_selections_pointer() {
     let tip = canvas_cursor(&mut h);
     assert!(tip.is_some(), "off: the tool's own brush-tip cursor");
     h.state_mut().ui.tool_options.adjustment_brush_choose_object = true;
-    let wanted = Some(craft::behavior::Cursor::Painted(craft::behavior::PaintedCursor::outline(crate::canvas::cursor_policy::object_selection_rings())));
+    let wanted = Some(waraq::behavior::Cursor::Painted(waraq::behavior::PaintedCursor::outline(crate::canvas::cursor_policy::object_selection_rings())));
     assert_eq!(canvas_cursor(&mut h), wanted, "on: the crosshair with the small dotted square at its lower right");
 }
 

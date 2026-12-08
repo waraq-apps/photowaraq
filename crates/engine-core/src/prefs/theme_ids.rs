@@ -1,9 +1,9 @@
 //! Theme ids in the preferences: the dark and light slots and the favorites hold the ids of the
-//! Craft suite's themes. The theme names PhotoWaraq took before ids (`proMedium`, `studioLight`,
+//! Waraq suite's themes. The theme names PhotoWaraq took before ids (`proMedium`, `studioLight`,
 //! `Pro (Medium Gray)`, `gnome`, ...) read as their ids, in the slots, the favorites and `ui.set
 //! {theme}`. Saved command ids go through [`command_id`].
 
-use craft::theme::ThemeId;
+use waraq::theme::ThemeId;
 use serde::{Deserialize, Deserializer};
 
 /// How many favorite themes the appearance menu keeps.
@@ -14,20 +14,20 @@ pub const MAX_FAVORITES: usize = 64;
 /// and `pro_medium_gray` are one name.
 pub fn alias(name: &str) -> Option<(&'static str, bool)> {
     Some(match name.to_ascii_lowercase().replace([' ', '_', '-', '(', ')'], "").as_str() {
-        "pro" | "prodark" | "photoshop" | "dark" => ("craft.pro", true),
-        "promedium" | "promediumgray" | "medium" | "mediumgray" => ("craft.artcraft", true),
-        "prolightgray" | "lightgray" | "mediumlight" => ("craft.pro-light-gray", false),
-        "prolight" | "prolightest" | "lightest" | "light" => ("craft.pro", false),
-        "studio" | "studiodark" => ("craft.studio", true),
-        "studiolight" => ("craft.studio", false),
-        "classic" | "win2000" | "retro" => ("craft.classic", false),
-        "adwaita" | "adwaitalight" | "gnome" | "gnomelight" => ("craft.adwaita", false),
-        "adwaitadark" | "gnomedark" => ("craft.adwaita", true),
-        "solarizeddark" | "solarized" => ("craft.solarized-dark", true),
-        "breezelight" | "breeze" | "kde" | "kdelight" | "plasma" | "plasmalight" => ("craft.breeze", false),
-        "breezedark" | "kdedark" | "plasmadark" => ("craft.breeze", true),
-        "softdark" => ("craft.soft", true),
-        "softlight" => ("craft.soft", false),
+        "pro" | "prodark" | "photoshop" | "dark" => ("waraq.pro", true),
+        "promedium" | "promediumgray" | "medium" | "mediumgray" => ("waraq.waraq", true),
+        "prolightgray" | "lightgray" | "mediumlight" => ("waraq.pro-light-gray", false),
+        "prolight" | "prolightest" | "lightest" | "light" => ("waraq.pro", false),
+        "studio" | "studiodark" => ("waraq.studio", true),
+        "studiolight" => ("waraq.studio", false),
+        "classic" | "win2000" | "retro" => ("waraq.classic", false),
+        "adwaita" | "adwaitalight" | "gnome" | "gnomelight" => ("waraq.adwaita", false),
+        "adwaitadark" | "gnomedark" => ("waraq.adwaita", true),
+        "solarizeddark" | "solarized" => ("waraq.solarized-dark", true),
+        "breezelight" | "breeze" | "kde" | "kdelight" | "plasma" | "plasmalight" => ("waraq.breeze", false),
+        "breezedark" | "kdedark" | "plasmadark" => ("waraq.breeze", true),
+        "softdark" => ("waraq.soft", true),
+        "softlight" => ("waraq.soft", false),
         _ => return None,
     })
 }

@@ -4,12 +4,12 @@
 //! reference application's alert with OK and "Don't show again" opens, one history state is
 //! recorded and the button stays on. Driven through `tool_event`, as the tool's other tests do.
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 use crate::canvas::{ToolEvent, tool_event, tool_event_response};
 use crate::state::Tool;
 
@@ -21,19 +21,19 @@ const FLAT: [[f64; 2]; 2] = [[4.0, 4.0], [34.0, 28.0]];
 
 /// A 200 x 160 document: a red disc (centre 100, 80, radius 45) on blue on a "Scene" layer, the
 /// Adjustment Brush picked with "Choose an object" on. Our own fixture, drawn in code.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<PhotowaraqApp> {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 160, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Scene"})).unwrap();
     app.session
         .edit("paint", |d, a| {
             let s = d.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap();
-            s.fill_rect(photocraft_geom::Rect::new(0, 0, 200, 160), &[0.2, 0.4, 0.8, 1.0]);
+            s.fill_rect(photowaraq_geom::Rect::new(0, 0, 200, 160), &[0.2, 0.4, 0.8, 1.0]);
             for y in 0..160 {
                 for x in 0..200 {
                     let (dx, dy) = (x as f32 + 0.5 - 100.0, y as f32 + 0.5 - 80.0);
                     if dx * dx + dy * dy <= 45.0 * 45.0 {
-                        s.fill_rect(photocraft_geom::Rect::new(x, y, x + 1, y + 1), &[0.9, 0.2, 0.1, 1.0]);
+                        s.fill_rect(photowaraq_geom::Rect::new(x, y, x + 1, y + 1), &[0.9, 0.2, 0.1, 1.0]);
                     }
                 }
             }
@@ -47,33 +47,33 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn active(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn active(app: &PhotowaraqApp) -> &photowaraq_doc::Layer {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
 
-fn mask_at(app: &PhotocraftApp, x: i32, y: i32) -> Option<f32> {
+fn mask_at(app: &PhotowaraqApp, x: i32, y: i32) -> Option<f32> {
     active(app).mask.as_ref().map(|m| m.surface.sample_channel(x, y, 0) * 255.0)
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().doc.walk().len()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &PhotowaraqApp) -> Option<String> {
     app.session.active().unwrap().history.undo_label().map(str::to_owned)
 }
 
-fn alerts(app: &PhotocraftApp) -> Vec<DialogId> {
+fn alerts(app: &PhotowaraqApp) -> Vec<DialogId> {
     crate::dialogs::alerts::alerts(app)
 }
 
 /// A press at `from`, a move to `to` and the release there.
-fn drag(app: &mut PhotocraftApp, [from, to]: [[f64; 2]; 2]) {
+fn drag(app: &mut PhotowaraqApp, [from, to]: [[f64; 2]; 2]) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, Modifiers::NONE);
@@ -81,7 +81,7 @@ fn drag(app: &mut PhotocraftApp, [from, to]: [[f64; 2]; 2]) {
 }
 
 /// The readout rows a move to `to` shows, `None` without one.
-fn readout(app: &mut PhotocraftApp, to: [f64; 2]) -> Option<Vec<(String, String)>> {
+fn readout(app: &mut PhotowaraqApp, to: [f64; 2]) -> Option<Vec<(String, String)>> {
     let r = tool_event_response(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, Modifiers::NONE);
     Some(r.readout?.rows.into_iter().map(|(label, value)| (label.as_str().to_owned(), value)).collect())
 }
@@ -192,7 +192,7 @@ fn reset_warning_dialogs_brings_the_alert_back() {
     });
     drag(&mut app, FLAT);
     assert!(alerts(&app).is_empty(), "dismissed");
-    app.run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    app.run(photowaraq_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     drag(&mut app, FLAT);
     assert_eq!(alerts(&app).len(), 1, "shown again after the reset");
 }

@@ -52,7 +52,7 @@ pub fn spawn(display: Option<&str>, callback: impl Fn(Option<Sample>) + Send + '
     let mut query_warnings = 0;
     let devices = query_devices(&conn, &mut query_warnings);
     std::thread::Builder::new()
-        .name("photocraft-tablet-x11".into())
+        .name("photowaraq-tablet-x11".into())
         .spawn(move || {
             log_tablet_devices(&devices);
             state.set_devices(devices);

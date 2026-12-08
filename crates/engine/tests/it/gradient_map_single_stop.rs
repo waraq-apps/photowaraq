@@ -1,8 +1,8 @@
 //! A single Gradient Map stop through the commands (#14704), moved from the engine-core
 //! `adjust_params` tests because they run paint commands.
 
-use photocraft_engine::adjust_params::to_params;
-use photocraft_engine::{EngineError, Session};
+use photowaraq_engine::adjust_params::to_params;
+use photowaraq_engine::{EngineError, Session};
 use serde_json::json;
 
 const EDIT: &str = "image.adjustments.gradientMap";
@@ -63,7 +63,7 @@ fn gradient_map_script_single_stop_is_editable_and_survives_a_psd_round_trip() {
         s.execute("layer.setAdjustment", json!({"reverse": true})).unwrap();
         let state = s.active().unwrap();
         let layer = state.doc.layer(state.active_layer.unwrap()).unwrap();
-        let photocraft_doc::LayerContent::Adjustment(adjustment) = &layer.content else { panic!("expected adjustment layer") };
+        let photowaraq_doc::LayerContent::Adjustment(adjustment) = &layer.content else { panic!("expected adjustment layer") };
         let actual = to_params(adjustment);
         assert_eq!(actual["stops"], json!([[0.0, "#00ff00"], [1.0, "#00ff00"]]));
         assert_eq!(actual["reverse"], true);
@@ -72,13 +72,13 @@ fn gradient_map_script_single_stop_is_editable_and_survives_a_psd_round_trip() {
             assert_eq!(actual["source"]["stops"], actual["stops"]);
             assert_eq!(actual["source"]["midpoints"], json!([0.5]));
         }
-        let psd = photocraft_io::document_to_psd(&state.doc).unwrap();
-        let (reopened, _) = photocraft_io::psd_to_document(&psd);
+        let psd = photowaraq_io::document_to_psd(&state.doc).unwrap();
+        let (reopened, _) = photowaraq_io::psd_to_document(&psd);
         let reopened = reopened
             .layers
             .iter()
             .find_map(|layer| match &layer.content {
-                photocraft_doc::LayerContent::Adjustment(adjustment) => Some(to_params(adjustment)),
+                photowaraq_doc::LayerContent::Adjustment(adjustment) => Some(to_params(adjustment)),
                 _ => None,
             })
             .unwrap();

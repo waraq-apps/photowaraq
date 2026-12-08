@@ -46,7 +46,7 @@ type Plane = (String, bool, Rect, Vec<[f32; 4]>);
 fn snapshot(s: &Session) -> (Size, Vec<Plane>) {
     let doc = &s.active().unwrap().doc;
     let size = doc.size;
-    let plane = |name: &str, background: bool, surface: &photocraft_raster::Surface| -> Plane {
+    let plane = |name: &str, background: bool, surface: &photowaraq_raster::Surface| -> Plane {
         let grid = (0..size.height as i32).step_by(3).flat_map(|y| (0..size.width as i32).step_by(3).map(move |x| (x, y)));
         (name.to_string(), background, surface.content_bounds(), grid.map(|(x, y)| surface.rgba(x, y)).collect())
     };

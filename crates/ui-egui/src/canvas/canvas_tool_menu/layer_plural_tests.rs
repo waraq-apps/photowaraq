@@ -37,8 +37,8 @@ const WANT: [&str; 17] = [
 
 /// A 64 × 48 document with two pixel layers above the background, the top one active; with
 /// `both`, the other one is selected too. The Count tool is current.
-fn app(both: bool) -> (Box<PhotocraftApp>, egui::Context, [u64; 2]) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(both: bool) -> (Box<PhotowaraqApp>, egui::Context, [u64; 2]) {
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     let layer = |r: Value| r["layer"].as_u64().unwrap();
     let ink = layer(app.run("layer.new.layer", json!({"name": "Ink"})).unwrap());
@@ -53,7 +53,7 @@ fn app(both: bool) -> (Box<PhotocraftApp>, egui::Context, [u64; 2]) {
 }
 
 /// The open menu's `ui.inspect` entries as (id, label, enabled), "―" for separators.
-fn inspected(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<(String, String, bool)> {
+fn inspected(app: &mut PhotowaraqApp, ctx: &egui::Context) -> Vec<(String, String, bool)> {
     let r = call(app, ctx, "ui.inspect", json!({}));
     let entries = r.pointer("/result/canvasToolMenu/entries").and_then(Value::as_array).cloned().unwrap_or_default();
     entries
@@ -65,7 +65,7 @@ fn inspected(app: &mut PhotocraftApp, ctx: &egui::Context) -> Vec<(String, Strin
         .collect()
 }
 
-fn selected(app: &PhotocraftApp) -> usize {
+fn selected(app: &PhotowaraqApp) -> usize {
     app.session.active().unwrap().selected_layers().len()
 }
 
@@ -148,7 +148,7 @@ fn the_labels_match_the_layers_panel_menu() {
         right_click(&mut app, 50.0, 40.0);
         let entries = inspected(&mut app, &ctx);
         let st = app.session.active().unwrap();
-        let layer = st.doc.layer(photocraft_doc::LayerId(paint)).unwrap();
+        let layer = st.doc.layer(photowaraq_doc::LayerId(paint)).unwrap();
         let panel = crate::layer_menu_ui::entries(layer, multi, false);
         for (id, _, _) in COUNTED {
             let canvas = entries.iter().find(|e| e.0 == id).map(|e| e.1.as_str());
@@ -166,7 +166,7 @@ fn delete_layers_still_deletes_the_selected_layers() {
     assert_eq!(call(&mut app, &ctx, "ui.context.choose", json!({"id": "layer.delete"}))["ok"], true);
     let st = app.session.active().unwrap();
     for id in [ink, paint] {
-        assert!(st.doc.layer(photocraft_doc::LayerId(id)).is_none(), "layer {id} deleted");
+        assert!(st.doc.layer(photowaraq_doc::LayerId(id)).is_none(), "layer {id} deleted");
     }
 }
 
@@ -174,9 +174,9 @@ fn delete_layers_still_deletes_the_selected_layers() {
 /// selected, Blending Options…, Color Range… and Load Selection… follow `menus::is_enabled`.
 #[test]
 fn with_two_shape_layers_selected_the_one_layer_rows_follow_the_menu_bar() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
-    let shape = |app: &mut PhotocraftApp, rect: [u32; 4]| {
+    let shape = |app: &mut PhotowaraqApp, rect: [u32; 4]| {
         app.run("shape.create", json!({"kind": "rect", "rect": rect, "fill": "#3070c0"})).unwrap()["layer"].as_u64().unwrap()
     };
     let first = shape(&mut app, [4, 4, 10, 10]);

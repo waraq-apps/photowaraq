@@ -1,4 +1,4 @@
-use photocraft_geom::Rect;
+use photowaraq_geom::Rect;
 use serde_json::json;
 
 fn eraser_stroke(command: &str, block: bool, amount: f32, pulled_string: bool) -> Result<(Vec<f32>, f32), String> {

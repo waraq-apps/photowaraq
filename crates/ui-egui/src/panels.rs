@@ -1,17 +1,17 @@
 //! Chrome around the canvas: title bar, options bar, toolbar, status bar, dock cards, Properties.
 
-use craft::ui::patterns::blend_keys::{BlendKeyEntry, BlendShortcut};
+use waraq::ui::patterns::blend_keys::{BlendKeyEntry, BlendShortcut};
 #[cfg(test)]
 use egui::{Rect, vec2};
-use photocraft_color::BlendMode;
-use photocraft_doc::LayerId;
-use photocraft_engine::history_source_cmds::HistorySource;
+use photowaraq_color::BlendMode;
+use photowaraq_doc::LayerId;
+use photowaraq_engine::history_source_cmds::HistorySource;
 use serde_json::{Value, json};
 
 use crate::state::Tool;
 #[cfg(test)]
 use crate::theme;
-use crate::{PhotocraftApp, icons};
+use crate::{PhotowaraqApp, icons};
 
 pub mod actions;
 pub mod adjust_ui;
@@ -152,7 +152,7 @@ mod swatch_type_tests {
     /// selected type the moment it was selected.
     #[test]
     fn idle_color_panel_leaves_the_foreground_and_selected_type_alone() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = PhotowaraqApp::new(photowaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
         let id = app.run("type.create", json!({"text": "Hello world", "size": 40, "x": 20, "y": 100, "color": "#ffffff"})).unwrap()["layer"].as_u64().unwrap();
         app.run("tools.setColors", json!({"foreground": "#d8452e"})).unwrap();
@@ -162,11 +162,11 @@ mod swatch_type_tests {
         let mut h = Harness::builder()
             .with_context(app.ctx().clone())
             .with_size(vec2(300.0, 300.0))
-            .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::panels::color::panel(app, ui), app);
+            .build_ui_state(|ui, app: &mut Box<PhotowaraqApp>| crate::panels::color::panel(app, ui), app);
         h.run_steps(4);
         assert_eq!(h.state().session.tools.foreground, fg);
         let st = h.state().session.active().unwrap();
-        let Some(photocraft_doc::LayerContent::Text(t)) = st.doc.layer(photocraft_doc::LayerId(id)).map(|l| &l.content) else { panic!("type layer") };
+        let Some(photowaraq_doc::LayerContent::Text(t)) = st.doc.layer(photowaraq_doc::LayerId(id)).map(|l| &l.content) else { panic!("type layer") };
         assert_eq!(t.char_runs().len(), 1, "still one white run");
     }
 }

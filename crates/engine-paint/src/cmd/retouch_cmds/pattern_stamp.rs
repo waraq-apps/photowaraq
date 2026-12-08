@@ -9,13 +9,13 @@
 //! Impressionist was not measured: those strokes lay their dabs over the pixels in Normal, as
 //! they did before Behind existed.
 
-use photocraft_color::{BlendMode, ColorMode, PixelFormat};
-use photocraft_compose::pattern::{Placement, Tile, render};
-use photocraft_doc::{LayerId, Pattern};
-use photocraft_geom::Rect;
-use photocraft_paint::retouch::{Footprint, Region, alpha_index, apply_coverage, apply_dab_stroke, over_native};
-use photocraft_paint::{Stroke, StrokePoint};
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use photowaraq_color::{BlendMode, ColorMode, PixelFormat};
+use photowaraq_compose::pattern::{Placement, Tile, render};
+use photowaraq_doc::{LayerId, Pattern};
+use photowaraq_geom::Rect;
+use photowaraq_paint::retouch::{Footprint, Region, alpha_index, apply_coverage, apply_dab_stroke, over_native};
+use photowaraq_paint::{Stroke, StrokePoint};
+use photowaraq_raster::{Surface, from_rgba_into, to_rgba};
 use serde_json::{Value, json};
 
 use super::{bad, blend_param, damage_json, flag, has_pixel_layer, parse_brush, reject_huge_stroke};
@@ -105,7 +105,7 @@ impl Setup {
         reject_huge_stroke(CMD, &stroke)?;
         let seed = p.get("seed").and_then(Value::as_u64).unwrap_or_else(|| {
             let bytes = p.get("points").map(std::string::ToString::to_string).unwrap_or_default();
-            photocraft_paint::rng::seed_from_bytes(bytes.as_bytes())
+            photowaraq_paint::rng::seed_from_bytes(bytes.as_bytes())
         });
         stroke.brush.seed = seed;
         Ok(Self { stroke, id, mode, behind, aligned, impressionist, pat, tile, phase, scale, angle, seed })
@@ -341,8 +341,8 @@ fn stamp_dab(
         return;
     }
     let i = fp.index as u64;
-    let jx = photocraft_paint::rng::rand_signed(seed, i, STREAM_PHASE_X) * tw;
-    let jy = photocraft_paint::rng::rand_signed(seed, i, STREAM_PHASE_Y) * th;
+    let jx = photowaraq_paint::rng::rand_signed(seed, i, STREAM_PHASE_X) * tw;
+    let jy = photowaraq_paint::rng::rand_signed(seed, i, STREAM_PHASE_Y) * th;
     let place = placement((phase.0 + jx, phase.1 + jy), scale, angle);
     let rgba = render(tile, &place, r);
     let rw = r.width() as usize;
@@ -365,7 +365,7 @@ fn stamp_dab(
                 }
             } else {
                 let d = to_rgba(fmt, dst);
-                let o = photocraft_color::blend::composite(mode, d, *px, k);
+                let o = photowaraq_color::blend::composite(mode, d, *px, k);
                 from_rgba_into(fmt, o, &mut enc);
                 if let Some(src) = enc.get(..n) {
                     dst.copy_from_slice(src);
@@ -388,7 +388,7 @@ mod tests {
     use super::*;
 
     fn stroke(points: &[(f64, f64)], size: f32) -> Stroke {
-        let brush = photocraft_paint::BrushSettings { size, ..Default::default() };
+        let brush = photowaraq_paint::BrushSettings { size, ..Default::default() };
         Stroke { brush, points: points.iter().map(|&(x, y)| StrokePoint::new(x, y, 1.0)).collect() }
     }
 

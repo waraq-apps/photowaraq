@@ -1,9 +1,9 @@
 //! Tests that run paint commands, moved from the engine-core `actions_cmds` tests: 5 test(s).
 
-use photocraft_engine::Session;
-use photocraft_engine::actions_cmds::*;
+use photowaraq_engine::Session;
+use photowaraq_engine::actions_cmds::*;
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use photowaraq_engine::actions_cmds::ActionsExt;
 
 use serde_json::json;
 
@@ -27,7 +27,7 @@ fn save_in_edit_contents_updates_the_smart_object() {
     assert!(played.get("failed").is_none(), "{played}");
     s.set_active(0);
     let doc = &s.active().unwrap().doc;
-    let flat = photocraft_compose::flatten_to_surface(doc, doc.pixel_format(), None);
+    let flat = photowaraq_compose::flatten_to_surface(doc, doc.pixel_format(), None);
     let p = flat.pixel(2, 2);
     assert!(p[0] < 0.01 && p[2] > 0.99, "the smart object shows the saved contents: {p:?}");
     // With no Edit Contents document, Save stays the shell's (it needs the document's file).
@@ -176,16 +176,16 @@ fn recorded_layer_drag_replays_on_another_document() {
     // Several moved layers named like the target are left out too, so the name is unambiguous.
     let mut m = Session::new();
     m.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
-    let a = photocraft_doc::LayerId(m.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
-    let b = photocraft_doc::LayerId(m.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
-    let target = photocraft_doc::LayerId(m.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
+    let a = photowaraq_doc::LayerId(m.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
+    let b = photowaraq_doc::LayerId(m.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
+    let target = photowaraq_doc::LayerId(m.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
     m.execute("layer.moveTo", json!({"layers": [a.0, b.0], "target": "Twin", "position": "above"})).unwrap();
     assert_eq!(m.active().unwrap().doc.layers.last().map(|l| l.id), Some(b), "both moved above the third Twin");
     assert_eq!(m.active().unwrap().doc.layers.iter().rev().nth(2).map(|l| l.id), Some(target));
     // An ⌥-drag copy of the selected layer beside itself replays by name too.
     let mut c = Session::new();
     c.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
-    let src = photocraft_doc::LayerId(c.execute("layer.new.layer", json!({"name": "Solo"})).unwrap()["layer"].as_u64().unwrap());
+    let src = photowaraq_doc::LayerId(c.execute("layer.new.layer", json!({"name": "Solo"})).unwrap()["layer"].as_u64().unwrap());
     c.execute("actions.record", json!({"name": "Copy"})).unwrap();
     c.execute("layer.moveTo", json!({"layer": src.0, "target": src.0, "position": "above", "copy": true})).unwrap();
     c.execute("actions.stop", json!({})).unwrap();
@@ -206,8 +206,8 @@ fn recorded_layer_drag_replays_on_another_document() {
         s.execute("layer.new.layer", json!({"name": "Twin"})).unwrap();
         s.execute("layer.groupLayers", json!({})).unwrap();
         let group = s.active().unwrap().active_layer.unwrap();
-        let a = photocraft_doc::LayerId(s.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
-        let b = photocraft_doc::LayerId(s.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
+        let a = photowaraq_doc::LayerId(s.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
+        let b = photowaraq_doc::LayerId(s.execute("layer.new.layer", json!({"name": "Twin"})).unwrap()["layer"].as_u64().unwrap());
         s.execute("layer.select", json!({"layer": group.0, "mode": "replace"})).unwrap();
         (group, a, b)
     };
@@ -273,7 +273,7 @@ fn a_recorded_edit_run_replays_on_a_second_document() {
     assert_eq!(pixel(&s, 0, 2, 2), vec![0.0, 0.0, 0.0, 1.0], "outside the selection stays black");
     let last = d.layers.last().unwrap();
     match &last.content {
-        photocraft_doc::LayerContent::Text(t) => {
+        photowaraq_doc::LayerContent::Text(t) => {
             assert_eq!(t.text, "Hi", "the styled text replayed");
             assert!(t.char_runs().iter().any(|r| r.style.faux_bold), "the bold run replayed");
         }

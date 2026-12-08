@@ -4,18 +4,18 @@
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
-use craft::behavior::{DocKey, EditEvent, EditEvents, IconId, Mixed, NumberCodec};
-use craft::ui::buttons::{Button, ButtonOutput, IconButton};
-use craft::ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _, SideLabel, Sizing};
-use craft::ui::dialog::Alert;
-use craft::ui::display::{Elide, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::text::{NumberField, RangeAlert};
+use waraq::behavior::{DocKey, EditEvent, EditEvents, IconId, Mixed, NumberCodec};
+use waraq::ui::buttons::{Button, ButtonOutput, IconButton};
+use waraq::ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _, SideLabel, Sizing};
+use waraq::ui::dialog::Alert;
+use waraq::ui::display::{Elide, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::text::{NumberField, RangeAlert};
 
-use crate::PhotocraftApp;
+use crate::PhotowaraqApp;
 
 /// A text action in the Options bar; compact mode keeps its label in accessibility and the tooltip.
 pub(crate) fn action(ui: &mut egui::Ui, caption: Label, icon: IconId, enabled: bool, compact: bool) -> ButtonOutput {
@@ -184,7 +184,7 @@ pub(crate) struct NumberCellOutput {
 
 /// Opens the out-of-range alert for `alert`; `ui` supplies the env that words its range. One alert
 /// is open per message (the helper's rule).
-pub(crate) fn range_alert(app: &mut PhotocraftApp, ui: &egui::Ui, alert: &RangeAlert) {
+pub(crate) fn range_alert(app: &mut PhotowaraqApp, ui: &egui::Ui, alert: &RangeAlert) {
     let _ = crate::dialogs::alerts::show(app, Alert::range(tl!("PhotoWaraq"), alert, &Env::of(ui)));
 }
 
