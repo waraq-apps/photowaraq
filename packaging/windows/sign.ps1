@@ -93,7 +93,7 @@ if (-not $haveCert -and -not $haveAzure) {
 }
 
 $script:SignTool = Find-SignTool
-$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'PhotoWaraq', '/du', 'https://github.com/storytold/photowaraq')
+$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'PhotoWaraq', '/du', 'https://github.com/waraq-apps/photowaraq')
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "photowaraq-sign-$PID"
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
