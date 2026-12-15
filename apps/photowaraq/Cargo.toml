@@ -47,6 +47,8 @@ thiserror = { workspace = true }
 tempfile = "=3.27.0"
 waraq-xml = { workspace = true }
 waraq-update = { workspace = true }
+# The licence lock (private repository: CI fetches it over SSH with a read-only deploy key).
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.0" }
 rfd = { workspace = true }
 arboard = { version = "3.7", features = ["wayland-data-control"] }
 open = "5"
@@ -128,6 +130,8 @@ winsafe = { version = "=0.0.29", default-features = false, features = ["user", "
 winresource = "0.1"
 
 [dev-dependencies]
+# The licence test signs its own tokens with a throw-away key.
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 # Opt-in native save-back acceptance transports embedded sources through engine JSON.
 base64 = "=0.22.1"
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot", "eframe"] }

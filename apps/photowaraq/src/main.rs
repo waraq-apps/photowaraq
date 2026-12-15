@@ -41,6 +41,7 @@ mod crash_guard;
 mod cursor;
 mod gpu_startup;
 mod launch_args;
+mod licence;
 mod launch_profile;
 #[cfg(target_os = "macos")]
 mod mac_window;
@@ -872,6 +873,10 @@ fn main() -> eframe::Result {
             }
             #[cfg(not(target_os = "macos"))]
             let _ = in_window_menus;
+            // The licence lock and Arabic as the first-run language (both desktop only).
+            app.services.licence_gate = Some(licence::gate());
+            app.services.licence_blocked = true;
+            licence::arabic_on_first_run(&mut app);
             // Files from later launches (Explorer, file managers) open here as new tabs.
             #[cfg(not(target_os = "macos"))]
             if let Some(primary) = single_instance {

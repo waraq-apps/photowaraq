@@ -16,6 +16,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
+  # cargo fetches git dependencies with git, which uses the deploy key for the private licence library
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
   WARAQ_FONTS_REF: cc9269cd8d8258785dac603fba3122e5d2556795
   WARAQ_I18N_REQUIRED: "1"
   WARAQ_FONTS_REQUIRED: "1"
@@ -56,6 +58,12 @@ jobs:
           python waraq/patch_i18n.py waraq-i18n
           echo "WARAQ_I18N_DIR=$(cygpath -m "$PWD")/waraq-i18n" >> "$GITHUB_ENV"
           echo "WARAQ_FONTS_DIR=$(cygpath -m "$PWD")/waraq-fonts" >> "$GITHUB_ENV"
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -120,6 +128,12 @@ jobs:
           python waraq/patch_i18n.py waraq-i18n
           echo "WARAQ_I18N_DIR=$(cygpath -m "$PWD")/waraq-i18n" >> "$GITHUB_ENV"
           echo "WARAQ_FONTS_DIR=$(cygpath -m "$PWD")/waraq-fonts" >> "$GITHUB_ENV"
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc

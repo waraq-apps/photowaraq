@@ -305,6 +305,10 @@ impl eframe::App for PhotowaraqApp {
     }
 
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if self.services.licence_blocked {
+            // The lock screen is showing: no control command, import or queued work runs behind it.
+            return;
+        }
         self.logic_frame(ctx, frame);
     }
 
@@ -346,6 +350,15 @@ impl eframe::App for PhotowaraqApp {
             crate::shortcuts::escape_keys(self, &ui.ctx().clone());
             self.framework.test_body = Some(body);
             return;
+        }
+        // The licence lock: its own screen replaces the app until the licence is valid.
+        if let Some(gate) = self.services.licence_gate.as_mut() {
+            let arabic = i18n::Lang::from_pref(&self.session.prefs().interface.language).code() == "ar";
+            let blocked = gate(ui, arabic);
+            self.services.licence_blocked = blocked;
+            if blocked {
+                return;
+            }
         }
         photowaraq_compose::discard_unreadable_pixel_caches();
         if let Err(error) = photowaraq_raster::spill::check_integrity() {

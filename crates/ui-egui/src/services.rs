@@ -511,6 +511,10 @@ pub type PenEndFn = Box<dyn Fn() -> Option<bool> + Send + Sync>;
 /// Runs once when the app leaves ([`Services::at_exit`]).
 pub type AtExitFn = Box<dyn FnOnce()>;
 
+/// The licence lock ([`Services::licence_gate`]): draws its own screen (sign in, code, expired) in place of the app
+/// and returns whether it blocks the app this frame. The flag says whether the interface is Arabic.
+pub type LicenceGateFn = Box<dyn FnMut(&mut egui::Ui, bool) -> bool>;
+
 /// Polls the platform's tablet reader before each frame's input is processed: the optional WinTab
 /// packet queue into the app's stylus feed (Windows; it reads whether the window is focused, to
 /// re-assert WinTab overlap priority on activation), or the Wayland tablet reader's pen moves and
@@ -684,6 +688,10 @@ pub struct Services {
     /// every quit ends the process inside AppKit's terminate (`waraq::quit`), after `on_exit`, so
     /// code after `eframe::run_native` never runs there.
     pub at_exit: Option<AtExitFn>,
+    /// The licence lock the desktop app installs (`None` in tests, snapshots and the browser build, which are not locked).
+    pub licence_gate: Option<LicenceGateFn>,
+    /// Whether the lock blocked the last frame (true until the gate has answered once): the app's own work stands still with it.
+    pub licence_blocked: bool,
 }
 
 impl Services {
