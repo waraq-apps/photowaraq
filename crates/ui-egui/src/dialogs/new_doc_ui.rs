@@ -56,7 +56,7 @@ pub(crate) fn open(app: &mut PhotowaraqApp) -> DialogId {
             .profiles(profiles.clone())
             .unmanaged_profile(UNMANAGED)
             .custom_pixel_aspects(custom.clone())
-            .app_name("PhotoWaraq")
+            .app_name(crate::os_window::display_name(crate::os_window::identity()))
             .remember(WINDOW);
         if let Some(size) = clipboard {
             dialog = dialog.clipboard(size);

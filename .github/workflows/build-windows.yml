@@ -141,6 +141,26 @@ jobs:
         with:
           shared-key: photowaraq-release
           cache-on-failure: true
+      - name: Release number
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          # waraq.N counts published releases of this upstream version, not workflow runs.
+          $Published = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 200 --json tagName --jq '.[].tagName' | Where-Object { $_ -like "v$Version-waraq.*" })
+          if ($LASTEXITCODE -ne 0) { throw 'cannot list releases' }
+          $N = 1
+          foreach ($t in $Published) { $k = [int]($t -replace '^.*-waraq\.', ''); if ($k -ge $N) { $N = $k + 1 } }
+          "RELEASE_N=$N" >> $env:GITHUB_ENV
+          # About and the updater show the real version: 0.24.5-waraq.N.
+          "PHOTOWARAQ_OVERRIDE_VERSION=$Version-waraq.$N" >> $env:GITHUB_ENV
       - name: Build (release, static CRT)
         shell: pwsh
         env:
@@ -170,8 +190,8 @@ jobs:
           # waraq.N counts published releases of this upstream version, not workflow runs.
           $Published = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 200 --json tagName --jq '.[].tagName' | Where-Object { $_ -like "v$Version-waraq.*" })
           if ($LASTEXITCODE -ne 0) { throw 'cannot list releases' }
-          $N = 1
-          foreach ($t in $Published) { $k = [int]($t -replace '^.*-waraq\.', ''); if ($k -ge $N) { $N = $k + 1 } }
+          $N = [int]$env:RELEASE_N
+          foreach ($t in $Published) { $k = [int]($t -replace '^.*-waraq\.', ''); if ($k -ge $N) { throw "release number $N was taken by $t" } }
           $Tag = "v$Version-waraq.$N"
           $Bin = "target\x86_64-pc-windows-msvc\release"
           # PE checks as upstream: x64, GUI subsystem for the app, console for the CLI.

@@ -62,7 +62,7 @@ fn window_title_for(app: &PhotowaraqApp, identity: crate::os_window::LaunchIdent
     let active = app.session.active();
     let document = active.map(|d| (d.doc.name.as_str(), d.is_dirty()));
     let mark = active.map(|d| crate::canvas::tabs::copyright_prefix(app, d)).unwrap_or_default();
-    crate::channel_titles::os_title(crate::os_window::name_for(identity), document, app.session.prefs().interface.show_file_name_in_title, mark)
+    crate::channel_titles::os_title(&crate::os_window::display_name(identity), document, app.session.prefs().interface.show_file_name_in_title, mark)
 }
 
 #[cfg(test)]

@@ -16,7 +16,12 @@ const NAME_ARABIC: &str = "صور ورق";
 pub fn gate() -> LicenceGateFn {
     let config = Config::new(PRODUCT, env!("CARGO_PKG_VERSION")).policy(LockPolicy::Refuse);
     let mut gate = Gate::start(config, AppName::new("PhotoWaraq", NAME_ARABIC));
-    Box::new(move |ui, arabic| gate.show(ui, if arabic { Lang::Ar } else { Lang::En }) == Access::Blocked)
+    Box::new(move |ui, arabic, open_account| {
+        if open_account {
+            gate.open_account();
+        }
+        gate.show(ui, if arabic { Lang::Ar } else { Lang::En }) == Access::Blocked
+    })
 }
 
 /// The first launch shows the interface in Arabic (the language menu changes it any time). Done once

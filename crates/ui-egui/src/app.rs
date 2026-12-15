@@ -354,7 +354,8 @@ impl eframe::App for PhotowaraqApp {
         // The licence lock: its own screen replaces the app until the licence is valid.
         if let Some(gate) = self.services.licence_gate.as_mut() {
             let arabic = i18n::Lang::from_pref(&self.session.prefs().interface.language).code() == "ar";
-            let blocked = gate(ui, arabic);
+            let open_account = std::mem::take(&mut self.services.licence_account_request);
+            let blocked = gate(ui, arabic, open_account);
             self.services.licence_blocked = blocked;
             if blocked {
                 return;

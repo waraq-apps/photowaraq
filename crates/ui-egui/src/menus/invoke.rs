@@ -495,6 +495,10 @@ pub(crate) fn invoke_unguarded(app: &mut PhotowaraqApp, ctx: &egui::Context, id:
             app.ui.palette.open = !app.ui.palette.open;
             Ok(Value::Null)
         }
+        "help.licence" => {
+            app.services.licence_account_request = true;
+            Ok(Value::Null)
+        }
         "help.about" => Ok(dialog_reply(crate::credits::open_about(app, Default::default()))),
         "help.systemInfo" => {
             let dialog = crate::credits::open_system_info(app);

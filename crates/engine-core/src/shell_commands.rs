@@ -85,6 +85,7 @@ pub const SHELL_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("help.website", "PhotoWaraq Website", &["Help"], None),
     ("help.checkForUpdates", "Check for Updates…", &["Help"], None),
     ("help.systemInfo", "System Info…", &["Help"], None),
+    ("help.licence", "Licence and Account…", &["Help"], None),
     ("help.about", "About PhotoWaraq", &["Help"], None),
 ];
 

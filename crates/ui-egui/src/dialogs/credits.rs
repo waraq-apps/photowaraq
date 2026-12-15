@@ -92,7 +92,7 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, c
         links.push(AboutLink::new(tl!("Report a problem"), crate::links::APP_PAGE));
     }
     let version = if nightly { nightly_about_version(&version, commit) } else { version };
-    AboutInfo::new(crate::os_window::name_for(identity), tl!("PhotoWaraq, the Waraq image editor."), version)
+    AboutInfo::new(crate::os_window::display_name(identity), tl!("PhotoWaraq, the Waraq image editor."), version)
         .community(AboutLink::new(tl!("More Waraq apps"), crate::links::APP_PAGE))
         .links(links)
         .built_with("egui · wgpu")

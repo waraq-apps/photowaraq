@@ -513,7 +513,7 @@ pub type AtExitFn = Box<dyn FnOnce()>;
 
 /// The licence lock ([`Services::licence_gate`]): draws its own screen (sign in, code, expired) in place of the app
 /// and returns whether it blocks the app this frame. The flag says whether the interface is Arabic.
-pub type LicenceGateFn = Box<dyn FnMut(&mut egui::Ui, bool) -> bool>;
+pub type LicenceGateFn = Box<dyn FnMut(&mut egui::Ui, bool, bool) -> bool>;
 
 /// Polls the platform's tablet reader before each frame's input is processed: the optional WinTab
 /// packet queue into the app's stylus feed (Windows; it reads whether the window is focused, to
@@ -692,6 +692,8 @@ pub struct Services {
     pub licence_gate: Option<LicenceGateFn>,
     /// Whether the lock blocked the last frame (true until the gate has answered once): the app's own work stands still with it.
     pub licence_blocked: bool,
+    /// Help › Licence asked for the account window; the next frame hands it to the gate.
+    pub licence_account_request: bool,
 }
 
 impl Services {

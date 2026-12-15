@@ -48,6 +48,14 @@ pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     }
 }
 
+/// The name shown to people: the stable program is «صور ورق» in Arabic (the catalogue row), PhotoWaraq elsewhere.
+pub fn display_name(identity: LaunchIdentity) -> String {
+    match identity {
+        LaunchIdentity::Stable => crate::i18n::t("PhotoWaraq").to_owned(),
+        LaunchIdentity::NightlyV1 => name_for(identity).to_owned(),
+    }
+}
+
 pub const fn stable_services_for(identity: LaunchIdentity) -> bool {
     matches!(identity, LaunchIdentity::Stable)
 }

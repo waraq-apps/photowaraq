@@ -1,4 +1,4 @@
-# Waraq word gate, shared by the Waraq apps: fails when "craft" appears in any file of a package.
+# Waraq word gate, shared by the Waraq apps: fails when "craft" or "storyteller" appears in any file of a package, the programs included.
 # Bytes and UTF-16 (Windows version resources) are both searched, case ignored.
 #
 # Skipped, and nothing else:
@@ -12,7 +12,7 @@ param([Parameter(Mandatory)][string] $Package)
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $Package -PathType Container)) { throw "no package folder $Package" }
 $latin1 = [Text.Encoding]::GetEncoding(28591)
-$pattern = '(?i)(?<!a\x00?i\x00?r\x00?)c\x00?r\x00?a\x00?f\x00?t'
+$pattern = '(?i)((?<!a\x00?i\x00?r\x00?)c\x00?r\x00?a\x00?f\x00?t|s\x00?t\x00?o\x00?r\x00?y\x00?t\x00?e\x00?l\x00?l\x00?e\x00?r)'
 $total = 0
 $files = 0
 $seen = @{}
