@@ -135,7 +135,7 @@ mod nightly_about_tests {
     #[test]
     fn stable_about_preserves_its_name_version_and_existing_links() {
         let info = about_info_for(LaunchIdentity::Stable, "0.23.1 (dev build)".into(), None);
-        let expected = AboutInfo::new("PhotoWaraq", "", "0.23.1 (dev build)".to_owned());
+        let expected = AboutInfo::new(crate::os_window::display_name(LaunchIdentity::Stable), "", "0.23.1 (dev build)".to_owned());
         assert_eq!(info.app_name, expected.app_name);
         assert_eq!(info.version, expected.version);
         assert_eq!(
@@ -150,7 +150,7 @@ mod nightly_about_tests {
         let commit = "0123456789abcdef0123456789abcdef01234567";
         let version = "0.23.1-nightly.20261121.17.1.g0123456789ab";
         let info = about_info_for(LaunchIdentity::NightlyV1, version.into(), Some(commit));
-        let expected = AboutInfo::new("PhotoWaraq Nightly", "", nightly_about_version(version, Some(commit)));
+        let expected = AboutInfo::new(crate::os_window::display_name(LaunchIdentity::NightlyV1), "", nightly_about_version(version, Some(commit)));
         assert_eq!(info.app_name, expected.app_name);
         assert_eq!(info.version, expected.version);
         assert_eq!(info.links.len(), 2);
