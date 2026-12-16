@@ -12,23 +12,23 @@ rust-version = "1.95"
 [workspace.dependencies]
 # The waraq framework through its facade (`waraq::ui::…`). The egui `[patch]` below must match
 # `waraq::egui_fork::REV` (checked by `cargo xtask ci`).
-waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq", default-features = false }
-waraq-font-catalog = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq", default-features = false }
-waraq-font-manager = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq", default-features = false }
-waraq-tracked = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-ui-macros = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq", default-features = false }
+waraq-font-catalog = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq", default-features = false }
+waraq-font-manager = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq", default-features = false }
+waraq-tracked = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-ui-macros = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 # internal
 photowaraq-geom = { path = "crates/geom" }
 photowaraq-color = { path = "crates/color" }
 photowaraq-raster = { path = "crates/raster" }
 photowaraq-doc = { path = "crates/doc" }
 photowaraq-ops = { path = "crates/ops" }
-waraq-plist = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-photowaraq-codecs = { package = "waraq-image-codecs", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-photowaraq-formats = { package = "waraq-file-formats", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq", features = ["raster-codecs", "pdf", "svg", "ora", "kra", "xcf", "pdn", "raw", "psd", "affinity", "pwaraq"] }
+waraq-plist = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+photowaraq-codecs = { package = "waraq-image-codecs", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+photowaraq-formats = { package = "waraq-file-formats", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq", features = ["raster-codecs", "pdf", "svg", "ora", "kra", "xcf", "pdn", "raw", "psd", "affinity", "pwaraq"] }
 photowaraq-raw = { path = "crates/raw" }
-waraq-affinity = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq-affinity = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 photowaraq-compose = { path = "crates/compose" }
 photowaraq-gpu = { path = "crates/gpu" }
 photowaraq-paint = { path = "crates/paint" }
@@ -50,38 +50,38 @@ photowaraq-ipp = { path = "crates/ipp" }
 
 # external
 # ICC colour management: the shared crate (replaces crates/cms; waraq-libs#779).
-waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-print = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-print = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 # HEIC/HEIF: the shared decoder (replaces crates/heif; waraq-libs#784).
-waraq-heif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq", features = ["raster", "write-raster"] }
-waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-pwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-pwaraq-bundle = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-ora = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-kra = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-xcf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-pdn = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq-heif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq", features = ["raster", "write-raster"] }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-pwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-pwaraq-bundle = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-ora = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-kra = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-xcf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-pdn = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 # Keep the shared embedded-image validation API until the framework revision includes it.
-waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq", features = ["tree-render", "tree-render-system-fonts"] }
-waraq-raw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq", features = ["tree-render", "tree-render-system-fonts"] }
+waraq-raw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 # Camera-field EXIF reader/writer, shared prerequisite waraq-libs#1563.
-waraq-metadata = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-crs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-develop = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-waraq-develop-model = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq-metadata = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-crs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-develop = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+waraq-develop-model = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 # Interface translations: lookup, fallback, CLDR plurals and language names over the waraq-i18n
 # catalogs that `crates/ui-egui/build.rs` embeds from `WARAQ_I18N_DIR` (waraq-apps/waraq-i18n, at
 # the commit in `waraq-i18n.rev`). Already in the tree through waraq.
-waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 # waraq-update: app-specific pretend versions apply to startup and manual checks.
-waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.3-photowaraq", features = ["ui"] }
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.4-photowaraq", features = ["ui"] }
 # Self-contained nightly profile isolation, launch protocol, and security fence.
-waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
@@ -356,16 +356,16 @@ opt-level = 3
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 
 [patch.crates-io]
-krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-vello_common = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
-vello_cpu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+vello_common = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
+vello_cpu = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.4-photowaraq" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
