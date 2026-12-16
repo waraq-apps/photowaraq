@@ -32,7 +32,7 @@ pub(super) fn start_screen(app: &mut PhotowaraqApp, ui: &mut egui::Ui) {
         StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &recent)
             .thumbnails(&thumbs, &source)
             .links(&links[..])
-            .home_layout(Label::from(crate::native_menu::APP_NAME), &footer[..])
+            .home_layout(Label::from(crate::os_window::display_name(crate::os_window::identity())), &footer[..])
             .max_recent(HOME_RECENT)
             .card_zoom(HOME_CARD_ZOOM)
             .drop_hint(Label::from(tl!("Drop an image or PSD anywhere to open it.")))
