@@ -5847,6 +5847,7 @@ dependencies = [
  "toml",
  "unicode-normalization",
  "waraq",
+ "waraq-about",
  "waraq-file-formats",
  "waraq-i18n",
  "waraq-image-codecs",
@@ -8344,6 +8345,15 @@ dependencies = [
  "waraq-update",
  "waraq-webp",
  "waraq-window",
+]
+
+[[package]]
+name = "waraq-about"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=about-v1.0.0#297be5de649f98a604f5cb305da0addf86a330ff"
+dependencies = [
+ "egui",
+ "waraq-egui-kit",
 ]
 
 [[package]]
