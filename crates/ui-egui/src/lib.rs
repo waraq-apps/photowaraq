@@ -327,6 +327,8 @@ type InfoSampleKey = (DocId, i32, i32, u64, u32, u32);
 
 pub struct PhotowaraqApp {
     pub session: Session,
+    /// Help › About (waraq-about).
+    pub(crate) about: crate::credits::About,
     pub ui: UiState,
     pub services: Services,
     /// Canvas caches per (document, display): CPU textures hold monitor values; the GPU

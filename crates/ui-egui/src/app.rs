@@ -50,6 +50,7 @@ impl PhotowaraqApp {
         let mut app = Self {
             session,
             ui: UiState::default(),
+            about: Default::default(),
             services,
             canvases: HashMap::new(),
             raster_logs: HashMap::new(),
@@ -361,6 +362,7 @@ impl eframe::App for PhotowaraqApp {
                 return;
             }
         }
+        crate::credits::show_about(self, &ui.ctx().clone());
         photowaraq_compose::discard_unreadable_pixel_caches();
         if let Err(error) = photowaraq_raster::spill::check_integrity() {
             self.ui.status = error;

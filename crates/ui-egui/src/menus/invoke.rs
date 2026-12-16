@@ -499,7 +499,10 @@ pub(crate) fn invoke_unguarded(app: &mut PhotowaraqApp, ctx: &egui::Context, id:
             app.services.licence_account_request = true;
             Ok(Value::Null)
         }
-        "help.about" => Ok(dialog_reply(crate::credits::open_about(app, Default::default()))),
+        "help.about" => {
+            crate::credits::open_about(app);
+            Ok(Value::Null)
+        }
         "help.systemInfo" => {
             let dialog = crate::credits::open_system_info(app);
             Ok(json!({"dialog": dialog.value().to_string(), "info": crate::gpu_status::system_info_json(app)}))

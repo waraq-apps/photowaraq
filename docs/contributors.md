@@ -22,9 +22,7 @@ the AI models named in `Co-Authored-By` trailers.
 
 ## In PhotoWaraq
 
-- The About window is `DialogKind::About` in `crates/ui-egui/src/dialogs.rs` (Help ▸ About PhotoWaraq).
-  Its tab is the dialog field `tab` (`about`, `contributors`, `models`), so agents can switch it with
-  `ui.dialog.set`. Labels are translated like the rest of the shell (`tl!` + waraq-i18n's `locales/<code>/photowaraq.tsv`).
+- Help ▸ About PhotoWaraq is the shared Waraq dialog (`waraq-about`); it lists no contributors.
 
 ## Credit yourself
 

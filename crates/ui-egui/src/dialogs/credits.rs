@@ -1,9 +1,11 @@
 //! The About window's data: every contributor (GitHub login always; display and real names only with recorded
 //! consent) and the AI models that helped. build.rs bakes the tables into the binary from
-//! contributors/contributors.json; nothing is read at run time. The framework's `AboutDialog` draws them.
+//! contributors/contributors.json; nothing is read at run time. Help › About is the shared Waraq
+//! dialog (waraq-about), which has no contributor tabs.
 
 use waraq::ui::dialog::DialogId;
-use waraq::ui::patterns::form_dialogs::{AboutInfo, AboutLink, AboutTab, Contributor as CreditedPerson, Credits, HostedAbout, HostedReport, ModelCredit};
+use waraq::ui::patterns::form_dialogs::{Contributor as CreditedPerson, Credits, HostedReport, ModelCredit};
+use waraq_about::{AboutDialog, AboutInfo, Lang};
 
 use crate::PhotowaraqApp;
 
@@ -77,35 +79,75 @@ pub fn credits() -> Credits {
     Credits::new(people, models, TOTAL_COMMITS)
 }
 
-/// The About tab's contents: name, blurb, version, the community button and the project links.
-pub fn about_info(_app: &PhotowaraqApp) -> AboutInfo {
-    about_info_for(crate::os_window::identity(), photowaraq_engine::build_info::long_version(), photowaraq_engine::build_info::git_sha())
+/// Shown on the dialog's "Licences and notices" page. The notices themselves ship unchanged as files.
+const LICENCES: &str = "PhotoWaraq is free software under the MIT License or the Apache License 2.0.\n\
+Copyright (c) 2026 Waraq and the authors of the software it is built on.\n\n\
+Their copyright notices and the full licence texts are in the licenses folder beside the program.";
+
+/// Help › About: the one About window every Waraq program shows.
+#[derive(Default)]
+pub struct About {
+    dialog: AboutDialog,
+    mark: Option<egui::TextureHandle>,
 }
 
-fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, commit: Option<&str>) -> AboutInfo {
-    let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
-    let mut links = vec![
-        AboutLink::new(tl!("PhotoWaraq website"), crate::links::APP_PAGE),
-    ];
-    if nightly {
-        // Opens only after a user click. No diagnostics, paths or documents are sent automatically.
-        links.push(AboutLink::new(tl!("Report a problem"), crate::links::APP_PAGE));
+impl About {
+    pub fn is_open(&self) -> bool {
+        self.dialog.is_open()
     }
-    let version = if nightly { nightly_about_version(&version, commit) } else { version };
-    AboutInfo::new(crate::os_window::display_name(identity), tl!("PhotoWaraq, the Waraq image editor."), version)
-        .community(AboutLink::new(tl!("More Waraq apps"), crate::links::APP_PAGE))
-        .links(links)
-        .built_with("egui · wgpu")
+
+    pub fn close(&mut self) {
+        self.dialog.close();
+    }
 }
 
-fn nightly_about_version(version: &str, commit: Option<&str>) -> String {
-    format!("{version}\nCommit: {}", commit.filter(|value| !value.is_empty()).unwrap_or("unavailable"))
+/// Opens the About dialog.
+pub fn open_about(app: &mut PhotowaraqApp) {
+    app.about.dialog.open();
 }
 
-/// Opens the About dialog on `tab`.
-pub fn open_about(app: &mut PhotowaraqApp, tab: AboutTab) -> DialogId {
-    let dialog = HostedAbout::new(about_info(app), credits()).tab(tab);
-    app.framework.dialogs.open(dialog)
+/// The shared dialog names its font weights; they follow the interface's own stack, so its look does not change.
+fn kit_fonts_ready(ctx: &egui::Context) -> bool {
+    let names = ["wq-regular", "wq-medium", "wq-semibold", "wq-bold"].map(|name| egui::FontFamily::Name(name.into()));
+    let mut fonts = ctx.fonts(|f| f.definitions().clone());
+    if names.iter().all(|family| fonts.families.contains_key(family)) {
+        return true;
+    }
+    let base = fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
+    for family in names {
+        fonts.families.entry(family).or_insert_with(|| base.clone());
+    }
+    ctx.set_fonts(fonts);
+    false
+}
+
+/// Draws the About dialog while it is open; Escape closes it and goes no further.
+pub(crate) fn show_about(app: &mut PhotowaraqApp, ctx: &egui::Context) {
+    if !app.about.is_open() {
+        return;
+    }
+    if !kit_fonts_ready(ctx) {
+        // The new families take effect on the next pass.
+        ctx.request_repaint();
+        return;
+    }
+    let version = photowaraq_engine::build_info::long_version();
+    let mark = app.about.mark.get_or_insert_with(|| ctx.load_texture("waraq-about-mark", crate::panels::brand::decode(), egui::TextureOptions::LINEAR));
+    let info = AboutInfo {
+        name_ar: "صور ورق",
+        name_en: crate::os_window::name_for(crate::os_window::identity()),
+        version: &version,
+        line_ar: "محرر الصور من ورق",
+        line_en: "The Waraq image editor",
+        mark: Some(egui::load::SizedTexture::from_handle(mark)),
+        licences: LICENCES,
+    };
+    let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };
+    let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+    app.about.dialog.show(ctx, &info, lang);
+    if escape {
+        ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    }
 }
 
 /// Opens Help › System Info: the version line as the summary, the platform and graphics facts as lines.
@@ -115,55 +157,11 @@ pub fn open_system_info(app: &mut PhotowaraqApp) -> DialogId {
     app.framework.dialogs.open(HostedReport::new(tl!("System Info"), summary, lines))
 }
 
-/// The result pump (a `TAKERS` row): opens a link the About dialog took and copies System Info. Each call takes only
-/// what the dialogs filed since the last call.
+/// The result pump (a `TAKERS` row): copies System Info. Each call takes only what the dialog filed since the
+/// last call.
 pub(crate) fn take(app: &mut PhotowaraqApp, ctx: &egui::Context) {
-    if let Some(url) = app.framework.dialogs.get_mut::<HostedAbout>().and_then(HostedAbout::take_link) {
-        crate::links::open(app, ctx, &url);
-    }
     // Issue reports take the English lines whatever the interface language, as the Copy button always has.
     if app.framework.dialogs.get_mut::<HostedReport>().and_then(HostedReport::take_copied).is_some() {
         ctx.copy_text(crate::gpu_status::system_info(app).join("\n"));
-    }
-}
-
-#[cfg(test)]
-mod nightly_about_tests {
-    use super::*;
-    use crate::os_window::LaunchIdentity;
-
-    #[test]
-    fn stable_about_preserves_its_name_version_and_existing_links() {
-        let info = about_info_for(LaunchIdentity::Stable, "0.23.1 (dev build)".into(), None);
-        let expected = AboutInfo::new(crate::os_window::display_name(LaunchIdentity::Stable), "", "0.23.1 (dev build)".to_owned());
-        assert_eq!(info.app_name, expected.app_name);
-        assert_eq!(info.version, expected.version);
-        assert_eq!(
-            info.links.iter().map(|link| link.url.as_str()).collect::<Vec<_>>(),
-            [crate::links::APP_PAGE]
-        );
-        assert_eq!(info.community.unwrap().url, crate::links::APP_PAGE);
-    }
-
-    #[test]
-    fn nightly_about_names_its_channel_and_adds_a_user_initiated_report_link() {
-        let commit = "0123456789abcdef0123456789abcdef01234567";
-        let version = "0.23.1-nightly.20261121.17.1.g0123456789ab";
-        let info = about_info_for(LaunchIdentity::NightlyV1, version.into(), Some(commit));
-        let expected = AboutInfo::new(crate::os_window::display_name(LaunchIdentity::NightlyV1), "", nightly_about_version(version, Some(commit)));
-        assert_eq!(info.app_name, expected.app_name);
-        assert_eq!(info.version, expected.version);
-        assert_eq!(info.links.len(), 2);
-        assert_eq!(info.links.last().unwrap().url, crate::links::APP_PAGE);
-        assert_eq!(info.community.unwrap().url, crate::links::APP_PAGE);
-    }
-
-    #[test]
-    fn nightly_about_retains_the_full_tag_and_commit_without_inventing_missing_provenance() {
-        let commit = "0123456789abcdef0123456789abcdef01234567";
-        let version = "0.23.1-nightly.20261121.17.1.g0123456789ab";
-        assert_eq!(nightly_about_version(version, Some(commit)), format!("{version}\nCommit: {commit}"));
-        assert_eq!(nightly_about_version(version, None), format!("{version}\nCommit: unavailable"));
-        assert_eq!(nightly_about_version(version, Some("")), format!("{version}\nCommit: unavailable"));
     }
 }

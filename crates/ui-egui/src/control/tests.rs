@@ -158,11 +158,11 @@ fn full_window_workspaces_are_modal_for_menu_invocations() {
         assert_eq!(crate::distort_ui::modal_workspace(&app), Some(workspace), "{workspace} stays open with its work");
         assert_eq!(app.session.active().unwrap().doc.id, doc);
         // An open dialog still takes precedence over the workspace's own requests.
-        assert_eq!(call(&mut app, &ctx, "ui.dialog.open", json!({"kind": "about"}))["ok"], true);
-        let about = top_dialog(&mut app, &ctx)["id"].clone();
+        assert_eq!(call(&mut app, &ctx, "ui.menu.invoke", json!({"id": "help.systemInfo"}))["ok"], true);
+        let report = top_dialog(&mut app, &ctx)["id"].clone();
         let cancel = json!({"id":workspace,"params":{"ui":{"cancel":true}}});
         assert_eq!(call(&mut app, &ctx, "ui.menu.invoke", cancel.clone())["ok"], false);
-        assert_eq!(call(&mut app, &ctx, "ui.dialog.cancel", json!({"dialog": about}))["ok"], true);
+        assert_eq!(call(&mut app, &ctx, "ui.dialog.cancel", json!({"dialog": report}))["ok"], true);
         let cancelled = call(&mut app, &ctx, "ui.menu.invoke", cancel);
         assert_eq!(cancelled["ok"], true, "{workspace}: {cancelled}");
         assert_eq!(crate::distort_ui::modal_workspace(&app), None);

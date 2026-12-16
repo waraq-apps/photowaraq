@@ -18,6 +18,8 @@ chrono = { workspace = true }
 waraq-print = { workspace = true }
 waraq-xml = { workspace = true }
 waraq = { workspace = true, features = ["ui", "layers", "color-ui", "draw", "imaging", "window", "keymap", "automation", "theme-store", "print", "menu", "timeline", "text", "text-font-picker", "font-catalog", "font-manager", "quit", "cms", "tracked-serde"] }
+# The About dialog every Waraq program shares.
+waraq-about = { git = "https://github.com/waraq-apps/waraq-libs", tag = "about-v1.0.0" }
 # Interface translations over the embedded waraq-i18n catalogs (`build.rs`, `src/i18n.rs`).
 waraq-i18n = { workspace = true }
 photowaraq-geom = { workspace = true }

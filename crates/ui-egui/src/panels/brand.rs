@@ -14,7 +14,7 @@ const ICON_PNG: &[u8] = include_bytes!("../../../../assets/app-icon/hicolor/128x
 const KEY: u64 = 0x7068_6f74_6f63_7266;
 
 /// The icon's pixels (one transparent pixel if it couldn't be decoded, which a test rules out).
-fn decode() -> egui::ColorImage {
+pub(crate) fn decode() -> egui::ColorImage {
     let rgba = photowaraq_codecs::decode(ICON_PNG).ok().map(|img| img.convert(ChannelLayout::Rgba, SampleType::U8));
     match rgba {
         Some(img) if img.data().len() == img.width() as usize * img.height() as usize * 4 => {

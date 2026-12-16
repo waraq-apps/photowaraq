@@ -244,15 +244,12 @@ fn a_menu_key_typed_in_a_panel_windows_text_field_goes_to_the_field() {
 /// also while the app is in the background; once the dialog is closed the window shows and works again.
 #[test]
 fn a_dialog_blocks_the_panel_windows() {
-    for name in ["About", "Gaussian Blur"] {
+    for name in ["Gaussian Blur"] {
         let mut desktop = Desktop::new(app_with_document());
         let viewport = desktop.float_and_focus("layers");
         // Read before the dialog opens: the runtime hides the window's nodes behind a modal.
         let close = desktop.close_button(viewport);
-        let id = match name {
-            "About" => Ok(crate::dialogs::credits::open_about(desktop.h.state_mut(), Default::default())),
-            _ => crate::dialogs::open_command_dialog(desktop.h.state_mut(), "filter.blur.gaussianBlur", "Gaussian Blur"),
-        }
+        let id = crate::dialogs::open_command_dialog(desktop.h.state_mut(), "filter.blur.gaussianBlur", "Gaussian Blur")
         .unwrap_or_else(|e| panic!("{name}: {e}"));
         desktop.steps(2);
         assert!(desktop.h.state().dialog_open(), "{name}");

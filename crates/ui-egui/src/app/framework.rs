@@ -789,7 +789,7 @@ impl PhotowaraqApp {
     /// Whether a dialog is open, PhotoWaraq's own or a framework one: the canvas, shortcuts, menus and tools under it
     /// take no input.
     pub fn dialog_open(&self) -> bool {
-        !self.framework.dialogs.stack().is_empty()
+        self.about.is_open() || !self.framework.dialogs.stack().is_empty()
     }
 
     /// How many dialogs are open, PhotoWaraq's own and framework ones.

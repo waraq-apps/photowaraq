@@ -17,11 +17,10 @@ use super::dispatch::wait_param;
 /// One opener: reads its own params and returns the opened id or the refusal text.
 type Opener = fn(&mut PhotowaraqApp, &egui::Context, &Value) -> Result<DialogId, String>;
 
-/// The `ui.dialog.open` kinds. Production also accepts the capitalised spellings (`NewDocument`, `About`,
+/// The `ui.dialog.open` kinds. Production also accepts the capitalised spellings (`NewDocument`,
 /// `ColorPicker`, `LayerStyle`, `Command`); [`open`] lowercases the first letter before the lookup.
 pub(crate) const KINDS: &[(&str, Opener)] = &[
     ("newDocument", |app, _, _| Ok(crate::new_doc_ui::open(app))),
-    ("about", open_about),
     ("colorPicker", open_color_picker),
     ("layerStyle", |app, _, p| crate::layer_style::open(app, p.get("effect").and_then(Value::as_str)).ok_or_else(|| "no active layer".to_string())),
     ("newCropPreset", |app, _, _| {
@@ -47,17 +46,6 @@ pub(crate) const KINDS: &[(&str, Opener)] = &[
         crate::dialogs::format_prompts::open(app, ctx, p)
     }),
 ];
-
-fn open_about(app: &mut PhotowaraqApp, _ctx: &egui::Context, p: &Value) -> Result<DialogId, String> {
-    use waraq::ui::patterns::form_dialogs::AboutTab;
-    let tab = match p.get("tab").and_then(Value::as_str) {
-        None | Some("about") => AboutTab::About,
-        Some("contributors") => AboutTab::Contributors,
-        Some("models") => AboutTab::Models,
-        Some(other) => return Err(format!("unknown About tab `{other}` (about, contributors, models)")),
-    };
-    Ok(crate::credits::open_about(app, tab))
-}
 
 /// The colour picker kind: a text style's colour, a Layer Style effect's colour, or the foreground or background.
 fn open_color_picker(app: &mut PhotowaraqApp, _ctx: &egui::Context, p: &Value) -> Result<DialogId, String> {
