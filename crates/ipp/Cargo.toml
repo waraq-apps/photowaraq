@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-waraq-ipp = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-ipp = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
 
 [lints]
 workspace = true

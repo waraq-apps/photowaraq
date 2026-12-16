@@ -19,7 +19,7 @@ photowaraq-geom = { workspace = true }
 photowaraq-color = { workspace = true }
 waraq-cms = { workspace = true }
 # PCTIP codec from waraq-libs#1564; kept at the same shared revision as the workspace.
-waraq-pwaraq-tip = { package = "waraq-pwaraq-format", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-photowaraq" }
+waraq-pwaraq-tip = { package = "waraq-pwaraq-format", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-photowaraq" }
 photowaraq-raster = { workspace = true }
 photowaraq-doc = { workspace = true }
 photowaraq-ops = { workspace = true }

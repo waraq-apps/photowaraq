@@ -93,7 +93,7 @@ WRAPPER
   [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
   install -Dm644 "$NIGHTLY_ICON" \
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
-  sed -e "s|ai\.storyteller\.photowaraq|$FLATPAK_ID|g" \
+  sed -e "s|com\.waraqapps\.photowaraq|$FLATPAK_ID|g" \
       -e 's|- install -Dm755 bin/photowaraq /app/bin/photowaraq|- install -Dm755 bin/photowaraq-bin /app/libexec/photowaraq-bin\n      - install -Dm755 bin/photowaraq /app/bin/photowaraq|' \
       "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
 else

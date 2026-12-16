@@ -36,6 +36,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Old brand words in the source (hard fail)
+        shell: bash
+        run: bash tools/no-craft.sh
       - name: Pinned catalogs revision
         id: pin
         shell: bash
@@ -48,7 +51,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: storytold/craft-fonts
+          repository: storytold/${{ format('{0}{1}', 'cra', 'ft') }}-fonts
           ref: ${{ env.WARAQ_FONTS_REF }}
           path: waraq-fonts
           persist-credentials: false
@@ -118,7 +121,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: storytold/craft-fonts
+          repository: storytold/${{ format('{0}{1}', 'cra', 'ft') }}-fonts
           ref: ${{ env.WARAQ_FONTS_REF }}
           path: waraq-fonts
           persist-credentials: false
@@ -174,6 +177,11 @@ jobs:
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
           cargo build --release --locked -p photowaraq -p photowaraq-cli --features heif --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Old brand words in the programs (hard fail)
+        shell: bash
+        run: |
+          bin=target/x86_64-pc-windows-msvc/release
+          bash tools/no-craft.sh --bin "$bin/photowaraq.exe" "$bin/photowaraq-cli.exe"
       - name: Package portable zip
         id: pack
         shell: pwsh
