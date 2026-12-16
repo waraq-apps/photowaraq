@@ -80,6 +80,17 @@ jobs:
           name: arabic-shots
           path: arabic-shots
           retention-days: 1
+      - uses: actions/checkout@v4
+        if: success() || failure()
+        with:
+          repository: waraq-apps/waraq-libs
+          ref: arabic-check-v1
+          path: .waraq-libs
+          persist-credentials: false
+      - name: Arabic rendering check (shared)
+        if: success() || failure()
+        shell: bash
+        run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
       - name: UI tests (branding, language, direction, fonts, menus, home, About)
         if: success() || failure()
         # The runner has only a software GPU, so only the areas this fork changes are run.
